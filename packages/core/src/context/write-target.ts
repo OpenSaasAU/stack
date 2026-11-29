@@ -145,24 +145,9 @@ async function resolveTargetOfRow(
 }
 
 /**
- * The stored row of `listKey` whose id is `id`, as an update or a delete reads
- * it before deciding its target: every column, no relation, no access applied.
- */
-export async function readStoredRow(
-  context: AccessContext,
-  listKey: string,
-  id: string | number,
-): Promise<OrmRow | null> {
-  return await firstMatching(
-    writeCollection(context.ormHandle, listKey),
-    [identityPredicate(listKey, id)],
-    await whereCombinators(),
-  )
-}
-
-/**
- * The stored rows of `listKey` whose ids are `ids`, in one query, each as
- * {@link readStoredRow} reads it. An id with no row is absent from the result.
+ * The stored rows of `listKey` whose ids are `ids`, read in one query as an
+ * update or a delete reads its target: every column, no relation, no access
+ * applied. An id with no row is absent from the result.
  */
 export async function readStoredRows(
   context: AccessContext,
@@ -196,7 +181,7 @@ export function withSingletonProbe<TContext extends AccessContext>(context: TCon
 
 /**
  * Whether the engine would let `context` update or delete `item`, a stored row
- * of `listKey` read by {@link readStoredRow}: the target resolution an update
+ * of `listKey` read by {@link readStoredRows}: the target resolution an update
  * or a delete runs first, without the write.
  */
 export async function writeTargetAllows(
