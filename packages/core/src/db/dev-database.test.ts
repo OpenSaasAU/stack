@@ -13,7 +13,12 @@ import * as path from 'node:path'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import pg from 'pg'
 import type { QueryResult } from 'pg'
-import { DevDatabaseInUseError, startDevDatabase, type DevDatabase } from './dev-database.js'
+import {
+  DevDatabaseCorruptError,
+  DevDatabaseInUseError,
+  startDevDatabase,
+  type DevDatabase,
+} from './dev-database.js'
 import { processStartTime } from './process-identity.js'
 import { readDevDatabaseState, writeDevDatabaseState, type DevDatabaseState } from './state-file.js'
 import { resolveDatabaseUrl } from './url.js'
@@ -161,6 +166,19 @@ describe('startDevDatabase', () => {
     started.push(database)
     return database
   }
+
+  test('a corrupted data directory is refused with the reset instruction', async () => {
+    const dataDir = path.join(projectRoot, '.opensaas', 'dev-db')
+    const first = await startDevDatabase({ cwd: projectRoot, dataDir })
+    await first.stop()
+    writeFileSync(path.join(dataDir, 'global', 'pg_control'), '')
+
+    const failure = await startDevDatabase({ cwd: projectRoot, dataDir }).catch(
+      (error: unknown) => error,
+    )
+    expect(failure).toBeInstanceOf(DevDatabaseCorruptError)
+    expect((failure as Error).message).toContain('delete it')
+  }, 60_000)
 
   test(
     'two instances in one process take distinct ports and each answers select 1',
