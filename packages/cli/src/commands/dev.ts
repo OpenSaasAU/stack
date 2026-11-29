@@ -355,7 +355,9 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
           database === undefined ? undefined : assertExtensionsLoaded(config, loadedExtensions),
       })
     } catch (error) {
-      if (error instanceof GenerationFailedError) syncWatchedModules(error.resolvedModules)
+      if (error instanceof GenerationFailedError) {
+        syncWatchedModules([...new Set([...watchedModules, ...error.resolvedModules])])
+      }
       return sayNothingStaged(say, error)
     }
   }
