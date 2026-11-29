@@ -127,9 +127,10 @@ function isFile(candidate) {
 
 /** Maps a relative-import base path to a source file: `.js`→`.ts`, then `/index`. */
 export function resolveSourceFile(base) {
-  const candidates = [base]
+  const candidates = []
   const stem = base.replace(/\.(?:[cm]?js|jsx)$/, '')
   for (const ext of SOURCE_EXTENSIONS) candidates.push(stem + ext)
+  candidates.push(base)
   for (const ext of SOURCE_EXTENSIONS) candidates.push(path.join(base, 'index' + ext))
   return (
     candidates.find((candidate) => isFile(candidate) && !DECLARATION_FILE.test(candidate)) ?? null
