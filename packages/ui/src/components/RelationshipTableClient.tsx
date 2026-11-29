@@ -128,10 +128,15 @@ export interface RelationshipTableClientProps {
    * Each row's own write answers, keyed by row id, resolved server-side against
    * the stored rows. A row listed here is editable only in the columns it names
    * and shows the removal control only when `removable`; a row absent from it
-   * (one created in this session) follows {@link editableColumns} and
-   * {@link removeMode}.
+   * is read-only. Without this prop the table-wide {@link editableColumns} and
+   * {@link removeMode} apply to every row.
    */
-  rowAccess?: Record<string, { editableColumns: string[]; removable: boolean }>
+  rowAccess?: Record<string, RowAccess>
+}
+
+export interface RowAccess {
+  editableColumns: string[]
+  removable: boolean
 }
 
 export interface RelationshipTablePagination {
@@ -543,7 +548,9 @@ export function RelationshipTableClient({
           ) : (
             visibleRows.map((row) => {
               const rowId = String(row.id)
-              const rowEditable = new Set(rowAccess?.[rowId]?.editableColumns ?? editableColumns)
+              const rowEditable = new Set(
+                rowAccess ? (rowAccess[rowId]?.editableColumns ?? []) : editableColumns,
+              )
               const error = errors[rowId]
               return (
                 <TableRow
@@ -611,7 +618,7 @@ export function RelationshipTableClient({
                         STICKY_ACTIONS_CELL,
                       )}
                     >
-                      {(rowAccess?.[rowId]?.removable ?? true) && (
+                      {(rowAccess ? (rowAccess[rowId]?.removable ?? false) : true) && (
                         <Button
                           type="button"
                           variant="ghost"

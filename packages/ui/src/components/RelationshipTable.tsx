@@ -27,6 +27,7 @@ import {
   RelationshipTableClient,
   type RelationshipTablePagination,
   type RemoveMode,
+  type RowAccess,
 } from './RelationshipTableClient.js'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- ListConfig is generic over TypeInfo
@@ -137,17 +138,13 @@ export function resolveEditableColumns(
   return editable
 }
 
-export interface RowAccess {
-  editableColumns: string[]
-  removable: boolean
-}
-
 /**
  * Each row's own write answers, from one batched read of the related list's
  * stored rows: a column stays editable on a row only when the vocabulary
  * resolved for that row does not deny its `update`, and the removal control
  * follows the row's `delete` (or `update`, for a disconnect) answer. Keyed by
- * the row's id as a string. `null` when no row-dependent decision is needed.
+ * the row's id as a string; a row whose answers cannot be resolved is read-only.
+ * `null` when no per-row decision is needed.
  */
 async function resolveRowAccess(
   context: AccessContext,
@@ -161,11 +158,13 @@ async function resolveRowAccess(
     typeof row.id === 'string' || typeof row.id === 'number' ? [row.id] : [],
   )
   const resolved = await context._sessionVocabularyForItems?.(section.relatedListKey, ids)
-  if (!resolved) return null
   const access: Record<string, RowAccess> = {}
   for (const id of ids) {
-    const vocabulary = resolved.get(id)
-    if (!vocabulary) continue
+    const vocabulary = resolved?.get(id)
+    if (!vocabulary) {
+      access[String(id)] = { editableColumns: [], removable: false }
+      continue
+    }
     const updatable = vocabulary.operations.update !== 'deny'
     access[String(id)] = {
       editableColumns: updatable
