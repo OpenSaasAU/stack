@@ -80,7 +80,7 @@ export class OrphanExtensionSpaceError extends Error {
     super(
       `${remediations.join('\n')}\n` +
         'If the database already applied this pack, its marker row outlives the directory: ' +
-        'delete `.opensaas/dev-db/` to reset a local Dev database, or see "Removing an extension pack" ' +
+        'stop `opensaas dev` and delete `.opensaas/dev-db/` to reset a local Dev database (it does nothing for a database named by `DATABASE_URL`), or see "Removing an extension pack" ' +
         'in the migration guide (https://stack.opensaas.au/docs/how-to/migrate) for a production database.',
     )
     this.name = 'OrphanExtensionSpaceError'
