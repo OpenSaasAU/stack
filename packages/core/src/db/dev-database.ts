@@ -165,7 +165,8 @@ function authorityOf(host: string): string {
 export class DevDatabaseCorruptError extends Error {
   constructor(dataDir: string, cause: unknown) {
     super(
-      `The dev database data directory "${dataDir}" could not be opened. It may be corrupted: ` +
+      `The dev database data directory "${dataDir}" could not be opened` +
+        `${cause instanceof Error ? ` (${cause.message})` : ''}. If it is corrupted, ` +
         `delete it to start from an empty database.`,
       { cause },
     )
