@@ -13,6 +13,7 @@ import { jsonSafeClone } from '../lib/jsonSafeClone.js'
 import { applyClientValueTransforms } from '../lib/clientValueTransforms.js'
 import { readSessionVocabulary, withheldFieldNames } from '../lib/sessionFieldConfigs.js'
 import { fieldReadable, vocabularyQuestionsOf } from '../lib/vocabularyQuestions.js'
+import { planAdminRead } from '../lib/adminReadPlan.js'
 import { EmptyState } from './EmptyState.js'
 import { UnavailableState } from './UnavailableState.js'
 import { localiseTimestampDays } from '../lib/zonedDays.js'
@@ -629,13 +630,22 @@ export async function ListView({
     // related rows themselves, which would be an unbounded per-row fetch
     // (issue #732).
     const scoped: SecuredQuery = parsedWhere ? dbContext[key].where(parsedWhere) : dbContext[key]
-    const withRelations = Object.entries(listConfig.fields).reduce((read, [fieldName, field]) => {
-      if (field.type !== 'relationship') return read
-      if (!isToManyRelationshipField(field)) return read.include(fieldName)
-      return countedRelations.has(fieldName)
-        ? read.include(fieldName, (rows) => rows.count())
-        : read
-    }, scoped)
+    const readPlan = await planAdminRead(appContext, config, listKey, vocabulary)
+    const withRelations = Object.entries(listConfig.fields).reduce(
+      (read, [fieldName, field]) => {
+        if (field.type !== 'relationship' || readPlan.unavailableRelations.has(fieldName)) {
+          return read
+        }
+        if (!isToManyRelationshipField(field)) {
+          const columns = readPlan.relationColumns.get(fieldName) ?? []
+          return read.include(fieldName, (target) => target.select(...columns))
+        }
+        return countedRelations.has(fieldName)
+          ? read.include(fieldName, (rows) => rows.count())
+          : read
+      },
+      scoped.select(...readPlan.columns),
+    )
 
     const sorted = (
       activeSort
