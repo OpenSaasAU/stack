@@ -10,7 +10,7 @@ import type {
 import {
   validateFile,
   checkFileSize,
-  resolveEffectiveMimeType,
+  resolveStoredMimeType,
   withEffectiveExtension,
   isFileValidationOptions,
   DEFAULT_MAX_IMAGE_PIXELS,
@@ -155,7 +155,7 @@ export async function uploadFile(
     throw new Error(declaredSizeError.error)
   }
 
-  const contentType = resolveEffectiveMimeType(file)
+  const contentType = resolveStoredMimeType(file, options?.validation)
   const validation = validateFile(
     { size: buffer.byteLength, name: file.name, type: contentType },
     options?.validation,
