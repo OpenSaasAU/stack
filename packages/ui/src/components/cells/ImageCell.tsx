@@ -22,7 +22,6 @@ export function ImageCell({ value }: CellComponentProps) {
   const name = readString(record, 'originalFilename') ?? readString(record, 'filename') ?? ''
   return (
     <span data-slot="cell-image" className="inline-flex items-center gap-2">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={url} alt={name} className="h-8 w-8 rounded object-cover" />
       <span>{name}</span>
     </span>
