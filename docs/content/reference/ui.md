@@ -184,6 +184,34 @@ export default async function AdminPage({ params, searchParams }: AdminPageProps
 - Create and edit forms
 - Delete confirmations
 
+### Sidebar, brand and list names
+
+The built-in sidebar shows the wordmark, Dashboard, every list the session may
+query under **Lists**, singletons under **Settings**, any `navItems`, and a footer
+with the user menu (or only the theme toggle with no session). A list is active
+on its own pages only: `/admin/post` and `/admin/post/…`, never `/admin/post-tag`.
+
+Lists are named in the plural, in the sidebar, on the list page, on the
+dashboard and in "Back to …" links ("Posts", "Categories"), using `ui.plural`
+when a list sets one. Pages about one record keep the singular ("Create Post").
+
+The wordmark defaults to "OpenSaas Admin". Set your product's name, and an
+optional logo, with `ui.brand`; it shows in the sidebar and the narrow-screen top
+bar:
+
+```typescript
+import { config } from '@opensaas/stack-core'
+
+export default config({
+  db: { provider: 'postgresql' },
+  lists: {},
+  ui: { brand: { name: 'Acme Console', logo: '/acme.svg' } },
+})
+```
+
+Under a nonce-based Content-Security-Policy, pass `nonce` to `AdminUI` so the
+inline `<style>` carrying `ui.theme` is allowed.
+
 ### Admin chrome slot and `navItems`
 
 When `AdminUI` is mounted at a sub-path alongside a host application's own

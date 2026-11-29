@@ -3,7 +3,7 @@ import Link from 'next/link.js'
 import { notFound, redirect } from 'next/navigation.js'
 import { SaveNotice } from './SaveNotice.js'
 import { operationAvailable } from '../lib/operationAvailable.js'
-import { ADMIN_WORDMARK, Navigation, NavLink } from './Navigation.js'
+import { AdminWordmark, Navigation, NavLink } from './Navigation.js'
 import { AdminShell } from './AdminShell.js'
 import { ViewerTimeZone } from './ViewerTimeZone.js'
 import { Dashboard } from './Dashboard.js'
@@ -63,6 +63,11 @@ export interface AdminUIProps {
    * also supplied.
    */
   navItems?: Array<{ label: string; href: string; icon?: React.ReactNode }>
+  /**
+   * The request's Content-Security-Policy nonce, put on the inline `<style>` that
+   * carries `ui.theme`, so a nonce-based `style-src` policy does not block it.
+   */
+  nonce?: string
 }
 
 /**
@@ -82,6 +87,7 @@ export async function AdminUI({
   onSignOut,
   navigation,
   navItems,
+  nonce,
 }: AdminUIProps) {
   if (process.env.NODE_ENV !== 'production' && navigation && navItems) {
     console.warn(
@@ -271,7 +277,7 @@ export async function AdminUI({
 
   return (
     <>
-      {themeStyles && <style dangerouslySetInnerHTML={{ __html: themeStyles }} />}
+      {themeStyles && <style nonce={nonce} dangerouslySetInnerHTML={{ __html: themeStyles }} />}
       <ViewerTimeZone />
       <AdminShell
         sidebar={sidebar}
@@ -281,7 +287,7 @@ export async function AdminUI({
               href={basePath}
               className="truncate font-heading text-lg font-bold tracking-tight"
             >
-              {ADMIN_WORDMARK}
+              <AdminWordmark brand={config.ui?.brand} />
             </Link>
           )
         }

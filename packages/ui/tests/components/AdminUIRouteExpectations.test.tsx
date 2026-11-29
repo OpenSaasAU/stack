@@ -135,11 +135,11 @@ describe('Dashboard when a count fails', () => {
       render(await Dashboard({ context: failingCountsFor('Post'), config, basePath: '/admin' }))
       log.mockRestore()
 
-      const postCard = screen.getByRole('link', { name: /^Post\b/ })
+      const postCard = screen.getByRole('link', { name: /^Posts\b/ })
       expect(within(postCard).queryByText(/\b0 items\b/)).not.toBeInTheDocument()
       expect(within(postCard).getByText('Count unavailable')).toBeInTheDocument()
 
-      const tagCard = screen.getByRole('link', { name: /^Tag\b/ })
+      const tagCard = screen.getByRole('link', { name: /^Tags\b/ })
       expect(within(tagCard).getByText('0 items')).toBeInTheDocument()
     },
     BOOT,

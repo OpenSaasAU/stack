@@ -19,6 +19,10 @@ export function pluralize(noun: string): string {
   return `${noun}s`
 }
 
+export function formatListPlural(listKey: string, plural?: string): string {
+  return plural ?? pluralize(formatListName(listKey))
+}
+
 export function formatFieldName(name: string): string {
   return name
     .replace(/([A-Z])/g, ' $1')

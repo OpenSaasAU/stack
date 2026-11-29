@@ -2,7 +2,7 @@ import * as React from 'react'
 import Link from 'next/link.js'
 import { ItemFormClient } from './ItemFormClient.js'
 import { RelationshipTable } from './RelationshipTable.js'
-import { formatListName } from '../lib/utils.js'
+import { formatListName, formatListPlural } from '../lib/utils.js'
 import { PageHeader } from './PageHeader.js'
 import { Card } from '../primitives/card.js'
 import type { ServerActionInput } from '../server/types.js'
@@ -211,7 +211,7 @@ async function ItemViewLayoutView({
             href={`${basePath}/${urlKey}`}
             className="inline-block mt-4 text-primary hover:underline"
           >
-            ← Back to {formatListName(listKey)}
+            ← Back to {formatListPlural(listKey, config.lists[listKey]?.ui?.plural)}
           </Link>
         </div>
       </div>
@@ -300,7 +300,7 @@ async function ItemViewLayoutView({
     <div className="p-4 md:p-8">
       <PageHeader
         backHref={`${basePath}/${urlKey}`}
-        backLabel={`Back to ${formatListName(listKey)}`}
+        backLabel={`Back to ${formatListPlural(listKey, config.lists[listKey]?.ui?.plural)}`}
         title={itemLabel}
         description={formatListName(listKey)}
       />
@@ -355,7 +355,7 @@ export async function ItemForm({
       <div className="max-w-4xl p-4 md:p-8">
         <PageHeader
           backHref={`${basePath}/${urlKey}`}
-          backLabel={`Back to ${formatListName(listKey)}`}
+          backLabel={`Back to ${formatListPlural(listKey, config.lists[listKey]?.ui?.plural)}`}
           title={`Create ${formatListName(listKey)}`}
         />
         <UnavailableState
@@ -412,7 +412,7 @@ export async function ItemForm({
               href={`${basePath}/${urlKey}`}
               className="inline-block mt-4 text-primary hover:underline"
             >
-              ← Back to {formatListName(listKey)}
+              ← Back to {formatListPlural(listKey, config.lists[listKey]?.ui?.plural)}
             </Link>
           </div>
         </div>
@@ -451,7 +451,7 @@ export async function ItemForm({
     <div className="max-w-4xl p-4 md:p-8">
       <PageHeader
         backHref={`${basePath}/${urlKey}`}
-        backLabel={`Back to ${formatListName(listKey)}`}
+        backLabel={`Back to ${formatListPlural(listKey, config.lists[listKey]?.ui?.plural)}`}
         title={itemLabel ?? `Create ${formatListName(listKey)}`}
         description={itemLabel === undefined ? undefined : formatListName(listKey)}
       />

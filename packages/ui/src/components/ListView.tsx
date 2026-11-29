@@ -4,7 +4,7 @@ import { AlertTriangle, Plus } from 'lucide-react'
 import { ListViewClient } from './ListViewClient.js'
 import type { SerializedBulkAction } from './BulkActions.js'
 import type { SerializedRowAction } from './RowActions.js'
-import { formatListName } from '../lib/utils.js'
+import { formatListName, formatListPlural } from '../lib/utils.js'
 import { projectFieldConfigs } from '../lib/serializeFieldConfig.js'
 import { computeDefaultColumns, withStructuralTimestampDefaults } from '../lib/defaultColumns.js'
 import { resolveListUi } from '../lib/resolveListUi.js'
@@ -502,7 +502,8 @@ export async function ListView({
     )
   }
 
-  const title = formatListName(listKey)
+  const title = formatListPlural(listKey, listConfig?.ui?.plural)
+  const recordName = formatListName(listKey)
   const listHref = `${basePath}/${urlKey}`
   let vocabulary: SessionVocabulary
   try {
@@ -520,7 +521,9 @@ export async function ListView({
       <div className="p-4 md:p-8">
         <PageHeader
           title={title}
-          actions={canCreate ? <CreateLink title={title} href={`${listHref}/create`} /> : undefined}
+          actions={
+            canCreate ? <CreateLink title={recordName} href={`${listHref}/create`} /> : undefined
+          }
         />
         <UnavailableState
           slot="list-view-unavailable"
@@ -776,7 +779,9 @@ export async function ListView({
       <PageHeader
         title={title}
         description={`${total} ${total === 1 ? 'item' : 'items'}`}
-        actions={canCreate ? <CreateLink title={title} href={`${listHref}/create`} /> : undefined}
+        actions={
+          canCreate ? <CreateLink title={recordName} href={`${listHref}/create`} /> : undefined
+        }
       />
 
       <ListViewClient

@@ -3461,6 +3461,16 @@ export type UIConfig = {
   basePath?: string
   theme?: ThemeConfig
   /**
+   * The product name, and an optional logo URL, the admin shows in its sidebar
+   * and narrow-screen top bar in place of "OpenSaas Admin".
+   *
+   * @example
+   * ```typescript
+   * ui: { brand: { name: 'Acme Console', logo: '/acme.svg' } }
+   * ```
+   */
+  brand?: { name: string; logo?: string }
+  /**
    * Maps an error thrown during a server action to a typed failure, applied
    * before the stack's default mapping. When it returns a value, the action
    * resolves `{ success: false, error: message, code }`. Returning `undefined`,
