@@ -40,6 +40,7 @@ interface AggregateReduction {
 export interface WriteCollection {
   where(predicate: (model: PredicateAccessor) => AnyExpression): WriteCollection
   first(): Promise<OrmRow | null>
+  all(): Promise<OrmRow[]>
   aggregate(
     build: (aggregate: AggregateAccessor) => Record<string, AggregateReduction>,
   ): Promise<Record<string, unknown>>
@@ -124,6 +125,23 @@ export function firstMatching(
   ops: WhereCombinators,
 ): Promise<OrmRow | null> {
   return withOrigin('engine', () => scoped(collection, scope, ops).first())
+}
+
+/** Every row this scope matches — the batched form of {@link firstMatching}. */
+export function allMatching(
+  collection: WriteCollection,
+  scope: WriteScope,
+  ops: WhereCombinators,
+): Promise<OrmRow[]> {
+  return withOrigin('engine', () => scoped(collection, scope, ops).all())
+}
+
+/** The engine's own `id IN (…)` predicate for a batched target read. */
+export function identitiesPredicate(
+  listName: string,
+  ids: readonly (string | number)[],
+): WherePlan {
+  return { kind: 'scalar', listName, column: 'id', steps: [{ op: 'in', values: ids }] }
 }
 
 /** How many rows the list holds. Only a singleton's constraint asks. */

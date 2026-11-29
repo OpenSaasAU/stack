@@ -374,6 +374,15 @@ export interface AccessContext<DB = AccessControlledDB> {
     id: string | number,
   ) => Promise<import('./session-vocabulary.js').SessionVocabulary | null>
   /**
+   * {@link AccessContext._sessionVocabularyForItem} for many rows: one stored-row
+   * query for all `ids`, each id answered as the single-row form answers it.
+   * @internal
+   */
+  _sessionVocabularyForItems?: (
+    listKey: string,
+    ids: readonly (string | number)[],
+  ) => Promise<Map<string | number, import('./session-vocabulary.js').SessionVocabulary> | null>
+  /**
    * Clears what this context's session vocabulary has kept, called when a
    * write through it succeeds (ADR-0084).
    * @internal

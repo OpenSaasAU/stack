@@ -27,6 +27,7 @@ import {
   RelationshipTableClient,
   type RelationshipTablePagination,
   type RemoveMode,
+  type RowAccess,
 } from './RelationshipTableClient.js'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- ListConfig is generic over TypeInfo
@@ -135,6 +136,51 @@ export function resolveEditableColumns(
     if (update !== undefined && update !== 'deny') editable.push(column)
   }
   return editable
+}
+
+/**
+ * Each row's own write answers, from one batched read of the related list's
+ * stored rows: a column stays editable on a row only when the vocabulary
+ * resolved for that row does not deny its `update`, and the removal control
+ * follows the row's `delete` (or `update`, for a disconnect) answer. Keyed by
+ * the row's id as a string; a row whose answers cannot be resolved is read-only.
+ * `null` when no per-row decision is needed.
+ */
+async function resolveRowAccess(
+  context: AccessContext,
+  section: RelationshipTableSection,
+  rows: Array<Record<string, unknown>>,
+  editableColumns: string[],
+  removeMode: RemoveMode,
+): Promise<Record<string, RowAccess> | null> {
+  if (rows.length === 0 || (editableColumns.length === 0 && removeMode === null)) return null
+  const ids = rows.flatMap((row) =>
+    typeof row.id === 'string' || typeof row.id === 'number' ? [row.id] : [],
+  )
+  const resolved = await context._sessionVocabularyForItems?.(section.relatedListKey, ids)
+  const access: Record<string, RowAccess> = {}
+  for (const id of ids) {
+    const vocabulary = resolved?.get(id)
+    if (!vocabulary) {
+      access[String(id)] = { editableColumns: [], removable: false }
+      continue
+    }
+    const updatable = vocabulary.operations.update !== 'deny'
+    access[String(id)] = {
+      editableColumns: updatable
+        ? editableColumns.filter((column) => vocabulary.fields.get(column)?.update !== 'deny')
+        : [],
+      removable:
+        removeMode === 'delete'
+          ? vocabulary.operations.delete !== 'deny'
+          : removeMode === 'disconnect'
+            ? updatable &&
+              (section.backReferenceField === undefined ||
+                vocabulary.fields.get(section.backReferenceField)?.update !== 'deny')
+            : false,
+    }
+  }
+  return access
 }
 
 /** The serialisable props the pre-linked create drawer needs, or `null` to hide it. */
@@ -427,6 +473,9 @@ export async function RelationshipTable({
     ? []
     : resolveEditableColumns(section, relatedListConfig, relatedVocabulary)
 
+  const shownEditableColumns = editableColumns.filter((column) => !unreadable.has(column))
+  const rowAccess = await resolveRowAccess(context, section, rows, shownEditableColumns, removeMode)
+
   // Resolve relationship-column values to { id, label } and drop everything
   // outside the shown columns (keeping `id` for the row link).
   const shownFields: Record<string, FieldConfig> = {}
@@ -497,7 +546,8 @@ export async function RelationshipTable({
       labelColumn={
         labelColumn !== undefined && shownColumns.includes(labelColumn) ? labelColumn : undefined
       }
-      editableColumns={editableColumns.filter((column) => !unreadable.has(column))}
+      editableColumns={shownEditableColumns}
+      rowAccess={rowAccess ?? undefined}
     />
   )
 }

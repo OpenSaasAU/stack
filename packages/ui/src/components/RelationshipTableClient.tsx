@@ -124,6 +124,19 @@ export interface RelationshipTableClientProps {
    * (fully read-only), preserving the #734 behaviour.
    */
   editableColumns?: string[]
+  /**
+   * Each row's own write answers, keyed by row id, resolved server-side against
+   * the stored rows. A row listed here is editable only in the columns it names
+   * and shows the removal control only when `removable`; a row absent from it
+   * is read-only. Without this prop the table-wide {@link editableColumns} and
+   * {@link removeMode} apply to every row.
+   */
+  rowAccess?: Record<string, RowAccess>
+}
+
+export interface RowAccess {
+  editableColumns: string[]
+  removable: boolean
 }
 
 export interface RelationshipTablePagination {
@@ -305,10 +318,10 @@ export function RelationshipTableClient({
   labelColumn,
   pagination,
   editableColumns,
+  rowAccess,
 }: RelationshipTableClientProps) {
   const router = useRouter()
   const sumColumnSet = React.useMemo(() => new Set(sumColumns), [sumColumns])
-  const editableColumnSet = React.useMemo(() => new Set(editableColumns ?? []), [editableColumns])
 
   // Rows optimistically hidden after a successful removal (until the refresh
   // re-fetch settles), per-row failure reasons, the in-flight row, and the row
@@ -535,6 +548,9 @@ export function RelationshipTableClient({
           ) : (
             visibleRows.map((row) => {
               const rowId = String(row.id)
+              const rowEditable = new Set(
+                rowAccess ? (rowAccess[rowId]?.editableColumns ?? []) : editableColumns,
+              )
               const error = errors[rowId]
               return (
                 <TableRow
@@ -553,13 +569,13 @@ export function RelationshipTableClient({
                         field={fields[column] ?? { type: 'text' }}
                         basePath={basePath}
                         numeric={numeric}
-                        editable={editableColumnSet.has(column)}
+                        editable={rowEditable.has(column)}
                         relatedListKey={relatedListKey}
                         serverAction={serverAction}
                       />
                     )
                     const wrapsLink =
-                      !editableColumnSet.has(column) &&
+                      !rowEditable.has(column) &&
                       rendersAnchorFreeCell(fields[column] ?? { type: 'text' })
                     return (
                       <TableCell
@@ -602,21 +618,23 @@ export function RelationshipTableClient({
                         STICKY_ACTIONS_CELL,
                       )}
                     >
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        data-slot="relationship-table-remove"
-                        aria-label={`${removeVerb} ${rowLabelOf(rowId)}`}
-                        disabled={pendingId === rowId}
-                        onClick={(event) => {
-                          // Don't let the removal click also navigate the row.
-                          event.stopPropagation()
-                          onRemoveClick(rowId)
-                        }}
-                      >
-                        <span aria-hidden="true">✕</span>
-                      </Button>
+                      {(rowAccess ? (rowAccess[rowId]?.removable ?? false) : true) && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          data-slot="relationship-table-remove"
+                          aria-label={`${removeVerb} ${rowLabelOf(rowId)}`}
+                          disabled={pendingId === rowId}
+                          onClick={(event) => {
+                            // Don't let the removal click also navigate the row.
+                            event.stopPropagation()
+                            onRemoveClick(rowId)
+                          }}
+                        >
+                          <span aria-hidden="true">✕</span>
+                        </Button>
+                      )}
                       {error && (
                         <p
                           role="alert"
