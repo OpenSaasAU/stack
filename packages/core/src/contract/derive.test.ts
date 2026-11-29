@@ -853,6 +853,34 @@ describe('deriveContract — db.indexNaming', () => {
     ).toThrow(/more than once/)
   })
 
+  describe('foreign key name collisions', () => {
+    const listName = 'L'.repeat(55)
+    const build = (db?: { map: string }): OpenSaasConfig['lists'] => ({
+      Owner: { fields: { name: text() } },
+      [listName]: {
+        fields: {
+          ownerOne: relationship({ ref: 'Owner' }),
+          ownerTwo: relationship({ ref: 'Owner' }),
+        },
+        ...(db ? { db } : {}),
+      },
+    })
+
+    test('names a remedy that applies to a foreign key', () => {
+      expect(() => single(build(), { indexNaming: 'prisma7' })).toThrow(/db\.map/)
+    })
+
+    test('the remedy the message names gets generate through', () => {
+      const model = single(build({ map: 'Short' }), { indexNaming: 'prisma7' }).models.find(
+        (m) => m.name === listName,
+      )
+      expect(model?.foreignKeys.map((fk) => fk.name).sort()).toEqual([
+        'Short_ownerOneId_fkey',
+        'Short_ownerTwoId_fkey',
+      ])
+    })
+  })
+
   test('refuses an unknown value', () => {
     expect(() =>
       single({ Thing: { fields: { a: text() } } }, { indexNaming: 'prisma6' as 'prisma7' }),

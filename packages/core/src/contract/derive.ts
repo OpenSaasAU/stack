@@ -682,20 +682,40 @@ function applyPrisma7Names(model: ContractModel): void {
     foreignKey.name = prisma7Name(table, [physical(foreignKey.column)], 'fkey')
   }
 
-  const seen = new Set<string>()
-  const names = [
-    ...model.indexes.flatMap((index) => (index.name !== undefined ? [index.name] : [])),
+  const fkColumns = new Set(model.foreignKeys.map((foreignKey) => foreignKey.column))
+  const owners: { name: string; onForeignKey: boolean }[] = [
+    ...model.indexes.flatMap((index) =>
+      index.name !== undefined
+        ? [
+            {
+              name: index.name,
+              onForeignKey: index.columns.length === 1 && fkColumns.has(index.columns[0] ?? ''),
+            },
+          ]
+        : [],
+    ),
     ...model.foreignKeys.flatMap((foreignKey) =>
-      foreignKey.name !== undefined ? [foreignKey.name] : [],
+      foreignKey.name !== undefined ? [{ name: foreignKey.name, onForeignKey: true }] : [],
     ),
   ]
-  for (const name of names) {
-    if (seen.has(name)) {
+  const seen = new Map<string, boolean>()
+  for (const { name, onForeignKey } of owners) {
+    const earlier = seen.get(name)
+    if (earlier !== undefined) {
+      const fkRemedy =
+        'Give the list a shorter table name with db.map, or rename one of the relationship fields so the foreign key columns differ earlier in the name (db.indexes cannot name a foreign key).'
+      const indexRemedy = 'Give one of them an explicit db.indexes name.'
+      const remedy =
+        earlier && onForeignKey
+          ? fkRemedy
+          : earlier || onForeignKey
+            ? `${fkRemedy} If one is a plain index, ${indexRemedy.charAt(0).toLowerCase()}${indexRemedy.slice(1)}`
+            : indexRemedy
       throw new Error(
-        `List "${model.name}": db.indexNaming 'prisma7' derives the constraint name "${name}" more than once (a long name truncated to 63 bytes, or two constraints on the same columns). Give one of them an explicit db.indexes name.`,
+        `List "${model.name}": db.indexNaming 'prisma7' derives the constraint name "${name}" more than once (a long name truncated to 63 bytes, or two constraints on the same columns). ${remedy}`,
       )
     }
-    seen.add(name)
+    seen.set(name, onForeignKey)
   }
 }
 
