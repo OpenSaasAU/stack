@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import * as z from 'zod'
 import type { AccessContext, Session } from '../access/types.js'
-import type { McpCustomTool, OpenSaasConfig } from '../config/types.js'
+import type { McpCustomTool, McpDefaultToolsConfig, OpenSaasConfig } from '../config/types.js'
 import { checkbox, password, relationship, text, virtual } from '../fields/index.js'
 import { createTestDatabase, ormClientFor, type TestDatabase } from '../testing/context.js'
 import { getContext } from '../context/index.js'
@@ -369,6 +369,29 @@ function schemaConfig(): OpenSaasConfig {
   }
 }
 
+/**
+ * Turns on every list's generated write tools unless the list sets one itself.
+ * The suites below exercise what an enabled write tool does; the opt-in itself
+ * is covered by "generated write tools are opt-in per list".
+ */
+function withEveryWriteTool(config: OpenSaasConfig): OpenSaasConfig {
+  return {
+    ...config,
+    lists: Object.fromEntries(
+      Object.entries(config.lists).map(([listKey, listConfig]) => [
+        listKey,
+        {
+          ...listConfig,
+          mcp: {
+            ...listConfig.mcp,
+            tools: { create: true, update: true, delete: true, ...listConfig.mcp?.tools },
+          },
+        },
+      ]),
+    ),
+  }
+}
+
 type ToolList = Array<{ name: string; description: string; inputSchema: Record<string, unknown> }>
 
 describe('the MCP surface', () => {
@@ -388,6 +411,7 @@ describe('the MCP surface', () => {
 
   const session: McpSessionProvider = async () => ({
     userId: 'user-123',
+    clientId: 'client-1',
     scopes: ['read', 'write'],
   })
 
@@ -414,7 +438,12 @@ describe('the MCP surface', () => {
     getSession: McpSessionProvider = session,
     extra: { resourceMetadataUrl?: string } = {},
   ) {
-    return createMcpHandlers({ config, getSession, getContext: contextFor(config), ...extra })
+    return createMcpHandlers({
+      config: withEveryWriteTool(config),
+      getSession,
+      getContext: contextFor(config),
+      ...extra,
+    })
   }
 
   async function rpc(
@@ -473,13 +502,26 @@ describe('the MCP surface', () => {
     )
 
     test(
+      'list_settings_query refuses a where argument',
+      async () => {
+        const { body } = await callTool('list_settings_query', {
+          where: { siteName: { equals: 'x' } },
+        })
+        const result = body?.result as { isError?: boolean; content: { text: string }[] }
+        expect(result.isError).toBe(true)
+        expect(result.content[0]?.text).toContain('takes no "where"')
+      },
+      BOOT,
+    )
+
+    test(
       'a session denied query gets the empty value',
       async () => {
         const { body } = await rpc(
           'tools/call',
           { name: 'list_settings_query', arguments: {} },
           undefined,
-          async () => ({ userId: 'someone-else', scopes: ['read'] }),
+          async () => ({ userId: 'someone-else', clientId: 'client-1', scopes: ['read'] }),
         )
         expect(body?.error).toBeDefined()
       },
@@ -654,7 +696,7 @@ describe('the MCP surface', () => {
         const handlers = handlersFor(schemaConfig(), async (req) => {
           seen.push({ method: req.method, url: req.url })
           await req.text()
-          return { userId: 'user-123' }
+          return { userId: 'user-123', clientId: 'client-1' }
         })
 
         const response = await handlers.POST(
@@ -699,8 +741,8 @@ describe('the MCP surface', () => {
         const config = schemaConfig()
         const spy = vi.fn(contextFor(config))
         const poisoned: McpSessionProvider = async () => {
-          const parsed: { userId: string; team: string } = JSON.parse(
-            '{"userId":"user-123","team":"blue","__proto__":{"role":"admin"}}',
+          const parsed: { userId: string; clientId: string; team: string } = JSON.parse(
+            '{"userId":"user-123","clientId":"client-1","team":"blue","__proto__":{"role":"admin"}}',
           )
           return parsed
         }
@@ -728,6 +770,7 @@ describe('the MCP surface', () => {
       async () => {
         const withUndefinedField: McpSessionProvider = async () => ({
           userId: 'user-123',
+          clientId: 'client-1',
           role: undefined,
         })
 
@@ -781,7 +824,7 @@ describe('the MCP surface', () => {
       async () => {
         const config = schemaConfig()
         const handlers = createMcpHandlers({
-          config,
+          config: withEveryWriteTool(config),
           getSession: session,
           getContext: appFacingContextFor(config),
         })
@@ -1047,9 +1090,17 @@ describe('the MCP surface', () => {
    * and the predicate check already use.
    */
   describe('the field grain of the published vocabulary', () => {
-    const anonymous: McpSessionProvider = async () => ({ userId: 'anon-1' })
-    const author: McpSessionProvider = async () => ({ userId: 'user-123', role: 'author' })
-    const admin: McpSessionProvider = async () => ({ userId: 'admin-1', role: 'admin' })
+    const anonymous: McpSessionProvider = async () => ({ userId: 'anon-1', clientId: 'client-1' })
+    const author: McpSessionProvider = async () => ({
+      userId: 'user-123',
+      clientId: 'client-1',
+      role: 'author',
+    })
+    const admin: McpSessionProvider = async () => ({
+      userId: 'admin-1',
+      clientId: 'client-1',
+      role: 'admin',
+    })
 
     async function toolsFor(getSession: McpSessionProvider): Promise<ToolList> {
       const { body } = await rpc('tools/list', undefined, schemaConfig(), getSession)
@@ -1692,6 +1743,209 @@ describe('the MCP surface', () => {
     )
   })
 
+  describe('generated write tools are opt-in per list', () => {
+    const WRITE_TOOL = /^list_[a-zA-Z0-9]+_(create|update|delete)$/
+
+    async function rawRpc(
+      config: OpenSaasConfig,
+      method: string,
+      params?: unknown,
+      getSession: McpSessionProvider = session,
+    ): Promise<Record<string, unknown>> {
+      const handlers = createMcpHandlers({ config, getSession, getContext: contextFor(config) })
+      const response = await handlers.POST(
+        new Request('http://localhost/api/mcp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+        }),
+      )
+      return JSON.parse(await response.text())
+    }
+
+    async function toolNames(config: OpenSaasConfig, getSession?: McpSessionProvider) {
+      const body = await rawRpc(config, 'tools/list', undefined, getSession)
+      return (body.result as { tools: ToolList }).tools.map((tool) => tool.name)
+    }
+
+    const call = (config: OpenSaasConfig, name: string, args: Record<string, unknown>) =>
+      rawRpc(config, 'tools/call', { name, arguments: args })
+
+    test(
+      'with no list opting in, no write tool is listed and the query tools still are',
+      async () => {
+        const names = await toolNames(schemaConfig())
+
+        expect(names.filter((name) => WRITE_TOOL.test(name))).toEqual([])
+        expect(names).toEqual(
+          expect.arrayContaining(['list_post_query', 'list_user_query', 'list_comment_query']),
+        )
+      },
+      BOOT,
+    )
+
+    test(
+      'with no list opting in, every write tool answers as an unknown tool and writes nothing',
+      async () => {
+        const config = schemaConfig()
+        const context = await contextFor(config)()
+        const seeded = await context.db.Post.create({ data: { title: 'seed' } })
+        if (seeded === null) throw new Error('seed denied')
+        const id = String(seeded.id)
+
+        const attempts: Array<[string, Record<string, unknown>]> = [
+          ['list_post_create', { data: { title: 'agent' } }],
+          ['list_post_update', { where: { id }, data: { title: 'agent' } }],
+          ['list_post_delete', { where: { id } }],
+        ]
+        for (const [name, args] of attempts) {
+          const body = await call(config, name, args)
+          expect(body.result).toBeUndefined()
+          expect((body.error as { message: string }).message).toBe(`Unknown tool: ${name}`)
+        }
+
+        expect(await context.db.Post.all()).toMatchObject([{ id: seeded.id, title: 'seed' }])
+      },
+      BOOT,
+    )
+
+    test(
+      'opting in to one operation on one list enables that tool alone',
+      async () => {
+        const config = schemaConfig()
+        config.lists.Post.mcp = { tools: { update: true } }
+
+        const names = await toolNames(config)
+        expect(names.filter((name) => WRITE_TOOL.test(name))).toEqual(['list_post_update'])
+
+        const context = await contextFor(config)()
+        const seeded = await context.db.Post.create({ data: { title: 'seed' } })
+        if (seeded === null) throw new Error('seed denied')
+
+        const updated = await call(config, 'list_post_update', {
+          where: { id: seeded.id },
+          data: { title: 'renamed' },
+        })
+        expect((updated.result as { isError?: boolean }).isError).toBeUndefined()
+        expect(await context.db.Post.all()).toMatchObject([{ title: 'renamed' }])
+
+        for (const name of ['list_post_create', 'list_post_delete', 'list_user_update']) {
+          const body = await call(config, name, { where: { id: seeded.id }, data: {} })
+          expect((body.error as { message: string }).message).toBe(`Unknown tool: ${name}`)
+        }
+      },
+      BOOT,
+    )
+
+    test(
+      "an enabled write tool still runs the list's access and hooks",
+      async () => {
+        const config = schemaConfig()
+        config.lists.Post.mcp = { tools: { create: true, delete: true } }
+        config.lists.Post.access = {
+          operation: { query: () => true, create: () => true, delete: () => false },
+        }
+        config.lists.Post.hooks = {
+          resolveInput: async ({ resolvedData }) => ({ ...resolvedData, content: 'from the hook' }),
+        }
+
+        const created = await call(config, 'list_post_create', { data: { title: 'agent' } })
+        expect((created.result as { isError?: boolean }).isError).toBeUndefined()
+        const context = await contextFor(config)()
+        const rows = await context.db.Post.all()
+        expect(rows).toMatchObject([{ title: 'agent', content: 'from the hook' }])
+
+        const deleted = await call(config, 'list_post_delete', { where: { id: rows[0].id } })
+        expect((deleted.result as { isError?: boolean }).isError).toBe(true)
+        expect(await context.db.Post.all()).toHaveLength(1)
+      },
+      BOOT,
+    )
+
+    test(
+      'an enabled write tool still needs the write scope',
+      async () => {
+        const config = schemaConfig()
+        config.mcp = { enabled: true, scopes: { read: 'read', write: 'write' } }
+        config.lists.Post.mcp = { tools: { create: true } }
+        const readOnly: McpSessionProvider = async () => ({
+          userId: 'user-123',
+          clientId: 'client-1',
+          scopes: ['read'],
+        })
+
+        expect(await toolNames(config)).toContain('list_post_create')
+        expect(await toolNames(config, readOnly)).not.toContain('list_post_create')
+      },
+      BOOT,
+    )
+
+    test(
+      'the app-wide read default still governs the query tools',
+      async () => {
+        const config = schemaConfig()
+        config.mcp = { enabled: true, defaultTools: { read: false } }
+        config.lists.Post.mcp = { tools: { read: true } }
+
+        const names = await toolNames(config)
+        expect(names).toContain('list_post_query')
+        expect(names).not.toContain('list_user_query')
+      },
+      BOOT,
+    )
+
+    test(
+      'a custom tool on a list with no write opt-in is listed and runs',
+      async () => {
+        const config = schemaConfig()
+        config.lists.Post.mcp = {
+          customTools: [
+            {
+              name: 'echo',
+              description: 'Echo',
+              inputSchema: z.object({ word: z.string() }),
+              handler: async ({ input }: { input: { word: string } }) => ({ echoed: input.word }),
+            },
+          ],
+        }
+
+        expect(await toolNames(config)).toContain('echo')
+        const body = await call(config, 'echo', { word: 'hi' })
+        const text = (body.result as { content: Array<{ text: string }> }).content[0].text
+        expect(JSON.parse(text)).toEqual({ echoed: 'hi' })
+      },
+      BOOT,
+    )
+
+    test.each(['create', 'update', 'delete'] as const)(
+      'mcp.defaultTools.%s is refused, even set to false, naming the per-list key',
+      (key) => {
+        const refused: Record<typeof key, McpDefaultToolsConfig> = {
+          create: {
+            read: true,
+            // @ts-expect-error -- a removed key
+            create: false,
+          },
+          update: {
+            read: true,
+            // @ts-expect-error -- a removed key
+            update: false,
+          },
+          delete: {
+            read: true,
+            // @ts-expect-error -- a removed key
+            delete: false,
+          },
+        }
+        const config = schemaConfig()
+        config.mcp = { enabled: true, defaultTools: refused[key] }
+        expect(() =>
+          createMcpHandlers({ config, getSession: session, getContext: contextFor(config) }),
+        ).toThrow(`mcp.tools.${key}: true`)
+      },
+    )
+  })
+
   describe('the MCP opt-outs tools/call enforces', () => {
     const errorMessage = (body: Record<string, unknown> | null) =>
       (body?.error as { message: string } | undefined)?.message
@@ -1791,6 +2045,69 @@ describe('the MCP surface', () => {
     )
 
     test(
+      'a throwing query rule on a list the where never names does not fail the where',
+      async () => {
+        const base = schemaConfig()
+        const config: OpenSaasConfig = {
+          ...base,
+          lists: {
+            ...base.lists,
+            Comment: {
+              ...base.lists.Comment,
+              access: {
+                operation: {
+                  query: () => {
+                    throw new Error('boom')
+                  },
+                },
+              },
+            },
+          },
+        }
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+        const { body } = await callTool(
+          'list_user_query',
+          { where: { name: { equals: 'x' } } },
+          config,
+        )
+        const result = body?.result as { isError?: boolean }
+        expect(result.isError).not.toBe(true)
+      },
+      BOOT,
+    )
+
+    test(
+      'a __proto__ key in where is refused as an unknown field',
+      async () => {
+        const { body } = await callTool(
+          'list_user_query',
+          { where: JSON.parse('{"__proto__":{"equals":1}}') },
+          schemaConfig(),
+        )
+        const result = body?.result as { isError?: boolean; content: Array<{ text: string }> }
+        expect(result.isError).toBe(true)
+        expect(result.content[0].text).toContain('__proto__')
+      },
+      BOOT,
+    )
+
+    test(
+      'an oversized in list is refused with the named cap',
+      async () => {
+        const ids = Array.from({ length: 10_001 }, (_, i) => `id${i}`)
+        const { body } = await callTool(
+          'list_user_query',
+          { where: { name: { in: ids } } },
+          schemaConfig(),
+        )
+        const result = body?.result as { isError?: boolean; content: Array<{ text: string }> }
+        expect(result.isError).toBe(true)
+        expect(result.content[0].text).toContain('in/notIn')
+      },
+      BOOT,
+    )
+
+    test(
       'an operation switched off is refused as an unknown tool',
       async () => {
         const config = withOverrides()
@@ -1851,7 +2168,11 @@ describe('the MCP surface', () => {
   })
 
   describe('opt-in OAuth scopes', () => {
-    const readOnly: McpSessionProvider = async () => ({ userId: 'user-123', scopes: ['mcp:read'] })
+    const readOnly: McpSessionProvider = async () => ({
+      userId: 'user-123',
+      clientId: 'client-1',
+      scopes: ['mcp:read'],
+    })
     const resultText = (body: Record<string, unknown> | null) =>
       (body?.result as { content: { text: string }[]; isError?: boolean }).content[0].text
 
@@ -1910,11 +2231,123 @@ describe('the MCP surface', () => {
     )
 
     test(
+      'a write returns only the id to a token without the list read scope',
+      async () => {
+        const config = scoped({ read: 'mcp:read', write: 'mcp:write' })
+        const call = async (scopes: string[]) => {
+          const { body } = await rpc(
+            'tools/call',
+            { name: 'list_user_create', arguments: { data: {} } },
+            config,
+            async () => ({ userId: 'user-123', clientId: 'client-1', scopes }),
+          )
+          return JSON.parse(resultText(body)) as Record<string, unknown>
+        }
+        const writeOnly = await call(['mcp:write'])
+        expect(writeOnly).toHaveProperty('id')
+        expect(writeOnly).not.toHaveProperty('item')
+        const both = await call(['mcp:write', 'mcp:read'])
+        expect(both).toHaveProperty('item')
+      },
+      BOOT,
+    )
+
+    describe('across a relation', () => {
+      const base = schemaConfig()
+      const config: OpenSaasConfig = {
+        ...base,
+        mcp: { ...base.mcp, enabled: true, scopes: { read: 'r:base', write: 'w:base' } },
+        lists: {
+          ...base.lists,
+          User: { ...base.lists.User, mcp: { scopes: { read: 'u:read', write: 'u:write' } } },
+        },
+      }
+      const holding =
+        (...scopes: string[]): McpSessionProvider =>
+        async () => ({
+          userId: 'user-123',
+          clientId: 'client-1',
+          scopes: ['r:base', 'w:base', ...scopes],
+        })
+      type Schema = { properties?: Record<string, unknown> }
+      const schemas = async (provider: McpSessionProvider, tool: string) => {
+        const { body } = await rpc('tools/list', undefined, config, provider)
+        const found = (
+          body?.result as { tools: { name: string; inputSchema: Schema }[] }
+        ).tools.find((t) => t.name === tool)
+        return found?.inputSchema.properties ?? {}
+      }
+      const isError = (body: Record<string, unknown> | null) =>
+        (body?.result as { isError?: boolean }).isError === true
+      const query = (args: Record<string, unknown>, provider: McpSessionProvider) =>
+        rpc('tools/call', { name: 'list_post_query', arguments: args }, config, provider)
+
+      test(
+        'a relation to a list whose read scope is missing is not advertised, and is refused by name',
+        async () => {
+          const without = holding()
+          const fieldsWithout = (await schemas(without, 'list_post_query')).fields as Schema
+          expect(fieldsWithout.properties).not.toHaveProperty('author')
+          expect(
+            isError(
+              (await query({ fields: { author: { fields: { name: true } } } }, without)).body,
+            ),
+          ).toBe(true)
+
+          const withRead = holding('u:read')
+          const fieldsWith = (await schemas(withRead, 'list_post_query')).fields as Schema
+          expect(fieldsWith.properties).toHaveProperty('author')
+          expect(
+            isError(
+              (await query({ fields: { author: { fields: { name: true } } } }, withRead)).body,
+            ),
+          ).toBe(false)
+        },
+        BOOT,
+      )
+
+      test(
+        'where and orderBy through a relation need the target read scope',
+        async () => {
+          const where = { author: { some: { name: { equals: 'x' } } } }
+          expect(isError((await query({ where }, holding())).body)).toBe(true)
+          expect(isError((await query({ where }, holding('u:read'))).body)).toBe(false)
+          expect(isError((await query({ where }, holding('u:write'))).body)).toBe(true)
+        },
+        BOOT,
+      )
+
+      test(
+        'connect needs the target write scope, independently of its read scope',
+        async () => {
+          const create = (provider: McpSessionProvider) =>
+            schemas(provider, 'list_post_create').then((data) => data.data as Schema)
+          expect((await create(holding())).properties).not.toHaveProperty('author')
+          expect((await create(holding('u:read'))).properties).not.toHaveProperty('author')
+          expect((await create(holding('u:write'))).properties).toHaveProperty('author')
+
+          const refused = await rpc(
+            'tools/call',
+            {
+              name: 'list_post_create',
+              arguments: { data: { title: 't', author: { connect: { id: 'x' } } } },
+            },
+            config,
+            holding('u:read'),
+          )
+          expect(isError(refused.body)).toBe(true)
+        },
+        BOOT,
+      )
+    })
+
+    test(
       'a list override takes precedence over the config-level scope',
       async () => {
         const config = scoped({ write: 'mcp:write' }, { write: 'user:write' })
         const holder: McpSessionProvider = async () => ({
           userId: 'user-123',
+          clientId: 'client-1',
           scopes: ['user:write'],
         })
         expect(await names(config, holder)).toContain('list_user_create')
@@ -1944,6 +2377,7 @@ describe('the MCP surface', () => {
 
         const holder: McpSessionProvider = async () => ({
           userId: 'user-123',
+          clientId: 'client-1',
           scopes: ['reports:run'],
         })
         const ran = await rpc('tools/call', { name: 'runReport', arguments: {} }, config, holder)
@@ -1957,7 +2391,7 @@ describe('the MCP surface', () => {
   describe('custom tool default scope', () => {
     const asScopes =
       (scopes: string[]): McpSessionProvider =>
-      async () => ({ userId: 'user-123', scopes })
+      async () => ({ userId: 'user-123', clientId: 'client-1', scopes })
     const tool = (scopes?: string[]): McpCustomTool => ({
       name: 'doThing',
       description: 'd',

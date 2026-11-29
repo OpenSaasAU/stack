@@ -128,6 +128,7 @@ async function main(): Promise<void> {
 
   let session: McpSession | null = {
     userId,
+    clientId: 'test-mcp-tools',
     scopes: ['openid', 'profile', 'email', 'mcp:read', 'mcp:write'],
   }
   const { POST } = createMcpHandlers({
@@ -165,6 +166,13 @@ async function main(): Promise<void> {
     ]) {
       assert(names.includes(expected), `${expected} missing from ${names.join(', ')}`)
     }
+  })
+  await check('no list that did not opt in advertises a write tool', () => {
+    const writes = names.filter((name) => /^list_[a-zA-Z0-9]+_(create|update|delete)$/.test(name))
+    assert(
+      writes.every((name) => name.startsWith('list_post_')),
+      `unexpected write tools: ${writes.join(', ')}`,
+    )
   })
   await check('the two custom tools are advertised beside them', () => {
     assert(names.includes('publishPost'))
@@ -244,7 +252,11 @@ async function main(): Promise<void> {
     )
     assert.equal(refused.status, 401)
     assert.match(refused.headers.get('WWW-Authenticate') ?? '', /^Bearer realm="\/api\/mcp"/)
-    session = { userId, scopes: ['openid', 'profile', 'email', 'mcp:read', 'mcp:write'] }
+    session = {
+      userId,
+      clientId: 'test-mcp-tools',
+      scopes: ['openid', 'profile', 'email', 'mcp:read', 'mcp:write'],
+    }
   })
 
   console.log('\nDeletes')

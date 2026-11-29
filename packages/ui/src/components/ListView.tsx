@@ -4,7 +4,7 @@ import { AlertTriangle, Plus } from 'lucide-react'
 import { ListViewClient } from './ListViewClient.js'
 import type { SerializedBulkAction } from './BulkActions.js'
 import type { SerializedRowAction } from './RowActions.js'
-import { formatListName } from '../lib/utils.js'
+import { formatListName, formatListPlural } from '../lib/utils.js'
 import { projectFieldConfigs } from '../lib/serializeFieldConfig.js'
 import { computeDefaultColumns, withStructuralTimestampDefaults } from '../lib/defaultColumns.js'
 import { resolveListUi } from '../lib/resolveListUi.js'
@@ -16,6 +16,8 @@ import { fieldReadable, vocabularyQuestionsOf } from '../lib/vocabularyQuestions
 import { planAdminRead } from '../lib/adminReadPlan.js'
 import { EmptyState } from './EmptyState.js'
 import { UnavailableState } from './UnavailableState.js'
+import { localiseTimestampDays } from '../lib/zonedDays.js'
+import { readViewerTimeZone } from '../lib/readViewerTimeZone.js'
 import { PageHeader } from './PageHeader.js'
 import { Button } from '../primitives/button.js'
 import type { ServerActionInput } from '../server/types.js'
@@ -28,6 +30,7 @@ import {
   type RowAction,
   engineContextOf,
   buildFilterWhere,
+  FilterTooLongError,
   collectFilterSpecs,
   filterSuggestionsOf,
   filterValueRecordId,
@@ -303,19 +306,44 @@ async function resolveCountLinks(
   return Object.fromEntries(entries.filter((entry) => entry !== null))
 }
 
-function ListLoadFailure({ title, href }: { title: string; href: string }) {
+function ListLoadFailure({
+  title,
+  href,
+  reloadHref = href,
+  filtered = false,
+  tooLong = false,
+}: {
+  title: string
+  href: string
+  reloadHref?: string
+  filtered?: boolean
+  tooLong?: boolean
+}) {
   return (
     <div className="p-4 md:p-8">
       <PageHeader title={title} />
       <div role="alert" data-slot="list-view-error">
         <EmptyState
           icon={<AlertTriangle className="h-6 w-6" />}
-          title="This list could not be loaded"
-          description="Something went wrong while reading it, so its records are not shown here. Nothing has been changed."
+          title={tooLong ? 'This search is too long' : 'This list could not be loaded'}
+          description={
+            tooLong
+              ? 'It has more words or values than a search can carry. Clear the filters and search again with fewer.'
+              : 'Something went wrong while reading it, so its records are not shown here. Nothing has been changed.'
+          }
           actions={
-            <Button asChild size="sm" variant="outline">
-              <Link href={href}>Reload list</Link>
-            </Button>
+            <>
+              {!tooLong && (
+                <Button asChild size="sm" variant="outline">
+                  <Link href={reloadHref}>Reload list</Link>
+                </Button>
+              )}
+              {filtered && (
+                <Button asChild size="sm" variant="outline">
+                  <Link href={href}>Clear filters</Link>
+                </Button>
+              )}
+            </>
           }
         />
       </div>
@@ -424,6 +452,22 @@ export interface ListViewProps {
    * omitted, no bulk delete is offered.
    */
   serverAction?: (input: ServerActionInput) => Promise<unknown>
+  /**
+   * The viewer's IANA time zone. An open Preset view's plain `YYYY-MM-DD`
+   * days on timestamp fields mean that day in this zone. Defaults to the
+   * zone the admin's browser recorded in the `opensaas-tz` cookie, else UTC.
+   */
+  timeZone?: string
+}
+
+async function localisePresetDays(
+  query: string,
+  fields: FilterFields,
+  timeZone: string | undefined,
+): Promise<string> {
+  if (localiseTimestampDays(query, fields, 'UTC') === query) return query
+  const zone = timeZone ?? (await readViewerTimeZone())
+  return zone === undefined ? query : localiseTimestampDays(query, fields, zone)
 }
 
 export async function ListView({
@@ -441,6 +485,7 @@ export async function ListView({
   sort,
   preset,
   serverAction,
+  timeZone,
 }: ListViewProps) {
   const context = engineContextOf(appContext)
   const key = listKey
@@ -458,7 +503,8 @@ export async function ListView({
     )
   }
 
-  const title = formatListName(listKey)
+  const title = formatListPlural(listKey, listConfig?.ui?.plural)
+  const recordName = formatListName(listKey)
   const listHref = `${basePath}/${urlKey}`
   let vocabulary: SessionVocabulary
   try {
@@ -476,7 +522,9 @@ export async function ListView({
       <div className="p-4 md:p-8">
         <PageHeader
           title={title}
-          actions={canCreate ? <CreateLink title={title} href={`${listHref}/create`} /> : undefined}
+          actions={
+            canCreate ? <CreateLink title={recordName} href={`${listHref}/create`} /> : undefined
+          }
         />
         <UnavailableState
           slot="list-view-unavailable"
@@ -516,12 +564,12 @@ export async function ListView({
   )
   const presetViews = resolvePresetViews(listConfig, listKey, context, preset)
   const activePreset = await presetViews.active
-  const activeSearch = activePreset
+  const presetSearch = activePreset
     ? withholdFilterFields(
         activePreset.search,
         notFilterableFieldsOf(vocabulary, Object.keys(listFields)),
       )
-    : search
+    : undefined
   const sortCandidates = [sort, activePreset?.sort, initialSort]
 
   const filterSpecs = await collectFilterSpecs(listConfig, listKey, config, { context })
@@ -529,6 +577,10 @@ export async function ListView({
   const filterFields: FilterFields = new Map(
     filterSuggestions.map((suggestion) => [suggestion.field, suggestion]),
   )
+  const activeSearch =
+    presetSearch === undefined
+      ? search
+      : await localisePresetDays(presetSearch, filterFields, timeZone)
   const searchEntries = activeSearch ? hydrateEntries(activeSearch) : []
   const searchTokens = searchEntries.map((entry) => entry.token)
   const autoColumns = filteredFields(searchTokens, filterFields).filter(
@@ -595,9 +647,11 @@ export async function ListView({
       scoped.select(...readPlan.columns),
     )
 
-    const sorted = activeSort
-      ? withRelations.orderBy({ [activeSort.field]: activeSort.direction })
-      : withRelations
+    const sorted = (
+      activeSort
+        ? withRelations.orderBy({ [activeSort.field]: activeSort.direction })
+        : withRelations
+    ).orderBy(activeSort?.field === 'id' ? [] : { id: 'asc' })
 
     // The total is the same scoped read, counted in the database — so it can
     // only ever equal the number of rows this session may page through.
@@ -611,8 +665,19 @@ export async function ListView({
     countLinks = links
   } catch (error) {
     unstable_rethrow(error)
-    console.error(`Failed to fetch ${listKey}:`, error)
-    return <ListLoadFailure title={title} href={listHref} />
+    const tooLong = error instanceof FilterTooLongError
+    if (!tooLong) console.error(`Failed to fetch ${listKey}:`, error)
+    return (
+      <ListLoadFailure
+        title={title}
+        href={listHref}
+        reloadHref={
+          activeSearch ? `${listHref}?search=${encodeURIComponent(activeSearch)}` : listHref
+        }
+        filtered={searchEntries.length > 0}
+        tooLong={tooLong}
+      />
+    )
   }
 
   const relationshipRefs: Record<string, string> = {}
@@ -724,7 +789,9 @@ export async function ListView({
       <PageHeader
         title={title}
         description={`${total} ${total === 1 ? 'item' : 'items'}`}
-        actions={canCreate ? <CreateLink title={title} href={`${listHref}/create`} /> : undefined}
+        actions={
+          canCreate ? <CreateLink title={recordName} href={`${listHref}/create`} /> : undefined
+        }
       />
 
       <ListViewClient
@@ -758,6 +825,7 @@ export async function ListView({
         canCreate={canCreate}
         avatarColumn={avatarColumn}
         labelColumn={labelColumn}
+        pluralLabel={listConfig.ui?.plural}
         bulkActions={bulkActions}
         rowActions={visibleRowActions.map(serializeRowAction)}
         rowActionKeys={rowActionKeys}

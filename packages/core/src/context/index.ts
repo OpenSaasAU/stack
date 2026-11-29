@@ -1,7 +1,8 @@
 import type { OpenSaasConfig, ListConfig } from '../config/types.js'
 import type { Session, AccessContext, AccessControlledDB, StorageUtils } from '../access/index.js'
 import { checkAccess } from '../access/index.js'
-import { ValidationError, DatabaseError } from '../hooks/index.js'
+import { bindSessionReadOnly, sealSession } from '../access/actor.js'
+import { ValidationError, DatabaseError, isPlainObject } from '../hooks/index.js'
 import { databaseErrorMessage, normalizeDatabaseError } from '../lib/prisma-errors.js'
 import { isClientSafeError } from '../lib/client-safe-error.js'
 import { nullPrototypeRegistry } from '../lib/null-prototype-registry.js'
@@ -17,6 +18,7 @@ import {
   createLivenessProbe,
   createRowLockLane,
   RowLockUnavailableError,
+  RowLockLaneUnavailableError,
   unusableRowLockLane,
   type RowLockLane,
 } from '../secured/lock.js'
@@ -45,7 +47,8 @@ import {
   updateWriteStrategy,
   deleteWriteStrategy,
 } from './write-pipeline.js'
-import { resolveJunctionEdge } from './junction.js'
+import { resolveJunctionEdge, resolveLinkableScope, type LinkableScope } from './junction.js'
+import type { Where, WhereValue } from '../secured/vocabulary.js'
 import {
   assertListMembersResolve,
   resolveListMember,
@@ -62,6 +65,8 @@ import {
 } from '../access/transaction-registry.js'
 export { TransactionRolledBackError }
 import type { TransactionSettleOutcome } from '../access/transaction-registry.js'
+
+const LINKED_TARGET_LIMIT = 1000
 
 export type ServerActionProps =
   | { listKey: string; action: 'create'; data: Record<string, unknown> }
@@ -167,6 +172,8 @@ export type ServerActionProps =
       search?: string
       take?: number
       selectedIds?: string[]
+      /** Leave out the records already linked to this row of `listKey` through `field`. */
+      linkableFor?: string
     }
 
 /**
@@ -608,7 +615,7 @@ function transactionFace(
       fn: (txContext: StackTransactionContext<AccessControlledDB>) => Promise<T>,
     ): Promise<T> => joinNested(fn, face, owner),
   }
-  return face
+  return bindSessionReadOnly(face)
 }
 
 // A database failure reaches the client as the stack's own message (ADR-0042),
@@ -722,7 +729,7 @@ function assertValidSession(session: Session | null): void {
 export function getContext<TConfig extends OpenSaasConfig>(
   config: TConfig,
   ormHandle: OrmClient,
-  session: Session | null,
+  givenSession: Session | null,
   storage?: StorageUtils,
   _isSudo: boolean = false,
   // Internal: when rebuilding the context against a transaction client, reuse the
@@ -753,7 +760,8 @@ export function getContext<TConfig extends OpenSaasConfig>(
   // fresh, non-transactional context, which is its own base.
   _baseContext?: AccessContext,
 ): StackContext<AccessControlledDB> {
-  assertValidSession(session)
+  assertValidSession(givenSession)
+  const session = givenSession === null ? null : sealSession(givenSession)
 
   // Broad type to allow dynamic model access; populated by populateDbDelegate below.
   const db: Record<string, unknown> = {}
@@ -936,11 +944,13 @@ export function getContext<TConfig extends OpenSaasConfig>(
         return { bulkAction: false, error: 'Access denied' }
       }
       try {
-        const result = await action.handler({
-          listKey: props.listKey,
-          ids: props.ids,
-          context,
-        })
+        const result = await transaction(async (tx) =>
+          action.handler({
+            listKey: props.listKey,
+            ids: props.ids,
+            context: engineContextOf(tx),
+          }),
+        )
         return { bulkAction: true, message: result?.message }
       } catch (error) {
         const failure = clientFailure(error, config, props.listKey, props.action, {
@@ -1313,13 +1323,38 @@ export function getContext<TConfig extends OpenSaasConfig>(
           }
         }
 
-        const relatedListKey = fieldConfig.ref.split('.')[0]
+        const linkedTargetIds = async (
+          linkable: Extract<LinkableScope, { kind: 'junction' }>,
+        ): Promise<WhereValue[]> => {
+          const rows = await context.db[linkable.junctionListKey]
+            .where(linkable.linkedRows)
+            .limit(LINKED_TARGET_LIMIT)
+            .all()
+          return rows.flatMap((row) => {
+            const id = row[linkable.targetForeignKey]
+            return typeof id === 'string' || typeof id === 'number' ? [id] : []
+          })
+        }
+        let relatedListKey = fieldConfig.ref.split('.')[0]
+        let scope: Where | undefined
+        if (props.linkableFor !== undefined) {
+          const parentId = parseId(props.listKey, props.linkableFor)
+          if (parentId === null) return { options: [], searched: false }
+          const linkable = resolveLinkableScope(config, props.listKey, props.field, parentId)
+          if (linkable === null) return { options: [], searched: false }
+          relatedListKey = linkable.listKey
+          scope =
+            linkable.kind === 'where'
+              ? linkable.where
+              : { id: { notIn: await linkedTargetIds(linkable) } }
+        }
         const labelReadable = await isRelationshipLabelReadable(context, config, relatedListKey)
         const options = await getRelationshipOptions(context, config, relatedListKey, {
           labelReadable,
           search: props.search,
           take: props.take,
           selectedIds: props.selectedIds,
+          scope,
         })
         const searched =
           relationshipSearchWhere(config, relatedListKey, {
@@ -1527,7 +1562,8 @@ export function getContext<TConfig extends OpenSaasConfig>(
     _isSudo,
     [ENGINE_FACE]: context,
   }
-  return returned
+  bindSessionReadOnly(context)
+  return bindSessionReadOnly(returned)
 }
 
 function vocabularyDerivedFrom(
@@ -1613,7 +1649,7 @@ export function populateDbDelegate(
 
     if (listMembers.get(listName)?.singleton === true) {
       operations.get = resolvingConstraints(
-        createGet(listName, listConfig, read, context, createOp),
+        createGet(listName, listConfig, read, context, createOp, lock),
         config,
       )
     } else {
@@ -1678,6 +1714,12 @@ function assertWriteArgs(
   if (args === null || typeof args !== 'object') {
     throw new ValidationError(
       [`${operation}() on "${listName}" takes an argument object with ${allowed.join(', ')}.`],
+      {},
+    )
+  }
+  if (operation !== 'delete' && !isPlainObject(Reflect.get(args, 'data'))) {
+    throw new ValidationError(
+      [`${operation}() on "${listName}" takes \`data\` as an object of field values.`],
       {},
     )
   }
@@ -1820,6 +1862,16 @@ function assertBooleanInclude(
  * so the create is refused and `get()` answers `null` — the same `null` a
  * denied or an absent row answers with.
  */
+async function tookSingletonLock(lock: RowLockLane, listName: string): Promise<boolean> {
+  try {
+    await lock.advisory(`opensaas:singleton-create:${listName}`)
+    return true
+  } catch (error) {
+    if (error instanceof RowLockLaneUnavailableError) return false
+    throw error
+  }
+}
+
 function createGet(
   listName: string,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- ListConfig must accept any TypeInfo
@@ -1827,6 +1879,7 @@ function createGet(
   read: SecuredQuery,
   context: AccessContext,
   createFn: (args: { data: Record<string, unknown> }) => Promise<OrmRow | null>,
+  lock?: RowLockLane,
 ) {
   return async (args?: {
     include?: Record<string, unknown>
@@ -1859,6 +1912,11 @@ function createGet(
         context,
       })
       if (readable !== true) return null
+    }
+
+    if (lock !== undefined && (await tookSingletonLock(lock, listName))) {
+      const settled = await scoped.first()
+      if (settled) return settled
     }
 
     try {

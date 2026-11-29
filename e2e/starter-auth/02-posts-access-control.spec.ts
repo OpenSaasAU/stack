@@ -7,8 +7,8 @@ test.describe('Posts CRUD and Access Control', () => {
       // Try to access admin directly without signing in
       await page.goto('/admin')
 
-      // Should show access denied message
-      await expect(page.locator('text=/access denied/i')).toBeVisible({ timeout: 5000 })
+      // Should redirect to sign-in
+      await expect(page).toHaveURL(/\/sign-in/, { timeout: 5000 })
     })
 
     test('should only show published posts to unauthenticated users', async ({
@@ -228,7 +228,7 @@ test.describe('Posts CRUD and Access Control', () => {
       // Update title
       const updatedTitle = `Updated ${Date.now()}`
       await page.fill('input[name="title"]', updatedTitle)
-      await page.click('button[type="submit"]')
+      await page.getByRole('button', { name: 'Save and close' }).click()
 
       // Wait for navigation back to list page
       await page.waitForURL(/\/admin\/post$/, { timeout: 10000 })

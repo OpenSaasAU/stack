@@ -13,6 +13,7 @@ import {
   writeContext,
   projectDependsOnNext,
   writePluginTypes,
+  writeProcedures,
   writeTables,
   resolveOutputPaths,
   stageWritePaths,
@@ -27,12 +28,14 @@ import {
   assertRelationGraphAgrees,
   deriveContract,
   deriveGeneratedTables,
+  findChainedNeeds,
   validateConfigFields,
   validateNeedsDeclarations,
   validateDatabaseConfig,
   validateRelations,
 } from '@opensaas/stack-core'
 import type {
+  ChainedNeedsWarning,
   ConfigRefusal,
   ContractData,
   EmittedContract,
@@ -69,6 +72,13 @@ export function formatNeedsClosureErrors(errors: NeedsClosureError[]): string {
   const lines = errors.map((error) => `  • ${error.message}`)
 
   return [`${errors.length} field(s) declare an unsatisfiable \`needs\`:`, ...lines].join('\n')
+}
+
+/** Format array-form `needs` chains that stop at one hop (ADR-0085), each with its replacement. */
+export function formatChainedNeedsWarnings(warnings: ChainedNeedsWarning[]): string {
+  const lines = warnings.map((warning) => `  • ${warning.message}`)
+
+  return [`${warnings.length} array-form \`needs\` may chain past one hop:`, ...lines].join('\n')
 }
 
 /**
@@ -227,6 +237,11 @@ export async function generateCommand(
     }
     surfaceSpinner.succeed(chalk.green('Config surface valid'))
 
+    const chainedNeeds = findChainedNeeds(config)
+    if (chainedNeeds.length > 0) {
+      console.warn(chalk.yellow('\n⚠️  Warning:'), formatChainedNeedsWarnings(chainedNeeds))
+    }
+
     const deriveSpinner = ora('Deriving the contract...').start()
     let contractData: ContractData
     try {
@@ -337,6 +352,7 @@ export async function generateCommand(
         { next: projectDependsOnNext(cwd) },
       )
       writePluginTypes(config, paths.pluginTypes)
+      writeProcedures(paths.procedures)
 
       bundleSpinner.succeed(chalk.green('Bundle generation complete'))
       console.log(chalk.green('✅ TypeScript types generated'))
@@ -344,6 +360,7 @@ export async function generateCommand(
       console.log(chalk.green('✅ Dependency-set table and constraint map generated'))
       console.log(chalk.green('✅ Context factory generated'))
       console.log(chalk.green('✅ Plugin types generated'))
+      console.log(chalk.green('✅ Procedure builder generated'))
 
       if (config.plugins && config.plugins.length > 0) {
         const afterGenSpinner = ora('Running plugin afterGenerate hooks...').start()

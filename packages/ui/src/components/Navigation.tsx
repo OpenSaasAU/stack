@@ -1,13 +1,32 @@
 import * as React from 'react'
 import Link from 'next/link.js'
 import { LayoutDashboard, List, Settings } from 'lucide-react'
-import { cn, formatListName } from '../lib/utils.js'
+import { cn, formatListName, formatListPlural } from '../lib/utils.js'
 import { type AnyStackContext, getUrlKey, OpenSaasConfig } from '@opensaas/stack-core'
 import { Badge } from '../primitives/badge.js'
 import { UserMenu } from './UserMenu.js'
 import { ThemeToggle } from './ThemeToggle.js'
 
 export const ADMIN_WORDMARK = 'OpenSaas Admin'
+
+export function AdminWordmark({
+  brand,
+  className,
+}: {
+  brand?: { name: string; logo?: string }
+  className?: string
+}) {
+  return (
+    <span className={cn('inline-flex min-w-0 items-center gap-2', className)}>
+      {brand?.logo && <img src={brand.logo} alt="" className="h-6 w-auto shrink-0" />}
+      <span className="truncate">{brand?.name ?? ADMIN_WORDMARK}</span>
+    </span>
+  )
+}
+
+export function isCurrentList(currentPath: string, urlKey: string): boolean {
+  return currentPath === `/${urlKey}` || currentPath.startsWith(`/${urlKey}/`)
+}
 
 export interface NavigationProps {
   context: AnyStackContext
@@ -29,6 +48,8 @@ export interface NavigationProps {
    * `query` the session's vocabulary denies, is absent and renders no badge.
    */
   navCounts?: Record<string, number>
+  /** Lists left out of the nav because the session's `query` access denies them. */
+  hiddenLists?: readonly string[]
   /**
    * Host-supplied navigation entries (ADR-0021), rendered in a dedicated
    * region after the Lists and Settings groups and above the footer. Absent
@@ -113,9 +134,12 @@ export function Navigation({
   currentPath = '',
   onSignOut,
   navCounts,
+  hiddenLists = [],
   children,
 }: NavigationProps) {
-  const allLists = Object.keys(config.lists || {})
+  const allLists = Object.keys(config.lists || {}).filter(
+    (listKey) => !hiddenLists.includes(listKey),
+  )
   // Split lists into standard lists (under "Lists") and singletons (under
   // "Settings"). A singleton edits a single record, so it belongs in a distinct
   // Settings group rather than the standard list grid.
@@ -128,7 +152,7 @@ export function Navigation({
       <div className="border-b border-border p-6">
         <Link href={basePath} className="block">
           <p className="font-heading text-xl font-bold tracking-tight text-foreground">
-            {ADMIN_WORDMARK}
+            <AdminWordmark brand={config.ui?.brand} />
           </p>
         </Link>
       </div>
@@ -156,11 +180,11 @@ export function Navigation({
                   <NavLink
                     key={listKey}
                     href={`${basePath}/${urlKey}`}
-                    active={currentPath.startsWith(`/${urlKey}`)}
+                    active={isCurrentList(currentPath, urlKey)}
                     icon={<List className="h-4 w-4" />}
                     count={navCounts?.[listKey]}
                   >
-                    {formatListName(listKey)}
+                    {formatListPlural(listKey, config.lists[listKey]?.ui?.plural)}
                   </NavLink>
                 )
               })}
@@ -180,7 +204,7 @@ export function Navigation({
                   <NavLink
                     key={listKey}
                     href={`${basePath}/${urlKey}`}
-                    active={currentPath.startsWith(`/${urlKey}`)}
+                    active={isCurrentList(currentPath, urlKey)}
                     icon={<Settings className="h-4 w-4" />}
                   >
                     {formatListName(listKey)}

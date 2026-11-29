@@ -75,7 +75,7 @@ A stored column or a relation a computed field names as an input it cannot compu
 _Avoid_: auto-include, eager load, field dependency, prefetch
 
 **Declared dependency set**:
-Everything one computed field declares, resolved once at generation time and emitted for the engine to read rather than worked out per read. It reaches exactly one hop and does not compose: a declared relation delivers its rows' stored columns, and no computed field runs on a branch the caller never receives, so nothing on that branch declares anything further. A read widens its projection by the union of the sets belonging to the fields it is about to compute, and strips the difference before returning. Because widening never triggers another computation, a set cannot cycle and cannot outgrow the read-include depth cap, which bounds the caller's own tree and exempts the widening.
+Everything one computed field declares, resolved once at generation time and emitted for the engine to read rather than worked out per read. It reaches exactly as far as it is written — one hop in the array form, any depth in the object form — and does not compose: no computed field runs on a branch the caller never receives, so nothing on that branch declares anything further. A read widens its projection by the union of the sets belonging to the fields it is about to compute, and strips the difference before returning. Because widening never triggers another computation, a set cannot cycle and cannot outgrow the read-include depth cap, which bounds the caller's own tree and exempts the widening.
 _Avoid_: declaration closure (it asserted a transitivity this does not have), dependency graph, needs chain, include tree
 
 **Session-relative value**:
@@ -223,6 +223,20 @@ _Avoid_: auth user, principal, account
 **Auth action**:
 An app-owned `'use server'` function that runs an authentication mutation (sign in, sign up, request/perform password reset, social sign-in) by calling better-auth's server API directly against the app's own auth instance. The pre-built auth forms invoke Auth actions passed as props — one prop per concern — instead of the browser calling the `/api/auth/*` endpoints; the auth instance therefore never leaves the server, and the package owns only the form components and the actions' contract types, never the actions themselves.
 _Avoid_: auth handler, form action, authClient call
+
+### Procedures
+
+**Procedure**:
+A named application action with a description, input and output schemas, the failures it declares, an access rule, the surfaces that expose it, and a `run` function, defined with the generated builder and held in an application-owned registry, never in the config. Its name is its identity on every surface: one HTTP route, and one MCP tool when it exposes `'mcp'`. A host resolves who is calling; nothing in a call supplies a session. `run` sees the secured surface, the session, storage, plugin services and a transaction it may open, and never `sudo`, the Unsafe surface or a way to change who is asking, inside that transaction included. It opens no transaction of its own, and reports an expected outcome by throwing a declared failure, which rolls an open transaction back. A rule that must always hold still belongs in list access or a validate hook, because other surfaces can change the same list (ADR-0086).
+_Avoid_: server action (that is Next's mechanism a procedure can be called from), endpoint, RPC, command
+
+**Actor**:
+Who a session says is acting, under the reserved `actor` key: a human (`{ kind: 'human', userId, via: 'web' }`), set by the procedure HTTP host and by the In-process caller, or an agent acting on behalf of a human (`{ kind: 'agent', clientId, onBehalfOf, via: 'mcp' }`), set by the MCP handler from the OAuth client id its session provider verified. An agent's session keeps the user's `userId`, so existing rules scope it as that user. Only a host mints one: core keeps a private record of minted actors and strips any other `actor` value before a session reaches a rule, a hook or a transaction, so no caller, token claim or session provider can choose it, and application code chooses identity only through the `getSession` it gives a host. A minted actor is kept only on a session whose own `userId` it was minted for. The actor is frozen and so is the session a context carries. The MCP handler answers `500` for a session with no verified client id, and `mcpContextSession` builds the same agent session for a context built outside the handler. A session no host built has none, and an absent actor is never read as human: a rule checks positively for the kind it wants. There is no system actor (ADR-0086).
+_Avoid_: principal, caller, user (a user is who an agent acts for, not the actor itself)
+
+**In-process caller**:
+The host server code calls procedures through, made with `createServerCaller`: `call(name, input)` runs the same pipeline as the HTTP host, for procedures exposed to `'web'` only, and `context()` gives a server component the context for the same request's session. Neither takes a session; both resolve it from the server on every call with an argument-free `getSession`, and the session carries a human actor. Unlike the other hosts it lets a framework's control flow (`redirect()`, `notFound()`) through (ADR-0086).
+_Avoid_: server action (the Next mechanism that calls it), local client, direct call
 
 ### Storage
 

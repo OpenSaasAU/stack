@@ -31,6 +31,7 @@ Thumbs.db
 
 # Testing
 coverage/
+coverage-browser/
 .nyc_output/
 security-audit.json
 test-results/

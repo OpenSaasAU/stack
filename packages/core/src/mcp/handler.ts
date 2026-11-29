@@ -1,16 +1,29 @@
 import * as z from 'zod'
 import type { ListConfig, OpenSaasConfig, McpCustomTool } from '../config/types.js'
 import { getPluginData } from '../config/plugin-engine.js'
+import { assertNoDefaultWriteTools } from '../config/mcp-default-tools.js'
 import type { AccessContext } from '../access/types.js'
 import { engineContextOf, type AnyStackContext } from '../context/engine-context.js'
-import { checkAccess } from '../access/engine.js'
 import { classifyRowIndependentCreateAccess } from '../access/field-access.js'
 import { pascalToCamel } from '../lib/case-utils.js'
 import { isClientSafeError } from '../lib/client-safe-error.js'
 import { McpToolError } from './tool-error.js'
 import type { McpSession, McpSessionProvider } from './types.js'
+import { agentActor, isActorClientId, type AgentActor } from '../access/actor.js'
 import { controlFlowPredicateOf, decideAdvertisement } from '../access/decide-advertisement.js'
 import { mcpAdvertisement } from './advertise.js'
+import type { ProcedureHostContext, ProcedureRegistry } from '../procedures/procedure.js'
+import type { SessionOf } from '../procedures/http.js'
+import { ProcedureHostError } from '../procedures/validate.js'
+import { DEFAULT_MAX_BODY_BYTES, readBodyWithin } from '../procedures/body.js'
+import {
+  callProcedureTool,
+  listedProcedureTools,
+  mcpProcedureTools,
+  procedureErrorReporter,
+  type McpToolInputSchema,
+  type McpToolResult,
+} from './procedure-tools.js'
 import { McpWriteRefusedError, assertWritableData, generateFieldSchemas } from './field-schema.js'
 import { resolveListMembers } from '../members/list-members.js'
 import { assertListMembersResolve } from '../members/list-members.js'
@@ -19,8 +32,14 @@ import { listIdJsonSchema, parseListId } from '../contract/id-boundary.js'
 import { RELATION_QUANTIFIERS, SCALAR_OPERATORS } from '../secured/operators.js'
 import type { SecuredQuery } from '../secured/read.js'
 import { orderByArgument, whereArgument } from './arguments.js'
-import { assertOrderByReachable, assertWhereReachable } from './where-reachability.js'
-import { mcpListReachable, readableLists } from './reachability.js'
+import {
+  assertOrderByReachable,
+  assertWhereReachable,
+  orderByRelationTargets,
+  whereRelationTargets,
+} from './where-reachability.js'
+import { assertWhereWithinLimits } from '../secured/vocabulary.js'
+import { bindHeldScopes, holdsListScope, mcpListReachable, readableAmong } from './reachability.js'
 import { coerceWhereIds, foreignKeyVisibility, idBoundaryRefusal } from './where-id-boundary.js'
 import {
   McpProjectionRefusedError,
@@ -38,22 +57,63 @@ type ContextSession = { userId: string; [key: string]: unknown }
 
 const UNSAFE_SESSION_KEYS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype'])
 
+/** The session {@link mcpContextSession} builds: the user's id, the provider's custom fields and the agent actor. */
+export type McpContextSession = ContextSession & { actor: AgentActor }
+
+/** Thrown by {@link mcpContextSession} for an MCP session with no usable `clientId` or `userId`. */
+export class McpSessionError extends Error {
+  constructor(readonly missing: readonly ('clientId' | 'userId')[]) {
+    super(
+      `The MCP session has no usable ${missing.map((field) => `\`${field}\``).join(' or ')}. ` +
+        'A session provider must return the user the client acts for as `userId` and the OAuth client id it verified as `clientId`.',
+    )
+    this.name = 'McpSessionError'
+  }
+}
+
+function missingAgentFields(session: McpSession): ('clientId' | 'userId')[] {
+  const missing: ('clientId' | 'userId')[] = []
+  if (!isActorClientId(session.clientId)) missing.push('clientId')
+  if (typeof session.userId !== 'string' || session.userId === '') missing.push('userId')
+  return missing
+}
+
 /**
- * Strips transport-level fields; userId and any custom session fields flow
- * through to access control. A custom field resolved to `undefined` is
- * dropped rather than passed through — `getContext` refuses a session
- * holding `undefined` for one of its own keys (#1397), and `userId` itself
- * is required and left untouched for that refusal to catch.
+ * Build the context session for a verified MCP session, exactly as
+ * `createMcpHandlers` does: the user's `userId`, the provider's custom fields,
+ * and the agent actor `{ kind: 'agent', clientId, onBehalfOf, via: 'mcp' }`.
+ * Transport fields (`clientId`, `scopes`, `accessToken`, `expiresAt`) and any
+ * `actor` the session held are left out.
+ *
+ * Use it to build a context for a request an MCP session provider verified
+ * outside `createMcpHandlers`. Pass only a session a provider verified: the
+ * actor says whatever `clientId` and `userId` say.
+ *
+ * @throws {McpSessionError} when `clientId` or `userId` is missing or empty.
+ *
+ * @example
+ * ```typescript
+ * import { mcpContextSession, type McpSession } from '@opensaas/stack-core/mcp'
+ * import { getContext } from '@/.opensaas/context'
+ *
+ * declare const verified: McpSession
+ *
+ * const context = await getContext(mcpContextSession(verified))
+ * ```
  */
-function toContextSession(session: McpSession): ContextSession {
+export function mcpContextSession(session: McpSession): McpContextSession {
+  const missing = missingAgentFields(session)
+  if (missing.length > 0) throw new McpSessionError(missing)
   const {
     accessToken: _accessToken,
     expiresAt: _expiresAt,
     scopes: _scopes,
+    clientId,
     userId,
+    actor: _actor,
     ...rest
   } = session
-  const cleaned: ContextSession = { userId }
+  const cleaned: McpContextSession = { userId, actor: agentActor(clientId, userId) }
   for (const [key, value] of Object.entries(rest)) {
     if (value === undefined || UNSAFE_SESSION_KEYS.has(key)) continue
     cleaned[key] = value
@@ -143,6 +203,96 @@ function assertResourceMetadataUrl(value: string): void {
   }
 }
 
+/** What {@link createMcpHandlers} returns: one handler per HTTP method. */
+export interface McpHandlers {
+  GET: (req: Request) => Promise<Response>
+  POST: (req: Request) => Promise<Response>
+  DELETE: (req: Request) => Promise<Response>
+}
+
+/** A context procedures can run in that the MCP handler can also narrow to the engine's face. */
+export type McpProcedureContext = ProcedureHostContext & AnyStackContext
+
+/** Options for {@link createMcpHandlers} without procedures. */
+export interface McpHandlerOptions {
+  config: OpenSaasConfig
+  getSession: McpSessionProvider
+  /**
+   * The app's context factory — the generated `getContext` — whose return the
+   * handlers narrow to the engine's face with {@link engineContextOf}. Neither
+   * face is assignable to the other, so the boundary takes both and narrows
+   * once, the way `AdminUI` and `createAuth` do.
+   */
+  getContext: (session?: ContextSession) => Promise<AnyStackContext>
+  procedures?: undefined
+  /**
+   * The largest request body accepted, in bytes. Default 1 MiB. A body over it
+   * is answered with a JSON-RPC error, whether declared by `Content-Length` or
+   * only found once streamed.
+   */
+  maxBodyBytes?: number
+  onUnexpectedProcedureError?: undefined
+  /**
+   * Absolute URL of the RFC 9728 protected resource metadata document. When set,
+   * the 401 challenge carries it as `resource_metadata` so a spec-following MCP
+   * client can discover the authorization server.
+   */
+  resourceMetadataUrl?: string
+}
+
+/**
+ * Options for {@link createMcpHandlers} serving an application's procedures
+ * beside the generated, custom and plugin tools.
+ *
+ * @typeParam C - the application's own context, inferred from `procedures`.
+ */
+export interface McpProcedureHandlerOptions<C extends McpProcedureContext> {
+  config: OpenSaasConfig
+  /**
+   * The largest request body accepted, in bytes. Default 1 MiB. A body over it
+   * is answered with a JSON-RPC error, whether declared by `Content-Length` or
+   * only found once streamed.
+   */
+  maxBodyBytes?: number
+  getSession: McpSessionProvider
+  /**
+   * The generated `getContext`. The handler calls it with the agent's session
+   * and runs each procedure in the context it returns; a context the engine
+   * did not build, or one procedures cannot run in, answers `500`.
+   */
+  getContext: (session?: SessionOf<C>) => Promise<C>
+  /**
+   * The application's procedure registry. Each procedure whose `expose`
+   * includes `'mcp'` is a tool named after it, listed with its description
+   * and its input schema as JSON Schema, and called through the same pipeline
+   * the HTTP host runs, under the agent's session. Any other procedure is
+   * neither listed nor callable and answers exactly as an unknown tool does.
+   *
+   * A procedure's tool is listed only when the token holds its scopes (its
+   * own `scopes`, else `mcp.scopes.write`) and its access rule returns
+   * `true`, and both are checked again on every call. The tool result's text
+   * is the result envelope as JSON, `{ success: true, data }` or `{ success:
+   * false, error: { code, message, fieldErrors? } }`, the same body the HTTP
+   * host answers with; a failure also sets `isError`. A missing scope is
+   * `DENIED` with the scopes named.
+   *
+   * The registry is checked when the handlers are created, exactly as the
+   * HTTP host checks it, and an MCP-exposed procedure whose input is not a
+   * JSON object at the top level is refused, since a tool's arguments are one
+   * JSON object.
+   */
+  procedures: ProcedureRegistry<C>
+  /**
+   * Told of every procedure failure the operator should see, with the
+   * procedure's name, exactly as the HTTP host's `onUnexpectedError` is;
+   * the caller receives `INTERNAL` with no detail. Also told of an access
+   * rule that throws while tools are listed. Default `console.error`.
+   */
+  onUnexpectedProcedureError?: (error: unknown, procedureName: string) => void
+  /** As {@link McpHandlerOptions.resourceMetadataUrl}. */
+  resourceMetadataUrl?: string
+}
+
 /**
  * Create MCP route handlers
  *
@@ -153,40 +303,30 @@ function assertResourceMetadataUrl(value: string): void {
  * import { createBetterAuthMcpAdapter } from '@opensaas/stack-auth/mcp'
  * import config from '@/opensaas.config'
  * import { getContext } from '@/.opensaas/context'
+ * import { procedures } from '@/lib/procedures'
  *
  * const { GET, POST, DELETE } = createMcpHandlers({
  *   config: await config,
  *   getSession: createBetterAuthMcpAdapter({ resource, baseURL }),
- *   getContext
+ *   getContext,
+ *   procedures,
  * })
  *
  * export { GET, POST, DELETE }
  * ```
  */
-export function createMcpHandlers(options: {
-  config: OpenSaasConfig
-  getSession: McpSessionProvider
-  /**
-   * The app's context factory — the generated `getContext` — whose return the
-   * handlers narrow to the engine's face with {@link engineContextOf}. Neither
-   * face is assignable to the other, so the boundary takes both and narrows
-   * once, the way `AdminUI` and `createAuth` do.
-   */
-  getContext: (session?: ContextSession) => Promise<AnyStackContext>
-  /**
-   * Absolute URL of the RFC 9728 protected resource metadata document. When set,
-   * the 401 challenge carries it as `resource_metadata` so a spec-following MCP
-   * client can discover the authorization server.
-   */
-  resourceMetadataUrl?: string
-}): {
-  GET: (req: Request) => Promise<Response>
-  POST: (req: Request) => Promise<Response>
-  DELETE: (req: Request) => Promise<Response>
-} {
+export function createMcpHandlers(options: McpHandlerOptions): McpHandlers
+export function createMcpHandlers<C extends McpProcedureContext>(
+  options: McpProcedureHandlerOptions<C>,
+): McpHandlers
+export function createMcpHandlers(
+  options: McpHandlerOptions | McpProcedureHandlerOptions<McpProcedureContext>,
+): McpHandlers {
   const { config, getSession } = options
+  const appContextFor = (session?: ContextSession): Promise<AnyStackContext> =>
+    options.getContext(session)
   const getContext = async (session?: ContextSession): Promise<AccessContext> =>
-    engineContextOf(await options.getContext(session))
+    engineContextOf(await appContextFor(session))
 
   if (!config.mcp?.enabled) {
     const notEnabledHandler = async () =>
@@ -197,9 +337,18 @@ export function createMcpHandlers(options: {
     return { GET: notEnabledHandler, POST: notEnabledHandler, DELETE: notEnabledHandler }
   }
 
+  assertNoDefaultWriteTools(config)
   assertListMembersResolve(config)
 
+  const procedureTools = mcpProcedureTools<McpProcedureContext>(options.procedures, config)
+  const reportProcedureError = procedureErrorReporter(options.onUnexpectedProcedureError)
+
   const basePath = config.mcp.basePath || '/api/mcp'
+
+  const maxBodyBytes = options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES
+  if (!Number.isSafeInteger(maxBodyBytes) || maxBodyBytes <= 0) {
+    throw new ProcedureHostError('createMcpHandlers: maxBodyBytes must be a positive integer.')
+  }
 
   if (options.resourceMetadataUrl !== undefined)
     assertResourceMetadataUrl(options.resourceMetadataUrl)
@@ -216,14 +365,34 @@ export function createMcpHandlers(options: {
         headers: { 'WWW-Authenticate': challenge },
       })
     }
+    const missing = missingAgentFields(session)
+    if (missing.length > 0) {
+      console.error(
+        `[opensaas] The MCP session provider returned a session with no usable ${missing
+          .map((field) => `\`${field}\``)
+          .join(' or ')}; the request was refused with 500. ` +
+          'A provider must return the user the client acts for as `userId` and the OAuth client id it verified as `clientId`, each a non-empty string.',
+      )
+      return new Response(JSON.stringify({ error: 'MCP session provider misconfigured' }), {
+        status: 500,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
 
     if (req.method !== 'POST') {
       return new Response(null, { status: 405, headers: { Allow: 'POST' } })
     }
 
+    const declaredLength = Number(req.headers.get('content-length') ?? '0')
+    if (Number.isFinite(declaredLength) && declaredLength > maxBodyBytes) {
+      return jsonRpcError(-32600, 'Request body too large', 413)
+    }
+    const text = await readBodyWithin(req, maxBodyBytes)
+    if (text === null) return jsonRpcError(-32600, 'Request body too large', 413)
+
     let parsed: unknown
     try {
-      parsed = await req.json()
+      parsed = JSON.parse(text)
     } catch (error) {
       if (!(error instanceof SyntaxError)) throw error
       return jsonRpcError(-32700, 'Parse error')
@@ -251,11 +420,37 @@ export function createMcpHandlers(options: {
       }
 
       if (body.method === 'tools/list') {
-        const context = await getContext(toContextSession(session))
-        return await handleToolsList(config, context, session, body.id)
+        const appContext = await appContextFor(mcpContextSession(session))
+        const context = engineContextOf(appContext)
+        bindHeldScopes(context, session.scopes ?? [])
+        const procedureToolList =
+          procedureTools.size === 0
+            ? []
+            : await listedProcedureTools(
+                procedureTools,
+                procedureContextOf(appContext),
+                config,
+                session.scopes ?? [],
+                reportProcedureError,
+              )
+        return await handleToolsList(config, context, session, procedureToolList, body.id)
       }
 
       if (body.method === 'tools/call') {
+        const toolName: unknown = body.params?.name
+        const procedureTool =
+          typeof toolName === 'string' ? procedureTools.get(toolName) : undefined
+        if (procedureTool !== undefined) {
+          const args: unknown = body.params?.arguments
+          const result = await callProcedureTool(procedureTool, args, {
+            config,
+            held: session.scopes ?? [],
+            context: async () =>
+              procedureContextOf(await appContextFor(mcpContextSession(session))),
+            report: reportProcedureError,
+          })
+          return createToolResultResponse(result, body.id)
+        }
         return await handleToolsCall(body.params, session, config, getContext, body.id)
       }
 
@@ -292,9 +487,43 @@ export function createMcpHandlers(options: {
   }
 }
 
-function jsonRpcError(code: number, message: string): Response {
+function isProcedureHostContext<T extends object>(value: T): value is T & ProcedureHostContext {
+  return (
+    'db' in value &&
+    typeof value.db === 'object' &&
+    value.db !== null &&
+    'session' in value &&
+    'storage' in value &&
+    'plugins' in value &&
+    typeof value.plugins === 'object' &&
+    value.plugins !== null &&
+    'transaction' in value &&
+    typeof value.transaction === 'function'
+  )
+}
+
+/**
+ * The context a procedure runs in, on both `tools/list` and `tools/call`: one
+ * the engine built and that carries every member a procedure reaches. Any
+ * other is the application's misconfiguration, which the handler answers with
+ * `500` as it does an unusable session.
+ *
+ * @throws {EngineContextUnavailableError} for a context the engine did not build.
+ * @throws {ProcedureHostError} for one procedures cannot run in.
+ */
+function procedureContextOf(appContext: AnyStackContext): McpProcedureContext {
+  engineContextOf(appContext)
+  if (!isProcedureHostContext(appContext)) {
+    throw new ProcedureHostError(
+      'createMcpHandlers: `getContext` returned a context procedures cannot run in. Pass the generated `getContext`.',
+    )
+  }
+  return appContext
+}
+
+function jsonRpcError(code: number, message: string, status = 400): Response {
   return new Response(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code, message } }), {
-    status: 400,
+    status,
     headers: { 'Content-Type': 'application/json' },
   })
 }
@@ -323,11 +552,7 @@ function isRpcEnvelope(value: unknown): value is RpcEnvelope {
 type McpTool = {
   name: string
   description: string
-  inputSchema: {
-    type: 'object'
-    properties: Record<string, unknown>
-    required?: string[]
-  }
+  inputSchema: McpToolInputSchema
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Initialize params are from the client
@@ -368,17 +593,12 @@ function whereDescription(listKey: string): string {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- List config generics vary per list
 function enabledToolsFor(config: OpenSaasConfig, listConfig: ListConfig<any>) {
-  const defaultTools = config.mcp?.defaultTools || {
-    read: true,
-    create: true,
-    update: true,
-    delete: true,
-  }
+  const tools = listConfig.mcp?.tools
   return {
-    query: listConfig.mcp?.tools?.read ?? defaultTools.read ?? true,
-    create: listConfig.mcp?.tools?.create ?? defaultTools.create ?? true,
-    update: listConfig.mcp?.tools?.update ?? defaultTools.update ?? true,
-    delete: listConfig.mcp?.tools?.delete ?? defaultTools.delete ?? true,
+    query: tools?.read ?? config.mcp?.defaultTools?.read ?? true,
+    create: tools?.create === true,
+    update: tools?.update === true,
+    delete: tools?.delete === true,
   }
 }
 
@@ -386,6 +606,7 @@ async function handleToolsList(
   config: OpenSaasConfig,
   context: AccessContext,
   session: McpSession,
+  procedureTools: readonly McpTool[],
   id?: number | string,
 ): Promise<Response> {
   const tools: McpTool[] = []
@@ -558,6 +779,8 @@ async function handleToolsList(
       inputSchema: toolInputSchemaToJson(pluginTool.inputSchema),
     })
   }
+
+  tools.push(...procedureTools)
 
   return new Response(
     JSON.stringify({
@@ -760,7 +983,8 @@ async function handleCrudTool(
   getContext: (session?: ContextSession) => Promise<AccessContext>,
   id?: number | string,
 ): Promise<Response> {
-  const context = await getContext(toContextSession(session))
+  const context = await getContext(mcpContextSession(session))
+  bindHeldScopes(context, session.scopes ?? [])
 
   const listEntry = Object.entries(config.lists).find(
     ([candidate]) => pascalToCamel(candidate) === toolKey,
@@ -786,6 +1010,10 @@ async function handleCrudTool(
     }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Result type varies by Prisma operation
     let result: any
+    const mayReadBack =
+      enabledToolsFor(config, listConfig).query && holdsListScope(config, listKey, context, 'read')
+    const writeResult = (row: { id: unknown }) =>
+      mayReadBack ? { success: true, item: row } : { success: true, id: row.id }
 
     switch (operation) {
       case 'query': {
@@ -806,6 +1034,12 @@ async function handleCrudTool(
         }
 
         if (resolveListMembers(config, listKey).singleton) {
+          if (isPlainObject(args.where) && Object.keys(args.where).length > 0) {
+            return createErrorResultResponse(
+              `"${listKey}" is a singleton; it takes no "where".`,
+              id,
+            )
+          }
           return await querySingleton(listKey, listConfig, args, config, context, id)
         }
 
@@ -813,7 +1047,17 @@ async function handleCrudTool(
         let projection: ResolvedFieldsProjection | undefined
         try {
           if (isPlainObject(args.where)) {
-            assertWhereReachable(args.where, config, listKey, await readableLists(config, context))
+            assertWhereWithinLimits(args.where)
+            assertWhereReachable(
+              args.where,
+              config,
+              listKey,
+              await readableAmong(
+                config,
+                context,
+                whereRelationTargets(args.where, config, listKey),
+              ),
+            )
             const coercedWhere = coerceWhereIds(
               args.where,
               config,
@@ -832,7 +1076,11 @@ async function handleCrudTool(
               args.orderBy,
               config,
               listKey,
-              await readableLists(config, context),
+              await readableAmong(
+                config,
+                context,
+                orderByRelationTargets(args.orderBy, config, listKey),
+              ),
             )
             query = query.orderBy(orderByArgument(args.orderBy, listKey))
           }
@@ -887,7 +1135,7 @@ async function handleCrudTool(
             id,
           )
         }
-        return createSuccessResponse({ success: true, item: result }, id)
+        return createSuccessResponse(writeResult(result), id)
       }
 
       case 'update': {
@@ -913,7 +1161,7 @@ async function handleCrudTool(
         if (!result) {
           return createErrorResultResponse(idBoundaryRefusal('update record'), id)
         }
-        return createSuccessResponse({ success: true, item: result }, id)
+        return createSuccessResponse(writeResult(result), id)
       }
 
       case 'delete': {
@@ -951,7 +1199,8 @@ async function handleCustomTool(
   id?: number | string,
 ): Promise<Response> {
   // Find the tool: list-level custom tools first, then plugin-registered tools
-  const context = await getContext(toContextSession(session))
+  const context = await getContext(mcpContextSession(session))
+  bindHeldScopes(context, session.scopes ?? [])
 
   let customTool: McpCustomTool | undefined
   let owningList: ListConfig<any> | undefined // eslint-disable-line @typescript-eslint/no-explicit-any -- List config generics vary per list
@@ -1062,6 +1311,12 @@ function createErrorResultResponse(message: string, id?: number | string): Respo
       headers: { 'Content-Type': 'application/json' },
     },
   )
+}
+
+function createToolResultResponse(result: McpToolResult, id?: number | string): Response {
+  return new Response(JSON.stringify({ jsonrpc: '2.0', id: id ?? null, result }), {
+    headers: { 'Content-Type': 'application/json' },
+  })
 }
 
 /** Genuine JSON-RPC protocol failures — unknown method, malformed request, unknown tool name. */

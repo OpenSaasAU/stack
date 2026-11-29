@@ -694,6 +694,34 @@ describe('ListView relationship lookup by id', () => {
   )
 })
 
+describe('ListView keeps a stable order (#2186)', () => {
+  it(
+    'lists rows by id when no sort is given',
+    async () => {
+      const props = await render(ada, { listKey: 'User' })
+      const ids = props.items.map((item) => String(item.id))
+      expect(ids).toEqual([...ids].sort())
+    },
+    BOOT,
+  )
+
+  it(
+    'breaks ties on a sorted column by id',
+    async () => {
+      const props = await render(ada, {
+        listKey: 'Post',
+        sort: { field: 'published', direction: 'desc' },
+      })
+      const tied = props.items
+        .filter((item) => item.published === true)
+        .map((item) => String(item.id))
+      expect(tied.length).toBeGreaterThan(1)
+      expect(tied).toEqual([...tied].sort())
+    },
+    BOOT,
+  )
+})
+
 describe('ListView excludes read-denied fields from filtering and sorting (#915)', () => {
   it(
     'drops a read-denied field from the collected filter suggestions',
@@ -816,6 +844,21 @@ describe('ListView ?columns= resolution', () => {
   )
 
   it(
+    'does not offer a column the session can never read, even when the URL names it',
+    async () => {
+      const props = await render(ada, {
+        listKey: 'User',
+        visibleColumns: ['name', 'billingAddress'],
+        urlControls: true,
+      })
+      expect(props.columns).toEqual(['name'])
+      expect(props.availableColumns).not.toContain('billingAddress')
+      expect(JSON.stringify(props.items)).not.toContain('Analytical')
+    },
+    BOOT,
+  )
+
+  it(
     'ignores names the list does not display, falling back to the defaults when none remain',
     async () => {
       const some = await render(ada, { listKey: 'User', visibleColumns: ['nope', 'name', 'name'] })
@@ -848,6 +891,7 @@ describe('ListView ?columns= resolution', () => {
       const props = await render(ada, {
         listKey: 'User',
         visibleColumns: ['name', 'billingAddress'],
+        urlControls: true,
       })
       expect(props.columns).toEqual(['name'])
       for (const item of props.items) expect(item.billingAddress ?? null).toBeNull()
@@ -1113,6 +1157,36 @@ describe('ListView when the read fails (#2180)', () => {
   )
 
   it(
+    'offers Clear filters when the failed read carried a search',
+    async () => {
+      await create('Fragile', { name: 'Breaks on read' })
+      readsFail = true
+      const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      let html: string
+      try {
+        html = renderToStaticMarkup(
+          await ListView({
+            context: contextAt(ada),
+            config,
+            basePath: '/admin',
+            listKey: 'Fragile',
+            search: 'name:Breaks',
+          }),
+        )
+      } finally {
+        readsFail = false
+        log.mockRestore()
+      }
+      expect(html).toContain('This list could not be loaded')
+      expect(html).toContain('Clear filters')
+      expect(html).toContain('Reload list')
+      expect(html).toContain('href="/admin/fragile?search=name%3ABreaks"')
+      expect(html).toContain('href="/admin/fragile"')
+    },
+    BOOT,
+  )
+
+  it(
     'keeps the cause in the server log and out of the page',
     async () => {
       const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
@@ -1138,7 +1212,7 @@ describe('ListView when the read fails (#2180)', () => {
       warn.mockRestore()
 
       for (const html of [plain, searched]) {
-        expect(html).toContain('Gated can&#x27;t be shown here.')
+        expect(html).toContain('Gateds can&#x27;t be shown here.')
         expect(html).not.toContain('could not be loaded')
       }
       expect(logged).toBe(0)
@@ -1176,7 +1250,7 @@ describe('ListView when the read fails (#2180)', () => {
       log.mockRestore()
 
       expect(html).toContain('data-slot="list-view-unavailable"')
-      expect(html).toContain('Vault can&#x27;t be shown here.')
+      expect(html).toContain('Vaults can&#x27;t be shown here.')
       expect(html).not.toContain('role="alert"')
       expect(html).not.toContain('/admin/vault/create')
       expect(html).not.toContain('sealed')
@@ -1190,9 +1264,9 @@ describe('ListView when the read fails (#2180)', () => {
     async () => {
       await create('Inbox', { body: 'private submission' })
       const html = await renderHtml(ada, 'Inbox')
-      expect(html).toContain('Inbox can&#x27;t be shown here.')
+      expect(html).toContain('Inboxes can&#x27;t be shown here.')
       expect(html).toContain('href="/admin/inbox/create"')
-      expect(html).toContain('Create Inbox')
+      expect(html).toContain('Create Inbox</a>')
       expect(html).not.toContain('private submission')
       expect(html).not.toContain('<table')
     },

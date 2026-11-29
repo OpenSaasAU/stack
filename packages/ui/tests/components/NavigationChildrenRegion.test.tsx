@@ -46,7 +46,7 @@ describe('Navigation children region (ADR-0021)', () => {
     // no extra region rendered when children is absent.
     expect(screen.getAllByRole('link')).toHaveLength(3)
     expect(screen.getByRole('link', { name: 'Dashboard' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Post' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Posts' })).toBeInTheDocument()
   })
 
   it('renders children after Lists/Settings and above the footer', () => {
