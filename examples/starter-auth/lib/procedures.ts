@@ -33,7 +33,7 @@ export const createPost = procedure({
 export const updatePost = procedure({
   description: "Change a post's title, slug or content. Only its author can.",
   input: z.object({
-    id: z.string(),
+    id: z.uuid(),
     title: z.string().trim().min(1).optional(),
     slug: z.string().trim().min(1).optional(),
     content: z.string().optional(),
@@ -51,7 +51,7 @@ export const updatePost = procedure({
 
 export const publishPost = procedure({
   description: 'Publish a post. Only its author can.',
-  input: z.object({ id: z.string() }),
+  input: z.object({ id: z.uuid() }),
   output: postOutput,
   failures: notFound,
   access: ({ session }) => session?.actor?.kind === 'human',
@@ -68,7 +68,7 @@ export const publishPost = procedure({
 
 export const deletePost = procedure({
   description: 'Delete a post. Only its author can.',
-  input: z.object({ id: z.string() }),
+  input: z.object({ id: z.uuid() }),
   output: z.object({ id: z.string() }),
   failures: notFound,
   access: ({ session }) => session?.actor?.kind === 'human',
