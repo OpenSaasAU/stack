@@ -1,3 +1,4 @@
+import { DEFAULT_MAX_BODY_BYTES, readBodyWithin } from '../procedures/body.js'
 import * as z from 'zod'
 import type { ListConfig, OpenSaasConfig, McpCustomTool } from '../config/types.js'
 import { getPluginData } from '../config/plugin-engine.js'
@@ -225,6 +226,12 @@ export interface McpHandlerOptions {
    */
   getContext: (session?: ContextSession) => Promise<AnyStackContext>
   procedures?: undefined
+  /**
+   * The largest request body accepted, in bytes. Default 1 MiB. A body over it
+   * is answered with a JSON-RPC error, whether declared by `Content-Length` or
+   * only found once streamed.
+   */
+  maxBodyBytes?: number
   onUnexpectedProcedureError?: undefined
   /**
    * Absolute URL of the RFC 9728 protected resource metadata document. When set,
@@ -242,6 +249,12 @@ export interface McpHandlerOptions {
  */
 export interface McpProcedureHandlerOptions<C extends McpProcedureContext> {
   config: OpenSaasConfig
+  /**
+   * The largest request body accepted, in bytes. Default 1 MiB. A body over it
+   * is answered with a JSON-RPC error, whether declared by `Content-Length` or
+   * only found once streamed.
+   */
+  maxBodyBytes?: number
   getSession: McpSessionProvider
   /**
    * The generated `getContext`. The handler calls it with the agent's session
@@ -333,6 +346,11 @@ export function createMcpHandlers(
 
   const basePath = config.mcp.basePath || '/api/mcp'
 
+  const maxBodyBytes = options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES
+  if (!Number.isSafeInteger(maxBodyBytes) || maxBodyBytes <= 0) {
+    throw new Error('createMcpHandlers: maxBodyBytes must be a positive integer.')
+  }
+
   if (options.resourceMetadataUrl !== undefined)
     assertResourceMetadataUrl(options.resourceMetadataUrl)
 
@@ -366,9 +384,16 @@ export function createMcpHandlers(
       return new Response(null, { status: 405, headers: { Allow: 'POST' } })
     }
 
+    const declaredLength = Number(req.headers.get('content-length') ?? '0')
+    if (Number.isFinite(declaredLength) && declaredLength > maxBodyBytes) {
+      return jsonRpcError(-32600, 'Request body too large', 413)
+    }
+    const text = await readBodyWithin(req, maxBodyBytes)
+    if (text === null) return jsonRpcError(-32600, 'Request body too large', 413)
+
     let parsed: unknown
     try {
-      parsed = await req.json()
+      parsed = JSON.parse(text)
     } catch (error) {
       if (!(error instanceof SyntaxError)) throw error
       return jsonRpcError(-32700, 'Parse error')
@@ -497,9 +522,9 @@ function procedureContextOf(appContext: AnyStackContext): McpProcedureContext {
   return appContext
 }
 
-function jsonRpcError(code: number, message: string): Response {
+function jsonRpcError(code: number, message: string, status = 400): Response {
   return new Response(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code, message } }), {
-    status: 400,
+    status,
     headers: { 'Content-Type': 'application/json' },
   })
 }

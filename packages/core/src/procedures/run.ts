@@ -59,11 +59,19 @@ function isThenable(value: unknown): value is PromiseLike<unknown> {
   )
 }
 
+const MAX_FIELD_ERROR_LENGTH = 200
+
+function boundedMessage(message: string): string {
+  return message.length > MAX_FIELD_ERROR_LENGTH
+    ? `${message.slice(0, MAX_FIELD_ERROR_LENGTH)}…`
+    : message
+}
+
 function fieldErrorsOf(error: z.ZodError): Record<string, string> {
   const fieldErrors = new Map<string, string>()
   for (const issue of error.issues) {
-    const key = issue.path.map(String).join('.') || '(root)'
-    if (!fieldErrors.has(key)) fieldErrors.set(key, issue.message)
+    const key = boundedMessage(issue.path.map(String).join('.') || '(root)')
+    if (!fieldErrors.has(key)) fieldErrors.set(key, boundedMessage(issue.message))
   }
   return Object.fromEntries(fieldErrors)
 }

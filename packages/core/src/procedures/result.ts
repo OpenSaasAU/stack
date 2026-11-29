@@ -42,7 +42,8 @@ export interface ProcedureFailure<TCode extends string = never> {
 
 /** The result of calling a procedure, on every surface. */
 export type ProcedureResult<TData, TCode extends string = never> =
-  { success: true; data: TData } | { success: false; error: ProcedureFailure<TCode> }
+  | { success: true; data: TData }
+  | { success: false; error: ProcedureFailure<TCode> }
 
 const MESSAGES: Readonly<Record<ReservedFailureCode, string>> = {
   UNAUTHENTICATED: 'Authentication required',
