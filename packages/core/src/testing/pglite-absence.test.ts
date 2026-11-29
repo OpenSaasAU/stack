@@ -1,8 +1,11 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import * as path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import ts from 'typescript'
 import { describe, expect, test, vi } from 'vitest'
+import {
+  declaredSpecifiersOf,
+  runtimeSpecifiersOf,
+} from '../../../../scripts/lib/runtime-imports.mjs'
 import type { OpenSaasConfig } from '../config/types.js'
 import { text } from '../fields/index.js'
 
@@ -39,50 +42,9 @@ function sourcesUnder(dir: string, extension: string, skip: (entry: string) => b
   return found
 }
 
-function eachModuleSpecifier(
-  source: string,
-  file: string,
-  take: (specifier: string, typeOnly: boolean) => void,
-): void {
-  const parsed = ts.createSourceFile(file, source, ts.ScriptTarget.ESNext, true)
-  const visit = (node: ts.Node): void => {
-    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
-      take(node.moduleSpecifier.text, node.importClause?.isTypeOnly === true)
-    } else if (
-      ts.isExportDeclaration(node) &&
-      node.moduleSpecifier !== undefined &&
-      ts.isStringLiteral(node.moduleSpecifier)
-    ) {
-      take(node.moduleSpecifier.text, node.isTypeOnly)
-    } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
-      const literal = node.argument.literal
-      if (ts.isStringLiteral(literal)) take(literal.text, true)
-    }
-    ts.forEachChild(node, visit)
-  }
-  visit(parsed)
-}
-
-/**
- * The specifiers a file imports at runtime: every static `import`/`export …
- * from`, in every form the parser accepts, minus the `import type` ones the
- * emit erases. A dynamic `import()` is a call expression, not a declaration,
- * so it never appears here — which is the whole point.
- */
-function runtimeSpecifiers(source: string, file: string): string[] {
-  const found: string[] = []
-  eachModuleSpecifier(source, file, (specifier, typeOnly) => {
-    if (!typeOnly) found.push(specifier)
-  })
-  return found
-}
-
-/** Every specifier a declaration file names, type positions included. */
-function declaredSpecifiers(source: string, file: string): string[] {
-  const found: string[] = []
-  eachModuleSpecifier(source, file, (specifier) => found.push(specifier))
-  return found
-}
+const runtimeSpecifiers = (source: string, file: string): string[] =>
+  runtimeSpecifiersOf(source, file, { dynamic: false })
+const declaredSpecifiers = declaredSpecifiersOf
 
 const config: OpenSaasConfig = {
   db: { provider: 'postgresql' },
