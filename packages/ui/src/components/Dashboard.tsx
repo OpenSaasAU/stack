@@ -1,6 +1,6 @@
 import Link from 'next/link.js'
 import { ArrowRight, LayoutDashboard, Package, Plus, Settings, Table2, Zap } from 'lucide-react'
-import { formatListName } from '../lib/utils.js'
+import { formatListName, formatListPlural } from '../lib/utils.js'
 import {
   type AnyStackContext,
   engineContextOf,
@@ -22,7 +22,17 @@ export interface DashboardProps {
 export async function Dashboard({ context, config, basePath = '/admin' }: DashboardProps) {
   const engine = engineContextOf(context)
   const { db } = engine
-  const lists = Object.keys(config.lists || {})
+  const configuredLists = Object.keys(config.lists || {})
+  const lists = (
+    await Promise.all(
+      configuredLists.map(async (listKey) => ({
+        listKey,
+        visible: await operationAvailable(context, listKey, 'query'),
+      })),
+    )
+  )
+    .filter(({ visible }) => visible)
+    .map(({ listKey }) => listKey)
 
   // Split lists into standard lists (shown in the counted grid) and singletons
   // (shown in their own "Settings" section). A singleton's count is always 0/1,
@@ -52,7 +62,7 @@ export async function Dashboard({ context, config, basePath = '/admin' }: Dashbo
         return { listKey, count: reduced.total }
       } catch (error) {
         console.error(`Failed to get count for ${listKey}:`, error)
-        return { listKey, count: 0 }
+        return { listKey, count: null }
       }
     }),
   )
@@ -68,7 +78,7 @@ export async function Dashboard({ context, config, basePath = '/admin' }: Dashbo
         gradient
       />
 
-      {lists.length === 0 ? (
+      {configuredLists.length === 0 ? (
         <EmptyState
           icon={<Package className="h-6 w-6" />}
           title="No lists configured"
@@ -85,10 +95,12 @@ export async function Dashboard({ context, config, basePath = '/admin' }: Dashbo
                     <div className="flex items-start justify-between">
                       <div>
                         <CardTitle className="text-xl transition-colors group-hover:text-primary">
-                          {formatListName(listKey)}
+                          {formatListPlural(listKey, config.lists[listKey]?.ui?.plural)}
                         </CardTitle>
                         <p className="mt-1 text-sm font-medium tabular-nums text-muted-foreground">
-                          {count} {count === 1 ? 'item' : 'items'}
+                          {count === null
+                            ? 'Count unavailable'
+                            : `${count} ${count === 1 ? 'item' : 'items'}`}
                         </p>
                       </div>
                       <div className="text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100 group-hover:text-primary">

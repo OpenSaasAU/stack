@@ -52,6 +52,8 @@ export type {
   PresetView,
 } from './config/index.js'
 
+export type { Actor, AgentActor, HumanActor } from './access/actor.js'
+
 // Access control — the types a consumer writes against
 export type {
   AccessControl,
@@ -124,6 +126,8 @@ export type {
   ListId,
   Row,
   StoredRow,
+  NeedsBranch,
+  NeedsBranchRow,
   NeedsRow,
   RelationValue,
   SystemFieldKey,
@@ -290,8 +294,8 @@ export { validateFieldConfig, validateConfigFields } from './validation/field-co
 export type { FieldConfigValidationError } from './validation/field-config.js'
 
 // Declared-dependency validation (`needs`, ADR-0025, ADR-0051) — a config that fails it must not generate.
-export { validateNeedsDeclarations } from './validation/needs-closure.js'
-export type { NeedsClosureError } from './validation/needs-closure.js'
+export { findChainedNeeds, validateNeedsDeclarations } from './validation/needs-closure.js'
+export type { ChainedNeedsWarning, NeedsClosureError } from './validation/needs-closure.js'
 
 // Config-surface refusals (ADR-0040, ADR-0048, ADR-0049, ADR-0064) — the
 // declarations the Prisma 8 contract cannot carry, each refused naming the
@@ -354,6 +358,8 @@ export {
   deriveConstraintMap,
   deriveDependencyTable,
   deriveGeneratedTables,
+  deriveRelatedLists,
+  nestedSetOf,
 } from './contract/dependencies.js'
 export type {
   ConstraintMap,
@@ -388,6 +394,7 @@ export {
   FILTER_OPERATOR_PREFIXES,
   FILTER_COMPARISON_PREFIXES,
   buildFilterWhere,
+  FilterTooLongError,
   filterTokenFreeTextWord,
   isEmptyFilterToken,
   filterTokenRecordId,

@@ -1,8 +1,10 @@
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, cleanup } from '@testing-library/react'
 
 import { DeleteButton } from '../../../src/components/standalone/DeleteButton.js'
 import { Badge } from '../../../src/primitives/badge.js'
+
+vi.mock('next/navigation.js', () => ({ unstable_rethrow: () => {} }))
 
 /**
  * Browser-mode half of the #709 status/slot contract. Proves the enforceable

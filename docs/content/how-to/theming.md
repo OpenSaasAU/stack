@@ -326,6 +326,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 `suppressHydrationWarning` is required because the script mutates `data-theme`
 before React hydrates.
 
+### Under a strict Content-Security-Policy
+
+`ui.theme` reaches the page as an inline `<style>` that `AdminUI` renders, and
+`ThemeScript` is an inline `<script>`. Under a nonce-based policy, pass the
+request's nonce to both, or the browser blocks them and the theme does not apply:
+
+```tsx
+<ThemeScript nonce={nonce} />
+<AdminUI {...props} nonce={nonce} />
+```
+
 ### Pinning the admin to a single scheme
 
 To lock the admin to light-only or dark-only (matching a product with a fixed

@@ -2,7 +2,7 @@ import * as React from 'react'
 import Link from 'next/link.js'
 import { ItemFormClient } from './ItemFormClient.js'
 import { RelationshipTable } from './RelationshipTable.js'
-import { formatListName } from '../lib/utils.js'
+import { formatListName, formatListPlural } from '../lib/utils.js'
 import { PageHeader } from './PageHeader.js'
 import { Card } from '../primitives/card.js'
 import type { ServerActionInput } from '../server/types.js'
@@ -13,13 +13,17 @@ import {
   type ListConfig,
   type SecuredQuery,
   engineContextOf,
+  getItemLabel,
   getUrlKey,
   OpenSaasConfig,
 } from '@opensaas/stack-core'
 import { resolveListUi } from '../lib/resolveListUi.js'
-import { operationAvailable } from '../lib/operationAvailable.js'
+import { itemOperationsOf, operationAvailable } from '../lib/operationAvailable.js'
+import { planAdminRead, type AdminReadPlan } from '../lib/adminReadPlan.js'
+import { readSessionVocabulary } from '../lib/sessionFieldConfigs.js'
 import { UnavailableState } from './UnavailableState.js'
 import { buildRelationshipInclude, prepareItemForm } from '../lib/prepareItemForm.js'
+import { readRelationshipPage, relationshipPagination } from '../lib/relationshipPages.js'
 import { deriveItemViewLayout, type ItemViewLayout } from '../lib/deriveItemView.js'
 
 export interface ItemFormProps {
@@ -32,10 +36,23 @@ export interface ItemFormProps {
   basePath?: string
   // See AdminUIProps.serverAction for why this is Promise<unknown>.
   serverAction: (input: ServerActionInput) => Promise<unknown>
+  /** The item page's query, which carries each Relationship table's page. */
+  searchParams?: { [key: string]: string | string[] | undefined }
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- ListConfig is generic over TypeInfo
 type AnyListConfig = ListConfig<any>
+
+function includeReadable(
+  query: SecuredQuery,
+  fieldName: string,
+  plan: AdminReadPlan | undefined,
+): SecuredQuery {
+  const columns = plan?.relationColumns.get(fieldName)
+  return columns
+    ? query.include(fieldName, (target) => target.select(...columns))
+    : query.include(fieldName)
+}
 
 /**
  * Compose the item-view read that derives Relationship tables.
@@ -48,32 +65,44 @@ type AnyListConfig = ListConfig<any>
  * both, so the total can never count a row the rows branch may not show, and
  * neither is a rule this component re-derives.
  *
- * **Known limit.** A relationship column ON a table's rows is not reached:
- * this composition does not nest a further `.include()` for a Relationship
- * table section's own relationship columns, so those Cells render from the
- * row without the related record. The engine itself no longer blocks the
- * nesting (issue #1236 removed the alias collision that used to refuse it);
- * wiring it here is a follow-up, not a core limitation.
+ * A relationship column on a table's rows is nested as a further include on the
+ * rows branch, so its Cell renders the related record rather than a bare key.
  */
 export function composeItemViewRead(
   read: SecuredQuery,
   listConfig: AnyListConfig,
   layout: ItemViewLayout,
+  pages: Record<string, number> = {},
+  plan?: AdminReadPlan,
 ): SecuredQuery {
+  const available = (fieldName: string) => !plan?.unavailableRelations.has(fieldName)
   const withDetails = layout.detailsFields.reduce(
     (query, fieldName) =>
-      listConfig.fields[fieldName]?.type === 'relationship' ? query.include(fieldName) : query,
-    read,
+      listConfig.fields[fieldName]?.type === 'relationship' && available(fieldName)
+        ? includeReadable(query, fieldName, plan)
+        : query,
+    plan ? read.select(...plan.columns) : read,
   )
 
   return layout.sections.reduce(
     (query, section) =>
-      query.include(section.fieldName, (rows) =>
-        rows.combine({
-          [SECTION_ROWS]: rows.limit(section.take),
-          [SECTION_TOTAL]: rows.count(),
-        }),
-      ),
+      !available(section.fieldName)
+        ? query
+        : query.include(section.fieldName, (rows) =>
+            rows.combine({
+              [SECTION_ROWS]: (section.countedColumns ?? []).reduce(
+                (page, column) => page.include(column, (related) => related.count()),
+                (section.relationshipColumns ?? []).reduce(
+                  (page, column) => page.include(column),
+                  rows
+                    .orderBy({ id: 'asc' })
+                    .offset(((pages[section.fieldName] ?? 1) - 1) * section.take)
+                    .limit(section.take),
+                ),
+              ),
+              [SECTION_TOTAL]: rows.count(),
+            }),
+          ),
     withDetails,
   )
 }
@@ -132,7 +161,7 @@ export function buildDetailsItemData(
  * Edit-mode item view whose layout is DERIVED from the list shape (issue #734):
  * scalar/to-one fields (and picker-demoted relationships) in a details card
  * with the existing whole-form Save/Cancel, and each to-many relationship as a
- * read-only Relationship table.
+ * Relationship table.
  */
 async function ItemViewLayoutView({
   context,
@@ -143,7 +172,9 @@ async function ItemViewLayoutView({
   basePath,
   serverAction,
   layout,
+  searchParams,
 }: {
+  searchParams: { [key: string]: string | string[] | undefined }
   context: AccessContext
   config: OpenSaasConfig
   listConfig: AnyListConfig
@@ -154,18 +185,40 @@ async function ItemViewLayoutView({
   layout: ItemViewLayout
 }) {
   const urlKey = getUrlKey(listKey)
-  const { hideDelete, fieldMode } = await resolveListUi(listConfig, context)
-  const canDelete = !hideDelete && (await operationAvailable(context, listKey, 'delete'))
+  const resolvedUi = await resolveListUi(listConfig, context)
+  const { hideDelete } = resolvedUi
+  const {
+    canUpdate,
+    canDelete: canDeleteRow,
+    vocabulary: itemVocabulary,
+  } = await itemOperationsOf(context, listKey, itemId)
+  const canDelete = !hideDelete && canDeleteRow
+  const fieldMode = canUpdate ? resolvedUi.fieldMode : 'read'
+
+  const pages = Object.fromEntries(
+    layout.sections.map((section) => [
+      section.fieldName,
+      readRelationshipPage(searchParams, section.fieldName),
+    ]),
+  )
 
   // One secured read: the bounded rows each table renders and the total its
   // footer shows come back from the SAME call, both scoped by the related
   // list's own `query` access (mirrors the list view's #732 count columns).
   let itemData: Record<string, unknown> | null = null
   try {
+    const plan = await planAdminRead(
+      context,
+      config,
+      listKey,
+      await readSessionVocabulary(context, listKey),
+    )
     itemData = await composeItemViewRead(
       context.db[listKey].where({ id: itemId }),
       listConfig,
       layout,
+      pages,
+      plan,
     ).first()
   } catch (error) {
     console.error(`Failed to fetch item ${itemId}:`, error)
@@ -184,7 +237,7 @@ async function ItemViewLayoutView({
             href={`${basePath}/${urlKey}`}
             className="inline-block mt-4 text-primary hover:underline"
           >
-            ← Back to {formatListName(listKey)}
+            ← Back to {formatListPlural(listKey, config.lists[listKey]?.ui?.plural)}
           </Link>
         </div>
       </div>
@@ -194,7 +247,7 @@ async function ItemViewLayoutView({
   // The details card owns only the scalar/to-one/picker fields. Restricting the
   // form's fields (and data) to that subset keeps the whole-form Save/Cancel
   // behaviour identical to the pre-#734 edit page: one update, one hook pass —
-  // the read-only Relationship tables are never part of the form payload.
+  // the Relationship tables are never part of the form payload.
   const detailsFieldEntries = layout.detailsFields
     .map((fieldName): [string, FieldConfig] | null => {
       const field = listConfig.fields[fieldName]
@@ -206,6 +259,7 @@ async function ItemViewLayoutView({
     fields: Object.fromEntries(detailsFieldEntries),
   }
   const detailsItemData = buildDetailsItemData(itemData, layout)
+  const itemLabel = getItemLabel(listConfig, itemData)
 
   const { serializableFields, initialData, relationshipData } = await prepareItemForm(
     context,
@@ -215,6 +269,7 @@ async function ItemViewLayoutView({
     detailsItemData,
     'update',
     itemId,
+    itemVocabulary,
   )
 
   const detailsCard = (
@@ -231,6 +286,7 @@ async function ItemViewLayoutView({
         relationshipData={relationshipData}
         canDelete={canDelete}
         fieldMode={fieldMode}
+        itemLabel={itemLabel}
       />
     </Card>
   )
@@ -238,6 +294,7 @@ async function ItemViewLayoutView({
   const tables = layout.sections.map((section) => {
     const sectionValue = itemData?.[section.fieldName]
     const rows = sectionRows(sectionValue)
+    const total = readAccessScopedTotal(sectionValue, rows.length)
     return (
       <RelationshipTable
         key={section.fieldName}
@@ -245,7 +302,15 @@ async function ItemViewLayoutView({
         section={section}
         rows={rows}
         // M for "showing N of M" — see {@link readAccessScopedTotal}.
-        total={readAccessScopedTotal(sectionValue, rows.length)}
+        total={total}
+        pagination={relationshipPagination({
+          itemHref: `${basePath}/${urlKey}/${itemId}`,
+          searchParams,
+          fieldName: section.fieldName,
+          page: pages[section.fieldName],
+          take: section.take,
+          total,
+        })}
         unavailable={sectionValue === undefined}
         basePath={basePath}
         context={context}
@@ -261,8 +326,9 @@ async function ItemViewLayoutView({
     <div className="p-4 md:p-8">
       <PageHeader
         backHref={`${basePath}/${urlKey}`}
-        backLabel={`Back to ${formatListName(listKey)}`}
-        title={`Edit ${formatListName(listKey)}`}
+        backLabel={`Back to ${formatListPlural(listKey, config.lists[listKey]?.ui?.plural)}`}
+        title={itemLabel}
+        description={formatListName(listKey)}
       />
 
       {layout.arrangement === 'split' ? (
@@ -293,6 +359,7 @@ export async function ItemForm({
   itemId,
   basePath = '/admin',
   serverAction,
+  searchParams = {},
 }: ItemFormProps) {
   const context = engineContextOf(appContext)
   const listConfig = Object.hasOwn(config.lists, listKey) ? config.lists[listKey] : undefined
@@ -314,7 +381,7 @@ export async function ItemForm({
       <div className="max-w-4xl p-4 md:p-8">
         <PageHeader
           backHref={`${basePath}/${urlKey}`}
-          backLabel={`Back to ${formatListName(listKey)}`}
+          backLabel={`Back to ${formatListPlural(listKey, config.lists[listKey]?.ui?.plural)}`}
           title={`Create ${formatListName(listKey)}`}
         />
         <UnavailableState
@@ -339,6 +406,7 @@ export async function ItemForm({
           basePath={basePath}
           serverAction={serverAction}
           layout={layout}
+          searchParams={searchParams}
         />
       )
     }
@@ -347,10 +415,17 @@ export async function ItemForm({
   let itemData: Record<string, unknown> | null = {}
   if (mode === 'edit' && itemId) {
     try {
+      const plan = await planAdminRead(
+        context,
+        config,
+        listKey,
+        await readSessionVocabulary(context, listKey),
+      )
       itemData = await buildRelationshipInclude(listConfig)
+        .filter((fieldName) => !plan.unavailableRelations.has(fieldName))
         .reduce(
-          (read, fieldName) => read.include(fieldName),
-          context.db[listKey].where({ id: itemId }),
+          (read, fieldName) => includeReadable(read, fieldName, plan),
+          context.db[listKey].where({ id: itemId }).select(...plan.columns),
         )
         .first()
     } catch (error) {
@@ -370,7 +445,7 @@ export async function ItemForm({
               href={`${basePath}/${urlKey}`}
               className="inline-block mt-4 text-primary hover:underline"
             >
-              ← Back to {formatListName(listKey)}
+              ← Back to {formatListPlural(listKey, config.lists[listKey]?.ui?.plural)}
             </Link>
           </div>
         </div>
@@ -378,9 +453,18 @@ export async function ItemForm({
     }
   }
 
-  const { hideDelete, fieldMode } = await resolveListUi(listConfig, context)
-  const canDelete =
-    mode === 'edit' && !hideDelete && (await operationAvailable(appContext, listKey, 'delete'))
+  const resolvedUi = await resolveListUi(listConfig, context)
+  const { hideDelete } = resolvedUi
+  const editingId = mode === 'edit' ? itemId : undefined
+  const {
+    canUpdate,
+    canDelete: canDeleteRow,
+    vocabulary: itemVocabulary,
+  } = editingId === undefined
+    ? { canUpdate: true, canDelete: false, vocabulary: undefined }
+    : await itemOperationsOf(appContext, listKey, editingId)
+  const canDelete = !hideDelete && canDeleteRow
+  const fieldMode = canUpdate ? resolvedUi.fieldMode : 'read'
 
   // Also used by SingletonView so both editors serialize identically.
   const { serializableFields, initialData, relationshipData } = await prepareItemForm(
@@ -391,14 +475,18 @@ export async function ItemForm({
     itemData,
     mode === 'create' ? 'create' : 'update',
     mode === 'create' ? undefined : itemId,
+    itemVocabulary,
   )
+  const itemLabel =
+    mode === 'edit' && itemData !== null ? getItemLabel(listConfig, itemData) : undefined
 
   return (
     <div className="max-w-4xl p-4 md:p-8">
       <PageHeader
         backHref={`${basePath}/${urlKey}`}
-        backLabel={`Back to ${formatListName(listKey)}`}
-        title={`${mode === 'create' ? 'Create' : 'Edit'} ${formatListName(listKey)}`}
+        backLabel={`Back to ${formatListPlural(listKey, config.lists[listKey]?.ui?.plural)}`}
+        title={itemLabel ?? `Create ${formatListName(listKey)}`}
+        description={itemLabel === undefined ? undefined : formatListName(listKey)}
       />
 
       <div className="bg-card border border-border rounded-lg p-4 md:p-6">
@@ -414,6 +502,7 @@ export async function ItemForm({
           relationshipData={relationshipData}
           canDelete={canDelete}
           fieldMode={fieldMode}
+          itemLabel={itemLabel}
         />
       </div>
     </div>

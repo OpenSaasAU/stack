@@ -6,7 +6,7 @@ Learn how to integrate the Model Context Protocol (MCP) with Stack to enable AI 
 
 The MCP integration in Stack provides:
 
-- **Automatic CRUD Tools** - Read, create, update, delete operations for all lists
+- **Automatic CRUD Tools** - A query tool for every list, and create, update and delete tools on the lists that enable them
 - **Custom Tools** - Add specialized operations for your business logic
 - **Better Auth OAuth** - Secure authentication flow with AI assistants
 - **Access Control** - All tools respect your existing access control rules
@@ -101,22 +101,23 @@ export default config({
     },
     // Enforce OAuth scopes per tool (see "Scopes" below)
     scopes: { read: 'mcp:read', write: 'mcp:write' },
-    // Global defaults for all lists
-    defaultTools: {
-      read: true,
-      create: true,
-      update: true,
-      delete: true,
-    },
+    // App-wide default for the query tool; a list can override it
+    defaultTools: { read: true },
   },
 
   // ... lists
 })
 ```
 
-### 3. Configure List-Level Tools
+`defaultTools` takes `read` only. There is no app-wide write default, and a
+config that sets `create`, `update` or `delete` there, even to `false`, is
+refused at startup with an error naming the per-list key to use instead.
 
-Control which tools are available per list:
+### 3. Enable Write Tools Per List
+
+Enabling MCP gives every reachable list a `list_<list>_query` tool and nothing
+else. A list exposes `create`, `update` or `delete` to agents only when it turns
+each one on:
 
 ```typescript
 lists: {
@@ -125,18 +126,22 @@ lists: {
       // ... your fields
     },
 
-    // MCP configuration for this list
+    // Agents may create and update posts, but not delete them
     mcp: {
       tools: {
-        read: true,
         create: true,
         update: true,
-        delete: true,
       },
     },
   }),
 }
 ```
+
+A write tool a list has not enabled is neither listed nor callable: calling it
+answers `Unknown tool`, exactly like a name that never existed. An enabled tool
+still runs the list's access control, hooks and scopes, so opening one decides
+only whether agents can reach it, not what they may write. Custom and plugin
+tools are unaffected by these switches.
 
 ### 4. Add Custom Tools (Optional)
 
@@ -162,7 +167,7 @@ lists: {
     },
 
     mcp: {
-      tools: { read: true, create: true, update: true, delete: true },
+      tools: { update: true },
 
       // Add custom tools
       customTools: [
@@ -199,6 +204,84 @@ lists: {
   }),
 }
 ```
+
+### 5. Expose Procedures as Tools
+
+A [procedure](/docs/reference/core) is an action defined once, with typed input
+and output, and served to every surface its `expose` names. Add `'mcp'` and pass
+the registry to `createMcpHandlers`, and an agent can call it as a tool. This is
+the recommended way to give an agent a write: it is one deliberate action, not a
+generic write tool on the list.
+
+```typescript
+// lib/procedures.ts
+import * as z from 'zod'
+import type { ProcedureRegistry } from '@opensaas/stack-core/procedures'
+import { procedure } from '@/.opensaas/procedures'
+import type { Context } from '@/.opensaas/types'
+
+const publishPost = procedure({
+  description: 'Publish one of your draft posts',
+  input: z.object({ postId: z.string() }),
+  output: z.object({ id: z.string(), title: z.string() }),
+  failures: { NOT_FOUND: 'No draft post with that id' },
+  access: ({ session }) => session !== null,
+  expose: ['web', 'mcp'],
+  scopes: ['posts:publish'],
+  run: async ({ input, context, fail }) => {
+    const post = await context.db.Post.update({
+      where: { id: input.postId },
+      data: { status: 'published' },
+    })
+    if (post === null) throw fail('NOT_FOUND')
+    return post
+  },
+})
+
+export const procedures = { publishPost } satisfies ProcedureRegistry<Context>
+```
+
+```typescript
+// app/api/mcp/[[...transport]]/route.ts
+const { GET, POST, DELETE } = createMcpHandlers({
+  config: await config,
+  getSession: createBetterAuthMcpAdapter({ resource, baseURL }),
+  getContext,
+  procedures,
+})
+```
+
+How a procedure behaves as a tool:
+
+- **Only a procedure whose `expose` includes `'mcp'` reaches an agent.** One exposed to `'web'`
+  alone is neither listed nor callable, and calling it answers `Unknown tool`,
+  exactly as a name that does not exist.
+- **The tool name is the procedure's name**, and the tool carries its
+  `description` and its input schema as JSON Schema. An MCP-exposed procedure's
+  input must be an object at its top level (a `z.object`, optionally wrapped in
+  `.optional()`, `.meta()` or a transform), because a tool's arguments are one
+  JSON object; a top-level union, discriminated union or `.nullable()` is refused.
+- **It runs the same pipeline as the web host**: access, then input parsing,
+  then `run`, then output parsing, under the agent's session. The access rule
+  sees the agent actor (`session.actor.kind === 'agent'`), and list access and
+  hooks apply to every `context.db` call inside `run`.
+- **It is listed only when the session may call it.** The token must hold the
+  procedure's `scopes`, or, when it names none, the configured `mcp.scopes.write`
+  (`scopes: []` requires none), and its access rule must return `true`. Both are
+  checked again on every call.
+- **The tool result's text is the result envelope as JSON**, the same body the
+  web host answers with: `{ "success": true, "data": … }`, or
+  `{ "success": false, "error": { "code", "message", "fieldErrors"? } }` with
+  `isError: true`. Branch on `error.code`: `DENIED` (access, or a missing scope,
+  whose message names it), `INVALID_INPUT` and `VALIDATION` (with
+  `fieldErrors`), `RETRY`, `CONFLICT`, `INTERNAL` (redacted; the detail goes to
+  `onUnexpectedProcedureError`, default `console.error`), or one the procedure
+  declares in `failures`.
+- **Names are checked when the handlers are created.** A procedure named like a
+  generated tool (`list_<list>_<operation>`), a list custom tool or a plugin tool
+  is refused, as is a schema the registry check refuses on the web host.
+
+Procedures work whether or not a list enables its generated write tools.
 
 ## Setup Route Handlers
 
@@ -250,7 +333,7 @@ export const GET = createOAuthProtectedResourceHandler(auth)
 
 ## How Tools Are Built
 
-MCP tools are derived from your config **at request time** by `createMcpHandlers` — nothing MCP-specific is generated to disk. Every list gets CRUD tools automatically (unless disabled via `mcp.enabled: false` on the list), plus any custom tools you define and any tools registered by plugins.
+MCP tools are derived from your config **at request time** by `createMcpHandlers` — nothing MCP-specific is generated to disk. Every list gets a query tool (unless disabled via `mcp.enabled: false` on the list), write tools only on the lists that enable them in `mcp.tools`, plus any custom tools you define, any tools registered by plugins, and a tool per procedure in the `procedures` registry that exposes `'mcp'`.
 
 You only need to run `pnpm generate` when your schema or lists change, to keep the Prisma schema and generated context in sync.
 
@@ -292,11 +375,11 @@ When Claude Desktop connects to your MCP server:
 5. **MCP Connection** - Claude uses token to authenticate tool calls
 6. **Access Control** - All operations respect your access control rules
 
-> **Machine clients are not supported.** A `client_credentials` token represents no user and carries the client id as its `sub`, so a token whose `sub` equals its `client_id` or `azp` claim is answered with a 401. Only user-delegated tokens are accepted.
+> **Machine clients are not supported.** A `client_credentials` token represents no user and carries the client id as its `sub`, so a token whose `sub` equals its `azp` claim is answered with a 401 (better-auth's verifier mirrors `azp` onto `client_id`, and a token with no `azp` is refused). Only user-delegated tokens are accepted.
 
 ## Generated Tools
 
-The MCP handler creates CRUD tools for each list. `{dbKey}` is the camelCase form of the list key (`Post` → `list_post_query`, `BlogPost` → `list_blogPost_query`):
+The MCP handler creates a query tool for each list, and a create, update or delete tool only on a list that enables it in `mcp.tools`. `{dbKey}` is the camelCase form of the list key (`Post` → `list_post_query`, `BlogPost` → `list_blogPost_query`):
 
 ### Query Tool
 
@@ -366,7 +449,7 @@ The schema is generated **per session**: a relation whose related list denies th
 
 **Tool Name:** `list_{dbKey}_create`
 
-**Description:** Create a new record
+**Description:** Create a new record. Listed only when the list sets `mcp.tools.create: true`
 
 **Input Schema:**
 
@@ -396,7 +479,7 @@ the list's own schema rather than accepting anything:
 
 **Tool Name:** `list_{dbKey}_update`
 
-**Description:** Update an existing record
+**Description:** Update an existing record. Listed only when the list sets `mcp.tools.update: true`
 
 **Input Schema:**
 
@@ -423,7 +506,7 @@ refused before the access gate runs.
 
 **Tool Name:** `list_{dbKey}_delete`
 
-**Description:** Delete a record
+**Description:** Delete a record. Listed only when the list sets `mcp.tools.delete: true`
 
 **Input Schema:**
 
@@ -449,7 +532,7 @@ All MCP tools respect your existing access control rules defined in `opensaas.co
 
 ### Tool Listing Is Per-Session
 
-`tools/list` is evaluated per session. A list whose operation-level `query` access denies the session outright (`=== false`) doesn't appear in the listing at all — none of its four CRUD tools, and no relation entry elsewhere pointing at it (including in another list's `fields` projection schema, above). A list with `mcp.enabled: false` is omitted the same way, as a relation target as well as a tool owner. A list whose read tool is off (`tools.read: false`) is likewise not a relation target: the relation is absent from other lists' `fields`, `where` and `orderBy`, and from the create and update schemas, so `connect` into it is refused.
+`tools/list` is evaluated per session. A list whose operation-level `query` access denies the session outright (`=== false`) doesn't appear in the listing at all — none of its CRUD tools, and no relation entry elsewhere pointing at it (including in another list's `fields` projection schema, above). A list with `mcp.enabled: false` is omitted the same way, as a relation target as well as a tool owner. A list whose read tool is off (`tools.read: false`) is likewise not a relation target: the relation is absent from other lists' `fields`, `where` and `orderBy`, and from the create and update schemas, so `connect` into it is refused.
 
 ### Scopes
 
@@ -471,8 +554,10 @@ lists: {
 
 - `query` tools need the `read` scope(s); `create`, `update` and `delete` need the `write` scope(s).
 - A custom tool (`mcp.customTools` or a plugin's `registerMcpTool`) can declare `scopes: ['reports:run']`. A list custom tool that omits `scopes` requires the configured `write` scope (fail closed) when `mcp.scopes` is set; declare `scopes: []` to leave it open to any token.
+- A procedure exposed to MCP takes its own `scopes`, or requires the configured `write` scope when it names none; `scopes: []` leaves it open to any token. With no `mcp.scopes` configured, a procedure that names none requires no scope at all.
+- A procedure's scopes are the only scopes its call checks. List scopes gate the generated tools, not the `context.db` calls inside `run`, so a token holding only `read` can write a list through a procedure that declares `scopes: ['read']`. Give a procedure that writes a scope that says so.
 - A token missing a scope gets a tool error naming it, and the tool is left out of that session's `tools/list`.
-- Scopes gate tools only; access control still decides rows and fields.
+- A list's scope also applies through relations: a relation to a list whose `read` scope the token lacks cannot be selected, filtered or ordered on, and `connect` into a list needs its `write` scope. A `create` or `update` returns `{ success: true, id }` instead of the row when the token lacks that list's read tool or `read` scope. Access control still decides rows and fields.
 - In your own route handlers, `hasScopes(session, [...])` from `@opensaas/stack-auth/mcp` does the same check.
 
 ### Operation-Level Access
@@ -531,7 +616,80 @@ When access is denied, query tools return empty results rather than errors — t
 
 ### Session Fields over MCP
 
-The Better Auth MCP adapter's session carries `userId` only. Access rules that rely on other session fields (e.g. `session.role`) will see them as `undefined` over MCP unless you use a custom session provider that loads and attaches those fields — any extra fields on the MCP session are passed through to access control.
+The Better Auth MCP adapter's session carries `userId` and the token's signed custom claims. Access rules that rely on other session fields (e.g. `session.role`) will see them as `undefined` over MCP unless the token carries them or you use a custom session provider that loads and attaches those fields. Any extra field on the MCP session is passed through to access control.
+
+### The Agent Actor
+
+Every session the MCP handler builds carries `session.actor`:
+
+```typescript
+import type { AgentActor } from '@opensaas/stack-core'
+
+const actor: AgentActor = {
+  kind: 'agent',
+  clientId: 'the-verified-oauth-client-id',
+  onBehalfOf: 'the-user-id',
+  via: 'mcp',
+}
+```
+
+`session.userId` is still the user's id, so rules that scope by it limit the agent to what that user can do. To treat an agent differently, check for the kind you want. A session with no actor is not a human:
+
+```typescript
+import type { AccessControl } from '@opensaas/stack-core'
+
+const humansOnly: AccessControl = ({ session }) => session?.actor?.kind === 'human'
+const trustedAgent: AccessControl = ({ session }) =>
+  session?.actor?.kind === 'agent' && session.actor.clientId === 'my-first-party-client'
+```
+
+The handler sets the actor itself, after it has copied the session's fields. An `actor` claim in a token, or an `actor` key a session provider returns, is discarded.
+
+### Custom Session Providers Must Return a Verified Client Id
+
+A session provider returns `clientId` alongside `userId`:
+
+```typescript
+import type { McpSessionProvider } from '@opensaas/stack-core/mcp'
+
+declare function verifyToken(
+  request: Request,
+): Promise<{ subject: string; clientId: string; scopes: string[] } | null>
+
+export const getSession: McpSessionProvider = async (request) => {
+  const verified = await verifyToken(request)
+  if (verified === null) return null
+  return { userId: verified.subject, clientId: verified.clientId, scopes: verified.scopes }
+}
+```
+
+- `clientId` must be the OAuth client the credential was issued to, taken from the part of the credential the authorization server controls (`azp` or `client_id` on a verified JWT, the client of an introspected token). Never copy it from a custom claim, a header or the request body.
+- A session with no `clientId`, an empty one, or no `userId` is a server misconfiguration, not a bad token: it is answered `500`, and the server log names the missing field. Returning `null` (no session) is still answered `401` with the challenge. The handler does not fall back to a human or an anonymous session.
+- `clientId` does not reach `context.session` as a flat field. It is on `session.actor.clientId`.
+- `createBetterAuthMcpAdapter` does this for you: it reads the verified token's `azp` and refuses a token without one.
+
+A provider written before this requirement returns no `clientId`, so every request it authenticates is now answered `500` until it returns one.
+
+### Building a context yourself under `withMcpAuth`
+
+A route that verifies the token with `withMcpAuth` and builds its own context gets the same agent actor from `mcpSessionToContextSession`:
+
+```typescript
+import { withMcpAuth, mcpSessionToContextSession } from '@opensaas/stack-auth/mcp'
+import { getContext } from '@/.opensaas/context'
+
+const handler = withMcpAuth(
+  { resource: 'http://localhost:3000/api/mcp', baseURL: 'http://localhost:3000/api/auth' },
+  async (_request, mcpSession) => {
+    const context = await getContext(mcpSessionToContextSession(mcpSession))
+    return Response.json(await context.db.Post.all())
+  },
+)
+
+export { handler as GET, handler as POST }
+```
+
+It returns `{ userId, actor }`. Building `{ userId: mcpSession.userId }` by hand instead gives a session with no actor, which a rule that denies agents would admit. With a custom session provider, `mcpContextSession` from `@opensaas/stack-core/mcp` builds the session `createMcpHandlers` builds, custom fields included. Writing an `actor` object yourself does nothing: only one a host created is honoured.
 
 ## Testing MCP Tools
 
@@ -611,6 +769,8 @@ curl -X POST http://localhost:3000/api/mcp \
 ## Best Practices
 
 ### Security
+
+- Check `session?.actor?.kind` positively when a rule should admit only people or only agents. An absent actor is neither
 
 1. **Always use access control** - Never set all operations to `() => true` in production
 2. **Validate custom tool inputs** - Use Zod schemas for type safety

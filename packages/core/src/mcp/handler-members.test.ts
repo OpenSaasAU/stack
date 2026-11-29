@@ -17,6 +17,7 @@ function membersConfig(): OpenSaasConfig {
     mcp: { enabled: true, basePath: '/api/mcp' },
     lists: {
       Citizen: {
+        mcp: { tools: { create: true, update: true } },
         fields: {
           name: text(),
           passport: relationship({ ref: 'Passport.citizen' }),
@@ -25,6 +26,7 @@ function membersConfig(): OpenSaasConfig {
         access: { operation: open },
       },
       Passport: {
+        mcp: { tools: { create: true } },
         fields: {
           code: text(),
           citizen: relationship({ ref: 'Citizen.passport', db: { foreignKey: true } }),
@@ -52,7 +54,11 @@ type Tool = { name: string; inputSchema: { properties: Record<string, { properti
 describe('MCP over the List member resolver', () => {
   let database: TestDatabase
   const config = membersConfig()
-  const session: McpSessionProvider = async () => ({ userId: 'u1', scopes: ['read', 'write'] })
+  const session: McpSessionProvider = async () => ({
+    userId: 'u1',
+    clientId: 'client-1',
+    scopes: ['read', 'write'],
+  })
 
   beforeAll(async () => {
     database = await createTestDatabase(config)

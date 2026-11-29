@@ -17,6 +17,7 @@ export { generateContext, projectDependsOnNext, writeContext } from './context.j
 export type { ContextReferences } from './context.js'
 export { generatePluginTypes, writePluginTypes } from './plugin-types.js'
 export { generateTables, writeTables } from './tables.js'
+export { generateProcedures, writeProcedures } from './procedures.js'
 export {
   resolveOutputPaths,
   stageWritePaths,
@@ -33,5 +34,5 @@ export type {
 } from './output-paths.js'
 export { resolveTsconfigAlias } from './tsconfig-alias.js'
 export type { TsconfigAliasResult } from './tsconfig-alias.js'
-export { loadOpenSaasConfig, loadProjectEnvFile } from './config-load.js'
+export { ConfigLoadError, loadOpenSaasConfig, loadProjectEnvFile } from './config-load.js'
 export type { LoadedOpenSaasConfig } from './config-load.js'
