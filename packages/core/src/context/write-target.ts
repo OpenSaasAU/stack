@@ -1,3 +1,4 @@
+import { parseListId } from '../contract/id-boundary.js'
 import type { ListConfig, OpenSaasConfig } from '../config/types.js'
 import type { AccessContext, OrmRow, PrismaFilter } from '../access/types.js'
 import { assertAccessFilterConstrains, checkAccess } from '../access/engine.js'
@@ -79,7 +80,9 @@ export function resolveExistingTarget(
   context: AccessContext,
 ) => Promise<TargetResolution> {
   return async (collection, ops, context) => {
-    const identity = identityPredicate(listName, where.id)
+    const parsedId = parseListId(config, listName, where.id)
+    if (!parsedId.ok) return { status: 'denied' }
+    const identity = identityPredicate(listName, parsedId.value)
     const item = await firstMatching(collection, [identity], ops)
     if (!item) {
       return { status: 'denied' }

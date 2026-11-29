@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { OpenSaasConfig } from '../config/types.js'
-import { relationship, text } from '../fields/index.js'
+import { integer, relationship, text } from '../fields/index.js'
 import { ValidationError } from '../hooks/index.js'
 import { createTestContext, type TestContext } from '../testing/context.js'
 import { TransactionRolledBackError } from './index.js'
@@ -17,12 +17,15 @@ function schemaConfig(): OpenSaasConfig {
     db: { provider: 'postgresql', timestamps: true },
     lists: {
       Bill: {
-        fields: { name: text(), credit: relationship({ ref: 'Credit' }) },
+        fields: { name: text(), qty: integer(), credit: relationship({ ref: 'Credit' }) },
         access: { operation: OPEN },
         hooks: { afterTransaction },
       },
       Credit: {
-        fields: { code: text({ isIndexed: 'unique', validation: { isRequired: true } }) },
+        fields: {
+          code: text({ isIndexed: 'unique', validation: { isRequired: true } }),
+          qty: integer(),
+        },
         access: { operation: OPEN },
         hooks: { afterTransaction },
       },
@@ -330,13 +333,13 @@ describe('a caught failing secured read poisons its transaction owner', () => {
   const count = async (): Promise<number> => (await harness.context.sudo().db.Bill.all()).length
 
   test(
-    'a caught malformed-id read rejects instead of resolving a rolled-back transaction',
+    'a caught failing read rejects instead of resolving a rolled-back transaction',
     async () => {
       await expect(
         harness.context.transaction(async (tx) => {
           const created = await tx.db.Bill.create({ data: { name: 'kept' } })
           try {
-            await tx.db.Bill.where({ id: { equals: 'not-a-uuid' } }).first()
+            await tx.db.Bill.where({ qty: { equals: 2 ** 31 } }).first()
           } catch {
             // treated as not found
           }
@@ -352,7 +355,7 @@ describe('a caught failing secured read poisons its transaction owner', () => {
     'a caught failing read in an afterOperation hook does not report a lost write as success',
     async () => {
       bridge.mockImplementation(async (context: { db: TestContext['context']['db'] }) => {
-        await context.db.Credit.where({ id: { equals: 'not-a-uuid' } })
+        await context.db.Credit.where({ qty: { equals: 2 ** 31 } })
           .first()
           .catch(() => null)
       })
@@ -371,7 +374,7 @@ describe('a caught failing secured read poisons its transaction owner', () => {
       await expect(
         harness.context.transaction(async (tx) => {
           await tx.db.Bill.create({ data: { name: 'kept' } })
-          await tx.db.Bill.where({ id: { equals: 'not-a-uuid' } })
+          await tx.db.Bill.where({ qty: { equals: 2 ** 31 } })
             .all()
             .catch(() => [])
         }),

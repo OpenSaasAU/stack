@@ -3,7 +3,7 @@ import * as z from 'zod'
 import type { AccessControlledDB, Session } from '../access/types.js'
 import type { OpenSaasConfig } from '../config/types.js'
 import { EngineContextUnavailableError, engineContextOf } from '../context/engine-context.js'
-import { relationship, text } from '../fields/index.js'
+import { integer, relationship, text } from '../fields/index.js'
 import { ValidationError } from '../hooks/index.js'
 import { classifyDriverError, DatabaseError } from '../lib/database-errors.js'
 import { MalformedRelationInputError } from '../context/relationship-input.js'
@@ -55,7 +55,7 @@ function schemaConfig(): OpenSaasConfig {
         access: { operation: open },
       },
       Strict: {
-        fields: { label: text(), code: text({ db: { isNullable: false } }) },
+        fields: { label: text(), qty: integer(), code: text({ db: { isNullable: false } }) },
         access: { operation: open },
       },
     },
@@ -218,7 +218,7 @@ const omitRequiredColumn = procedure({
   access: () => true,
   expose: ['web'],
   run: async ({ context }) => {
-    await context.db.Strict.create({ data: { label: 'no code' } })
+    await context.db.Strict.where({ qty: { equals: 2 ** 31 } }).all()
     return {}
   },
 })

@@ -229,7 +229,10 @@ describe('calendarDay field (YYYY-MM-DD string end-to-end)', () => {
       mockPrisma.Event.update.mockResolvedValue({ ...existing, startsOn: '2025-02-20' })
       const context = await getContext(config, mockPrisma, null)
 
-      await context.db.Event.update({ where: { id: '1' }, data: { startsOn: '2025-02-20' } })
+      await context.db.Event.update({
+        where: { id: '0190a1b2-c3d4-7e5f-8a6b-1c2d3e4f5a6b' },
+        data: { startsOn: '2025-02-20' },
+      })
 
       expect(mockPrisma.Event.update).toHaveBeenCalledTimes(1)
       const written = mockPrisma.Event.update.mock.calls[0][0]

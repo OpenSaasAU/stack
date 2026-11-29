@@ -25,6 +25,7 @@ import {
 } from '../secured/write.js'
 import { readWrittenRow, writeReturnReadsRelations } from '../secured/read.js'
 import { visibleWrittenRow, type VisibleRow } from '../secured/field-visibility.js'
+import { assertNonNullColumns } from './non-null-columns.js'
 import { bindSessionReadOnly } from '../access/actor.js'
 import { hookPipeline } from './hook-pipeline.js'
 import {
@@ -529,6 +530,9 @@ async function runWriteInTransaction(
   })
   if (linked.status === 'unreachable') throw new WriteAbandonedSignal()
   const writeData = linked.data
+  if (operation !== 'delete') {
+    assertNonNullColumns(listName, listConfig, config, operation, writeData)
+  }
 
   // ── Phase 6: field-level beforeOperation (side effects only) ────────────────
   await executeFieldBeforeOperationHooks(
