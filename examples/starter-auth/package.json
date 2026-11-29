@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "opensaas dev",
     "build": "opensaas generate && next build",
-    "clean": "rm -rf .turbo  .next .opensaas",
+    "clean": "rm -rf .turbo .next && find .opensaas -mindepth 1 -maxdepth 1 ! -name dev-db -exec rm -rf {} + 2>/dev/null; true",
     "start": "next start",
     "generate": "opensaas generate",
     "lint": "tsc --noEmit && eslint .",

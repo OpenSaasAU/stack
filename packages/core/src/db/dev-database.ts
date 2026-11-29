@@ -161,6 +161,19 @@ function authorityOf(host: string): string {
   return host.includes(':') ? `[${host}]` : host
 }
 
+/** Thrown by {@link startDevDatabase} when the data directory cannot be opened. */
+export class DevDatabaseCorruptError extends Error {
+  constructor(dataDir: string, cause: unknown) {
+    super(
+      `The dev database data directory "${dataDir}" could not be opened` +
+        `${cause instanceof Error ? ` (${cause.message})` : ''}. If it is corrupted, ` +
+        `delete it to start from an empty database.`,
+      { cause },
+    )
+    this.name = 'DevDatabaseCorruptError'
+  }
+}
+
 /** Thrown by {@link startDevDatabase} when another sidecar already holds `dataDir`. */
 export class DevDatabaseInUseError extends Error {
   constructor(dataDir: string, pid: number) {
@@ -335,7 +348,12 @@ export async function startDevDatabase(
     // Registered before the `await` below, not after: a rejected `waitReady`
     // must still close the handle it rejected on, not just release the lock.
     teardown.unshift(() => pglite.close())
-    await pglite.waitReady
+    try {
+      await pglite.waitReady
+    } catch (error) {
+      if (dataDir === undefined) throw error
+      throw new DevDatabaseCorruptError(dataDir, error)
+    }
 
     const socketDir = mkdtempSync(path.join(tmpdir(), 'opensaas-dev-db-'))
     teardown.unshift(async () => rmSync(socketDir, { recursive: true, force: true }))
