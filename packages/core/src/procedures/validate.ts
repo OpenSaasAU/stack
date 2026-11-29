@@ -68,6 +68,10 @@ function isOpenEnded(schema: z.core.$ZodType): boolean {
 
 const JSON_VALUE_OPTIONS = 'array,boolean,null,number,record,string'
 
+function isSelfOrJsonValue(candidate: z.core.$ZodType, schema: z.core.$ZodType): boolean {
+  return candidate === schema || isJsonValue(candidate)
+}
+
 function isJsonValue(schema: z.core.$ZodType): boolean {
   if (!(schema instanceof z.core.$ZodLazy)) return false
   const union = schema._zod.innerType
@@ -77,8 +81,16 @@ function isJsonValue(schema: z.core.$ZodType): boolean {
   return (
     kinds.join(',') === JSON_VALUE_OPTIONS &&
     options.every((option) => {
-      if (option instanceof z.core.$ZodArray) return option._zod.def.element === schema
-      if (option instanceof z.core.$ZodRecord) return option._zod.def.valueType === schema
+      if (option instanceof z.core.$ZodArray)
+        return isSelfOrJsonValue(option._zod.def.element, schema)
+      if (option instanceof z.core.$ZodRecord) {
+        const { keyType, valueType } = option._zod.def
+        return (
+          keyType._zod.def.type === 'string' &&
+          (keyType._zod.def.checks ?? []).length === 0 &&
+          isSelfOrJsonValue(valueType, schema)
+        )
+      }
       return true
     })
   )
@@ -261,6 +273,16 @@ function isResolvedConfig(config: unknown): boolean {
   return typeof lists === 'object' && lists !== null
 }
 
+function assertListsDeclared(config: OpenSaasConfig): void {
+  for (const [listKey, list] of Object.entries(config.lists)) {
+    if (typeof list !== 'object' || list === null) {
+      throw new ProcedureHostError(
+        `The \`config\` a procedure host is given declares list "${listKey}" as ${list === null ? 'null' : typeof list}, not a list. Declare it with \`list({ … })\` or remove the entry.`,
+      )
+    }
+  }
+}
+
 /**
  * Refuses a procedure name that collides in the namespace procedures share
  * with MCP tools. A name matching the reserved `list_<list>_<operation>`
@@ -279,6 +301,7 @@ export function assertProcedureNamesAvailable(
       'The `config` a procedure host is given is not a resolved config. A config with plugins is a promise; pass the resolved one, `config: await config`.',
     )
   }
+  if (config !== undefined) assertListsDeclared(config)
   for (const name of names) {
     if (isReservedMcpToolName(name)) {
       throw new ProcedureHostError(

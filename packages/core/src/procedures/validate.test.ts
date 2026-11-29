@@ -290,6 +290,22 @@ const cases: SchemaCase[] = [
     remedy: z.object({ id: z.string() }).catchall(z.string()),
   },
   {
+    label: 'a described json as the whole output',
+    side: 'output',
+    refused: z.json().describe('any payload'),
+    part: '`output`',
+    fix: 'Declare the shape it carries',
+    remedy: z.object({ id: z.string() }),
+  },
+  {
+    label: 'a described json as an object value',
+    side: 'output',
+    refused: z.object({ x: z.json().describe('any payload') }),
+    part: '`output.x`',
+    fix: 'Declare the shape it carries',
+    remedy: z.object({ x: z.string() }),
+  },
+  {
     label: 'a file in the input',
     side: 'input',
     refused: z.object({ upload: z.file() }),
@@ -409,6 +425,21 @@ describe('schemas a host refuses when it is created', () => {
     expect(() => host({ refined: withSchemas(refined, refined) })).not.toThrow()
   })
 
+  test('a recursive union whose records are keyed by an enum is accepted', () => {
+    type Closed = string | number | boolean | null | Closed[] | { [key: string]: Closed }
+    const closed: z.ZodType<Closed> = z.lazy(() =>
+      z.union([
+        z.string(),
+        z.number(),
+        z.boolean(),
+        z.null(),
+        z.array(closed),
+        z.record(z.enum(['a', 'b']), closed),
+      ]),
+    )
+    expect(() => host({ closed: withSchemas(closed, closed) })).not.toThrow()
+  })
+
   test('the schema check is callable without a host', () => {
     expect(() =>
       assertProcedureSchemas('direct', { input: z.object({ at: z.date() }), output: plain }),
@@ -517,6 +548,19 @@ describe('names a host refuses when it is created', () => {
     // @ts-expect-error a config declares its lists
     const withoutLists = refusal(() => host({ ok }, { db: { provider: 'postgresql' } }))
     expect(withoutLists).toContain('config: await config')
+  })
+
+  test('a null list entry is refused naming the list', () => {
+    const message = refusal(() =>
+      host(
+        { ok },
+        // @ts-expect-error a list entry is a list
+        { db: { provider: 'postgresql' }, lists: { Post: null } },
+      ),
+    )
+    expect(message).toContain('list "Post"')
+    expect(message).toContain('null')
+    expect(message).toContain('remove the entry')
   })
 
   test('a host given no config checks only the reserved pattern', () => {
