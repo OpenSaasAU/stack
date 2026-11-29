@@ -67,7 +67,7 @@ export function listIdColumn(config: OpenSaasConfig, listKey: string): ContractI
   const column = Object.hasOwn(config.lists, listKey)
     ? idColumn(resolveIdStrategy(config.lists[listKey], config))
     : null
-  columns.set(listKey, column)
+  if (column !== null) columns.set(listKey, column)
   return column
 }
 

@@ -223,14 +223,16 @@ const hasLoneSurrogate = (text: string): boolean => LONE_SURROGATE.test(text)
 const JSON_MAX_DEPTH = 1000
 
 const exceedsDepth = (root: unknown): boolean => {
-  const pending: Array<[unknown, number]> = [[root, 0]]
-  const seen = new Set<object>()
-  while (pending.length > 0) {
-    const [value, depth] = pending.pop() as [unknown, number]
-    if (typeof value !== 'object' || value === null || seen.has(value)) continue
+  const pending: Array<{ value: unknown; depth: number }> = [{ value: root, depth: 0 }]
+  const deepest = new Map<object, number>()
+  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+    const { value, depth } = next
+    if (typeof value !== 'object' || value === null) continue
     if (depth >= JSON_MAX_DEPTH) return true
-    seen.add(value)
-    for (const child of Object.values(value)) pending.push([child, depth + 1])
+    const seenAt = deepest.get(value)
+    if (seenAt !== undefined && seenAt >= depth) continue
+    deepest.set(value, depth)
+    for (const child of Object.values(value)) pending.push({ value: child, depth: depth + 1 })
   }
   return false
 }

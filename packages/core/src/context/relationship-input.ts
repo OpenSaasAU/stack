@@ -459,7 +459,8 @@ export async function lowerRelationInput(args: LowerRelationInputArgs): Promise<
     if (key.kind !== 'owning' && key.kind !== 'foreignKey') continue
     const id = key.kind === 'owning' ? connectId(value) : foreignKeyIdOf(listName, key, value)
     if (id === undefined || id === null) continue
-    if (!parseListId(config, key.target, id).ok || !(await reachable(key.target, id, args))) {
+    const parsed = parseListId(config, key.target, id)
+    if (!parsed.ok || !(await reachable(key.target, parsed.value, args))) {
       return { status: 'unreachable' }
     }
   }
@@ -487,7 +488,8 @@ export async function lowerRelationInput(args: LowerRelationInputArgs): Promise<
 
     const id = connectId(value)
     if (id === undefined) throw new MalformedRelationInputError(listName, fieldKey)
-    lowered[key.column] = id
+    const parsedId = parseListId(config, key.target, id)
+    lowered[key.column] = parsedId.ok ? parsedId.value : id
   }
 
   return { status: 'linked', data: lowered ?? data }
