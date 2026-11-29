@@ -69,16 +69,21 @@ function isProcessAlive(pid: number): boolean {
   }
 }
 
-/** Whether an `opensaas dev` loop currently owns generation for the project at `cwd`. */
-export function hasLiveDevLoop(cwd: string): boolean {
+/** The pid of the `opensaas dev` loop that currently owns generation for the project at `cwd`, if any. */
+export function liveDevLoopPid(cwd: string): number | undefined {
   try {
     const published = controlFileSchema.parse(
       JSON.parse(fs.readFileSync(controlFilePath(cwd), 'utf-8')),
     )
-    return isProcessAlive(published.pid)
+    return isProcessAlive(published.pid) ? published.pid : undefined
   } catch {
-    return false
+    return undefined
   }
+}
+
+/** Whether an `opensaas dev` loop currently owns generation for the project at `cwd`. */
+export function hasLiveDevLoop(cwd: string): boolean {
+  return liveDevLoopPid(cwd) !== undefined
 }
 
 /**

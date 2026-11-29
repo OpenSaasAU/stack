@@ -13,7 +13,12 @@ import {
 import { generateCommand, GenerationFailedError, type GenerationResult } from './generate.js'
 import { loadOpenSaasConfig, loadProjectEnvFile, runPrismaCli } from '../generator/index.js'
 import { createAppRunner, type AppRunner } from '../dev/app-runner.js'
-import { startControlChannel, type ControlChannel, type ControlReply } from '../dev/control.js'
+import {
+  liveDevLoopPid,
+  startControlChannel,
+  type ControlChannel,
+  type ControlReply,
+} from '../dev/control.js'
 import {
   changedSince,
   describePlan,
@@ -597,6 +602,17 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
 
   try {
     if (findDatabaseConnection({ cwd })?.provenance === 'env') {
+      const otherLoop = liveDevLoopPid(cwd)
+      if (otherLoop !== undefined) {
+        console.error(
+          chalk.red(
+            `Another \`opensaas dev\` (pid ${otherLoop}) is already running in this project. ` +
+              'Stop that process before starting a new one.',
+          ),
+        )
+        process.exitCode = 1
+        return
+      }
       if (
         connectionVariable !== undefined &&
         connectionFile !== undefined &&

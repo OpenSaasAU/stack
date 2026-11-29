@@ -269,6 +269,26 @@ describe('devCommand', () => {
     expect(spawned[0]?.env.DATABASE_URL).toBe('postgres://someone@example.test:5432/inherited')
   })
 
+  it('refuses a second loop under the escape, naming the first', async () => {
+    vi.mocked(findDatabaseConnection).mockReturnValueOnce({
+      url: 'postgres://someone@example.test:5432/inherited',
+      provenance: 'env',
+    })
+    fs.mkdirSync(path.dirname(path.join(tempDir, CONTROL_FILE)), { recursive: true })
+    fs.writeFileSync(
+      path.join(tempDir, CONTROL_FILE),
+      JSON.stringify({ pid: process.pid, port: 1, token: 'x' }),
+    )
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    await startLoop({ yes: true })
+
+    expect(spawned).toHaveLength(0)
+    expect(process.exitCode).toBe(1)
+    expect(error.mock.calls.flat().join('\n')).toContain(`pid ${process.pid}`)
+    expect(fs.existsSync(path.join(tempDir, CONTROL_FILE))).toBe(true)
+  })
+
   it('takes the escape from a DATABASE_URL in the project .env, with nothing in the shell', async () => {
     fs.writeFileSync(
       path.join(tempDir, '.env'),
