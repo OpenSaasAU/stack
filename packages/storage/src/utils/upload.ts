@@ -42,6 +42,49 @@ export function isActiveMimeType(type: string): boolean {
   return essence === null || ACTIVE_MIME_TYPES.has(essence) || essence.endsWith('+xml')
 }
 
+const SERVER_EXECUTABLE_MIME_TYPES: ReadonlySet<string> = new Set([
+  'application/x-httpd-php',
+  'application/x-sh',
+  'application/x-csh',
+  'application/x-perl',
+  'application/x-python-code',
+  'application/x-ruby',
+  'application/x-msdos-program',
+  'application/x-msdownload',
+  'application/x-msi',
+  'application/x-executable',
+  'application/x-dosexec',
+  'application/java-archive',
+  'application/x-shockwave-flash',
+  'text/x-component',
+  'text/x-php',
+  'text/x-sh',
+  'text/x-perl',
+  'text/x-python',
+])
+
+export function isServerExecutableMimeType(type: string): boolean {
+  const essence = mimeEssence(type)
+  return essence !== null && SERVER_EXECUTABLE_MIME_TYPES.has(essence)
+}
+
+/**
+ * The type an upload is stored under: its effective type, except that a
+ * server-executable one becomes `application/octet-stream` (stored as `.bin`)
+ * unless the field's `acceptedMimeTypes` or `acceptedExtensions` opts in.
+ */
+export function resolveStoredMimeType(
+  file: { name: string; type: string },
+  options?: FileValidationOptions,
+): string {
+  const declared = resolveEffectiveMimeType(file)
+  const effective =
+    declared === 'application/octet-stream' && file.type !== '' ? getMimeType(file.name) : declared
+  const optedIn =
+    (options?.acceptedMimeTypes?.length ?? 0) > 0 || (options?.acceptedExtensions?.length ?? 0) > 0
+  return !optedIn && isServerExecutableMimeType(effective) ? 'application/octet-stream' : declared
+}
+
 export interface FileValidationOptions {
   /** Maximum file size in bytes */
   maxFileSize?: number
