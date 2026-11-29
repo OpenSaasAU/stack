@@ -3,8 +3,10 @@ import type { AccessContext, OrmRow, PrismaFilter } from '../access/types.js'
 import { assertAccessFilterConstrains, checkAccess } from '../access/engine.js'
 import { guardedRuleItem, NO_RULE_VIEWS, ruleRowOf } from '../access/rule-item.js'
 import {
+  allMatching,
   countRows,
   firstMatching,
+  identitiesPredicate,
   identityPredicate,
   whereCombinators,
   writeCollection,
@@ -154,6 +156,23 @@ export async function readStoredRow(
   return await firstMatching(
     writeCollection(context.ormHandle, listKey),
     [identityPredicate(listKey, id)],
+    await whereCombinators(),
+  )
+}
+
+/**
+ * The stored rows of `listKey` whose ids are `ids`, in one query, each as
+ * {@link readStoredRow} reads it. An id with no row is absent from the result.
+ */
+export async function readStoredRows(
+  context: AccessContext,
+  listKey: string,
+  ids: readonly (string | number)[],
+): Promise<OrmRow[]> {
+  if (ids.length === 0) return []
+  return await allMatching(
+    writeCollection(context.ormHandle, listKey),
+    [identitiesPredicate(listKey, ids)],
     await whereCombinators(),
   )
 }

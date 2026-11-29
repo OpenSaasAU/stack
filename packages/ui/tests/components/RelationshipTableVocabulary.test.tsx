@@ -108,6 +108,12 @@ const config = makeConfig()
 
 beforeAll(async () => {
   database = await createTestDatabase(config)
+  const seeded = await database
+    .context(null)
+    .sudo()
+    .db.Task.create({ data: { title: 'Write the plan', assignee: 'user-1', status: 'open' } })
+  if (seeded === null) throw new Error('fixture task was not created')
+  ROWS[0].id = String(seeded.id)
 }, BOOT)
 
 afterAll(async () => {
@@ -117,12 +123,13 @@ afterAll(async () => {
 async function tableProps(
   session: Session | null,
   overrides: Partial<RelationshipTableSection> = {},
+  rows: Array<Record<string, unknown>> = ROWS,
 ): Promise<RelationshipTableClientProps> {
   const element = await RelationshipTable({
     config,
     section: section(overrides),
-    rows: ROWS,
-    total: ROWS.length,
+    rows,
+    total: rows.length,
     basePath: '/admin',
     context: database.context(session),
     parentListKey: 'Project',
@@ -233,6 +240,25 @@ describe('Relationship table reads the related list’s Session vocabulary', () 
         .db.Task.where({ id: { equals: id } })
         .first()
       expect(stored?.status).toBe('open')
+    },
+    BOOT,
+  )
+
+  it(
+    'marks a cell editable only on rows the session’s row rule allows, and gates removal per row',
+    async () => {
+      const sudo = database.context(null).sudo()
+      const mine = await sudo.db.Task.create({ data: { title: 'Mine', assignee: 'user-9' } })
+      const theirs = await sudo.db.Task.create({ data: { title: 'Theirs', assignee: 'other' } })
+      if (mine === null || theirs === null) throw new Error('fixture tasks were not created')
+      const rows = [mine, theirs].map((task) => ({ id: String(task.id), title: task.title }))
+
+      const props = await tableProps({ userId: 'user-9', role: 'admin' }, {}, rows)
+
+      expect(props.rowAccess?.[String(mine.id)]?.editableColumns).toContain('status')
+      expect(props.rowAccess?.[String(theirs.id)]?.editableColumns).not.toContain('status')
+      expect(props.rowAccess?.[String(theirs.id)]?.editableColumns).toContain('title')
+      expect(props.rowAccess?.[String(mine.id)]?.removable).toBe(true)
     },
     BOOT,
   )
@@ -411,7 +437,9 @@ describe('Relationship table reads the back-reference field’s own answers', ()
     const element = await RelationshipTable({
       config: propConfig,
       section: tableSection,
-      rows: [{ id: 'row-1', title: 'A card', body: 'NeverShownBody' }],
+      rows: [
+        { id: '01900000-0000-7000-8000-000000000001', title: 'A card', body: 'NeverShownBody' },
+      ],
       total: 1,
       basePath: '/admin',
       context: edgeDatabase.context(admin),
