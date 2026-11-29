@@ -1,4 +1,3 @@
-import { DEFAULT_MAX_BODY_BYTES, readBodyWithin } from '../procedures/body.js'
 import * as z from 'zod'
 import type { ListConfig, OpenSaasConfig, McpCustomTool } from '../config/types.js'
 import { getPluginData } from '../config/plugin-engine.js'
@@ -17,6 +16,7 @@ import { mcpAdvertisement } from './advertise.js'
 import type { ProcedureHostContext, ProcedureRegistry } from '../procedures/procedure.js'
 import type { SessionOf } from '../procedures/http.js'
 import { ProcedureHostError } from '../procedures/validate.js'
+import { DEFAULT_MAX_BODY_BYTES, readBodyWithin } from '../procedures/body.js'
 import {
   callProcedureTool,
   listedProcedureTools,
@@ -348,7 +348,7 @@ export function createMcpHandlers(
 
   const maxBodyBytes = options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES
   if (!Number.isSafeInteger(maxBodyBytes) || maxBodyBytes <= 0) {
-    throw new Error('createMcpHandlers: maxBodyBytes must be a positive integer.')
+    throw new ProcedureHostError('createMcpHandlers: maxBodyBytes must be a positive integer.')
   }
 
   if (options.resourceMetadataUrl !== undefined)

@@ -70,7 +70,7 @@ function boundedMessage(message: string): string {
 function fieldErrorsOf(error: z.ZodError): Record<string, string> {
   const fieldErrors = new Map<string, string>()
   for (const issue of error.issues) {
-    const key = boundedMessage(issue.path.map(String).join('.') || '(root)')
+    const key = issue.path.map(String).join('.') || '(root)'
     if (!fieldErrors.has(key)) fieldErrors.set(key, boundedMessage(issue.message))
   }
   return Object.fromEntries(fieldErrors)
