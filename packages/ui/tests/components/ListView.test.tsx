@@ -667,7 +667,7 @@ describe('ListView relationship lookup by id', () => {
     async () => {
       await create('Shelf', { name: 'Top' })
       const props = await render(ada, { listKey: 'Shelf' })
-      expect(props.items.map((item) => item.crates)).toEqual([0])
+      expect(props.items.map((item) => item.crates)).toEqual([null])
       expect(props.countLinks).toEqual({})
     },
     BOOT,
@@ -1327,7 +1327,7 @@ describe('ListView columns over a read rule that throws or hides every default (
   )
 
   it(
-    'still reports the read failure once a row exists',
+    'renders the row without the field once a row exists',
     async () => {
       await create('Brittle', { name: 'Has a row', meta: { a: 1 } })
       const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
@@ -1336,7 +1336,8 @@ describe('ListView columns over a read rule that throws or hides every default (
       )
       log.mockRestore()
 
-      expect(html).toContain('This list could not be loaded')
+      expect(html).not.toContain('This list could not be loaded')
+      expect(html).toContain('Has a row')
       expect(html).not.toContain('rule boom')
     },
     BOOT,
@@ -1448,13 +1449,13 @@ describe('ListView reads the Session vocabulary (#2397)', () => {
   )
 
   it(
-    'asks each field rule once for what the list view offers',
+    'asks each field rule once for what the list view offers, and once more for the read’s projection',
     async () => {
       countedReadRules = 0
       const props = await render(ada, { listKey: 'Catalog', columns: ['name', 'counted'] })
       expect(props.sortableFields).toEqual({ name: true, counted: true })
       expect(props.filterSuggestions?.map((s) => s.field)).toContain('counted')
-      expect(countedReadRules).toBe(1)
+      expect(countedReadRules).toBe(2)
     },
     BOOT,
   )

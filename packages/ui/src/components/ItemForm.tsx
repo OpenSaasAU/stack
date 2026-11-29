@@ -18,6 +18,8 @@ import {
 } from '@opensaas/stack-core'
 import { resolveListUi } from '../lib/resolveListUi.js'
 import { operationAvailable } from '../lib/operationAvailable.js'
+import { planAdminRead, type AdminReadPlan } from '../lib/adminReadPlan.js'
+import { readSessionVocabulary } from '../lib/sessionFieldConfigs.js'
 import { UnavailableState } from './UnavailableState.js'
 import { buildRelationshipInclude, prepareItemForm } from '../lib/prepareItemForm.js'
 import { deriveItemViewLayout, type ItemViewLayout } from '../lib/deriveItemView.js'
@@ -55,25 +57,42 @@ type AnyListConfig = ListConfig<any>
  * nesting (issue #1236 removed the alias collision that used to refuse it);
  * wiring it here is a follow-up, not a core limitation.
  */
+function includeReadable(
+  query: SecuredQuery,
+  fieldName: string,
+  plan: AdminReadPlan | undefined,
+): SecuredQuery {
+  const columns = plan?.relationColumns.get(fieldName)
+  return columns
+    ? query.include(fieldName, (target) => target.select(...columns))
+    : query.include(fieldName)
+}
+
 export function composeItemViewRead(
   read: SecuredQuery,
   listConfig: AnyListConfig,
   layout: ItemViewLayout,
+  plan?: AdminReadPlan,
 ): SecuredQuery {
+  const available = (fieldName: string) => !plan?.unavailableRelations.has(fieldName)
   const withDetails = layout.detailsFields.reduce(
     (query, fieldName) =>
-      listConfig.fields[fieldName]?.type === 'relationship' ? query.include(fieldName) : query,
-    read,
+      listConfig.fields[fieldName]?.type === 'relationship' && available(fieldName)
+        ? includeReadable(query, fieldName, plan)
+        : query,
+    plan ? read.select(...plan.columns) : read,
   )
 
   return layout.sections.reduce(
     (query, section) =>
-      query.include(section.fieldName, (rows) =>
-        rows.combine({
-          [SECTION_ROWS]: rows.limit(section.take),
-          [SECTION_TOTAL]: rows.count(),
-        }),
-      ),
+      !available(section.fieldName)
+        ? query
+        : query.include(section.fieldName, (rows) =>
+            rows.combine({
+              [SECTION_ROWS]: rows.limit(section.take),
+              [SECTION_TOTAL]: rows.count(),
+            }),
+          ),
     withDetails,
   )
 }
@@ -162,10 +181,17 @@ async function ItemViewLayoutView({
   // list's own `query` access (mirrors the list view's #732 count columns).
   let itemData: Record<string, unknown> | null = null
   try {
+    const plan = await planAdminRead(
+      context,
+      config,
+      listKey,
+      await readSessionVocabulary(context, listKey),
+    )
     itemData = await composeItemViewRead(
       context.db[listKey].where({ id: itemId }),
       listConfig,
       layout,
+      plan,
     ).first()
   } catch (error) {
     console.error(`Failed to fetch item ${itemId}:`, error)
@@ -347,10 +373,17 @@ export async function ItemForm({
   let itemData: Record<string, unknown> | null = {}
   if (mode === 'edit' && itemId) {
     try {
+      const plan = await planAdminRead(
+        context,
+        config,
+        listKey,
+        await readSessionVocabulary(context, listKey),
+      )
       itemData = await buildRelationshipInclude(listConfig)
+        .filter((fieldName) => !plan.unavailableRelations.has(fieldName))
         .reduce(
-          (read, fieldName) => read.include(fieldName),
-          context.db[listKey].where({ id: itemId }),
+          (read, fieldName) => includeReadable(read, fieldName, plan),
+          context.db[listKey].where({ id: itemId }).select(...plan.columns),
         )
         .first()
     } catch (error) {
