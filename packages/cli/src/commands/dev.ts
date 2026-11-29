@@ -600,19 +600,20 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
     )
   }
 
+  const otherLoop = liveDevLoopPid(cwd)
+  if (otherLoop !== undefined) {
+    console.error(
+      chalk.red(
+        `Another \`opensaas dev\` (pid ${otherLoop}) is already running in this project. ` +
+          'Stop that process before starting a new one.',
+      ),
+    )
+    process.exitCode = 1
+    return
+  }
+
   try {
     if (findDatabaseConnection({ cwd })?.provenance === 'env') {
-      const otherLoop = liveDevLoopPid(cwd)
-      if (otherLoop !== undefined) {
-        console.error(
-          chalk.red(
-            `Another \`opensaas dev\` (pid ${otherLoop}) is already running in this project. ` +
-              'Stop that process before starting a new one.',
-          ),
-        )
-        process.exitCode = 1
-        return
-      }
       if (
         connectionVariable !== undefined &&
         connectionFile !== undefined &&
