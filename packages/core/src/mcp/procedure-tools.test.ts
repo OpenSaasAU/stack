@@ -854,4 +854,75 @@ describe('procedures as MCP tools', () => {
       expect(() => handlers({ dated })).toThrow(ProcedureHostError)
     })
   })
+  describe('request body cap', () => {
+    const strict = procedure({
+      description: 'Strict input',
+      input: z.strictObject({ title: z.string() }),
+      output: z.object({ ok: z.boolean() }),
+      access: () => true,
+      expose: ['mcp'],
+      run: async () => ({ ok: true }),
+    })
+
+    function post(body: string, headers: Record<string, string> = {}, maxBodyBytes?: number) {
+      return createMcpHandlers({
+        config: schemaConfig(),
+        getSession,
+        getContext: async (session) => database.context(session),
+        procedures: { strict },
+        maxBodyBytes,
+      }).POST(
+        new Request('http://localhost/api/mcp', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            authorization: bearer('alice'),
+            ...headers,
+          },
+          body,
+        }),
+      )
+    }
+
+    const ping = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' })
+
+    test('answers a declared oversize body with a JSON-RPC error', async () => {
+      const response = await post(ping, { 'content-length': '4096' }, 1024)
+      expect(response.status).toBe(413)
+      expect(await response.json()).toMatchObject({ error: { message: 'Request body too large' } })
+    })
+
+    test('answers a streamed oversize body with a JSON-RPC error', async () => {
+      const big = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping', pad: 'x'.repeat(4096) })
+      const response = await post(big, { 'content-length': '2' }, 1024)
+      expect(response.status).toBe(413)
+    })
+
+    test('admits a body under the limit and rejects a non-positive limit', async () => {
+      expect((await post(ping)).status).toBe(200)
+      expect(() =>
+        createMcpHandlers({
+          config: schemaConfig(),
+          getSession,
+          getContext: async (session) => database.context(session),
+          maxBodyBytes: 0,
+        }),
+      ).toThrow(/maxBodyBytes/)
+    })
+
+    test('does not echo a large unknown key in full', async () => {
+      const key = 'k'.repeat(100_000)
+      const response = await post(
+        JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'tools/call',
+          params: { name: 'strict', arguments: { title: 'a', [key]: 1 } },
+        }),
+      )
+      const text = await response.text()
+      expect(response.status).toBe(200)
+      expect(text.length).toBeLessThan(5000)
+    })
+  })
 })
