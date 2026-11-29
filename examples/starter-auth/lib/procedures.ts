@@ -4,7 +4,7 @@ import { procedure } from '@/.opensaas/procedures'
 import type { Context } from '@/.opensaas/types'
 
 const postOutput = z.object({
-  id: z.uuid(),
+  id: z.string(),
   title: z.string(),
   slug: z.string(),
   status: z.enum(['draft', 'published']),
@@ -69,7 +69,7 @@ export const publishPost = procedure({
 export const deletePost = procedure({
   description: 'Delete a post. Only its author can.',
   input: z.object({ id: z.uuid() }),
-  output: z.object({ id: z.uuid() }),
+  output: z.object({ id: z.string() }),
   failures: notFound,
   access: ({ session }) => session?.actor?.kind === 'human',
   expose: ['web'],

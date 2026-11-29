@@ -12,7 +12,7 @@ async function createDraft(page: Page, title: string, slug: string) {
 test.describe('/posts procedures', () => {
   test('author creates, retitles, publishes and deletes a post', async ({ page }) => {
     await signUp(page, generateTestUser('Author'))
-    const slug = `proc-${Date.now()}`
+    const slug = `proc-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
     await createDraft(page, 'Procedure Post', slug)
 
     const row = page.locator(`[data-post-slug="${slug}"]`)
@@ -32,7 +32,7 @@ test.describe('/posts procedures', () => {
 
   test('another user cannot change a published post', async ({ page }) => {
     await signUp(page, generateTestUser('Author'))
-    const slug = `other-${Date.now()}`
+    const slug = `other-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
     await createDraft(page, 'Owned Post', slug)
     await page
       .locator(`[data-post-slug="${slug}"]`)
@@ -59,8 +59,8 @@ test.describe('/posts procedures', () => {
     browser,
   }) => {
     await signUp(page, generateTestUser('Author'))
-    const published = `anon-pub-${Date.now()}`
-    const draft = `anon-draft-${Date.now()}`
+    const published = `anon-pub-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    const draft = `anon-draft-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
     await createDraft(page, 'Public One', published)
     await page
       .locator(`[data-post-slug="${published}"]`)
