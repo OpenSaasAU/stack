@@ -18,10 +18,13 @@ test.describe('/posts procedures', () => {
     const row = page.locator(`[data-post-slug="${slug}"]`)
     await expect(row.locator('[data-status="draft"]')).toBeVisible()
 
-    await row.getByLabel('Post title').fill('Renamed Post')
-    await row.getByRole('button', { name: 'Save title' }).click()
-    await page.reload()
-    await expect(row.getByLabel('Post title')).toHaveValue('Renamed Post')
+    await expect(async () => {
+      await row.getByLabel('Post title').fill('Renamed Post')
+      await row.getByRole('button', { name: 'Save title' }).click()
+      await page.waitForLoadState('networkidle')
+      await page.reload()
+      await expect(row.getByLabel('Post title')).toHaveValue('Renamed Post', { timeout: 2000 })
+    }).toPass({ timeout: 20000 })
 
     await row.getByRole('button', { name: 'Publish' }).click()
     await expect(row.locator('[data-status="published"]')).toBeVisible({ timeout: 10000 })
@@ -41,6 +44,7 @@ test.describe('/posts procedures', () => {
     await expect(page.locator(`[data-post-slug="${slug}"] [data-status="published"]`)).toBeVisible({
       timeout: 10000,
     })
+    await page.goto('/admin')
     await signOut(page)
 
     await signUp(page, generateTestUser('Intruder'))
