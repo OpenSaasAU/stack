@@ -4,7 +4,7 @@ import * as os from 'os'
 import * as path from 'path'
 import { createJiti } from 'jiti'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { loadOpenSaasConfig, loadProjectEnvFile } from './config-load.js'
+import { ConfigLoadError, loadOpenSaasConfig, loadProjectEnvFile } from './config-load.js'
 
 /**
  * `loadOpenSaasConfig` through real jiti, never mocked: the module graph it
@@ -63,6 +63,20 @@ describe('loadOpenSaasConfig', () => {
     const { resolvedModules } = await loadOpenSaasConfig(tempDir, configPath)
 
     expect(resolvedModules.sort()).toEqual([leafPath, middlePath].sort())
+  })
+
+  it('reports the modules a failed load resolved, including the broken one', async () => {
+    const brokenPath = path.join(tempDir, 'broken.ts')
+    fs.writeFileSync(brokenPath, 'export const value = (\n')
+    fs.writeFileSync(
+      configPath,
+      "import { value } from './broken.js'\nexport default { lists: {}, value }\n",
+    )
+
+    const failure = await loadOpenSaasConfig(tempDir, configPath).catch((error: unknown) => error)
+
+    expect(failure).toBeInstanceOf(ConfigLoadError)
+    expect(failure instanceof ConfigLoadError && failure.resolvedModules).toContain(brokenPath)
   })
 
   it('never reports the config file itself as one of the modules it imported', async () => {
