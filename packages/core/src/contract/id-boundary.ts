@@ -58,9 +58,20 @@ export function listIdJsonSchema(config: OpenSaasConfig, listKey: string): Recor
  * when the config declares no such list.
  */
 export function listIdColumn(config: OpenSaasConfig, listKey: string): ContractIdColumn | null {
-  if (!Object.hasOwn(config.lists, listKey)) return null
-  return idColumn(resolveIdStrategy(config.lists[listKey], config))
+  let columns = idColumnMemo.get(config)
+  if (columns === undefined) {
+    columns = new Map()
+    idColumnMemo.set(config, columns)
+  }
+  if (columns.has(listKey)) return columns.get(listKey) ?? null
+  const column = Object.hasOwn(config.lists, listKey)
+    ? idColumn(resolveIdStrategy(config.lists[listKey], config))
+    : null
+  columns.set(listKey, column)
+  return column
 }
+
+const idColumnMemo = new WeakMap<OpenSaasConfig, Map<string, ContractIdColumn | null>>()
 
 /**
  * Parse one id off the wire into the type its list's primary key actually

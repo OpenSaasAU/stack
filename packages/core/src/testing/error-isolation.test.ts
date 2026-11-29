@@ -1,12 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 import type { OpenSaasConfig } from '../config/types.js'
-import { text } from '../fields/index.js'
+import { integer, text } from '../fields/index.js'
 import { createTestContext, type TestContext } from './context.js'
 import { ESCAPE_VARIABLES } from './escape.js'
 
 const BOOT = 120_000
 const ITERATIONS = 25
-const BAD_ID = 'not-a-uuid'
+const OUT_OF_RANGE = 2 ** 31
 
 const open = {
   operation: { query: () => true, create: () => true, update: () => true, delete: () => true },
@@ -15,7 +15,7 @@ const open = {
 const config: OpenSaasConfig = {
   db: { provider: 'postgresql' },
   lists: {
-    User: { fields: { name: text() }, access: open },
+    User: { fields: { name: text(), qty: integer() }, access: open },
     IntItem: { fields: { name: text() }, access: open, db: { idField: 'int autoincrement' } },
     Note: { fields: { name: text() }, access: open, db: { idField: 'int autoincrement' } },
   },
@@ -48,8 +48,8 @@ describe('a failed statement on the in-process database', () => {
   test('rejects with its own error and leaves the next statements their own results', async () => {
     const { db } = harness.context
     for (let i = 0; i < ITERATIONS; i++) {
-      const cause = await causeOf(db.User.update({ where: { id: BAD_ID }, data: { name: 'x' } }))
-      expect(cause).toMatch(/invalid input syntax for type uuid/)
+      const cause = await causeOf(db.User.where({ qty: { equals: OUT_OF_RANGE } }).all())
+      expect(cause).toMatch(/out of range/i)
 
       const created = await db.IntItem.create({ data: { name: `i${i}` } })
       expect(created).toMatchObject({ name: `i${i}` })
@@ -65,10 +65,10 @@ describe('a failed statement on the in-process database', () => {
     for (let i = 0; i < ITERATIONS; i++) {
       const cause = await causeOf(
         context.transaction(async (tx) => {
-          await tx.db.User.update({ where: { id: BAD_ID }, data: { name: 'x' } })
+          await tx.db.User.where({ qty: { equals: OUT_OF_RANGE } }).all()
         }),
       )
-      expect(cause).toMatch(/invalid input syntax for type uuid/)
+      expect(cause).toMatch(/out of range/i)
 
       const created = await context.db.IntItem.create({ data: { name: `t${i}` } })
       expect(created).toMatchObject({ name: `t${i}` })

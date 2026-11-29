@@ -1,3 +1,4 @@
+import { parseListId } from '../contract/id-boundary.js'
 import type { OpenSaasConfig } from '../config/types.js'
 import type { AccessContext, OrmClient } from '../access/types.js'
 import { assertAccessFilterConstrains, checkAccess } from '../access/index.js'
@@ -458,7 +459,7 @@ export async function lowerRelationInput(args: LowerRelationInputArgs): Promise<
     if (key.kind !== 'owning' && key.kind !== 'foreignKey') continue
     const id = key.kind === 'owning' ? connectId(value) : foreignKeyIdOf(listName, key, value)
     if (id === undefined || id === null) continue
-    if (!(await reachable(key.target, id, args))) {
+    if (!parseListId(config, key.target, id).ok || !(await reachable(key.target, id, args))) {
       return { status: 'unreachable' }
     }
   }
