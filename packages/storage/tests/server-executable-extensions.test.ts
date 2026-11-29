@@ -87,6 +87,10 @@ describe('server-executable extensions with no allowlist', () => {
     ['x.swf', ''],
     ['x.jar', ''],
     ['x.exe', ''],
+    ['x.phtml', 'application/octet-stream'],
+    ['x.cgi', 'application/octet-stream'],
+    ['x.jsp', 'application/octet-stream'],
+    ['x.cmd', 'application/octet-stream'],
     ['x.php', 'application/octet-stream'],
     ['x.exe', 'application/octet-stream'],
     ['x.txt', 'application/x-httpd-php'],
@@ -122,5 +126,19 @@ describe('explicit opt-in', () => {
       validation: { acceptedMimeTypes: ['application/x-sh'] },
     })
     expect(metadata.filename.endsWith('.sh')).toBe(true)
+  })
+
+  it('a wildcard allowlist does not opt in', async () => {
+    const metadata = await upload(await parsedFile('x.php', 'application/x-httpd-php'), {
+      validation: { acceptedMimeTypes: ['application/*'] },
+    }).catch((e: Error) => e)
+    expect(metadata).toBeInstanceOf(Error)
+  })
+
+  it('an allowlist naming one executable type does not opt in another', async () => {
+    const metadata = await upload(await parsedFile('x.sh', 'application/x-sh'), {
+      validation: { acceptedExtensions: ['.txt', '.php'] },
+    }).catch((e: Error) => e)
+    expect(metadata).toBeInstanceOf(Error)
   })
 })
