@@ -39,6 +39,17 @@ export interface ItemFormProps {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- ListConfig is generic over TypeInfo
 type AnyListConfig = ListConfig<any>
 
+function includeReadable(
+  query: SecuredQuery,
+  fieldName: string,
+  plan: AdminReadPlan | undefined,
+): SecuredQuery {
+  const columns = plan?.relationColumns.get(fieldName)
+  return columns
+    ? query.include(fieldName, (target) => target.select(...columns))
+    : query.include(fieldName)
+}
+
 /**
  * Compose the item-view read that derives Relationship tables.
  *
@@ -57,17 +68,6 @@ type AnyListConfig = ListConfig<any>
  * nesting (issue #1236 removed the alias collision that used to refuse it);
  * wiring it here is a follow-up, not a core limitation.
  */
-function includeReadable(
-  query: SecuredQuery,
-  fieldName: string,
-  plan: AdminReadPlan | undefined,
-): SecuredQuery {
-  const columns = plan?.relationColumns.get(fieldName)
-  return columns
-    ? query.include(fieldName, (target) => target.select(...columns))
-    : query.include(fieldName)
-}
-
 export function composeItemViewRead(
   read: SecuredQuery,
   listConfig: AnyListConfig,

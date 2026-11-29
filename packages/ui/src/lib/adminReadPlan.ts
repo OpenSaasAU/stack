@@ -59,9 +59,13 @@ export async function planAdminRead(
           return
         }
         const labelField = getLabelFieldName(config.lists[target])
-        relationColumns.set(name, (await fieldReadable(questions, labelField)) ? [labelField] : [])
+        relationColumns.set(
+          name,
+          (await fieldReadable(questions, labelField)) ? [labelField] : ['id'],
+        )
       } catch (error) {
         unstable_rethrow(error)
+        console.error(`The relationship "${listKey}.${name}" could not be resolved:`, error)
         unavailableRelations.add(name)
       }
     }),
