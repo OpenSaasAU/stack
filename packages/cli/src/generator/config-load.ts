@@ -27,6 +27,18 @@ export function loadProjectEnvFile(cwd: string): Map<string, string> {
   return sources
 }
 
+/** A config load that threw, carrying the project modules it had resolved by then. */
+export class ConfigLoadError extends Error {
+  constructor(
+    cause: unknown,
+    readonly resolvedModules: string[],
+  ) {
+    super(cause instanceof Error ? cause.message : String(cause), { cause })
+    this.name = cause instanceof Error ? cause.name : 'ConfigLoadError'
+    if (cause instanceof Error && cause.stack !== undefined) this.stack = cause.stack
+  }
+}
+
 /** A loaded `opensaas.config.ts`, with whatever the alias resolution wants to say. */
 export interface LoadedOpenSaasConfig {
   config: OpenSaasConfig
@@ -73,27 +85,33 @@ export async function loadOpenSaasConfig(
   delete jiti.cache[configPath]
   const cachedBeforeLoad = new Set(Object.keys(jiti.cache))
 
-  let config: OpenSaasConfig
-  let newlyCached: string[]
-  try {
+  const projectModules = (modules: string[]): string[] =>
+    modules.filter(
+      (modulePath) =>
+        modulePath !== configPath && !modulePath.split(path.sep).includes('node_modules'),
+    )
+
+  const settled = await jiti
+    .import<{ default: OpenSaasConfig | Promise<OpenSaasConfig> }>(configPath)
     // jiti's `interopDefault` doesn't unwrap an async `default` export, so the
     // module's own default is awaited here.
-    const module = await jiti.import<{ default: OpenSaasConfig | Promise<OpenSaasConfig> }>(
-      configPath,
+    .then((module) => module.default)
+    .then(
+      (config) => ({ ok: true as const, config }),
+      (error: unknown) => ({ ok: false as const, error }),
     )
-    config = await module.default
-  } finally {
-    // Cleared wherever it resolved to: a `node_modules` package still on its
-    // source form (a workspace link, a git dependency) goes through the same
-    // transform and caches exactly like a project file.
-    newlyCached = Object.keys(jiti.cache).filter((modulePath) => !cachedBeforeLoad.has(modulePath))
-    for (const modulePath of newlyCached) delete jiti.cache[modulePath]
-  }
 
-  const resolvedModules = newlyCached.filter(
-    (modulePath) =>
-      modulePath !== configPath && !modulePath.split(path.sep).includes('node_modules'),
+  // Cleared wherever it resolved to: a `node_modules` package still on its
+  // source form (a workspace link, a git dependency) goes through the same
+  // transform and caches exactly like a project file.
+  const newlyCached = Object.keys(jiti.cache).filter(
+    (modulePath) => !cachedBeforeLoad.has(modulePath),
   )
+  for (const modulePath of newlyCached) delete jiti.cache[modulePath]
+
+  const resolvedModules = projectModules(newlyCached)
+  if (!settled.ok) throw new ConfigLoadError(settled.error, resolvedModules)
+  const config = settled.config
 
   return { config, aliasWarnings: warnings, resolvedModules }
 }

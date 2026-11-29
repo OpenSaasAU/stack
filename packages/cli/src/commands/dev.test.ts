@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DevDatabaseInUseError, startDevDatabase } from '@opensaas/stack-core/dev-database'
 import { findDatabaseConnection } from '@opensaas/stack-core/internal'
 import { CONTROL_FILE, requestDatabaseUpdate } from '../dev/control.js'
-import { loadOpenSaasConfig as loadConfigFromDisk } from '../generator/config-load.js'
+import {
+  ConfigLoadError,
+  loadOpenSaasConfig as loadConfigFromDisk,
+} from '../generator/config-load.js'
 import { runPrismaCli } from '../generator/index.js'
 import { resolveOutputPaths, stageWritePaths } from '../generator/output-paths.js'
 import { devCommand } from './dev.js'
@@ -696,7 +699,14 @@ describe('devCommand', () => {
         const load = beforeLoad
         beforeLoad = undefined
         load?.()
-        const { config, resolvedModules } = await loadConfigFromDisk(tempDir, configFile())
+        const { config, resolvedModules } = await loadConfigFromDisk(tempDir, configFile()).catch(
+          (error: unknown) => {
+            throw new GenerationFailedError(
+              error instanceof Error ? error.message : String(error),
+              error instanceof ConfigLoadError ? error.resolvedModules : [],
+            )
+          },
+        )
         stagedGenerations += 1
         const hook = duringGeneration
         duringGeneration = undefined
@@ -759,6 +769,16 @@ describe('devCommand', () => {
 
       await save(() => saveFields(['title', 'c', 'd', 'e']))
       expect(contract()).toContain('"e"')
+    })
+
+    it('watches a newly imported module whose load failed, so fixing it reloads the config', async () => {
+      fs.writeFileSync(listsFile(), 'export const fields = [\n')
+      await save(() => fs.writeFileSync(configFile(), splitConfigSource))
+      expect(said.join('\n')).toContain('Generation failed')
+      expect(watcherApi.add).toHaveBeenCalledWith(expect.arrayContaining([listsFile()]))
+
+      await save(() => saveLists(['title', 'fixed']))
+      expect(fs.readFileSync(live.contractModule, 'utf-8')).toContain('"fixed"')
     })
 
     it('cancels a parked drop when the config is reverted', async () => {

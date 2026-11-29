@@ -18,6 +18,7 @@ import {
   resolveOutputPaths,
   stageWritePaths,
   STAGED_ROOT_PRISMA_CONFIG,
+  ConfigLoadError,
   loadOpenSaasConfig,
   loadProjectEnvFile,
 } from '../generator/index.js'
@@ -100,7 +101,10 @@ export function formatConfigRefusals(refusals: ConfigRefusal[]): string {
  * exits, and the dev loop catches it and keeps serving.
  */
 export class GenerationFailedError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    readonly resolvedModules: string[] = [],
+  ) {
     super(message)
     this.name = 'GenerationFailedError'
   }
@@ -496,6 +500,9 @@ export async function generateCommand(
     if (error.stack) {
       console.error(chalk.gray('\n' + error.stack))
     }
-    throw new GenerationFailedError(error.message)
+    throw new GenerationFailedError(
+      error.message,
+      error instanceof ConfigLoadError ? error.resolvedModules : [],
+    )
   }
 }
