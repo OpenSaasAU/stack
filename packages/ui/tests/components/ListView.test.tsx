@@ -844,6 +844,21 @@ describe('ListView ?columns= resolution', () => {
   )
 
   it(
+    'does not offer a column the session can never read, even when the URL names it',
+    async () => {
+      const props = await render(ada, {
+        listKey: 'User',
+        visibleColumns: ['name', 'billingAddress'],
+        urlControls: true,
+      })
+      expect(props.columns).toEqual(['name'])
+      expect(props.availableColumns).not.toContain('billingAddress')
+      expect(JSON.stringify(props.items)).not.toContain('Analytical')
+    },
+    BOOT,
+  )
+
+  it(
     'ignores names the list does not display, falling back to the defaults when none remain',
     async () => {
       const some = await render(ada, { listKey: 'User', visibleColumns: ['nope', 'name', 'name'] })
@@ -876,6 +891,7 @@ describe('ListView ?columns= resolution', () => {
       const props = await render(ada, {
         listKey: 'User',
         visibleColumns: ['name', 'billingAddress'],
+        urlControls: true,
       })
       expect(props.columns).toEqual(['name'])
       for (const item of props.items) expect(item.billingAddress ?? null).toBeNull()
@@ -1196,7 +1212,7 @@ describe('ListView when the read fails (#2180)', () => {
       warn.mockRestore()
 
       for (const html of [plain, searched]) {
-        expect(html).toContain('Gated can&#x27;t be shown here.')
+        expect(html).toContain('Gateds can&#x27;t be shown here.')
         expect(html).not.toContain('could not be loaded')
       }
       expect(logged).toBe(0)
@@ -1234,7 +1250,7 @@ describe('ListView when the read fails (#2180)', () => {
       log.mockRestore()
 
       expect(html).toContain('data-slot="list-view-unavailable"')
-      expect(html).toContain('Vault can&#x27;t be shown here.')
+      expect(html).toContain('Vaults can&#x27;t be shown here.')
       expect(html).not.toContain('role="alert"')
       expect(html).not.toContain('/admin/vault/create')
       expect(html).not.toContain('sealed')
@@ -1248,9 +1264,9 @@ describe('ListView when the read fails (#2180)', () => {
     async () => {
       await create('Inbox', { body: 'private submission' })
       const html = await renderHtml(ada, 'Inbox')
-      expect(html).toContain('Inbox can&#x27;t be shown here.')
+      expect(html).toContain('Inboxes can&#x27;t be shown here.')
       expect(html).toContain('href="/admin/inbox/create"')
-      expect(html).toContain('Create Inbox')
+      expect(html).toContain('Create Inbox</a>')
       expect(html).not.toContain('private submission')
       expect(html).not.toContain('<table')
     },
