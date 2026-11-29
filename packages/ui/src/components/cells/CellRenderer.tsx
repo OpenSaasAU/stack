@@ -13,7 +13,8 @@ import { TextCell } from './TextCell.js'
 function resolveCellComponent(field: SerializableFieldConfig): CellComponent {
   return (
     field.ui?.cell ||
-    (field.ui?.fieldType ? getCellComponent(field.ui.fieldType) : getCellComponent(field.type)) ||
+    (field.ui?.fieldType ? getCellComponent(field.ui.fieldType) : undefined) ||
+    getCellComponent(field.type) ||
     TextCell
   )
 }

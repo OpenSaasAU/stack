@@ -43,6 +43,20 @@ describe('CellRenderer resolution priority', () => {
     expect(screen.getByText('custom-type:Y')).toBeInTheDocument()
   })
 
+  it('falls back from an unregistered ui.fieldType to the field type', () => {
+    const field: SerializableFieldConfig = { type: 'json', ui: { fieldType: 'jsonEditor' } }
+    render(<CellRenderer value={{ a: 1 }} field={field} fieldName="f" />)
+    expect(screen.getByText('Object (1 key)')).toBeInTheDocument()
+  })
+
+  it('renders image and file values without "Unsupported value"', () => {
+    const meta = { url: '/u/a.png', filename: 'gen.png', originalFilename: 'a.png' }
+    render(<CellRenderer value={meta} field={{ type: 'image' }} fieldName="i" />)
+    expect(screen.getByRole('img')).toHaveAttribute('src', '/u/a.png')
+    render(<CellRenderer value={meta} field={{ type: 'file' }} fieldName="f" />)
+    expect(screen.queryByText('Unsupported value')).toBeNull()
+  })
+
   it('3. field-type registry resolves the default Cell', () => {
     const field: SerializableFieldConfig = {
       type: 'select',
