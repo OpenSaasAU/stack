@@ -702,10 +702,15 @@ function applyPrisma7Names(model: ContractModel): void {
   for (const { name, onForeignKey } of owners) {
     const earlier = seen.get(name)
     if (earlier !== undefined) {
+      const fkRemedy =
+        'Give the list a shorter table name with db.map, or rename one of the relationship fields so the foreign key columns differ earlier in the name (db.indexes cannot name a foreign key).'
+      const indexRemedy = 'Give one of them an explicit db.indexes name.'
       const remedy =
-        earlier || onForeignKey
-          ? `Give the list a shorter table name with db.map, or rename one of the relationship fields so the foreign key columns differ earlier in the name (db.indexes cannot name a foreign key).`
-          : `Give one of them an explicit db.indexes name.`
+        earlier && onForeignKey
+          ? fkRemedy
+          : earlier || onForeignKey
+            ? `${fkRemedy} If one is a plain index, ${indexRemedy.charAt(0).toLowerCase()}${indexRemedy.slice(1)}`
+            : indexRemedy
       throw new Error(
         `List "${model.name}": db.indexNaming 'prisma7' derives the constraint name "${name}" more than once (a long name truncated to 63 bytes, or two constraints on the same columns). ${remedy}`,
       )
