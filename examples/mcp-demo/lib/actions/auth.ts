@@ -24,7 +24,11 @@ async function postToAuth(path: string, body: Record<string, unknown>): Promise<
 }
 
 export async function signInAction(input: SignInInput): Promise<AuthActionResult> {
-  return postToAuth('/sign-in/email', { email: input.email, password: input.password })
+  return postToAuth('/sign-in/email', {
+    email: input.email,
+    password: input.password,
+    ...(input.oauthQuery ? { oauth_query: input.oauthQuery } : {}),
+  })
 }
 
 export async function signOutAction(): Promise<void> {

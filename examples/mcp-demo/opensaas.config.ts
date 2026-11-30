@@ -64,6 +64,8 @@ export default config({
         mcp({
           loginPage: '/sign-in',
           consentPage: '/consent',
+          allowDynamicClientRegistration: true,
+          allowUnauthenticatedClientRegistration: true,
           scopes: ['openid', 'profile', 'email', 'mcp:read', 'mcp:write'],
           // RFC 8707/9728 canonical resource identifier — must match the
           // `mcp.basePath` below. HTTP is accepted only on loopback hosts.

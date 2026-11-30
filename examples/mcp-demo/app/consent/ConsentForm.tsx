@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 interface ConsentFormProps {
   scopes: string[]
+  clientId: string
 }
 
 function signedOAuthQuery(search: string): string {
@@ -16,7 +17,7 @@ function signedOAuthQuery(search: string): string {
   return signed.toString()
 }
 
-export function ConsentForm({ scopes }: ConsentFormProps) {
+export function ConsentForm({ scopes, clientId }: ConsentFormProps) {
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
@@ -47,7 +48,10 @@ export function ConsentForm({ scopes }: ConsentFormProps) {
 
   return (
     <div className="space-y-4">
-      <p>An application is requesting access to your account with these permissions:</p>
+      <p>
+        The application <strong>{clientId}</strong> is requesting access to your account with these
+        permissions:
+      </p>
       <ul className="list-disc pl-6">
         {scopes.map((scope) => (
           <li key={scope}>{scope}</li>
