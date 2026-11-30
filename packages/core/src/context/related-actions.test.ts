@@ -436,7 +436,7 @@ describe('the relationship table server actions over a real database', () => {
   )
 
   test(
-    'removeRelated disconnect denies a hidden link whatever parentId is sent, and still clears it without one',
+    'removeRelated disconnect denies a hidden link whatever parentId is sent, and without one leaves it in place (#2299)',
     async () => {
       const ada = await seedAuthor('ada')
       const grace = await seedAuthor('grace')
@@ -473,7 +473,7 @@ describe('the relationship table server actions over a real database', () => {
       expect(await storedLinks(harness.url)).toEqual([{ title: 'ship it', author: ada }])
 
       expect(await probe()).toEqual({ removed: true })
-      expect(await storedLinks(harness.url)).toEqual([{ title: 'ship it', author: null }])
+      expect(await storedLinks(harness.url)).toEqual([{ title: 'ship it', author: ada }])
     },
     BOOT,
   )

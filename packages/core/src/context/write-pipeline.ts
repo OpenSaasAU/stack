@@ -527,6 +527,7 @@ async function runWriteInTransaction(
     ops,
     data,
     inputData: callerInput,
+    originalItem,
   })
   if (linked.status === 'unreachable') throw new WriteAbandonedSignal()
   const writeData = linked.data

@@ -1251,6 +1251,7 @@ These are decisions, not defects. `specs/prisma-8/architecture-spec.md` section 
 - Inserting a child and then taking `.forUpdate()` on its parent can deadlock against a racer doing the same. Lock the parent first (ADR-0078)
 - A list whose computed field declares a relation pays one more read per write, and that read fetches every visible child on every write, while the row lock is held: `update` took 4 ms at 1k children, 33 ms at 20k and 150 ms at 100k, against 1 ms for a list with no relation in `needs`. Its `delete` returns the row as it stood at the lock, before `beforeOperation` (ADR-0081)
 - A required column added to a populated table is classed `additive` by Prisma's planner, applied with no consent, and filled with `''`, `0`, `{}` or epoch; turning on `db.timestamps` gives every existing row `updatedAt = 1970-01-01`. Dev and production behave the same, and the plan output does not identify the backfilled column, so the stack prints no warning. Give the column a real `defaultValue`, or backfill in two steps (see the migration guide). (#2177)
+- A session cannot clear a to-one edge whose target it cannot query: the `null` is dropped and the write reports success, so it gets no signal that the edge stayed (ADR-0075)
 - A required-foreign-key cycle is unwritable through the secured surface
 - `contains` and text equality in filter URLs are case-insensitive; a to-many count filter other than presence degrades to free text
 - An approximate vector scan under a selective access filter can return fewer rows than asked for
