@@ -28,7 +28,7 @@ const fields: Record<string, SerializableFieldConfig> = {
   title: { type: 'text' },
   meta: { type: 'json' },
   price: { type: 'decimal' },
-  views: { type: 'bigInt' },
+  views: { type: 'bigInt', nullable: true },
   secret: { type: 'password' },
 }
 

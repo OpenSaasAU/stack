@@ -246,6 +246,37 @@ export function pickDirtyFields(
   return dirty
 }
 
+function fieldDefaults(fields: Record<string, SerializableFieldConfig>): Record<string, unknown> {
+  const defaults: Record<string, unknown> = {}
+  for (const [fieldName, fieldConfig] of Object.entries(fields)) {
+    if (fieldConfig.defaultValue !== undefined && !fieldConfig.readOnly) {
+      defaults[fieldName] = fieldConfig.defaultValue
+    }
+  }
+  return defaults
+}
+
+const NUMERIC_TYPES = new Set(['integer', 'decimal', 'bigInt'])
+
+function emptiedRequiredNumbers(
+  fields: Record<string, SerializableFieldConfig>,
+  payload: Record<string, unknown>,
+): Record<string, string> {
+  const errors: Record<string, string> = {}
+  for (const [fieldName, value] of Object.entries(payload)) {
+    const fieldConfig = fields[fieldName]
+    if (
+      value === null &&
+      fieldConfig &&
+      NUMERIC_TYPES.has(fieldConfig.type) &&
+      !fieldConfig.nullable
+    ) {
+      errors[fieldName] = `${resolveFieldLabel(fieldName, fieldConfig)} is required`
+    }
+  }
+  return errors
+}
+
 /** Drop each emptied value a create should leave to the field's own default. */
 function omitEmptiedDefaults(
   fields: Record<string, SerializableFieldConfig>,
@@ -455,8 +486,11 @@ export function useItemForm({
   errorFallback = 'Operation failed',
 }: UseItemFormOptions): UseItemFormResult {
   const [isPending, startTransition] = useTransition()
-  const [formData, setFormData] = useState<Record<string, unknown>>(initialData)
-  const [savedData, setSavedData] = useState<Record<string, unknown>>(initialData)
+  const [seededData] = useState<Record<string, unknown>>(() =>
+    mode === 'create' ? { ...fieldDefaults(fields), ...initialData } : initialData,
+  )
+  const [formData, setFormData] = useState<Record<string, unknown>>(seededData)
+  const [savedData, setSavedData] = useState<Record<string, unknown>>(seededData)
   const [hasInvalidDraft, setHasInvalidDraft] = useState(false)
   const [serverErrors, setServerErrors] = useState<Map<string, string>>(new Map())
   const [constraintErrors, setConstraintErrors] = useState<Map<string, string>>(new Map())
@@ -586,6 +620,16 @@ export function useItemForm({
         // Edges go first, and a denial stops here: `onSubmit` navigates away
         // on success, so a revert the user is meant to see has to happen while
         // the form is still on screen.
+        const emptied = emptiedRequiredNumbers(
+          fields,
+          mode === 'update'
+            ? transformItemFormData(fields, formData)
+            : omitEmptiedDefaults(fields, transformItemFormData(fields, formData)),
+        )
+        if (Object.keys(emptied).length > 0) {
+          setServerErrors(new Map(Object.entries(emptied)))
+          return
+        }
         const changes = diffEdgeSelections(fields, edgeBaseline.current, formData)
         if (changes.length > 0) {
           if (!onEdgeWrites) throw new UnwritableRelationshipError(changes[0].fieldName)
