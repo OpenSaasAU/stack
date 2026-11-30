@@ -209,7 +209,7 @@ export function FilterBuilder({
   const [alternativeOf, setAlternativeOf] = React.useState<number | null>(null)
   const [refusal, setRefusal] = React.useState<string | null>(null)
   const [open, setOpen] = React.useState(false)
-  const [activeIndex, setActiveIndex] = React.useState(0)
+  const [activeIndex, setActiveIndex] = React.useState(-1)
   const [dates, setDates] = React.useState({ from: '', to: '' })
 
   if (defaultValue !== seenValue) {
@@ -287,7 +287,14 @@ export function FilterBuilder({
     return oneMember ? singleTokenOptions(offered) : offered
   }, [draft, text, fields, editingToken, lookup, oneMember])
   const hint = refusal ?? optionsHint
-  const active = options.length === 0 ? -1 : Math.min(activeIndex, options.length - 1)
+  const defaultActive =
+    draft !== null && options[0]?.kind === 'apply' && options[0].group === 'Search' ? -1 : 0
+  const active =
+    options.length === 0
+      ? -1
+      : activeIndex < 0
+        ? defaultActive
+        : Math.min(activeIndex, options.length - 1)
   const conditions = React.useMemo(() => (draftField ? conditionsOf(draftField) : []), [draftField])
   const hasDateForm =
     draft !== null && draftField?.datePicker !== undefined && conditionTakesValue(draft.condition)
@@ -329,7 +336,7 @@ export function FilterBuilder({
     setArmed(null)
     setAlternativeOf(null)
     setRefusal(null)
-    setActiveIndex(0)
+    setActiveIndex(-1)
     setDates({ from: '', to: '' })
   }
 
@@ -379,7 +386,7 @@ export function FilterBuilder({
     setText('')
     setDates({ from: '', to: '' })
     setArmed(null)
-    setActiveIndex(0)
+    setActiveIndex(-1)
     setOpen(true)
     focusInput()
   }
@@ -460,7 +467,7 @@ export function FilterBuilder({
     setArmed(null)
     setAlternativeOf(null)
     setEditing(index)
-    setActiveIndex(0)
+    setActiveIndex(-1)
     setOpen(true)
     setDates({ from: '', to: '' })
     const edit = chipEditText(chip, token, fields)
@@ -513,7 +520,7 @@ export function FilterBuilder({
   const setCondition = (condition: FilterBuilderCondition) => {
     if (!draft) return
     setDraft({ ...draft, condition })
-    setActiveIndex(0)
+    setActiveIndex(-1)
     focusInput()
   }
 
@@ -614,7 +621,7 @@ export function FilterBuilder({
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     let value = event.target.value
     setOpen(true)
-    setActiveIndex(0)
+    setActiveIndex(-1)
     setRefusal(null)
     if (!draft && editing === null && alternativeOf === null && OR_PREFIX.test(value)) {
       if (chips.length > 0) {

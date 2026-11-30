@@ -16,6 +16,7 @@ import {
   dayBoundary,
   describeToken,
   draftOptions,
+  parsePhrase,
   filterQuery,
   entriesQuery,
   formatOffset,
@@ -1117,6 +1118,37 @@ describe('a rejected numeric date on a timestamp draft', () => {
     )
     expect(options.some((option) => option.group === 'Search')).toBe(false)
     expect(hint).not.toBeNull()
+  })
+})
+
+describe('an incomplete value in an open draft', () => {
+  it('offers only the text search, which the builder never pre-selects', () => {
+    const { options, hint } = draftOptions(
+      { field: views.field, condition: 'range' } as Parameters<typeof draftOptions>[0],
+      '50',
+      fields,
+      undefined,
+    )
+    expect(hint).not.toBeNull()
+    expect(options.every((option) => option.kind === 'apply' && option.group === 'Search')).toBe(
+      true,
+    )
+  })
+})
+
+describe('comparison labels typed as a phrase', () => {
+  it.each([
+    ['greater than', 'gt'],
+    ['at least', 'gte'],
+    ['less than', 'lt'],
+    ['at most', 'lte'],
+  ])('reads "views %s 50"', (label, operator) => {
+    const phrase = parsePhrase(`views ${label} 50`, fields)
+    expect(phrase?.kind).toBe('token')
+    expect(phrase?.kind === 'token' && phrase.tokens[0]).toMatchObject({
+      field: 'views',
+      operator,
+    })
   })
 })
 
