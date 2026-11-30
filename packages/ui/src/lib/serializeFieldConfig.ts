@@ -36,6 +36,8 @@ export type SerializableFieldConfig = {
    * which among the built-ins is all but JSON.
    */
   emptyTakesDefaultOnCreate?: boolean
+  /** The field's scalar default, which a create form starts from. */
+  defaultValue?: string | number | boolean
   /** Whether the field is a virtual (computed, non-DB) field, which a form shows read-only. */
   virtual?: boolean
   /**
@@ -162,6 +164,15 @@ export function projectFieldConfig(fieldConfig: FieldConfig): SerializableFieldC
     'emptyTakesDefaultOnCreate' in fieldConfig && fieldConfig.emptyTakesDefaultOnCreate === true
   if (alreadyMarked || (fieldConfig.nullable === false && fieldConfig.defaultValue !== undefined)) {
     config.emptyTakesDefaultOnCreate = true
+  }
+
+  const { defaultValue } = fieldConfig
+  if (
+    typeof defaultValue === 'string' ||
+    typeof defaultValue === 'number' ||
+    typeof defaultValue === 'boolean'
+  ) {
+    config.defaultValue = defaultValue
   }
 
   if ('virtual' in fieldConfig && fieldConfig.virtual === true) {
