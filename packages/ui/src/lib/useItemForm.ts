@@ -620,6 +620,16 @@ export function useItemForm({
         // Edges go first, and a denial stops here: `onSubmit` navigates away
         // on success, so a revert the user is meant to see has to happen while
         // the form is still on screen.
+        const emptied = emptiedRequiredNumbers(
+          fields,
+          mode === 'update'
+            ? transformItemFormData(fields, formData)
+            : omitEmptiedDefaults(fields, transformItemFormData(fields, formData)),
+        )
+        if (Object.keys(emptied).length > 0) {
+          setServerErrors(new Map(Object.entries(emptied)))
+          return
+        }
         const changes = diffEdgeSelections(fields, edgeBaseline.current, formData)
         if (changes.length > 0) {
           if (!onEdgeWrites) throw new UnwritableRelationshipError(changes[0].fieldName)
@@ -658,18 +668,6 @@ export function useItemForm({
           }
         } else {
           data = omitEmptiedDefaults(fields, full)
-        }
-        const emptied = emptiedRequiredNumbers(
-          fields,
-          mode === 'update'
-            ? data
-            : Object.fromEntries(
-                Object.entries(data).filter(([k]) => !fields[k]?.emptyTakesDefaultOnCreate),
-              ),
-        )
-        if (Object.keys(emptied).length > 0) {
-          setServerErrors(new Map(Object.entries(emptied)))
-          return
         }
         const result = await onSubmit(toPlainRecord(data), mode)
         // void result → adapter handles its own success/navigation.
