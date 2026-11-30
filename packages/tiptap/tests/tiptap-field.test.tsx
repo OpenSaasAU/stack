@@ -307,6 +307,77 @@ describe('TiptapField feature set', () => {
     await act(async () => getByText('Apply link').click())
     expect(JSON.stringify(editor.getJSON())).toContain('https://a.test')
   })
+
+  it('applies on Enter and cancels on Escape without submitting the form', async () => {
+    const onSubmit = vi.fn((event: Event) => event.preventDefault())
+    const { container, getByText, getByLabelText, queryByLabelText } = render(
+      <form onSubmit={onSubmit as never}>
+        <TiptapField
+          name="body"
+          id="f-body"
+          label="Body"
+          value={paragraph('hi')}
+          onChange={noop}
+          features={{ link: {} }}
+        />
+      </form>,
+    )
+    const editor = await mounted(container)
+    editor.commands.selectAll()
+    await act(async () => getByText('Link').click())
+    const input = getByLabelText('Link URL') as HTMLInputElement
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+      setter?.call(input, 'https://enter.test')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await act(async () => {
+      input.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      )
+    })
+    expect(JSON.stringify(editor.getJSON())).toContain('https://enter.test')
+    expect(queryByLabelText('Link URL')).toBeNull()
+
+    await act(async () => getByText('Link').click())
+    const again = getByLabelText('Link URL')
+    await act(async () => {
+      again.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      )
+    })
+    expect(queryByLabelText('Link URL')).toBeNull()
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('keeps the input open with an error when Enter is pressed on a disallowed href', async () => {
+    const { container, getByText, getByLabelText, queryByText } = render(
+      <TiptapField
+        name="body"
+        id="f-body"
+        label="Body"
+        value={paragraph('hi')}
+        onChange={noop}
+        features={{ link: {} }}
+      />,
+    )
+    const editor = await mounted(container)
+    editor.commands.selectAll()
+    await act(async () => getByText('Link').click())
+    const input = getByLabelText('Link URL') as HTMLInputElement
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+      setter?.call(input, 'javascript:alert(1)')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await act(async () => {
+      input.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      )
+    })
+    expect(queryByText('This link is not allowed')).not.toBeNull()
+    expect(getByLabelText('Link URL')).toBe(input)
+  })
 })
 
 describe('TiptapField accessibility', () => {
