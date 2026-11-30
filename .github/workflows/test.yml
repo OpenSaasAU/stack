@@ -688,6 +688,8 @@ jobs:
           --filter=@opensaas/stack-cli
           --filter=@opensaas/stack-tiptap
           --filter=@opensaas/stack-rag
+          --filter=@opensaas/stack-storage
+          --filter=@opensaas/stack-storage-s3
           --filter=create-opensaas-app
 
       # Isolated first-run guard: scaffold the real CLI into an OS temp dir and
