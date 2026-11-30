@@ -319,10 +319,12 @@ export function TiptapField({
               }}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
+                  if (event.nativeEvent.isComposing) return
                   event.preventDefault()
                   applyLink()
                 } else if (event.key === 'Escape') {
                   event.preventDefault()
+                  event.stopPropagation()
                   setLinkDraft(null)
                 }
               }}

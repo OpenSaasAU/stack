@@ -349,6 +349,35 @@ describe('TiptapField feature set', () => {
     expect(queryByLabelText('Link URL')).toBeNull()
     expect(onSubmit).not.toHaveBeenCalled()
   })
+
+  it('keeps the input open with an error when Enter is pressed on a disallowed href', async () => {
+    const { container, getByText, getByLabelText, queryByText } = render(
+      <TiptapField
+        name="body"
+        id="f-body"
+        label="Body"
+        value={paragraph('hi')}
+        onChange={noop}
+        features={{ link: {} }}
+      />,
+    )
+    const editor = await mounted(container)
+    editor.commands.selectAll()
+    await act(async () => getByText('Link').click())
+    const input = getByLabelText('Link URL') as HTMLInputElement
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+      setter?.call(input, 'javascript:alert(1)')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await act(async () => {
+      input.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      )
+    })
+    expect(queryByText('This link is not allowed')).not.toBeNull()
+    expect(getByLabelText('Link URL')).toBe(input)
+  })
 })
 
 describe('TiptapField accessibility', () => {
