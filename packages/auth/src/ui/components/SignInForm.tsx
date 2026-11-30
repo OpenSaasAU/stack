@@ -100,6 +100,7 @@ export function SignInForm({
 
       if (result.redirect) {
         window.location.href = result.redirect
+        setLoading(false)
       } else if (onSuccess) {
         onSuccess()
       } else {
