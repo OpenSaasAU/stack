@@ -4,6 +4,7 @@ import React, { useState } from 'react'
 import { useRouter } from 'next/navigation.js'
 import { cleanAuthErrorMessage } from '../lib/clean-error-message.js'
 import type { SignInAction, SignInSocialAction } from '../types.js'
+import { signedOAuthQuery } from '../lib/signed-oauth-query.js'
 
 export type SignInFormProps = {
   /**
@@ -87,13 +88,20 @@ export function SignInForm({
     setLoading(true)
 
     try {
-      const result = await signInAction({ email, password })
+      const result = await signInAction({
+        email,
+        password,
+        oauthQuery: signedOAuthQuery(window.location.search) || undefined,
+      })
 
       if (!result.success) {
         throw new Error(cleanAuthErrorMessage(result.error, 'Sign in failed'))
       }
 
-      if (onSuccess) {
+      if (result.redirect) {
+        window.location.href = result.redirect
+        setLoading(false)
+      } else if (onSuccess) {
         onSuccess()
       } else {
         router.push(redirectTo)

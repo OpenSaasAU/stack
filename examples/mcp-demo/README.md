@@ -189,6 +189,10 @@ Add to your Claude Desktop MCP configuration (`~/Library/Application Support/Cla
 
 Restart Claude Desktop, and the tools will be available in the conversation.
 
+### Dynamic client registration
+
+This demo enables dynamic client registration (`allowDynamicClientRegistration` and `allowUnauthenticatedClientRegistration` on `mcp()`), so MCP clients such as Claude Desktop can obtain a `client_id` from `POST /api/auth/oauth2/register` without any manual setup. This means anyone who can reach the server can register a client. Switch both off for production and register clients yourself.
+
 ## Access Control
 
 All MCP tools respect the access control rules defined in `opensaas.config.ts`:
