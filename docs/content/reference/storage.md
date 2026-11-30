@@ -353,6 +353,22 @@ file({
 })
 ```
 
+### Uploads over 1 MB
+
+Uploads from the admin go through a Next.js server action, whose body limit defaults to 1 MB. Set `experimental.serverActions.bodySizeLimit` in `next.config.js` to at least your largest `maxFileSize`:
+
+```javascript
+// next.config.js
+const nextConfig = {
+  experimental: {
+    serverActions: { bodySizeLimit: '12mb' },
+  },
+}
+export default nextConfig
+```
+
+The admin's `ImageField` and `FileField` also check `maxFileSize`, `acceptedMimeTypes` and `acceptedExtensions` in the browser and show a field error before anything is sent; the server check still applies.
+
 ## Metadata Storage
 
 By default a `file()` or `image()` field is one `jsonb` column, named after the

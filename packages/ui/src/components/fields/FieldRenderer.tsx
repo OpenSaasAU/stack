@@ -123,6 +123,11 @@ function buildFallbackUIProps(
     props.nullable = true
   }
 
+  const validation = fieldConfig.validation
+  if (validation?.maxFileSize !== undefined) props.maxFileSize = validation.maxFileSize
+  if (validation?.acceptedMimeTypes) props.acceptedMimeTypes = validation.acceptedMimeTypes
+  if (validation?.acceptedExtensions) props.acceptedExtensions = validation.acceptedExtensions
+
   if (fieldConfig.ref) {
     const [relatedListName] = fieldConfig.ref.split('.')
     props.relatedListKey = getUrlKey(relatedListName ?? '')

@@ -293,3 +293,15 @@ describe('ImageField shows what its value holds', () => {
     expect(screen.queryByRole('img', { name: 'Preview' })).not.toBeInTheDocument()
   })
 })
+
+describe('ImageField client-side validation', () => {
+  it('shows a field error and does not call onChange for an oversized image', async () => {
+    const onChange = vi.fn()
+    render(
+      <ImageField name="photo" label="Photo" value={null} onChange={onChange} maxFileSize={4} />,
+    )
+    await userEvent.upload(screen.getByLabelText('Photo'), png())
+    expect(await screen.findByText(/too large/i)).toBeInTheDocument()
+    expect(onChange).not.toHaveBeenCalled()
+  })
+})

@@ -71,6 +71,10 @@ pnpm dev
 
 5. Open [http://localhost:3000](http://localhost:3000)
 
+## Uploads over 1 MB
+
+Next.js limits server action bodies to 1 MB by default. Set `experimental.serverActions.bodySizeLimit` in `next.config.js` to at least your largest `maxFileSize`; this example sets `12mb`.
+
 ## Pages
 
 ### Home Page (`/`)
