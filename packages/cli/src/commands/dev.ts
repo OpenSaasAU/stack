@@ -120,7 +120,13 @@ async function reconcile(cwd: string): Promise<boolean> {
       `\nprisma db update did not apply (exit ${run.exitCode ?? run.signal ?? 'unknown'}).`,
     ),
   )
-  console.error(chalk.gray('The app was not started; the database is unchanged.\n'))
+  console.error(chalk.gray('The app was not started; the database is unchanged.'))
+  console.error(
+    chalk.gray(
+      'Only if the output above reports a contract-space violation or orphan marker after removing an extension pack, ' +
+        `delete \`${DEV_DATABASE_DIR}/\` to reset the Dev database, or see "Removing an extension pack" in the migration guide.\n`,
+    ),
+  )
   return false
 }
 

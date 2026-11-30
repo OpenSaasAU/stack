@@ -242,6 +242,21 @@ const rank = integer({ defaultValue: 100, db: { isNullable: false } })
 
 Otherwise backfill in two steps: ship the column as nullable, fill it with your own data, then tighten it to `db: { isNullable: false }` in a second change.
 
+#### Removing an extension pack
+
+Dropping a pack from `db.extensions` (or a plugin that declares one, such as `ragPlugin`) is not a plain config edit. `opensaas generate` refuses and names the orphaned contract-space directory, because `migrations/<pack>/` is still on disk. Deleting that directory is not enough on a database that has already applied the pack: Prisma keeps an orphan row for it in `prisma_contract.marker`, a later apply fails with `MIGRATION.CONTRACT_SPACE_VIOLATION`, and `opensaas dev` reports that the app was not started. The stack never edits `prisma_contract.marker`; it is Prisma's own state.
+
+**Local Dev database.** It is disposable, so reset it:
+
+1. Remove the pack's fields (for example `embedding()`) and the pack from `db.extensions` or the plugin list.
+2. Delete `migrations/<pack>/`, as the generate error says.
+3. Delete `.opensaas/dev-db/`. The Dev database is only reachable while the loop runs, so do this with `opensaas dev` stopped.
+4. Run `pnpm dev`. The database is recreated from the contract, so local rows are lost. Reseed them.
+
+If you need to keep local rows, re-declare the pack, export what you need, then follow the steps above.
+
+**Production.** Remove the pack's columns first, in their own deploy. Then remove the pack and its `migrations/<pack>/` directory. The orphan marker is the pack's row in `prisma_contract.marker`; the stack will not remove it. Whether Prisma has a command for this is unverified, so confirm with Prisma's documentation or have a DBA remove the row. Take a backup first. This sequence has not been exercised against real Postgres with pgvector, so rehearse it on a copy of the database.
+
 #### Adopting an existing many-to-many table
 
 Prisma's implicit many-to-many tables (`_Lesson_teachers(A, B)`) have no `id`. Declare a junction list mapped onto the table:
