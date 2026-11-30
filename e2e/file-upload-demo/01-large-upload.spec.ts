@@ -47,7 +47,7 @@ test.describe('file-upload-demo uploads over 1 MB', () => {
     await page.goto(`${BASE_URL}/admin/user/create`)
     await page.getByLabel('Name').fill('Large Upload')
     await page.getByLabel('Email').fill(`large-${Date.now()}@example.com`)
-    await page.getByLabel(/avatar/i).setInputFiles({
+    await page.getByLabel('Profile Picture', { exact: true }).setInputFiles({
       name: 'big.png',
       mimeType: 'image/png',
       buffer: image,
@@ -60,7 +60,7 @@ test.describe('file-upload-demo uploads over 1 MB', () => {
 
   test('an image over the field limit gets a field error before upload', async ({ page }) => {
     await page.goto(`${BASE_URL}/admin/user/create`)
-    await page.getByLabel(/avatar/i).setInputFiles({
+    await page.getByLabel('Profile Picture', { exact: true }).setInputFiles({
       name: 'huge.png',
       mimeType: 'image/png',
       buffer: Buffer.alloc(6 * 1024 * 1024),
