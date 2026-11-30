@@ -785,13 +785,13 @@ Relationships support two `ref` formats: `'ListName.fieldName'` (bidirectional) 
 **List-only relationships** (only one side defines the relationship):
 
 - Many-to-one: `category: relationship({ ref: 'Category' })`
-- One-to-many: `tags: relationship({ ref: 'Tag', many: true })`
+- One-to-many is not available list-only: `many: true` needs a named field on the other side (`ref: 'Tag.posts'`), and `many: true` on both sides is a generate-time error
 
 **How list-only refs work:**
 
 - With `ref: 'Category'` (no field named), the stack adds a **synthetic back-relation** on the target, because the ORM requires an opposite field there even though no list config declares one
 - It is named `from_<SourceList>_<field>` (e.g. `from_Post_category`), and is always to-many
-- Wherever a caller can name it, it is treated as the declared relationship field it stands for: the Access Filter and Field Visibility scope, gate and compute through it exactly as they would a declared relationship
+- `include('from_Post_category')` works and is scoped like a declared relationship. A `where` naming it is refused as "not a queryable field of this list" (#1082, #1910, #1970)
 
 **Example:**
 
@@ -852,7 +852,7 @@ if (post === null) throw new Error('Access denied')
 A comment earns its place when it carries something the code **cannot**:
 
 - A constraint from outside the file — Prisma's behaviour, a Better-auth contract, a Next.js server/client boundary, a browser quirk, an upstream bug being worked around. Link it.
-- A warning where the obvious edit is the wrong one. `validation: { isRequired: true }` is an application-layer check and does **not** make the column non-null — that needs `db: { isNullable: false }`. The reader is about to make the mistake; the comment is the only thing in their way.
+- A warning where the obvious edit is the wrong one. `validation: { isRequired: true }` also makes the column `NOT NULL` unless `db: { isNullable: true }` overrides it, so adding it to a populated table needs a default or a backfill. The reader is about to make the mistake; the comment is the only thing in their way.
 - A **Known limits** block on a generator, migration script, or introspector, naming what it cannot handle. That is not derivable from the code — the code is precisely the part that does not handle those cases.
 
 Everything else that feels worth writing is **rationale, and rationale does not belong beside code.** Put it in an ADR (`docs/adr/`), the issue, the changeset, or the PR body. Those are dated, reviewed, and explicitly superseded when they stop being true. A docblock is none of those: it decays silently, and it decays fastest next to the values most likely to change.
@@ -1247,7 +1247,7 @@ These are decisions, not defects. `specs/prisma-8/architecture-spec.md` section 
 - A secured read holds its whole result; bounding a large read is the caller's job
 - A row lock is two round trips, and `.forUpdate().all()` binds a bounded key set
 - Every root `update` and `delete` takes a row lock on its target and resolves it a second time before hooks run, an extra round trip per write (ADR-0078)
-- A root update locks `FOR NO KEY UPDATE`, which fixed child-insert-then-parent-update (#2157) and regressed rarer shapes that did not deadlock on `FOR UPDATE`. A transaction holding that lock and then needing `FOR UPDATE` on the row — update then `.forUpdate()`, update then delete, `.forUpdate()` in the row's own update hook, or an update changing a column in a unique index or a one-to-one owner's foreign key — can deadlock against a racer that holds the row's foreign-key lock, from inserting or repointing a child, and then waits on anything that transaction holds. The fix is the update's caller taking `.forUpdate()` first, or every path that inserts or repoints a child locking the parent first; a hook cannot do it alone, because it cannot make every caller lock first. The loser rolls back whole and can retry: it reaches the caller as `SerializationFailure` (ADR-0078)
+- A root update locks `FOR NO KEY UPDATE`, which fixed child-insert-then-parent-update (#2157) and regressed rarer shapes that did not deadlock on `FOR UPDATE`. A transaction holding that lock and then needing `FOR UPDATE` on the row — update then `.forUpdate()`, update then delete, `.forUpdate()` in the row's own update hook, or an update changing a column in a unique index or a one-to-one owner's foreign key — can deadlock against a racer that holds the row's foreign-key lock, from inserting or repointing a child, and then waits on anything that transaction holds. The fix is the update's caller taking `.forUpdate()` before anything else in the transaction, or every path that inserts or repoints a child locking the parent first; a hook cannot do it alone, because it cannot make every caller lock first. The loser rolls back whole and can retry: it reaches the caller as `SerializationFailure` (ADR-0078)
 - Inserting a child and then taking `.forUpdate()` on its parent can deadlock against a racer doing the same. Lock the parent first (ADR-0078)
 - A list whose computed field declares a relation pays one more read per write, and that read fetches every visible child on every write, while the row lock is held: `update` took 4 ms at 1k children, 33 ms at 20k and 150 ms at 100k, against 1 ms for a list with no relation in `needs`. Its `delete` returns the row as it stood at the lock, before `beforeOperation` (ADR-0081)
 - A required column added to a populated table is classed `additive` by Prisma's planner, applied with no consent, and filled with `''`, `0`, `{}` or epoch; turning on `db.timestamps` gives every existing row `updatedAt = 1970-01-01`. Dev and production behave the same, and the plan output does not identify the backfilled column, so the stack prints no warning. Give the column a real `defaultValue`, or backfill in two steps (see the migration guide). (#2177)

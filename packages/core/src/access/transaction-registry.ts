@@ -28,7 +28,7 @@ import type { AfterTransactionErrorReport } from '../config/types.js'
 export class TransactionRolledBackError extends Error {
   constructor(options: { cause: unknown }) {
     super(
-      'The transaction was rolled back: a write inside it failed and the failure was caught, ' +
+      'The transaction was rolled back: a write inside it failed or returned nothing, and the callback went on, ' +
         'but a transaction with a failed write cannot commit. See `cause` for the first failure.',
       options,
     )

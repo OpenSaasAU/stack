@@ -234,10 +234,11 @@ so that session needs `update` access on the ticket, or the note is refused. Thr
 things follow from the shape:
 
 - **The flag only rises.** Deleting the note, moving it or making it public leaves
-  the flag set, which is stale but safe. Any session that can write a private note
-  can therefore hide the summary for good.
-- **Lowering it is not something a session does.** No rule or hook can: the field
-  refuses every session, and a hook's `context` has no `sudo`. It belongs to trusted
+  the flag set, which is stale but safe. Any session with `update` on the ticket
+  can raise the flag directly, and so hide the summary for good.
+- **Lowering it is not something a session does.** No rule, and no other list's hook, can: the
+  field refuses every session (`Ticket`'s own `resolveInput` can, as hook output is
+  trusted, ADR-0075), `false` on an unflagged row is refused too, so a client echoing the whole row fails, and a hook's `context` has no `sudo`. It belongs to trusted
   server code, under `context.sudo()`, that recounts the rows first, inside a
   `context.transaction` holding `.forUpdate()` on the ticket.
 - **Rows that predate the column read as unflagged,** so backfill it before the rule
