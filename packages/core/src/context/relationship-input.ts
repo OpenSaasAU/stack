@@ -422,11 +422,6 @@ async function reachable(
   return row !== null
 }
 
-/**
- * Whether a caller-supplied `null` would clear an edge whose target the caller
- * cannot reach. Such a clear is dropped silently: the caller reads that key as
- * `null` already, so a refusal would reveal the edge.
- */
 async function clearsHiddenEdge(
   key: { column: string; target: string },
   fieldKey: string,
@@ -435,7 +430,8 @@ async function clearsHiddenEdge(
   if (args.context._isSudo === true) return false
   if (args.inputData[fieldKey] !== null) return false
   const stored = args.originalItem?.[key.column]
-  if (stored === undefined || stored === null || !isRowId(stored)) return false
+  if (args.originalItem === undefined || stored === undefined || stored === null) return false
+  if (!isRowId(stored)) return true
   return !(await reachable(key.target, stored, args))
 }
 
