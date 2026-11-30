@@ -136,10 +136,15 @@ const PHRASE_CONDITIONS: Record<string, PhraseCondition> = {
   'does not contain': { operator: 'eq', negated: true },
   after: { operator: 'gt', negated: false },
   before: { operator: 'lt', negated: false },
+  'greater than': { operator: 'gt', negated: false },
+  'at least': { operator: 'gte', negated: false },
+  'less than': { operator: 'lt', negated: false },
+  'at most': { operator: 'lte', negated: false },
 }
 
 const SYMBOL_PHRASE = /^(.+?)\s*(>=|<=|!=|>|<|=)\s*(.+)$/
-const WORD_PHRASE = /^(.+?)\s+(is not|does not contain|is|contains|after|before)\s+(.+)$/i
+const WORD_PHRASE =
+  /^(.+?)\s+(is not|does not contain|is|contains|after|before|greater than|at least|less than|at most)\s+(.+)$/i
 const EMPTY_PHRASE = /^(.+?)\s+is\s+(not\s+)?empty$/i
 const BETWEEN_PHRASE = /^(.+?)\s+between\s+(.+)$/i
 const RANGE_WORDS = /\s+(?:to|and)\s+/i
