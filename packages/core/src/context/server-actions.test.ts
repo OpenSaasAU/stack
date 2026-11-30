@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
-import type { AccessControlledDB, Session } from '../access/index.js'
+import type { AccessControl, AccessControlledDB, Session } from '../access/index.js'
 import type { BulkAction, OpenSaasConfig, RowAction, RowActionContext } from '../config/types.js'
 import { relationship, text } from '../fields/index.js'
 import { createTestContext, ormClientFor, type TestContext } from '../testing/context.js'
@@ -622,7 +622,7 @@ describe('context.serverAction', () => {
     )
 
     describe('dispatch requires the list query access', () => {
-      function run(query: () => unknown, session: Session | null) {
+      function run(query: AccessControl, session: Session | null) {
         const handler = vi.fn(async () => ({ message: 'ran' }))
         const config = withBulkAction({ handler })
         config.lists.Post.access = { operation: { ...OPEN, query } }
@@ -647,6 +647,26 @@ describe('context.serverAction', () => {
           const { result, handler } = await run(() => false, { userId: 'u1' })
           expect(result).toEqual({ bulkAction: false, error: 'Access denied' })
           expect(handler).not.toHaveBeenCalled()
+        },
+        BOOT,
+      )
+
+      test(
+        'a throwing query rule is refused without running the handler',
+        async () => {
+          const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+          try {
+            const { result, handler } = await run(
+              () => {
+                throw new Error('boom')
+              },
+              { userId: 'u1' },
+            )
+            expect(result).toEqual({ bulkAction: false, error: 'Access denied' })
+            expect(handler).not.toHaveBeenCalled()
+          } finally {
+            logged.mockRestore()
+          }
         },
         BOOT,
       )
