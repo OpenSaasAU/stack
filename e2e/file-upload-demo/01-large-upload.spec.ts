@@ -41,8 +41,8 @@ function noisePng(side: number): Buffer {
 
 test.describe('file-upload-demo uploads over 1 MB', () => {
   test('a 2 MB avatar uploads through the admin create form', async ({ page }) => {
-    const image = noisePng(700)
-    expect(image.length).toBeGreaterThan(1.5 * 1024 * 1024)
+    const image = noisePng(900)
+    expect(image.length).toBeGreaterThan(2 * 1024 * 1024)
 
     await page.goto(`${BASE_URL}/admin/user/create`)
     await page.getByLabel('Name').fill('Large Upload')

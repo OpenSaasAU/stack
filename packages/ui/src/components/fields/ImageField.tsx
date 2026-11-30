@@ -125,6 +125,7 @@ export function ImageField({
       if (files.length > 0) {
         setFocusInput(true)
         handleFileSelect(files[0])
+        e.target.value = ''
       }
     },
     [handleFileSelect],

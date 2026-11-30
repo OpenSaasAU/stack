@@ -17,7 +17,11 @@ export function validateFile(file: File, constraints: FileConstraints): string |
   if (maxFileSize !== undefined && file.size > maxFileSize) {
     return `File is too large (${formatBytes(file.size)}). The maximum size is ${formatBytes(maxFileSize)}.`
   }
-  if (acceptedMimeTypes && acceptedMimeTypes.length > 0 && !acceptedMimeTypes.includes(file.type)) {
+  if (
+    acceptedMimeTypes &&
+    acceptedMimeTypes.length > 0 &&
+    !acceptedMimeTypes.some((accepted) => mimeMatches(accepted, file.type))
+  ) {
     return `File type ${file.type || 'unknown'} is not accepted. Accepted types: ${acceptedMimeTypes.join(', ')}.`
   }
   if (acceptedExtensions && acceptedExtensions.length > 0) {
@@ -27,4 +31,10 @@ export function validateFile(file: File, constraints: FileConstraints): string |
     }
   }
   return null
+}
+
+function mimeMatches(accepted: string, actual: string): boolean {
+  const pattern = accepted.toLowerCase()
+  const type = actual.toLowerCase()
+  return pattern.endsWith('/*') ? type.startsWith(pattern.slice(0, -1)) : pattern === type
 }
