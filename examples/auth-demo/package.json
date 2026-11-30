@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "opensaas dev -- next dev -p 3003",
     "build": "pnpm generate && next build",
-    "clean": "rm -rf .turbo  .next .opensaas",
+    "clean": "rm -rf .turbo .next && find .opensaas -mindepth 1 -maxdepth 1 ! -name dev-db -exec rm -rf {} + 2>/dev/null; true",
     "start": "next start -p 3003",
     "generate": "opensaas generate",
     "db:update": "opensaas db update"
@@ -18,7 +18,7 @@
     "@opensaas/stack-core": "workspace:*",
     "@opensaas/stack-ui": "workspace:*",
     "@prisma/orm-postgres": "8.0.0-rc.23",
-    "better-auth": "^1.7.25",
+    "better-auth": "^1.7.27",
     "next": "^16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
@@ -33,6 +33,6 @@
     "prisma": "8.0.0-rc.33",
     "tsx": "^4.23.15",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vite": "^7.3.6"
+    "vite": "^7.3.7"
   }
 }

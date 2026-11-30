@@ -74,7 +74,7 @@ export default defineConfig({
   webServer: [
     {
       command:
-        'cd examples/starter-auth && rm -rf .opensaas/dev-db && DISABLE_RATE_LIMITING=true pnpm build && DISABLE_RATE_LIMITING=true pnpm exec opensaas dev -- next start',
+        'cd examples/starter-auth && rm -rf .opensaas/dev-db && E2E_DISABLE_RATE_LIMITING=true pnpm build && E2E_DISABLE_RATE_LIMITING=true pnpm exec opensaas dev -- next start',
       url: 'http://localhost:3000',
       reuseExistingServer: !process.env.CI,
       timeout: 180000, // 3 minutes - Next.js can take time to build and start
@@ -114,6 +114,16 @@ export default defineConfig({
       stdout: 'pipe',
       stderr: 'pipe',
       env: databaseEnvFor('tiptap_demo_example'),
+    },
+    {
+      command:
+        'cd examples/file-upload-demo && rm -rf .opensaas/dev-db && pnpm exec opensaas dev -- next dev -p 3006',
+      url: 'http://localhost:3006/admin',
+      reuseExistingServer: !process.env.CI,
+      timeout: 180000,
+      stdout: 'pipe',
+      stderr: 'pipe',
+      env: databaseEnvFor('file_upload_demo_example'),
     },
   ],
 })

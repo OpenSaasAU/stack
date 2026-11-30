@@ -13,7 +13,12 @@ import {
 import { generateCommand, GenerationFailedError, type GenerationResult } from './generate.js'
 import { loadOpenSaasConfig, loadProjectEnvFile, runPrismaCli } from '../generator/index.js'
 import { createAppRunner, type AppRunner } from '../dev/app-runner.js'
-import { startControlChannel, type ControlChannel, type ControlReply } from '../dev/control.js'
+import {
+  liveDevLoopPid,
+  startControlChannel,
+  type ControlChannel,
+  type ControlReply,
+} from '../dev/control.js'
 import {
   changedSince,
   describePlan,
@@ -120,7 +125,13 @@ async function reconcile(cwd: string): Promise<boolean> {
       `\nprisma db update did not apply (exit ${run.exitCode ?? run.signal ?? 'unknown'}).`,
     ),
   )
-  console.error(chalk.gray('The app was not started; the database is unchanged.\n'))
+  console.error(chalk.gray('The app was not started; the database is unchanged.'))
+  console.error(
+    chalk.gray(
+      'Only if the output above reports a contract-space violation or orphan marker after removing an extension pack, ' +
+        `delete \`${DEV_DATABASE_DIR}/\` to reset the Dev database, or see "Removing an extension pack" in the migration guide.\n`,
+    ),
+  )
   return false
 }
 
@@ -355,6 +366,9 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
           database === undefined ? undefined : assertExtensionsLoaded(config, loadedExtensions),
       })
     } catch (error) {
+      if (error instanceof GenerationFailedError) {
+        syncWatchedModules([...new Set([...watchedModules, ...error.resolvedModules])])
+      }
       return sayNothingStaged(say, error)
     }
   }
@@ -590,6 +604,18 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
         ? 'Nothing to apply: the database already matches the config.'
         : 'Applied, promoted.',
     )
+  }
+
+  const otherLoop = liveDevLoopPid(cwd)
+  if (otherLoop !== undefined) {
+    console.error(
+      chalk.red(
+        `Another \`opensaas dev\` (pid ${otherLoop}) is already running in this project. ` +
+          'Stop that process before starting a new one.',
+      ),
+    )
+    process.exitCode = 1
+    return
   }
 
   try {

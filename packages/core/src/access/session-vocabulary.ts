@@ -18,7 +18,7 @@ import { resolveListMember, resolveListMembers, unhandledMember } from '../membe
 import { resolveListTimestamps } from '../contract/derive.js'
 import { isRelationshipField } from '../fields/index.js'
 import { columnOrderedKeys } from '../secured/read.js'
-import { readStoredRow, writeTargetAllows } from '../context/write-target.js'
+import { readStoredRows, writeTargetAllows } from '../context/write-target.js'
 import type { FilterSpec } from '../filter/types.js'
 import {
   fieldFilterSpecOf,
@@ -103,9 +103,21 @@ function hasFilterSpec(field: FieldConfig): boolean {
   return typeof field.getFilterSpec === 'function' && field.isFilterable !== false
 }
 
-function potentiallyAllowed(rule: AccessControl | undefined): AccessControl | undefined {
-  if (rule === undefined) return undefined
-  return async (args) => (await checkAccess(rule, args)) !== false
+async function classifyWriteOperation(
+  rule: AccessControl | undefined,
+  args: { session: AccessContext['session']; context: AccessContext },
+): Promise<AccessAnswer> {
+  let returnedFilter = false
+  const observed: AccessControl | undefined =
+    rule === undefined
+      ? undefined
+      : async (ruleArgs) => {
+          const result = await checkAccess(rule, ruleArgs)
+          returnedFilter = typeof result === 'object'
+          return result !== false
+        }
+  const answer = await classifyRowIndependentCreateAccess(observed, args)
+  return answer === 'allow' && returnedFilter ? 'row-dependent' : answer
 }
 
 function once<T>(resolve: () => Promise<T>): () => Promise<T> {
@@ -155,14 +167,14 @@ function operationQuestions(
     ),
     update: once(() =>
       answerOrDeny(context, config, `${listKey}.update`, () =>
-        classifyRowIndependentCreateAccess(potentiallyAllowed(operations?.update), args),
+        classifyWriteOperation(operations?.update, args),
       ),
     ),
     delete: singleton
       ? denied
       : once(() =>
           answerOrDeny(context, config, `${listKey}.delete`, () =>
-            classifyRowIndependentCreateAccess(potentiallyAllowed(operations?.delete), args),
+            classifyWriteOperation(operations?.delete, args),
           ),
         ),
   }
@@ -443,9 +455,41 @@ export async function resolveSessionVocabularyForItem(
   vocabulary: SessionVocabulary,
   id: string | number,
 ): Promise<SessionVocabulary> {
+  const resolved = await resolveSessionVocabularyForItems(context, config, vocabulary, [id])
+  return resolved.get(id) ?? (await resolveForStoredRow(context, config, vocabulary, id, null))
+}
+
+/**
+ * {@link resolveSessionVocabularyForItem} for many rows at once: the stored
+ * rows are read in one identity query, and each id maps to the vocabulary
+ * resolved for its row, exactly as the single-row form answers it.
+ */
+export async function resolveSessionVocabularyForItems(
+  context: AccessContext,
+  config: OpenSaasConfig,
+  vocabulary: SessionVocabulary,
+  ids: readonly (string | number)[],
+): Promise<Map<string | number, SessionVocabulary>> {
+  const rows = await readStoredRows(context, vocabulary.listKey, ids)
+  const byId = new Map(rows.map((row) => [String(row.id), row]))
+  const resolved = await Promise.all(
+    ids.map(async (id): Promise<[string | number, SessionVocabulary]> => {
+      const row = byId.get(String(id)) ?? null
+      return [id, await resolveForStoredRow(context, config, vocabulary, id, row)]
+    }),
+  )
+  return new Map(resolved)
+}
+
+async function resolveForStoredRow(
+  context: AccessContext,
+  config: OpenSaasConfig,
+  vocabulary: SessionVocabulary,
+  id: string | number,
+  row: OrmRow | null,
+): Promise<SessionVocabulary> {
   const { listKey } = vocabulary
   const listConfig = config.lists[listKey]
-  const row = await readStoredRow(context, listKey, id)
   if (row === null) {
     const operations = {
       ...vocabulary.operations,
@@ -551,6 +595,11 @@ function attachSessionVocabulary<TContext extends AccessContext>(
     const vocabulary = await vocabularyOf(listKey)
     if (vocabulary === null) return null
     return await resolveSessionVocabularyForItem(context, config, vocabulary, id)
+  }
+  context._sessionVocabularyForItems = async (listKey, ids) => {
+    const vocabulary = await vocabularyOf(listKey)
+    if (vocabulary === null) return null
+    return await resolveSessionVocabularyForItems(context, config, vocabulary, ids)
   }
   context._invalidateSessionVocabulary = bound.invalidate
   return context

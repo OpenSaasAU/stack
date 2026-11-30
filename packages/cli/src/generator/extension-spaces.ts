@@ -77,7 +77,12 @@ export class OrphanExtensionSpaceError extends Error {
     readonly spaceIds: readonly string[],
     remediations: readonly string[],
   ) {
-    super(remediations.join('\n'))
+    super(
+      `${remediations.join('\n')}\n` +
+        'If the database already applied this pack, its marker row outlives the directory: ' +
+        'stop `opensaas dev` and delete `.opensaas/dev-db/` to reset a local Dev database (it does nothing for a database named by `DATABASE_URL`), or see "Removing an extension pack" ' +
+        'in the migration guide (https://stack.opensaas.au/docs/how-to/migrate) for a production database.',
+    )
     this.name = 'OrphanExtensionSpaceError'
   }
 }

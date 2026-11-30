@@ -187,15 +187,27 @@ function decimalParts(text: string): RegExpExecArray | null {
   return parts !== null && (parts[2] !== '' || (parts[3] ?? '') !== '') ? parts : null
 }
 
+function numberToDecimalText(value: number): string {
+  const [mantissa = '', exponent] = String(value).split('e')
+  if (exponent === undefined) return mantissa
+  const sign = mantissa.startsWith('-') ? '-' : ''
+  const [whole = '', fraction = ''] = mantissa.replace('-', '').split('.')
+  const digits = whole + fraction
+  const point = whole.length + Number(exponent)
+  if (point <= 0) return `${sign}0.${'0'.repeat(-point)}${digits}`
+  if (point >= digits.length) return `${sign}${digits}${'0'.repeat(point - digits.length)}`
+  return `${sign}${digits.slice(0, point)}.${digits.slice(point)}`
+}
+
 function fitsDecimal(value: unknown, precision: number, scale: number): boolean {
   if (typeof value === 'number' && !Number.isFinite(value)) return false
   if (typeof value !== 'number' && typeof value !== 'string') return false
-  const text = typeof value === 'number' ? value.toFixed(20).replace(/\.?0+$/, '') : value.trim()
+  const text = typeof value === 'number' ? numberToDecimalText(value) : value.trim()
   const parts = decimalParts(text)
   if (parts === null) return false
-  const fraction = parts[3] ?? ''
-  let scaled = BigInt(`${parts[2] || '0'}${fraction.slice(0, scale).padEnd(scale, '0')}`)
-  if (fraction.length > scale && fraction.charCodeAt(scale) >= 53) scaled += 1n
+  const fraction = (parts[3] ?? '').replace(/0+$/, '')
+  if (fraction.length > scale) return false
+  const scaled = BigInt(`${parts[2] || '0'}${fraction.padEnd(scale, '0')}`)
   return (scaled === 0n ? 1 : scaled.toString().length) <= precision
 }
 
@@ -204,13 +216,45 @@ const INT32_MAX = 2147483647
 const INT64_MIN = -(2n ** 63n)
 const INT64_MAX = 2n ** 63n - 1n
 
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/
+
+const hasLoneSurrogate = (text: string): boolean => LONE_SURROGATE.test(text)
+
+const JSON_MAX_DEPTH = 1000
+
+const exceedsDepth = (root: unknown): boolean => {
+  const pending: Array<{ value: unknown; depth: number }> = [{ value: root, depth: 0 }]
+  const deepest = new Map<object, number>()
+  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+    const { value, depth } = next
+    if (typeof value !== 'object' || value === null) continue
+    if (depth >= JSON_MAX_DEPTH) return true
+    const seenAt = deepest.get(value)
+    if (seenAt !== undefined && seenAt >= depth) continue
+    deepest.set(value, depth)
+    for (const child of Object.values(value)) pending.push({ value: child, depth: depth + 1 })
+  }
+  return false
+}
+
+function integerFilterBounds(nativeType: string | undefined): { min: number; max: number } {
+  switch (nativeType?.toLowerCase()) {
+    case 'smallint':
+      return { min: -32768, max: 32767 }
+    case 'bigint':
+      return { min: Number.MIN_SAFE_INTEGER, max: Number.MAX_SAFE_INTEGER }
+    default:
+      return { min: INT32_MIN, max: INT32_MAX }
+  }
+}
+
 const hasNul = (root: unknown): boolean => {
   const seen = new Set<object>()
   const pending: unknown[] = [root]
   while (pending.length > 0) {
     const value = pending.pop()
     if (typeof value === 'string') {
-      if (value.includes('\u0000')) return true
+      if (value.includes('\u0000') || hasLoneSurrogate(value)) return true
     } else if (typeof value === 'object' && value !== null && !seen.has(value)) {
       seen.add(value)
       if (Array.isArray(value)) pending.push(...value)
@@ -352,8 +396,8 @@ export function text<
           })
         : withMin
 
-    const noNul = withMax.refine((value) => !value.includes('\u0000'), {
-      message: `${formatFieldName(fieldName)} must not contain NUL characters`,
+    const noNul = withMax.refine((value) => !value.includes('\u0000') && !hasLoneSurrogate(value), {
+      message: `${formatFieldName(fieldName)} must not contain NUL or lone surrogate characters`,
     })
     if (isRequired && operation === 'update') return noNul.optional()
     if (isRequired) return noNul
@@ -485,7 +529,10 @@ export function integer<
       toCondition: (operator, value) => {
         const trimmed = value.trim()
         if (!WHOLE_NUMBER_MATCH.test(trimmed)) return null
-        return { [fieldName]: { [prismaComparisonKey(operator)]: Number(trimmed) } }
+        const parsed = Number(trimmed)
+        const bounds = integerFilterBounds(options?.db?.nativeType)
+        if (parsed < bounds.min || parsed > bounds.max) return null
+        return { [fieldName]: { [prismaComparisonKey(operator)]: parsed } }
       },
       empty: emptyWhenNullable(
         fieldName,
@@ -765,7 +812,9 @@ export function bigInt<
       toCondition: (operator, value) => {
         const trimmed = value.trim()
         if (!WHOLE_NUMBER_MATCH.test(trimmed)) return null
-        return { [fieldName]: { [prismaComparisonKey(operator)]: BigInt(trimmed) } }
+        const parsed = BigInt(trimmed)
+        if (parsed < INT64_MIN || parsed > INT64_MAX) return null
+        return { [fieldName]: { [prismaComparisonKey(operator)]: parsed } }
       },
       empty: emptyWhenNullable(
         fieldName,
@@ -864,7 +913,7 @@ export function timestamp<
         options?.db?.nativeType ?? defaults?.timestampNativeType,
       )
       return z
-        .union([z.date(), z.iso.datetime(zoneless ? { local: true } : undefined)])
+        .union([z.date(), z.iso.datetime(zoneless ? { local: true } : { offset: true })])
         .optional()
         .nullable()
     },
@@ -1707,9 +1756,14 @@ export function json<
       const validation = options?.validation
       const isRequired = validation?.isRequired
 
-      const baseSchema = z.unknown().refine((value) => !hasNul(value), {
-        message: `${formatFieldName(fieldName)} must not contain NUL characters`,
-      })
+      const baseSchema = z
+        .unknown()
+        .refine((value) => !exceedsDepth(value), {
+          message: `${formatFieldName(fieldName)} must be nested at most ${JSON_MAX_DEPTH} levels deep`,
+        })
+        .refine((value) => !hasNul(value), {
+          message: `${formatFieldName(fieldName)} must not contain NUL or lone surrogate characters`,
+        })
 
       if (isRequired && operation === 'create') {
         // Required in create mode: a value must be provided and it must be

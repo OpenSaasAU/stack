@@ -2,7 +2,9 @@ import { applyClientValueTransforms } from '../lib/clientValueTransforms.js'
 import { resolveListUi } from '../lib/resolveListUi.js'
 import {
   getItemLabel,
+  getLabelFieldName,
   getUrlKey,
+  isFieldFilterableById,
   resolveJunctionEdge,
   engineContextOf,
   type AccessContext,
@@ -19,9 +21,14 @@ import { vocabularyOrDeny, withheldFieldNames } from '../lib/sessionFieldConfigs
 import { vocabularyQuestionsOf } from '../lib/vocabularyQuestions.js'
 import { prepareItemForm } from '../lib/prepareItemForm.js'
 import type { RelationshipTableSection } from '../lib/deriveItemView.js'
-import { resolveToManyEdgePlan } from '../lib/relationshipEdges.js'
+import { junctionEdgeForRender, resolveToManyEdgePlan } from '../lib/relationshipEdges.js'
 import type { ServerActionInput } from '../server/types.js'
-import { RelationshipTableClient, type RemoveMode } from './RelationshipTableClient.js'
+import {
+  RelationshipTableClient,
+  type RelationshipTablePagination,
+  type RemoveMode,
+  type RowAccess,
+} from './RelationshipTableClient.js'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- ListConfig is generic over TypeInfo
 type AnyListConfig = ListConfig<any>
@@ -58,6 +65,8 @@ export interface RelationshipTableProps {
   serverAction: (input: ServerActionInput) => Promise<unknown>
   /** Suppress every write affordance — set when the parent's item view is in `'read'` field mode. */
   readOnly?: boolean
+  /** Where {@link rows} start in the total, and the links to the pages around them. */
+  pagination?: RelationshipTablePagination
 }
 
 /**
@@ -127,6 +136,51 @@ export function resolveEditableColumns(
     if (update !== undefined && update !== 'deny') editable.push(column)
   }
   return editable
+}
+
+/**
+ * Each row's own write answers, from one batched read of the related list's
+ * stored rows: a column stays editable on a row only when the vocabulary
+ * resolved for that row does not deny its `update`, and the removal control
+ * follows the row's `delete` (or `update`, for a disconnect) answer. Keyed by
+ * the row's id as a string; a row whose answers cannot be resolved is read-only.
+ * `null` when no per-row decision is needed.
+ */
+async function resolveRowAccess(
+  context: AccessContext,
+  section: RelationshipTableSection,
+  rows: Array<Record<string, unknown>>,
+  editableColumns: string[],
+  removeMode: RemoveMode,
+): Promise<Record<string, RowAccess> | null> {
+  if (rows.length === 0 || (editableColumns.length === 0 && removeMode === null)) return null
+  const ids = rows.flatMap((row) =>
+    typeof row.id === 'string' || typeof row.id === 'number' ? [row.id] : [],
+  )
+  const resolved = await context._sessionVocabularyForItems?.(section.relatedListKey, ids)
+  const access: Record<string, RowAccess> = {}
+  for (const id of ids) {
+    const vocabulary = resolved?.get(id)
+    if (!vocabulary) {
+      access[String(id)] = { editableColumns: [], removable: false }
+      continue
+    }
+    const updatable = vocabulary.operations.update !== 'deny'
+    access[String(id)] = {
+      editableColumns: updatable
+        ? editableColumns.filter((column) => vocabulary.fields.get(column)?.update !== 'deny')
+        : [],
+      removable:
+        removeMode === 'delete'
+          ? vocabulary.operations.delete !== 'deny'
+          : removeMode === 'disconnect'
+            ? updatable &&
+              (section.backReferenceField === undefined ||
+                vocabulary.fields.get(section.backReferenceField)?.update !== 'deny')
+            : false,
+    }
+  }
+  return access
 }
 
 /** The serialisable props the pre-linked create drawer needs, or `null` to hide it. */
@@ -340,6 +394,7 @@ export async function RelationshipTable({
   parentId,
   serverAction,
   readOnly = false,
+  pagination,
 }: RelationshipTableProps) {
   const context = engineContextOf(appContext)
   const config = context._config ?? propConfig
@@ -404,9 +459,22 @@ export async function RelationshipTable({
       columnRelatedList.set(column, queryable ? target : null)
     }),
   ])
+  const canViewAll =
+    section.backReferenceField !== undefined &&
+    total > rows.length &&
+    (await isFieldFilterableById(
+      relatedListConfig,
+      section.relatedListKey,
+      section.backReferenceField,
+      config,
+      { context },
+    ))
   const editableColumns = readOnly
     ? []
     : resolveEditableColumns(section, relatedListConfig, relatedVocabulary)
+
+  const shownEditableColumns = editableColumns.filter((column) => !unreadable.has(column))
+  const rowAccess = await resolveRowAccess(context, section, rows, shownEditableColumns, removeMode)
 
   // Resolve relationship-column values to { id, label } and drop everything
   // outside the shown columns (keeping `id` for the row link).
@@ -441,6 +509,9 @@ export async function RelationshipTable({
 
   // JSON round-trip so only serialisable data crosses to the client component.
   const serializedRows = jsonSafeClone(preparedRows)
+  const labelColumn = section.junctionTargetListKey
+    ? junctionEdgeForRender(config, parentListKey, section.fieldName)?.targetField
+    : getLabelFieldName(relatedListConfig)
 
   return (
     <RelationshipTableClient
@@ -452,6 +523,7 @@ export async function RelationshipTable({
       rows={serializedRows}
       count={rows.length}
       total={total}
+      canViewAll={canViewAll}
       unavailable={unavailable}
       sumColumns={shownSumColumns}
       sums={sums}
@@ -463,11 +535,19 @@ export async function RelationshipTable({
       serverAction={serverAction}
       fieldName={section.fieldName}
       linkEdge={linkEdge ?? undefined}
+      junctionTargetTitle={
+        section.junctionTargetListKey ? formatListName(section.junctionTargetListKey) : undefined
+      }
       canCreate={createForm !== null}
       createFields={createForm?.fields}
       createRelationshipData={createForm?.relationshipData}
       relatedListTitle={formatListName(section.relatedListKey)}
-      editableColumns={editableColumns.filter((column) => !unreadable.has(column))}
+      pagination={pagination}
+      labelColumn={
+        labelColumn !== undefined && shownColumns.includes(labelColumn) ? labelColumn : undefined
+      }
+      editableColumns={shownEditableColumns}
+      rowAccess={rowAccess ?? undefined}
     />
   )
 }

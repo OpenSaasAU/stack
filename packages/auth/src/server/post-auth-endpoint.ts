@@ -9,7 +9,8 @@ export interface AuthHandlerTarget {
   $context: Promise<AuthContextShape> | (() => Promise<AuthContextShape>)
 }
 
-export type PostAuthEndpointResult = { success: true } | { success: false; error: string }
+export type PostAuthEndpointResult =
+  { success: true; redirect?: string } | { success: false; error: string }
 
 export interface PostAuthEndpointInput {
   path: string
@@ -106,6 +107,13 @@ async function dispatch(
         partitioned: attributes.partitioned,
         sameSite: attributes.samesite,
       })
+    }
+  }
+  const payload: unknown = await response.json().catch(() => null)
+  if (typeof payload === 'object' && payload !== null) {
+    const url = Reflect.get(payload, 'url')
+    if (Reflect.get(payload, 'redirect') === true && typeof url === 'string' && url.length > 0) {
+      return { success: true, redirect: url }
     }
   }
   return { success: true }

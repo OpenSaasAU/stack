@@ -49,11 +49,10 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { builtinModules } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
-import ts from 'typescript'
+import { SOURCE_EXTENSIONS, resolveSourceFile, runtimeImportsOf } from './lib/runtime-imports.mjs'
 
 const repoRoot = path.resolve(fileURLToPath(import.meta.url), '../..')
 
-const SOURCE_EXTENSIONS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs']
 const DECLARATION_FILE = /\.d\.[cm]?ts$/
 const ASSET_EXTENSIONS = new Set([
   '.css',
@@ -80,6 +79,7 @@ const SKIP_DIRECTORIES = new Set(['node_modules', 'dist', '__tests__', 'tests', 
 const APPLICATION_ROOTS = ['examples']
 const CLIENT_ENTRIES = [
   'packages/core/src/client-safe.ts',
+  'packages/core/src/procedures/client.ts',
   'packages/ui/src/components/fields/index.ts',
   'packages/ui/src/components/cells/index.ts',
   'packages/ui/src/primitives/index.ts',
@@ -137,16 +137,7 @@ function isDirectory(candidate) {
   }
 }
 
-function resolveFile(base) {
-  const candidates = [base]
-  const stem = base.replace(/\.(?:[cm]?js|jsx)$/, '')
-  for (const ext of SOURCE_EXTENSIONS) candidates.push(stem + ext)
-  for (const ext of SOURCE_EXTENSIONS) candidates.push(path.join(base, 'index' + ext))
-  for (const candidate of candidates) {
-    if (isFile(candidate) && !DECLARATION_FILE.test(candidate)) return candidate
-  }
-  return null
-}
+const resolveFile = resolveSourceFile
 
 function loadWorkspacePackages(packagesDir) {
   const byName = new Map()
@@ -202,91 +193,13 @@ function classifyExternal(specifier) {
   return null
 }
 
-function isErasedImport(node) {
-  const clause = node.importClause
-  if (!clause) return false
-  if (clause.isTypeOnly) return true
-  if (clause.name) return false
-  const bindings = clause.namedBindings
-  if (!bindings || !ts.isNamedImports(bindings)) return false
-  return bindings.elements.length > 0 && bindings.elements.every((e) => e.isTypeOnly)
-}
-
-function isErasedExport(node) {
-  if (node.isTypeOnly) return true
-  const clause = node.exportClause
-  return Boolean(
-    clause &&
-    ts.isNamedExports(clause) &&
-    clause.elements.length > 0 &&
-    clause.elements.every((e) => e.isTypeOnly),
-  )
-}
-
-function valueNames(node) {
-  const names = []
-  if (ts.isImportDeclaration(node)) {
-    const clause = node.importClause
-    if (clause?.name) names.push('default')
-    const bindings = clause?.namedBindings
-    if (bindings && ts.isNamespaceImport(bindings)) names.push('*')
-    if (bindings && ts.isNamedImports(bindings)) {
-      for (const e of bindings.elements) {
-        if (!e.isTypeOnly) names.push((e.propertyName ?? e.name).text)
-      }
-    }
-  } else if (ts.isExportDeclaration(node)) {
-    const clause = node.exportClause
-    if (!clause) names.push('*')
-    else if (ts.isNamespaceExport(clause)) names.push('*')
-    else
-      for (const e of clause.elements)
-        if (!e.isTypeOnly) names.push((e.propertyName ?? e.name).text)
-  }
-  return names
-}
-
 const sourceCache = new Map()
 
 function valueImportsOf(file) {
   const cached = sourceCache.get(file)
   if (cached) return cached
   const text = readFileSync(file, 'utf8')
-  const kind = file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
-  const sourceFile = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, kind)
-  const imports = []
-  const visit = (node) => {
-    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
-      if (!isErasedImport(node)) {
-        imports.push({ specifier: node.moduleSpecifier.text, names: valueNames(node) })
-      }
-    } else if (
-      ts.isExportDeclaration(node) &&
-      node.moduleSpecifier &&
-      ts.isStringLiteral(node.moduleSpecifier)
-    ) {
-      if (!isErasedExport(node)) {
-        imports.push({ specifier: node.moduleSpecifier.text, names: valueNames(node) })
-      }
-    } else if (
-      ts.isImportEqualsDeclaration(node) &&
-      !node.isTypeOnly &&
-      ts.isExternalModuleReference(node.moduleReference) &&
-      ts.isStringLiteralLike(node.moduleReference.expression)
-    ) {
-      imports.push({ specifier: node.moduleReference.expression.text, names: ['*'] })
-    } else if (
-      ts.isCallExpression(node) &&
-      (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
-        (ts.isIdentifier(node.expression) && node.expression.text === 'require')) &&
-      node.arguments.length >= 1 &&
-      ts.isStringLiteralLike(node.arguments[0])
-    ) {
-      imports.push({ specifier: node.arguments[0].text, names: ['*'] })
-    }
-    ts.forEachChild(node, visit)
-  }
-  visit(sourceFile)
+  const imports = runtimeImportsOf(text, file)
   const result = { directive: leadingDirective(text), imports }
   sourceCache.set(file, result)
   return result

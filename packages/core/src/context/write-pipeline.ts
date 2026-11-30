@@ -25,6 +25,8 @@ import {
 } from '../secured/write.js'
 import { readWrittenRow, writeReturnReadsRelations } from '../secured/read.js'
 import { visibleWrittenRow, type VisibleRow } from '../secured/field-visibility.js'
+import { assertNonNullColumns } from './non-null-columns.js'
+import { bindSessionReadOnly } from '../access/actor.js'
 import { hookPipeline } from './hook-pipeline.js'
 import {
   lowerRelationInput,
@@ -376,6 +378,7 @@ function bindContextToTransaction(
     _config: config,
     _baseContext: context._baseContext ?? context,
   }
+  bindSessionReadOnly(txContext)
   // Rebuild `db` against `tx`, referencing `txContext` itself so hooks reached
   // through it see the transactional context.
   txContext.db = buildDbDelegate(config, tx, txContext)
@@ -414,6 +417,7 @@ function resolveAfterTransactionContext(
     _baseContext: undefined,
     _config: config,
   }
+  bindSessionReadOnly(afterTransactionContext)
   afterTransactionContext.db = buildDbDelegate(config, base.ormHandle, afterTransactionContext)
   return withSingletonProbe(
     invalidatesSessionVocabularyOf(
@@ -504,7 +508,7 @@ async function runWriteInTransaction(
   const data = await filterWritableFields(splitData, writeOp, {
     session: context.session,
     item: originalItem,
-    context: { ...context, _isSudo: context._isSudo },
+    context: bindSessionReadOnly({ ...context, _isSudo: context._isSudo }),
     inputData: callerInput,
     listName,
     config,
@@ -526,6 +530,9 @@ async function runWriteInTransaction(
   })
   if (linked.status === 'unreachable') throw new WriteAbandonedSignal()
   const writeData = linked.data
+  if (operation !== 'delete') {
+    assertNonNullColumns(listName, listConfig, config, operation, writeData)
+  }
 
   // ── Phase 6: field-level beforeOperation (side effects only) ────────────────
   await executeFieldBeforeOperationHooks(

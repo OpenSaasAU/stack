@@ -31,6 +31,7 @@ Thumbs.db
 
 # Testing
 coverage/
+coverage-browser/
 .nyc_output/
 security-audit.json
 test-results/
@@ -71,3 +72,6 @@ packages/auth/tests/tmp-*/
 # resolution reaches its node_modules; removed on exit and on SIGINT/SIGTERM,
 # ignored in case a run is killed outright)
 packages/rag/.doc-blocks-check-*/
+
+# Written by next dev
+examples/*/AGENTS.md

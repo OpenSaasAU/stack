@@ -226,6 +226,37 @@ The plan id is the one the loop printed with the plan; if the plan has changed s
 
 Production is a different command: deploys run `prisma db migrate` from the committed `migrations/` directory. There is no `opensaas db migrate` — `opensaas db` carries only `update`, and `opensaas migrate` is the project-analysis assistant this page is about, not a schema command.
 
+#### Adding a required column to a populated table
+
+Prisma's planner classes a new required column as additive, so it applies without a prompt and fills every existing row with a placeholder (`''`, `0`, `{}` or the epoch). Turning on `db.timestamps` on a populated table sets every existing `updatedAt` to `1970-01-01`. The plan output does not name the backfilled column, so the loop cannot warn you.
+
+Give the column a real default:
+
+```typescript
+import { integer } from '@opensaas/stack-core/fields'
+
+const rank = integer({ defaultValue: 100, db: { isNullable: false } })
+```
+
+`updatedAt` from `db.timestamps` takes neither option, so after turning timestamps on, repair the epoch rows yourself (`UPDATE "Post" SET "updatedAt" = "createdAt" WHERE "updatedAt" < '1971-01-01'`) or reset the Dev database.
+
+Otherwise backfill in two steps: ship the column as nullable, fill it with your own data, then tighten it to `db: { isNullable: false }` in a second change.
+
+#### Removing an extension pack
+
+Dropping a pack from `db.extensions` (or a plugin that declares one, such as `ragPlugin`) is not a plain config edit. `opensaas generate` refuses and names the orphaned contract-space directory, because `migrations/<pack>/` is still on disk. Deleting that directory is not enough on a database that has already applied the pack: Prisma keeps an orphan row for it in `prisma_contract.marker`, a later apply fails with `MIGRATION.CONTRACT_SPACE_VIOLATION`, and `opensaas dev` reports that the app was not started. The stack never edits `prisma_contract.marker`; it is Prisma's own state.
+
+**Local Dev database.** It is disposable, so reset it:
+
+1. Remove the pack's fields (for example `embedding()`) and the pack from `db.extensions` or the plugin list.
+2. Delete `migrations/<pack>/`, as the generate error says.
+3. Delete `.opensaas/dev-db/`. The Dev database is only reachable while the loop runs, so do this with `opensaas dev` stopped.
+4. Run `pnpm dev`. The database is recreated from the contract, so local rows are lost. Reseed them.
+
+If you need to keep local rows, re-declare the pack, export what you need, then follow the steps above.
+
+**Production.** Remove the pack's columns first, in their own deploy. Then remove the pack and its `migrations/<pack>/` directory. The orphan marker is the pack's row in `prisma_contract.marker`; the stack will not remove it. Whether Prisma has a command for this is unverified, so confirm with Prisma's documentation or have a DBA remove the row. Take a backup first. This sequence has not been exercised against real Postgres with pgvector, so rehearse it on a copy of the database.
+
 #### Adopting an existing many-to-many table
 
 Prisma's implicit many-to-many tables (`_Lesson_teachers(A, B)`) have no `id`. Declare a junction list mapped onto the table:
@@ -1042,6 +1073,20 @@ const titles = await publishedPosts.select('title').all()
 ```
 
 Every operation runs through the secured terminals, so access control is enforced automatically and a denied read comes back as `[]` or `null` rather than throwing. For the dedicated reference see [Queries & projections](/docs/concepts/queries); for the complete Keystone-specific recipes, see the canonical [Migrating from KeystoneJS](/docs/how-to/migrate-from-keystone) guide.
+
+## Chained `needs` from 0.43
+
+In 0.43 an array-form `needs` also fetched what the related list's own computed fields needed. It now reaches one hop, so a hook reading past it finds nothing there. `pnpm generate` warns on each such field and prints its replacement.
+
+```typescript
+// 0.43: Post.label declares needs: ['author'], so Comment.label received post.author too
+label: virtual({ type: 'string', needs: ['post'] /* … */ })
+
+// Now: spell the chain out, with each column the hook reads off a spelled-out row
+label: virtual({ type: 'string', needs: { post: { title: true, author: true } } /* … */ })
+```
+
+See [Reaching past one hop](/docs/reference/fields-api#reaching-past-one-hop).
 
 ## Best Practices
 

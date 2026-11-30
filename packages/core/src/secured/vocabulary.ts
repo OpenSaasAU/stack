@@ -20,8 +20,13 @@ import {
   type DeclaredFieldMember,
   type ListMember,
 } from '../members/list-members.js'
+import { parseListId } from '../contract/id-boundary.js'
 import { ValidationError } from '../hooks/index.js'
-import { WHERE_MAX_NODES, WHERE_RELATION_MAX_DEPTH } from '../access/depth-limits.js'
+import {
+  WHERE_MAX_LIST_ELEMENTS,
+  WHERE_MAX_NODES,
+  WHERE_RELATION_MAX_DEPTH,
+} from '../access/depth-limits.js'
 import { likeContainsPattern } from '../where/like.js'
 import {
   VECTOR_DISTANCE_FUNCTIONS,
@@ -322,6 +327,32 @@ function resolveScalar(listName: string, key: string, condition: unknown): Scala
   return steps
 }
 
+function parseIdSteps(
+  steps: readonly ScalarStep[],
+  config: OpenSaasConfig,
+  listKey: string,
+): ScalarStep[] | null {
+  const parsed: ScalarStep[] = []
+  for (const step of steps) {
+    if (step.op === 'in' || step.op === 'notIn') {
+      const ids: WhereValue[] = []
+      for (const entry of step.values) {
+        const id =
+          entry === null ? { ok: true as const, value: null } : parseListId(config, listKey, entry)
+        if (id.ok) ids.push(id.value)
+      }
+      parsed.push({ op: step.op, values: ids })
+    } else if ('value' in step) {
+      const id = parseListId(config, listKey, step.value)
+      if (id.ok) parsed.push({ ...step, value: id.value })
+      else if (step.op !== 'neq') return null
+    } else {
+      parsed.push(step)
+    }
+  }
+  return parsed
+}
+
 function branches(listName: string, key: string, value: unknown): readonly unknown[] {
   if (value === undefined) throw undefinedCondition(listName, key)
   if (Array.isArray(value)) return value
@@ -570,12 +601,13 @@ async function resolveKey(key: string, value: unknown, ctx: ResolveContext): Pro
   if (target.kind === 'relation') {
     return await resolveRelation(key, target.relatedList, value, ctx)
   }
-  const scalar: WherePlan = {
-    kind: 'scalar',
-    listName: ctx.listName,
-    column: key,
-    steps: resolveScalar(ctx.listName, key, value),
+  let steps = resolveScalar(ctx.listName, key, value)
+  if (key === 'id') {
+    const parsed = parseIdSteps(steps, ctx.config, ctx.listName)
+    if (parsed === null) return { kind: 'false' }
+    steps = parsed
   }
+  const scalar: WherePlan = { kind: 'scalar', listName: ctx.listName, column: key, steps }
   const scope = await foreignKeyScope(target.foreignKey, ctx)
   if (scope === null) return scalar
   const visible: WherePlan =
@@ -632,6 +664,16 @@ async function refuseUnlessForeignKeyVisible(
  */
 export function assertWhereWithinLimits(where: Record<string, unknown>): void {
   let nodes = 0
+  let listElements = 0
+  const countList = (list: unknown): void => {
+    if (!Array.isArray(list)) return
+    listElements += list.length
+    if (listElements > WHERE_MAX_LIST_ELEMENTS) {
+      throw new ValidationError([
+        `The where predicate has more than ${WHERE_MAX_LIST_ELEMENTS} elements in its in/notIn lists, the most a query may carry.`,
+      ])
+    }
+  }
   const count = (): void => {
     nodes += 1
     if (nodes > WHERE_MAX_NODES) {
@@ -649,6 +691,8 @@ export function assertWhereWithinLimits(where: Record<string, unknown>): void {
         continue
       }
       if (!isPlainObject(value)) continue
+      countList(value.in)
+      countList(value.notIn)
       for (const [quantifier, nested] of Object.entries(value)) {
         if (!RELATION_QUANTIFIER_SET.has(quantifier)) continue
         count()

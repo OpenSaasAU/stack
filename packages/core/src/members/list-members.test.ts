@@ -1,10 +1,13 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { builtinModules } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
-import ts from 'typescript'
+import {
+  runtimeImportGraph,
+  runtimeSpecifiersOf,
+} from '../../../../scripts/lib/runtime-imports.mjs'
 import { z } from 'zod'
 import type { ContractFieldDescriptor, FieldConfig, OpenSaasConfig } from '../config/types.js'
 import { deriveContract, deriveListMemberTable } from '../contract/derive.js'
@@ -933,92 +936,11 @@ describe('the resolver module', () => {
   const scratch = mkdtempSync(path.join(tmpdir(), 'list-members-'))
   afterAll(() => rmSync(scratch, { recursive: true, force: true }))
 
-  function isTypeOnlyImport(node: ts.ImportDeclaration): boolean {
-    const clause = node.importClause
-    if (clause === undefined) return false
-    if (clause.isTypeOnly) return true
-    const bindings = clause.namedBindings
-    return (
-      clause.name === undefined &&
-      bindings !== undefined &&
-      ts.isNamedImports(bindings) &&
-      bindings.elements.length > 0 &&
-      bindings.elements.every((element) => element.isTypeOnly)
-    )
-  }
-
-  function valueSpecifiersOf(file: string): string[] {
-    const source = ts.createSourceFile(
-      file,
-      readFileSync(file, 'utf8'),
-      ts.ScriptTarget.ESNext,
-      true,
-    )
-    const specifiers: string[] = []
-    const visit = (node: ts.Node): void => {
-      if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
-        if (!isTypeOnlyImport(node)) specifiers.push(node.moduleSpecifier.text)
-      } else if (
-        ts.isExportDeclaration(node) &&
-        !node.isTypeOnly &&
-        node.moduleSpecifier !== undefined &&
-        ts.isStringLiteral(node.moduleSpecifier)
-      ) {
-        specifiers.push(node.moduleSpecifier.text)
-      } else if (
-        ts.isCallExpression(node) &&
-        node.expression.kind === ts.SyntaxKind.ImportKeyword &&
-        node.arguments[0] !== undefined &&
-        ts.isStringLiteralLike(node.arguments[0])
-      ) {
-        specifiers.push(node.arguments[0].text)
-      }
-      ts.forEachChild(node, visit)
-    }
-    visit(source)
-    return specifiers
-  }
+  const valueSpecifiersOf = (file: string): string[] =>
+    runtimeSpecifiersOf(readFileSync(file, 'utf8'), file)
+  const importGraphOf = runtimeImportGraph
 
   const ALLOWED_PACKAGES = new Set(['bcryptjs', 'zod'])
-
-  function resolveRelative(from: string, specifier: string): string | undefined {
-    const base = path.resolve(path.dirname(from), specifier)
-    const stem = base.replace(/\.js$/, '')
-    return [
-      `${stem}.ts`,
-      `${stem}.tsx`,
-      base,
-      path.join(base, 'index.ts'),
-      path.join(base, 'index.tsx'),
-    ].find((candidate) => existsSync(candidate) && statSync(candidate).isFile())
-  }
-
-  function importGraphOf(entry: string): {
-    files: Set<string>
-    bare: Set<string>
-    unresolved: string[]
-  } {
-    const seen = new Set<string>()
-    const bare = new Set<string>()
-    const unresolved: string[] = []
-    const pending = [entry]
-    while (pending.length > 0) {
-      const file = pending.pop()
-      if (file === undefined || seen.has(file)) continue
-      seen.add(file)
-      if (!/\.tsx?$/.test(file)) continue
-      for (const specifier of valueSpecifiersOf(file)) {
-        if (!specifier.startsWith('.')) {
-          bare.add(specifier)
-          continue
-        }
-        const resolved = resolveRelative(file, specifier)
-        if (resolved === undefined) unresolved.push(`${file}: ${specifier}`)
-        else pending.push(resolved)
-      }
-    }
-    return { files: seen, bare, unresolved }
-  }
 
   it('reads side-effect, double-quoted, re-exported and dynamic imports', () => {
     const file = path.join(scratch, 'probe.ts')

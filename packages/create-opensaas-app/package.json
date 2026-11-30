@@ -1,6 +1,6 @@
 {
   "name": "create-opensaas-app",
-  "version": "0.4.0-alpha.4",
+  "version": "0.4.0-alpha.5",
   "description": "Create a new OpenSaas Stack application",
   "type": "module",
   "engines": {
@@ -32,9 +32,9 @@
     "@types/node": "^26.6.6",
     "@types/prompts": "^2.4.9",
     "@typescript/native": "npm:typescript@^7.0.2",
-    "@vitest/coverage-v8": "5.1.0",
+    "@vitest/coverage-v8": "5.1.1",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vitest": "5.1.0"
+    "vitest": "5.1.1"
   },
   "repository": {
     "type": "git",

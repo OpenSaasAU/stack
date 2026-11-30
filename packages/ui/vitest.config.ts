@@ -23,6 +23,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html', 'json-summary'],
+      reportsDirectory: process.env.BROWSER_TEST === 'true' ? './coverage-browser' : './coverage',
       exclude: ['node_modules/', 'tests/', 'dist/', '**/*.d.ts', '**/*.config.*', '**/index.ts'],
     },
     // Browser mode configuration

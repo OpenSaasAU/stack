@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DevDatabaseInUseError, startDevDatabase } from '@opensaas/stack-core/dev-database'
 import { findDatabaseConnection } from '@opensaas/stack-core/internal'
 import { CONTROL_FILE, requestDatabaseUpdate } from '../dev/control.js'
-import { loadOpenSaasConfig as loadConfigFromDisk } from '../generator/config-load.js'
+import {
+  ConfigLoadError,
+  loadOpenSaasConfig as loadConfigFromDisk,
+} from '../generator/config-load.js'
 import { runPrismaCli } from '../generator/index.js'
 import { resolveOutputPaths, stageWritePaths } from '../generator/output-paths.js'
 import { devCommand } from './dev.js'
@@ -264,6 +267,38 @@ describe('devCommand', () => {
 
     expect(startDevDatabase).not.toHaveBeenCalled()
     expect(spawned[0]?.env.DATABASE_URL).toBe('postgres://someone@example.test:5432/inherited')
+  })
+
+  it('refuses a second loop under the escape, naming the first', async () => {
+    fs.mkdirSync(path.dirname(path.join(tempDir, CONTROL_FILE)), { recursive: true })
+    fs.writeFileSync(
+      path.join(tempDir, CONTROL_FILE),
+      JSON.stringify({ pid: process.pid, port: 1, token: 'x' }),
+    )
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    await startLoop({ yes: true })
+
+    expect(spawned).toHaveLength(0)
+    expect(process.exitCode).toBe(1)
+    expect(error.mock.calls.flat().join('\n')).toContain(`pid ${process.pid}`)
+    expect(fs.existsSync(path.join(tempDir, CONTROL_FILE))).toBe(true)
+  })
+
+  it('boots normally when the control file names a dead process', async () => {
+    vi.mocked(findDatabaseConnection).mockReturnValueOnce({
+      url: 'postgres://someone@example.test:5432/inherited',
+      provenance: 'env',
+    })
+    fs.mkdirSync(path.dirname(path.join(tempDir, CONTROL_FILE)), { recursive: true })
+    fs.writeFileSync(
+      path.join(tempDir, CONTROL_FILE),
+      JSON.stringify({ pid: 2 ** 22 + 12345, port: 1, token: 'x' }),
+    )
+
+    await startLoop({ yes: true })
+
+    expect(spawned).toHaveLength(1)
   })
 
   it('takes the escape from a DATABASE_URL in the project .env, with nothing in the shell', async () => {
@@ -696,7 +731,14 @@ describe('devCommand', () => {
         const load = beforeLoad
         beforeLoad = undefined
         load?.()
-        const { config, resolvedModules } = await loadConfigFromDisk(tempDir, configFile())
+        const { config, resolvedModules } = await loadConfigFromDisk(tempDir, configFile()).catch(
+          (error: unknown) => {
+            throw new GenerationFailedError(
+              error instanceof Error ? error.message : String(error),
+              error instanceof ConfigLoadError ? error.resolvedModules : [],
+            )
+          },
+        )
         stagedGenerations += 1
         const hook = duringGeneration
         duringGeneration = undefined
@@ -759,6 +801,16 @@ describe('devCommand', () => {
 
       await save(() => saveFields(['title', 'c', 'd', 'e']))
       expect(contract()).toContain('"e"')
+    })
+
+    it('watches a newly imported module whose load failed, so fixing it reloads the config', async () => {
+      fs.writeFileSync(listsFile(), 'export const fields = [\n')
+      await save(() => fs.writeFileSync(configFile(), splitConfigSource))
+      expect(said.join('\n')).toContain('Generation failed')
+      expect(watcherApi.add).toHaveBeenCalledWith(expect.arrayContaining([listsFile()]))
+
+      await save(() => saveLists(['title', 'fixed']))
+      expect(fs.readFileSync(live.contractModule, 'utf-8')).toContain('"fixed"')
     })
 
     it('cancels a parked drop when the config is reverted', async () => {

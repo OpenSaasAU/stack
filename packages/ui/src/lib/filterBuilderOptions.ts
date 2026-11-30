@@ -110,6 +110,7 @@ export interface TokenDescription {
   condition: string
   value: string
   sentence: string
+  note?: string
 }
 
 const COMPARISON_LABELS: Record<Exclude<FilterOperator, 'eq'>, string> = {
@@ -118,6 +119,8 @@ const COMPARISON_LABELS: Record<Exclude<FilterOperator, 'eq'>, string> = {
   lt: 'less than',
   lte: 'at most',
 }
+
+const COMPARISON_OPERATORS = ['gt', 'gte', 'lt', 'lte'] as const
 
 interface PhraseCondition {
   operator: FilterOperator
@@ -136,15 +139,17 @@ const PHRASE_CONDITIONS: Record<string, PhraseCondition> = {
   'does not contain': { operator: 'eq', negated: true },
   after: { operator: 'gt', negated: false },
   before: { operator: 'lt', negated: false },
-  'greater than': { operator: 'gt', negated: false },
-  'at least': { operator: 'gte', negated: false },
-  'less than': { operator: 'lt', negated: false },
-  'at most': { operator: 'lte', negated: false },
+  ...Object.fromEntries(
+    COMPARISON_OPERATORS.map((operator) => [
+      COMPARISON_LABELS[operator],
+      { operator, negated: false },
+    ]),
+  ),
 }
 
 const SYMBOL_PHRASE = /^(.+?)\s*(>=|<=|!=|>|<|=)\s*(.+)$/
 const WORD_PHRASE =
-  /^(.+?)\s+(is not|does not contain|is|contains|after|before|greater than|at least|less than|at most)\s+(.+)$/i
+  /^(.+?)\s+(is not|does not contain|greater than|less than|at least|at most|is|contains|after|before)\s+(.+)$/i
 const EMPTY_PHRASE = /^(.+?)\s+is\s+(not\s+)?empty$/i
 const BETWEEN_PHRASE = /^(.+?)\s+between\s+(.+)$/i
 const RANGE_WORDS = /\s+(?:to|and)\s+/i
@@ -444,8 +449,13 @@ export function dayBoundary(day: string, end: boolean): string | null {
   return localInstant(date)
 }
 
+const LOOSE_DATE = /^\d{4}-\d{1,2}-\d{1,2}$/
+const YEARLESS_DATE = /^\d{1,2}[/.-]\d{1,2}$/
+
 export function normaliseInstant(value: string, end: boolean): string | null {
   const typed = value.trim()
+  if (LOOSE_DATE.test(typed) && !PLAIN_DATE.test(typed)) return null
+  if (YEARLESS_DATE.test(typed)) return null
   const day = dayBoundary(typed, end)
   if (day !== null) return day
   if (NUMERIC_DAY.test(typed)) return null
@@ -566,14 +576,20 @@ function idConditionLabel(negated: boolean, many: boolean): string {
   return many ? 'is any of' : 'is'
 }
 
+function utcDay(suggestion: FilterFieldSuggestion, written: string, shown: string): string {
+  return suggestion.datePicker === 'instant' && PLAIN_DATE.test(written.trim())
+    ? `${shown} (UTC)`
+    : shown
+}
+
 function describeRange(
   suggestion: FilterFieldSuggestion,
   range: FilterRange,
   negated = false,
 ): TokenDescription {
   const field = fieldLabel(suggestion.field)
-  const low = displayBound(suggestion, range.low, false)
-  const high = displayBound(suggestion, range.high, true)
+  const low = utcDay(suggestion, range.low, displayBound(suggestion, range.low, false))
+  const high = utcDay(suggestion, range.high, displayBound(suggestion, range.high, true))
   const condition = negated ? 'not between' : 'between'
   return {
     field,
@@ -629,7 +645,7 @@ export function describeToken(
           if (record) return record.label ?? record.id
           return operator === 'empty'
             ? written.text
-            : displayValue(suggestion, operator, written.text)
+            : utcDay(suggestion, written.text, displayValue(suggestion, operator, written.text))
         })
         .join(', ')
       const sentence = value ? `${field} ${condition} ${value}` : `${field} ${condition}`
@@ -637,7 +653,12 @@ export function describeToken(
     }
   }
   const value = filterTokenFreeTextWord(token)
-  return { field: 'Text', condition: 'contains', value, sentence: `Text contains ${value}` }
+  const sentence = `Text contains ${value}`
+  const missingField =
+    token.field !== null && !token.negated && token.operator !== 'empty' && !fields.has(token.field)
+  if (!missingField) return { field: 'Text', condition: 'contains', value, sentence }
+  const note = `no field called ${token.field}`
+  return { field: 'Text', condition: 'contains', value, sentence: `${sentence} (${note})`, note }
 }
 
 function pairedRange(
@@ -1023,6 +1044,10 @@ export function checkValue(
       ? { ok: true, value: match.value }
       : { ok: false, message: `No ${label.toLowerCase()} matches “${value}”.` }
   }
+  if (suggestion.datePicker === 'day') {
+    const day = typedDay(value)
+    if (day) return { ok: true, value: localDay(day) }
+  }
   const format = suggestion.valueFormat?.operators?.[operator] ?? suggestion.valueFormat
   if (format && !matchesFormat(format.pattern, value)) {
     return { ok: false, message: `${label} ${format.description}.` }
@@ -1121,6 +1146,18 @@ export function normaliseTokens(
 ): FilterToken[] {
   return tokens.flatMap((token) => {
     const suggestion = token.field === null ? undefined : fields.get(token.field)
+    if (suggestion?.datePicker === 'day' && isFieldCondition(token, fields)) {
+      if (token.operator === 'empty') return [token]
+      return [
+        {
+          ...token,
+          values: token.values.map((value) => {
+            const day = typedDay(value.text)
+            return day ? { ...value, text: localDay(day) } : value
+          }),
+        },
+      ]
+    }
     if (!suggestion || suggestion.datePicker !== 'instant' || !isFieldCondition(token, fields)) {
       return [token]
     }

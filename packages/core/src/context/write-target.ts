@@ -1,10 +1,13 @@
+import { parseListId } from '../contract/id-boundary.js'
 import type { ListConfig, OpenSaasConfig } from '../config/types.js'
 import type { AccessContext, OrmRow, PrismaFilter } from '../access/types.js'
 import { assertAccessFilterConstrains, checkAccess } from '../access/engine.js'
 import { guardedRuleItem, NO_RULE_VIEWS, ruleRowOf } from '../access/rule-item.js'
 import {
+  allMatching,
   countRows,
   firstMatching,
+  identitiesPredicate,
   identityPredicate,
   whereCombinators,
   writeCollection,
@@ -77,7 +80,9 @@ export function resolveExistingTarget(
   context: AccessContext,
 ) => Promise<TargetResolution> {
   return async (collection, ops, context) => {
-    const identity = identityPredicate(listName, where.id)
+    const parsedId = parseListId(config, listName, where.id)
+    if (!parsedId.ok) return { status: 'denied' }
+    const identity = identityPredicate(listName, parsedId.value)
     const item = await firstMatching(collection, [identity], ops)
     if (!item) {
       return { status: 'denied' }
@@ -143,17 +148,19 @@ async function resolveTargetOfRow(
 }
 
 /**
- * The stored row of `listKey` whose id is `id`, as an update or a delete reads
- * it before deciding its target: every column, no relation, no access applied.
+ * The stored rows of `listKey` whose ids are `ids`, read in one query as an
+ * update or a delete reads its target: every column, no relation, no access
+ * applied. An id with no row is absent from the result.
  */
-export async function readStoredRow(
+export async function readStoredRows(
   context: AccessContext,
   listKey: string,
-  id: string | number,
-): Promise<OrmRow | null> {
-  return await firstMatching(
+  ids: readonly (string | number)[],
+): Promise<OrmRow[]> {
+  if (ids.length === 0) return []
+  return await allMatching(
     writeCollection(context.ormHandle, listKey),
-    [identityPredicate(listKey, id)],
+    [identitiesPredicate(listKey, ids)],
     await whereCombinators(),
   )
 }
@@ -177,7 +184,7 @@ export function withSingletonProbe<TContext extends AccessContext>(context: TCon
 
 /**
  * Whether the engine would let `context` update or delete `item`, a stored row
- * of `listKey` read by {@link readStoredRow}: the target resolution an update
+ * of `listKey` read by {@link readStoredRows}: the target resolution an update
  * or a delete runs first, without the write.
  */
 export async function writeTargetAllows(

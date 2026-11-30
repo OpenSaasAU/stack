@@ -16,6 +16,9 @@ export type SerializableFieldConfig = {
     length?: { min?: number; max?: number }
     min?: number
     max?: number
+    maxFileSize?: number
+    acceptedMimeTypes?: string[]
+    acceptedExtensions?: string[]
   }
   /**
    * Select options. Carries the additive per-option `ui.variant` metadata

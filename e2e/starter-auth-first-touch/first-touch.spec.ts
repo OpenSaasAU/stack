@@ -67,7 +67,7 @@ async function adminWritesAndRowAction(
     .click()
   await page.waitForLoadState('networkidle')
   await page.fill('input[name="title"]', edited)
-  await page.click('button[type="submit"]')
+  await page.getByRole('button', { name: 'Save and close' }).click()
   await page.waitForURL(/\/admin\/post$/, { timeout: 30_000 })
 
   await page.goto(`/admin/post?search=${stamp}`)
@@ -89,11 +89,14 @@ async function adminWritesAndRowAction(
 
 for (const { mode, port } of modes) {
   test.describe(`first database touch under ${mode}`, () => {
-    test.describe.configure({ mode: 'serial', timeout: 300_000 })
+    test.describe.configure({ mode: 'default', timeout: 300_000 })
 
     for (const order of orders) {
       test(`${order}, then update, delete and a row action`, async ({ browser }) => {
-        test.skip(!canStartFreshApp(mode), 'next dev needs a Postgres named by DATABASE_URL')
+        test.skip(
+          !canStartFreshApp(mode),
+          'next dev needs a Postgres named by DATABASE_URL, e.g. DATABASE_URL=postgres://user:pass@localhost:5432/postgres pnpm test:e2e -g "under dev"',
+        )
         const app = await startFreshApp(mode, port)
         try {
           const user = generateTestUser()

@@ -83,3 +83,40 @@ describe('values a column cannot hold are refused by validation', () => {
     expect(() => accepts(json(), cyclic)).not.toThrow()
   })
 })
+
+describe('#2367 values a column cannot hold', () => {
+  test('decimal refuses extra fractional digits instead of rounding', () => {
+    const field = decimal({ precision: 6, scale: 2 })
+    expect(accepts(field, '1.005')).toBe(false)
+    expect(accepts(field, 1.005)).toBe(false)
+    expect(accepts(field, '1.50')).toBe(true)
+    expect(accepts(field, '1.500')).toBe(true)
+    expect(accepts(field, 0.1)).toBe(true)
+  })
+  test('decimal accepts a number of 1e21 or more when it fits', () => {
+    expect(accepts(decimal({ precision: 38, scale: 10 }), 1e21)).toBe(true)
+    expect(accepts(decimal({ precision: 20, scale: 2 }), 1e21)).toBe(false)
+    expect(accepts(decimal({ precision: 38, scale: 10 }), 1e-7)).toBe(true)
+  })
+  test('lone surrogates are refused in text and json', () => {
+    expect(accepts(text(), 'a\ud800b')).toBe(false)
+    expect(accepts(text(), 'a😀b')).toBe(true)
+    expect(accepts(json(), { k: 'a\udc00' })).toBe(false)
+    expect(accepts(json(), { k: 'a😀' })).toBe(true)
+  })
+  test('json nested too deep is refused', () => {
+    let deep: unknown = 1
+    for (let i = 0; i < 5000; i++) deep = [deep]
+    expect(accepts(json(), deep)).toBe(false)
+    expect(
+      accepts(
+        json(),
+        Array.from({ length: 50000 }, (_, i) => i),
+      ),
+    ).toBe(true)
+  })
+  test('timestamp accepts an offset', async () => {
+    const { timestamp } = await import('./index.js')
+    expect(accepts(timestamp(), '2024-01-01T10:00:00+10:00')).toBe(true)
+  })
+})

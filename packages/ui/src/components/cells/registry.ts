@@ -9,6 +9,8 @@ import { CalendarDayCell } from './CalendarDayCell.js'
 import { RelationshipCell } from './RelationshipCell.js'
 import { PasswordCell } from './PasswordCell.js'
 import { JsonCell } from './JsonCell.js'
+import { ImageCell } from './ImageCell.js'
+import { FileCell } from './FileCell.js'
 
 /**
  * A field's resolved value as a Cell renders it: a JSON-safe scalar, a
@@ -72,6 +74,8 @@ const cellComponentRegistry: Record<string, CellComponent> = {
   relationship: RelationshipCell,
   password: PasswordCell,
   json: JsonCell,
+  image: ImageCell,
+  file: FileCell,
 }
 
 /**
@@ -88,6 +92,8 @@ export const anchorFreeCellComponents: ReadonlySet<CellComponent> = Object.freez
     CalendarDayCell,
     PasswordCell,
     JsonCell,
+    ImageCell,
+    FileCell,
   ]),
 )
 

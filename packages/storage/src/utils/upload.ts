@@ -42,6 +42,112 @@ export function isActiveMimeType(type: string): boolean {
   return essence === null || ACTIVE_MIME_TYPES.has(essence) || essence.endsWith('+xml')
 }
 
+const SERVER_EXECUTABLE_MIME_TYPES: ReadonlySet<string> = new Set([
+  'application/x-httpd-php',
+  'application/x-sh',
+  'application/x-csh',
+  'application/x-perl',
+  'application/x-python-code',
+  'application/x-ruby',
+  'application/x-msdos-program',
+  'application/x-msdownload',
+  'application/x-msi',
+  'application/x-executable',
+  'application/x-dosexec',
+  'application/java-archive',
+  'application/x-shockwave-flash',
+  'text/x-component',
+  'text/x-php',
+  'text/x-sh',
+  'text/x-perl',
+  'text/x-python',
+  'text/x-shellscript',
+  'application/x-bat',
+  'application/x-php',
+  'application/x-httpd-php-source',
+  'application/vnd.microsoft.portable-executable',
+  'application/x-ms-application',
+  'application/x-java-jnlp-file',
+  'application/x-ms-shortcut',
+])
+
+const SERVER_EXECUTABLE_EXTENSIONS: ReadonlySet<string> = new Set([
+  'php',
+  'phtml',
+  'php3',
+  'php4',
+  'php5',
+  'php7',
+  'phar',
+  'sh',
+  'bash',
+  'csh',
+  'pl',
+  'pm',
+  'cgi',
+  'py',
+  'rb',
+  'jsp',
+  'jspx',
+  'asp',
+  'aspx',
+  'cmd',
+  'bat',
+  'com',
+  'exe',
+  'dll',
+  'msi',
+  'jar',
+  'swf',
+  'htc',
+  'vbs',
+  'ps1',
+  'jnlp',
+  'lnk',
+])
+
+export function isServerExecutableMimeType(type: string): boolean {
+  const essence = mimeEssence(type)
+  if (essence === null) return false
+  if (SERVER_EXECUTABLE_MIME_TYPES.has(essence)) return true
+  return (mime.extensions[essence] ?? []).some((e) => SERVER_EXECUTABLE_EXTENSIONS.has(e))
+}
+
+function extensionOf(name: string): string {
+  const dot = name.lastIndexOf('.')
+  return dot > 0 ? name.slice(dot + 1).toLowerCase() : ''
+}
+
+/**
+ * The type an upload is stored under: its effective type, except that a
+ * server-executable one becomes `application/octet-stream` (stored as `.bin`)
+ * unless the field names that exact type in `acceptedMimeTypes`, or the
+ * file's extension in `acceptedExtensions`. Wildcards do not opt in.
+ */
+export function resolveStoredMimeType(
+  file: { name: string; type: string },
+  options?: FileValidationOptions,
+): string {
+  const declared = resolveEffectiveMimeType(file)
+  const nameExtension = extensionOf(file.name)
+  const generic = file.type === '' || declared === 'application/octet-stream'
+  const executable =
+    isServerExecutableMimeType(declared) ||
+    (generic &&
+      (isServerExecutableMimeType(getMimeType(file.name)) ||
+        SERVER_EXECUTABLE_EXTENSIONS.has(nameExtension)))
+  if (!executable) return declared
+
+  const mimeOptIn = options?.acceptedMimeTypes?.includes(declared) ?? false
+  const accepted = (options?.acceptedExtensions ?? []).map((e) =>
+    e.toLowerCase().replace(/^\./, ''),
+  )
+  const storedExtensions = mime.extensions[declared] ?? []
+  const extensionOptIn =
+    accepted.includes(nameExtension) || storedExtensions.some((e) => accepted.includes(e))
+  return mimeOptIn || extensionOptIn ? declared : 'application/octet-stream'
+}
+
 export interface FileValidationOptions {
   /** Maximum file size in bytes */
   maxFileSize?: number

@@ -142,6 +142,8 @@ Every query the ORM executes comes through exactly one of two surfaces, and a qu
 - **`context.db`** — the secured surface. Access control, Field Visibility, hooks, stack-owned errors. This is where application code belongs.
 - **`context.unsafe`** — the **Unsafe surface**, under a name that states the bypass. It carries Prisma's typed SQL builder (`unsafe.sql`), its raw tag (`unsafe.raw`) and its collections (`unsafe.orm`) untouched, and executes plans through `unsafe.query(plan)` and `unsafe.execute(plan)`. No access filter, no Field Visibility, no `resolveOutput`, no hooks, and raw driver errors. It is the address for application-authored SQL and for a read that must be consumed incrementally; every use should say why. See ADR-0056.
 
+An application action callable over HTTP (and MCP) is a **Procedure**: defined with the generated `procedure` builder from `.opensaas/procedures.ts`, kept in an app-owned registry rather than the config, and served by `createProcedureHandler` from `@opensaas/stack-core/procedures`. Its `run` gets `db`, `session`, `storage`, `plugins` and `transaction` only, and opens no transaction of its own: writes that must succeed together go in `context.transaction`, whose context is narrowed the same way and keeps `.forUpdate()` and `advisoryLock`. An expected outcome is a code declared in `failures` and thrown with `throw fail('CODE')`, which rolls the transaction back and answers 200; output that fails its schema is `INTERNAL` and undoes nothing already committed. See ADR-0086.
+
 The secured surface has **no SQL escape of any kind** — no raw fragment inside `where()`, no `sql()` terminal. Reaching for SQL means reaching for `context.unsafe`.
 
 ### Hooks System
@@ -230,7 +232,7 @@ All hooks receive these common arguments:
 
 **`afterTransaction` never changes a write's result.** A throw is reported to the config's `onAfterTransactionError` (default `console.error`), never propagated, so a rejected write always means nothing persisted (ADR-0074).
 
-A `resolveOutput` hook sees **exactly its own declared dependency set plus the list's system fields** — never another computed field's output, and never what the caller happened to select. Reaching for anything it did not declare finds nothing there. See `needs` in `packages/core/CLAUDE.md` and ADR-0051.
+A `resolveOutput` hook sees **exactly its own declared dependency set plus the list's system fields** — never another computed field's output, and never what the caller happened to select. Reaching for anything it did not declare finds nothing there. The array form of `needs` reaches one hop; the object form reaches any depth it spells out. See `needs` in `packages/core/CLAUDE.md`, ADR-0051 and ADR-0085.
 
 **List-level hook use cases:**
 
@@ -582,12 +584,13 @@ The stack provides Model Context Protocol server integration through `@opensaas/
 
 **How it works:**
 
-1. Enable MCP in config with `mcp: { enabled: true }` (the runtime reads `enabled`/`basePath`/`defaultTools`)
-2. Core runtime derives CRUD tools for each list (query, create, update, delete) at request time
+1. Enable MCP in config with `mcp: { enabled: true }` (the runtime reads `enabled`/`basePath`/`defaultTools`/`scopes`)
+2. Core runtime derives a query tool for each list at request time. Generated `create`/`update`/`delete` tools are **off** until a list enables each one with `mcp: { tools: { create: true } }`; `mcp.defaultTools` takes `read` only, and a config setting a write key there, even to `false`, is refused naming the per-list key
 3. OAuth with AI assistants is wired through Better-auth's `mcp` plugin (`authPlugin({ betterAuthPlugins: [jwt(), mcp({ loginPage: '/sign-in', consentPage: '/consent', resource: '<canonical MCP URL>' })] })`, imported from `@opensaas/stack-auth/plugins` — the plugin itself comes from the optional `@better-auth/mcp` peer since better-auth 1.7 split it out of `better-auth/plugins`, and requires `jwt()` from `better-auth/plugins` registered alongside it) and the `createBetterAuthMcpAdapter({ resource, baseURL })` session provider, which verifies the bearer JWT against the JWKS
 4. All tools respect existing access control rules, and the advertised vocabulary **omits** what a row-independent field rule denies this session — on reads and on writes alike, so a field a session can never see is not offered and asking for it anyway is refused exactly as an unknown name is (ADR-0053)
 5. A `where` argument is the Where vocabulary, the same grammar `context.db` takes
-6. Custom tools can be added per-list via `mcp.customTools` (Zod or JSON Schema inputSchema); plugins can register global tools via `registerMcpTool`
+6. Every session the handler builds carries an agent **Actor** (`session.actor`) built from the `clientId` the session provider verified; a provider that returns a session with none is answered `500` (no session at all is `401`), and a provider's or token's own `actor` is discarded. A context built outside the handler gets the same session from `mcpContextSession` (`@opensaas/stack-core/mcp`) or `mcpSessionToContextSession` (`@opensaas/stack-auth/mcp`)
+7. Custom tools can be added per-list via `mcp.customTools` (Zod or JSON Schema inputSchema); plugins can register global tools via `registerMcpTool`
 
 **See:** `packages/core/CLAUDE.md` and `packages/auth/CLAUDE.md` for detailed patterns, and `examples/mcp-demo` for usage.
 
@@ -645,7 +648,7 @@ const context = await getContext({ userId: 'user-123' })
 const mine = await context.db.Post.where({ authorId: { equals: 'user-123' } }).all()
 ```
 
-**The session comes from the server, never from action or route input.** A `'use server'` export is a public endpoint, so a `userId` parameter handed to `getContext` lets any caller act as any user. Read it inside the action (`getSession()`) and take no identity argument.
+**The session comes from the server, never from action or route input.** A `'use server'` export is a public endpoint, so a `userId` parameter handed to `getContext` lets any caller act as any user. Read it inside the action (`getSession()`) and take no identity argument. `createServerCaller` from `@opensaas/stack-core/procedures` is the shape to use: its `call(name, input)` runs a procedure through the HTTP host's pipeline and its `context()` gives a server component the request's context, both resolving the session per call through an argument-free `getSession`, with a human actor. See "The session-resolved context" in `docs/content/reference/context-api.md`, `docs/content/how-to/procedures.md` and ADR-0086. `examples/starter-auth` (the auth template) is the worked example: its post mutations are procedures, `lib/server.ts` is the one module that imports `getContext`, and its `eslint.config.js` refuses any other import of it and allows `'use server'` only in `lib/actions/*.ts` and the admin page. Those rules are a guardrail, not a security boundary; list access is what holds. A rule written only in a procedure is not an invariant either: the Admin UI and enabled MCP write tools change the same list, so a rule that must always hold goes in list access or a `validate` hook.
 
 **Pass the session's own fields, never a wrapper.** `getContext({ session })` is a bug that reads as signed in: the factory only distinguishes a session from `null`, and an object is truthy regardless of what its `session` property holds — wrapping a `null` session still reaches every access rule looking signed in. `getContext`/`withSession`/`createTestContext` throw `InvalidSessionError` for the narrower case of a key whose value is literally `undefined` (#1397) — `getContext({ userId })` over an unguarded `userId?: string` — but `getContext({ session: null })` is the same bug in a shape that error can't catch, because `null` is a value, not a missing one. When the session may be absent, branch on it instead of wrapping it at all:
 
@@ -1155,7 +1158,8 @@ packages/my-field/
    `pnpm check:client-side-effect-imports` fails on the broken shape.
 
    A `'use client'` module imports from client-safe subpaths only — `@opensaas/stack-ui/fields`,
-   `@opensaas/stack-ui/cells`, `@opensaas/stack-ui/primitives`, `@opensaas/stack-core/client-safe` — never a
+   `@opensaas/stack-ui/cells`, `@opensaas/stack-ui/primitives`, `@opensaas/stack-core/client-safe`,
+   `@opensaas/stack-core/procedures/client` — never a
    package root, whose graph reaches Node builtins that `next build --webpack` refuses to bundle.
    `pnpm check:client-server-graph` fails on that shape.
 
@@ -1197,6 +1201,8 @@ This project uses ESM (`"type": "module"` in package.json):
 ### Access Control Session Object
 
 The `session` object passed to access control functions is user-defined. The stack only requires that it exists and does not enforce a structure. The common pattern is an object carrying a user id, or `null` for anonymous. Augment the `Session` interface to type it — see `packages/core/CLAUDE.md`.
+
+One key is reserved: `session.actor`, the **Actor**. Only a host mints one: `getContext`, `withSession` and `createTestContext` strip an `actor` no host minted, so a forged one reads as absent, and `context.session` is a frozen copy. A host sets it on the session it builds, in place of anything incoming — `{ kind: 'human', userId, via: 'web' }` from the procedure HTTP host and the in-process caller (`createServerCaller`, its `call` and its `context()`), `{ kind: 'agent', clientId, onBehalfOf, via: 'mcp' }` from the MCP handler, whose session keeps the user's `userId`. Identity is chosen only through the `getSession` a host is given, and a minted actor survives only on a session whose own `userId` it was minted for, so one copied onto another user's session reads as absent. A session no host built (a server component's own `getContext(session)`, `withSession` with a fresh session, a test context) has none, and **an absent actor is never human**: write `session?.actor?.kind === 'human'`, never `!== 'agent'`. There is no system actor. See ADR-0086.
 
 ### Contract-Driven Type Safety
 
@@ -1244,6 +1250,7 @@ These are decisions, not defects. `specs/prisma-8/architecture-spec.md` section 
 - A root update locks `FOR NO KEY UPDATE`, which fixed child-insert-then-parent-update (#2157) and regressed rarer shapes that did not deadlock on `FOR UPDATE`. A transaction holding that lock and then needing `FOR UPDATE` on the row — update then `.forUpdate()`, update then delete, `.forUpdate()` in the row's own update hook, or an update changing a column in a unique index or a one-to-one owner's foreign key — can deadlock against a racer that holds the row's foreign-key lock, from inserting or repointing a child, and then waits on anything that transaction holds. The fix is the update's caller taking `.forUpdate()` first, or every path that inserts or repoints a child locking the parent first; a hook cannot do it alone, because it cannot make every caller lock first. The loser rolls back whole and can retry: it reaches the caller as `SerializationFailure` (ADR-0078)
 - Inserting a child and then taking `.forUpdate()` on its parent can deadlock against a racer doing the same. Lock the parent first (ADR-0078)
 - A list whose computed field declares a relation pays one more read per write, and that read fetches every visible child on every write, while the row lock is held: `update` took 4 ms at 1k children, 33 ms at 20k and 150 ms at 100k, against 1 ms for a list with no relation in `needs`. Its `delete` returns the row as it stood at the lock, before `beforeOperation` (ADR-0081)
+- A required column added to a populated table is classed `additive` by Prisma's planner, applied with no consent, and filled with `''`, `0`, `{}` or epoch; turning on `db.timestamps` gives every existing row `updatedAt = 1970-01-01`. Dev and production behave the same, and the plan output does not identify the backfilled column, so the stack prints no warning. Give the column a real `defaultValue`, or backfill in two steps (see the migration guide). (#2177)
 - A required-foreign-key cycle is unwritable through the secured surface
 - `contains` and text equality in filter URLs are case-insensitive; a to-many count filter other than presence degrades to free text
 - An approximate vector scan under a selective access filter can return fewer rows than asked for

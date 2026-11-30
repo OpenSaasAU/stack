@@ -789,11 +789,13 @@ export type BaseFieldConfig<
    * or removing one changes this field's implementation, never the shape of
    * every read of the list.
    *
-   * Names stored columns and immediate relations on the same list only — no
-   * dotted paths, and never a computed field. A declaration on a field with
-   * no `resolveOutput` hook is dead config and fails `pnpm generate`.
+   * The array form names stored columns and immediate relations on the same
+   * list, and reaches one hop. The object form reaches any depth (ADR-0085):
+   * see {@link NeedsObject}. Neither names a computed field. A declaration on
+   * a field with no `resolveOutput` hook is dead config and fails
+   * `pnpm generate`.
    *
-   * Typed as a plain `string[]`, not narrowed to this list's own relation
+   * Not narrowed to this list's own relation
    * keys, unlike {@link BaseFieldConfig}'s own `TKey` (issue #1306): a
    * `needs` entry names a DIFFERENT field on the SAME list, so narrowing it
    * would require threading that field's key too, for no reader-facing
@@ -813,7 +815,27 @@ export type BaseFieldConfig<
    * }),
    * ```
    */
-  needs?: string[]
+  needs?: readonly string[] | NeedsObject
+}
+
+/**
+ * The object form of {@link BaseFieldConfig.needs} (ADR-0085). Each key is a
+ * stored column, a relationship field or a synthetic back-relation
+ * (`from_<List>_<field>`) of the list at that level.
+ *
+ * - A column takes `true`.
+ * - A relation takes `true` for its rows' stored columns, or an array or a
+ *   nested object for exactly what is named beneath it. Every level also
+ *   carries its list's system fields and the foreign key of each relation it
+ *   names.
+ *
+ * @example
+ * ```typescript
+ * needs: { enrolment: { student: true, classTerm: ['class', 'term'] } }
+ * ```
+ */
+export interface NeedsObject {
+  readonly [key: string]: true | readonly string[] | NeedsObject
 }
 
 /**
@@ -1181,7 +1203,8 @@ export type RelationshipItemViewConfig = {
   /**
    * How this to-many relationship is presented on the owning record's item
    * view:
-   * - `'table'` (default): a read-only Relationship table of related rows.
+   * - `'table'` (default): a Relationship table of related rows, which pages,
+   *   edits cells in place, adds, links and removes rows.
    * - `'picker'`: demote it back to the compact relationship picker inside the
    *   details card (the pre-#734 behaviour).
    *
@@ -1208,11 +1231,10 @@ export type RelationshipItemViewConfig = {
    */
   columns?: string[]
   /**
-   * The maximum number of related rows to fetch and render in this
-   * Relationship table (issue #752). The item view fetches related rows
-   * through the secured context bounded by this `take`, so a record with many
-   * related rows never loads/renders every one on edit-page open. The totals
-   * footer still shows the full access-scoped total ("showing N of M").
+   * The number of related rows a page of this Relationship table shows
+   * (issue #752). The item view fetches one page at a time through the secured
+   * context, and the footer shows the range and the full access-scoped total
+   * ("Showing 11–20 of 42 rows") with links to the pages either side.
    *
    * When omitted, a sensible default cap applies (the UI's
    * `DEFAULT_ITEM_VIEW_TAKE`). Must be a positive integer; non-positive or
@@ -2485,6 +2507,17 @@ export type ListUIConfig<TTypeInfo extends TypeInfo = TypeInfo> = {
    */
   labelField?: string
   /**
+   * The list's plural, for the admin's confirmations ("Delete 3 people?"). When
+   * omitted the list name is pluralised by English rules (Category →
+   * categories), which suits regular names only.
+   *
+   * @example
+   * ```typescript
+   * ui: { plural: 'People' }
+   * ```
+   */
+  plural?: string
+  /**
    * Opt this list into an access-scoped record count next to its Admin chrome
    * nav item (issue #735). Default `false` — no count query runs for lists that
    * don't opt in. The count is fetched through the secured context, so it only
@@ -2664,8 +2697,10 @@ export interface BulkAction {
   }) => boolean | Promise<boolean>
   /**
    * The server-side handler. Receives the selected ids and the secured
-   * `context`; do all work through `context.db`. Returns an optional
-   * `{ message }` shown in the selection bar when the action completes.
+   * `context`, bound to one transaction around the whole handler, so a throw
+   * rolls back every write it made. Do all work through `context.db`, and keep
+   * slow external calls out of it: they hold the transaction open. Returns an
+   * optional `{ message }` shown in the status line when the action completes.
    */
   handler: (args: BulkActionContext) => BulkActionResult | void | Promise<BulkActionResult | void>
 }
@@ -3426,6 +3461,16 @@ export type UIConfig = {
   basePath?: string
   theme?: ThemeConfig
   /**
+   * The product name, and an optional logo URL, the admin shows in its sidebar
+   * and narrow-screen top bar in place of "OpenSaas Admin".
+   *
+   * @example
+   * ```typescript
+   * ui: { brand: { name: 'Acme Console', logo: '/acme.svg' } }
+   * ```
+   */
+  brand?: { name: string; logo?: string }
+  /**
    * Maps an error thrown during a server action to a typed failure, applied
    * before the stack's default mapping. When it returns a value, the action
    * resolves `{ success: false, error: message, code }`. Returning `undefined`,
@@ -3454,29 +3499,55 @@ export type UIConfig = {
  */
 
 /**
- * Configuration for which CRUD tools to enable for a list
+ * Which generated CRUD tools a list exposes over MCP.
+ *
+ * The query tool is on unless switched off here or by `mcp.defaultTools.read`.
+ * The create, update and delete tools are off unless this list turns each one
+ * on: enabling MCP never exposes a write on its own.
+ *
+ * @example
+ * ```typescript
+ * Post: list({
+ *   fields: { title: text() },
+ *   mcp: { tools: { create: true, update: true } },
+ * })
+ * ```
  */
 export type McpToolsConfig = {
   /**
-   * Enable read/query tool
-   * @default true
+   * Enable the `list_<list>_query` tool
+   * @default mcp.defaultTools.read, else true
    */
   read?: boolean
   /**
-   * Enable create tool
-   * @default true
+   * Enable the `list_<list>_create` tool
+   * @default false
    */
   create?: boolean
   /**
-   * Enable update tool
-   * @default true
+   * Enable the `list_<list>_update` tool
+   * @default false
    */
   update?: boolean
   /**
-   * Enable delete tool
-   * @default true
+   * Enable the `list_<list>_delete` tool
+   * @default false
    */
   delete?: boolean
+}
+
+/**
+ * The app-wide default for the generated query tool. There is no app-wide
+ * write default: a list enables `create`, `update` and `delete` itself with
+ * `mcp.tools`, and a config setting one here is refused.
+ */
+export type McpDefaultToolsConfig = {
+  /**
+   * Enable the `list_<list>_query` tool on every list that does not set
+   * `mcp.tools.read` itself
+   * @default true
+   */
+  read?: boolean
 }
 
 /**
@@ -3540,7 +3611,8 @@ export type ListMcpConfig = {
    */
   scopes?: McpScopesConfig
   /**
-   * Configure which CRUD tools to enable
+   * Which generated CRUD tools this list exposes. Create, update and delete
+   * are off unless enabled here.
    */
   tools?: McpToolsConfig
   /**
@@ -3627,10 +3699,11 @@ export type McpConfig = {
    */
   auth?: McpAuthConfig
   /**
-   * Default tool configuration for all lists
-   * Can be overridden per-list
+   * App-wide default for the generated query tool, overridable per list.
+   * Write tools have no app-wide default: enable them per list with
+   * `mcp.tools.create`, `mcp.tools.update` and `mcp.tools.delete`.
    */
-  defaultTools?: McpToolsConfig
+  defaultTools?: McpDefaultToolsConfig
   /**
    * OAuth scopes the session's token must carry for CRUD tools. Not enforced
    * unless configured. Overridable per list with `list.mcp.scopes`.

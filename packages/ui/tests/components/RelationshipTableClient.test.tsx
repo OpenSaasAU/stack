@@ -54,6 +54,52 @@ describe('RelationshipTableClient', () => {
     expect(screen.getByText('Second')).toBeInTheDocument()
   })
 
+  it('links to the filtered list and labels sums as partial when rows are bounded', () => {
+    render(<RelationshipTableClient {...baseProps()} total={42} canViewAll />)
+
+    const link = screen.getByRole('link', { name: 'View all' })
+    expect(link).toHaveAttribute('href', '/admin/post?search=author%3A%23u1')
+    expect(screen.getByText('(visible rows)')).toBeInTheDocument()
+  })
+
+  it('omits the link but still labels partial sums when the list cannot be filtered by id', () => {
+    render(<RelationshipTableClient {...baseProps()} total={42} />)
+
+    expect(screen.queryByRole('link', { name: 'View all' })).toBeNull()
+    expect(screen.getByText('(visible rows)')).toBeInTheDocument()
+  })
+
+  it('omits the link without a back-reference field even when filtering is allowed', () => {
+    render(
+      <RelationshipTableClient
+        {...baseProps()}
+        total={42}
+        canViewAll
+        backReferenceField={undefined}
+      />,
+    )
+
+    expect(screen.queryByRole('link', { name: 'View all' })).toBeNull()
+    expect(screen.getByText('(visible rows)')).toBeInTheDocument()
+  })
+
+  it('encodes a uuid-shaped parent id and navigates through the router', async () => {
+    const id = '0192f3a4-7b1c-7d2e-9f00-1a2b3c4d5e6f'
+    render(<RelationshipTableClient {...baseProps()} total={42} canViewAll parentId={id} />)
+
+    const link = screen.getByRole('link', { name: 'View all' })
+    expect(link).toHaveAttribute('href', `/admin/post?search=author%3A%23${id}`)
+    await userEvent.click(link)
+    expect(mockPush).toHaveBeenCalledWith(`/admin/post?search=author%3A%23${id}`)
+  })
+
+  it('shows no View all link or partial label when every row is loaded', () => {
+    render(<RelationshipTableClient {...baseProps()} total={2} />)
+
+    expect(screen.queryByRole('link', { name: 'View all' })).toBeNull()
+    expect(screen.queryByText('(visible rows)')).toBeNull()
+  })
+
   it('always shows the row count and sums configured numeric columns via the Cell', () => {
     render(<RelationshipTableClient {...baseProps()} />)
 
@@ -134,7 +180,7 @@ describe('RelationshipTableClient', () => {
     )
     const user = userEvent.setup()
 
-    const removeButtons = screen.getAllByRole('button', { name: /disconnect posts row/i })
+    const removeButtons = screen.getAllByRole('button', { name: /^unlink row 1$/i })
     await user.click(removeButtons[0])
 
     // Disconnect is an UPDATE on the RELATED list, assigning `null` to the
@@ -166,7 +212,7 @@ describe('RelationshipTableClient', () => {
       />,
     )
     const user = userEvent.setup()
-    await user.click(screen.getAllByRole('button', { name: /disconnect posts row/i })[0])
+    await user.click(screen.getAllByRole('button', { name: /^unlink row 1$/i })[0])
 
     expect(serverAction).toHaveBeenCalledWith(
       expect.objectContaining({ mode: 'disconnect', parentId: baseProps().parentId }),
@@ -190,7 +236,7 @@ describe('RelationshipTableClient', () => {
     )
     const user = userEvent.setup()
 
-    await user.click(screen.getAllByRole('button', { name: /disconnect posts row/i })[0])
+    await user.click(screen.getAllByRole('button', { name: /^unlink row 1$/i })[0])
 
     // Denied: the row stays and the reason is shown (no leak of denied-vs-missing).
     expect(screen.getByText('First')).toBeInTheDocument()
@@ -293,7 +339,7 @@ describe('RelationshipTableClient', () => {
     )
     const user = userEvent.setup()
 
-    await user.click(screen.getAllByRole('button', { name: /delete posts row/i })[0])
+    await user.click(screen.getAllByRole('button', { name: /^delete row 1$/i })[0])
 
     // A confirmation dialog appears; no action runs until confirmed.
     expect(serverAction).not.toHaveBeenCalled()

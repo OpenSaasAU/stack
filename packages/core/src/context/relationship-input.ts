@@ -1,3 +1,4 @@
+import { parseListId } from '../contract/id-boundary.js'
 import type { OpenSaasConfig } from '../config/types.js'
 import type { AccessContext, OrmClient } from '../access/types.js'
 import { assertAccessFilterConstrains, checkAccess } from '../access/index.js'
@@ -458,7 +459,8 @@ export async function lowerRelationInput(args: LowerRelationInputArgs): Promise<
     if (key.kind !== 'owning' && key.kind !== 'foreignKey') continue
     const id = key.kind === 'owning' ? connectId(value) : foreignKeyIdOf(listName, key, value)
     if (id === undefined || id === null) continue
-    if (!(await reachable(key.target, id, args))) {
+    const parsed = parseListId(config, key.target, id)
+    if (!parsed.ok || !(await reachable(key.target, parsed.value, args))) {
       return { status: 'unreachable' }
     }
   }
@@ -486,7 +488,8 @@ export async function lowerRelationInput(args: LowerRelationInputArgs): Promise<
 
     const id = connectId(value)
     if (id === undefined) throw new MalformedRelationInputError(listName, fieldKey)
-    lowered[key.column] = id
+    const parsedId = parseListId(config, key.target, id)
+    lowered[key.column] = parsedId.ok ? parsedId.value : id
   }
 
   return { status: 'linked', data: lowered ?? data }

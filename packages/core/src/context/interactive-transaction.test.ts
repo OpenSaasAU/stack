@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
+import { listIdColumn } from '../contract/id-boundary.js'
 import type { AccessControlledDB, Session } from '../access/index.js'
 import type { OpenSaasConfig, ResolveInputHookArgs } from '../config/types.js'
 import { text } from '../fields/index.js'
@@ -291,7 +292,10 @@ describe('context.transaction', () => {
           })
         }
         const config: OpenSaasConfig = { ...base, lists }
-        for (const listKey of Object.keys(lists)) resolveListMembers(config, listKey)
+        for (const listKey of Object.keys(lists)) {
+          resolveListMembers(config, listKey)
+          listIdColumn(config, listKey)
+        }
         getDependencyTable(config)
         dbAccesses = 0
 

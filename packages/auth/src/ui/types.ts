@@ -8,9 +8,10 @@
  * The result an email/password (non-redirecting) auth action returns.
  * Success carries no payload; failure carries a display-ready message.
  */
-export type AuthActionResult = { success: true } | { success: false; error: string }
+export type AuthActionResult =
+  { success: true; redirect?: string } | { success: false; error: string }
 
-export type SignInInput = { email: string; password: string }
+export type SignInInput = { email: string; password: string; oauthQuery?: string }
 
 export type SignUpInput = { name: string; email: string; password: string }
 
