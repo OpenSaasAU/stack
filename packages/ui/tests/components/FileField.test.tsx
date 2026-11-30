@@ -183,3 +183,16 @@ describe('FileField', () => {
     })
   })
 })
+
+describe('FileField client-side validation', () => {
+  it('rejects an oversized file with a field error', async () => {
+    const onChange = vi.fn()
+    render(<FileField name="doc" label="Doc" value={null} onChange={onChange} maxFileSize={4} />)
+    await userEvent.upload(
+      screen.getByLabelText('Doc'),
+      new File(['too-many-bytes'], 'a.txt', { type: 'text/plain' }),
+    )
+    expect(await screen.findByText(/too large/i)).toBeInTheDocument()
+    expect(onChange).not.toHaveBeenCalled()
+  })
+})

@@ -115,5 +115,15 @@ export default defineConfig({
       stderr: 'pipe',
       env: databaseEnvFor('tiptap_demo_example'),
     },
+    {
+      command:
+        'cd examples/file-upload-demo && rm -rf .opensaas/dev-db && pnpm exec opensaas dev -- next dev -p 3006',
+      url: 'http://localhost:3006/admin',
+      reuseExistingServer: !process.env.CI,
+      timeout: 180000,
+      stdout: 'pipe',
+      stderr: 'pipe',
+      env: databaseEnvFor('file_upload_demo_example'),
+    },
   ],
 })

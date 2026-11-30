@@ -14,8 +14,9 @@ import {
   fieldErrorId,
   fieldHelpId,
 } from './field-shell.js'
+import { validateFile, type FileConstraints } from './fileValidation.js'
 
-export interface FileFieldProps {
+export interface FileFieldProps extends FileConstraints {
   name: string
   /** The control's DOM id. `FieldRenderer` supplies one unique to the form. Defaults to `name`. */
   id?: string
@@ -69,17 +70,24 @@ export function FileField({
   required,
   mode = 'edit',
   helpText,
+  maxFileSize,
+  acceptedMimeTypes,
+  acceptedExtensions,
   placeholder = 'Choose a file or drag and drop',
 }: FileFieldProps) {
   const [isDragOver, setIsDragOver] = useState(false)
+  const [clientError, setClientError] = useState<string | null>(null)
+  const shownError = clientError ?? error
   // Choosing or removing a file swaps the focused input for another.
   const [focusInput, setFocusInput] = useState(false)
 
   const handleFileSelect = useCallback(
     (file: File) => {
-      onChange(file)
+      const problem = validateFile(file, { maxFileSize, acceptedMimeTypes, acceptedExtensions })
+      setClientError(problem)
+      if (problem === null) onChange(file)
     },
-    [onChange],
+    [onChange, maxFileSize, acceptedMimeTypes, acceptedExtensions],
   )
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -120,6 +128,7 @@ export function FileField({
 
   const handleRemove = useCallback(() => {
     setFocusInput(true)
+    setClientError(null)
     onChange(null)
   }, [onChange])
 
@@ -203,7 +212,7 @@ export function FileField({
             autoFocus={focusInput}
             disabled={disabled}
             onChange={handleInputChange}
-            {...describeField(id, { error, helpText })}
+            {...describeField(id, { error: shownError, helpText })}
           />
           <Button
             type="button"
@@ -236,7 +245,7 @@ export function FileField({
               autoFocus={focusInput}
               onChange={handleInputChange}
               disabled={disabled}
-              {...describeField(id, { error, helpText })}
+              {...describeField(id, { error: shownError, helpText })}
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
             />
 
@@ -249,7 +258,7 @@ export function FileField({
       )}
 
       {helpText && <FieldHelp id={fieldHelpId(id)}>{helpText}</FieldHelp>}
-      {error && <FieldError id={fieldErrorId(id)}>{error}</FieldError>}
+      {shownError && <FieldError id={fieldErrorId(id)}>{shownError}</FieldError>}
     </FieldRoot>
   )
 }
