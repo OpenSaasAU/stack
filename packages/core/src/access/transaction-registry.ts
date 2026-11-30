@@ -22,13 +22,13 @@ import type { AfterTransactionErrorReport } from '../config/types.js'
 /**
  * Thrown by a transaction owner that cannot commit: a joined `context.db`
  * write threw, or the database aborted the transaction, even though the
- * caller caught the failure and the callback resolved. `cause` is the first
+ * the failure was caught or a write came back `null`, and the callback resolved. `cause` is the first
  * failure; the owner has already rolled back.
  */
 export class TransactionRolledBackError extends Error {
   constructor(options: { cause: unknown }) {
     super(
-      'The transaction was rolled back: a write inside it failed or returned nothing, and the callback went on, ' +
+      'The transaction was rolled back: a write inside it failed or returned nothing, ' +
         'but a transaction with a failed write cannot commit. See `cause` for the first failure.',
       options,
     )

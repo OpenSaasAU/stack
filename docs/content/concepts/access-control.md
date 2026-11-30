@@ -238,7 +238,7 @@ things follow from the shape:
   can raise the flag directly, and so hide the summary for good.
 - **Lowering it is not something a session does.** No rule, and no other list's hook, can: the
   field refuses every session (`Ticket`'s own `resolveInput` can, as hook output is
-  trusted, ADR-0075), `false` on an unflagged row is refused too, so a client echoing the whole row fails, and a hook's `context` has no `sudo`. It belongs to trusted
+  trusted, ADR-0075), any value other than `true` is refused, `false` on an unflagged row included, so a client echoing the whole row fails, and a hook's `context` has no `sudo`. It belongs to trusted
   server code, under `context.sudo()`, that recounts the rows first, inside a
   `context.transaction` holding `.forUpdate()` on the ticket.
 - **Rows that predate the column read as unflagged,** so backfill it before the rule
