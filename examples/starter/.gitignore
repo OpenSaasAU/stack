@@ -39,3 +39,6 @@ next-env.d.ts
 
 # OpenSaas generated
 .opensaas
+
+# Written by next dev
+AGENTS.md

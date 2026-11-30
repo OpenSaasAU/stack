@@ -42,7 +42,7 @@ export default async function HomePage() {
         <div className="container mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <h1 className="text-2xl font-bold">Composable Dashboard</h1>
-            <nav className="flex gap-4">
+            <nav className="flex flex-wrap gap-2">
               <Link href="/">
                 <Button variant="ghost">Dashboard</Button>
               </Link>
