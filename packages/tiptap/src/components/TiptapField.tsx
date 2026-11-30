@@ -130,6 +130,33 @@ export function TiptapField({
     editor.setEditable(isEditable, false)
   }, [editor, isEditable])
 
+  const applyLink = () => {
+    if (linkDraft === null) return
+
+    if (linkDraft.trim() === '') {
+      editor?.chain().focus().extendMarkRange('link').unsetLink().run()
+    } else if (!isAllowedHref(linkDraft, features.link ?? {})) {
+      setLinkError(true)
+      return
+    } else {
+      const href = linkDraft.trim()
+      if (editor?.state.selection.empty) {
+        editor
+          .chain()
+          .focus()
+          .insertContent({
+            type: 'text',
+            text: href,
+            marks: [{ type: 'link', attrs: { href } }],
+          })
+          .run()
+      } else {
+        editor?.chain().focus().extendMarkRange('link').setLink({ href }).run()
+      }
+    }
+    setLinkDraft(null)
+  }
+
   if (mode === 'read') {
     return (
       <div className="space-y-2">
@@ -290,34 +317,17 @@ export function TiptapField({
                 setLinkError(false)
                 setLinkDraft(event.target.value)
               }}
-            />
-            <button
-              type="button"
-              onClick={() => {
-                if (linkDraft.trim() === '') {
-                  editor?.chain().focus().extendMarkRange('link').unsetLink().run()
-                } else if (!isAllowedHref(linkDraft, features.link ?? {})) {
-                  setLinkError(true)
-                  return
-                } else {
-                  const href = linkDraft.trim()
-                  if (editor?.state.selection.empty) {
-                    editor
-                      .chain()
-                      .focus()
-                      .insertContent({
-                        type: 'text',
-                        text: href,
-                        marks: [{ type: 'link', attrs: { href } }],
-                      })
-                      .run()
-                  } else {
-                    editor?.chain().focus().extendMarkRange('link').setLink({ href }).run()
-                  }
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  applyLink()
+                } else if (event.key === 'Escape') {
+                  event.preventDefault()
+                  setLinkDraft(null)
                 }
-                setLinkDraft(null)
               }}
-            >
+            />
+            <button type="button" onClick={applyLink}>
               Apply link
             </button>
             <button type="button" onClick={() => setLinkDraft(null)}>
