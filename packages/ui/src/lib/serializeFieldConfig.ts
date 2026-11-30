@@ -37,7 +37,7 @@ export type SerializableFieldConfig = {
    */
   emptyTakesDefaultOnCreate?: boolean
   /** The field's scalar default, which a create form starts from. */
-  defaultValue?: string | number | boolean
+  defaultValue?: unknown
   /** Whether the field is a virtual (computed, non-DB) field, which a form shows read-only. */
   virtual?: boolean
   /**
