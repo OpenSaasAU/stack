@@ -317,6 +317,19 @@ describe('loadOpenSaasConfig', () => {
       expect(Object.keys(other.cache)).not.toContain(configPath)
     })
 
+    it('still reports a project .cjs import, which jiti loads natively', async () => {
+      const cjsPath = path.join(tempDir, 'legacy.cjs')
+      fs.writeFileSync(cjsPath, 'module.exports = { value: 1 }\n')
+      fs.writeFileSync(
+        configPath,
+        "import legacy from './legacy.cjs'\nexport default { lists: {}, legacy }\n",
+      )
+
+      const { resolvedModules } = await loadOpenSaasConfig(tempDir, configPath)
+
+      expect(resolvedModules).toEqual([cjsPath])
+    })
+
     it('leaves an entry the host requires while the load is in flight', async () => {
       const hostPath = path.join(tempDir, 'host-required.cjs')
       fs.writeFileSync(hostPath, 'module.exports = 1\n')

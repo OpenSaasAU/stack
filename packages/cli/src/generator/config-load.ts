@@ -117,9 +117,11 @@ export async function loadOpenSaasConfig(
   // source form (a workspace link, a git dependency) goes through the same
   // transform and caches exactly like a project file.
   const newlyCached = Object.keys(jiti.cache).filter(
-    (modulePath) => !cachedBeforeLoad.has(modulePath) && isLoadedBy(jiti, jiti.cache[modulePath]),
+    (modulePath) => !cachedBeforeLoad.has(modulePath),
   )
-  for (const modulePath of newlyCached) delete jiti.cache[modulePath]
+  for (const modulePath of newlyCached) {
+    if (isLoadedBy(jiti, jiti.cache[modulePath])) delete jiti.cache[modulePath]
+  }
 
   const resolvedModules = projectModules(newlyCached)
   if (!settled.ok) throw new ConfigLoadError(settled.error, resolvedModules)
