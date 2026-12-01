@@ -1,13 +1,4 @@
 #!/usr/bin/env tsx
-/**
- * Generate screenshots from the blog demo using Playwright MCP
- *
- * This script should be run with the blog demo running on http://localhost:3000
- *
- * Usage:
- *   1. Start blog demo: cd examples/blog && pnpm dev
- *   2. Run this script: cd docs && pnpm generate-screenshots
- */
 
 import { writeFileSync } from 'fs'
 import { join } from 'path'
@@ -56,12 +47,9 @@ async function generateScreenshots() {
     console.log(`   URL: ${screenshot.url}`)
 
     try {
-      // TODO: Use Playwright MCP to take screenshot
-      // For now, document the process
       console.log(`   ✅ Would capture ${screenshot.name}.png`)
       console.log(`   Description: ${screenshot.description}`)
 
-      // Create a placeholder file
       const placeholderPath = join(SCREENSHOTS_DIR, `${screenshot.name}.txt`)
       writeFileSync(
         placeholderPath,

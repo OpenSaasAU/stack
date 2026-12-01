@@ -2,9 +2,6 @@ import { config, list } from '@opensaas/stack-core'
 import { text, relationship, select, timestamp, password } from '@opensaas/stack-core/fields'
 import type { Lists } from './.opensaas/lists'
 
-/**
- * OpenSaas Configuration
- */
 export default config({
   db: {
     provider: 'postgresql',
@@ -23,11 +20,6 @@ export default config({
         password: password({
           validation: { isRequired: true },
         }),
-        /**
-         * GLOBAL FIELD TYPE EXAMPLE
-         * Using the globally registered "color" field type
-         * Just specify the type - no need to pass component
-         */
         favoriteColor: text({
           ui: {
             fieldType: 'color',
@@ -53,10 +45,6 @@ export default config({
         title: text({
           validation: { isRequired: true },
         }),
-        /**
-         * CUSTOM SLUG FIELD EXAMPLE
-         * Using a globally registered slug field type
-         */
         slug: text({
           validation: { isRequired: true },
           isIndexed: 'unique',
@@ -67,11 +55,6 @@ export default config({
         content: text({
           ui: { displayMode: 'textarea' },
         }),
-        /**
-         * ANOTHER GLOBAL FIELD TYPE EXAMPLE
-         * Using the color picker for theme color
-         * Demonstrating reusability of globally registered component
-         */
         themeColor: text({
           ui: {
             fieldType: 'color',
@@ -102,12 +85,10 @@ export default config({
         resolveInput: async ({ operation, resolvedData, item }) => {
           const result = { ...resolvedData }
 
-          // Auto-set publishedAt when status changes to published
           if (result.status === 'published' && !item?.publishedAt) {
             result.publishedAt = new Date().toISOString()
           }
 
-          // Auto-generate slug from title if not provided
           if (
             operation === 'create' &&
             !result.slug &&
@@ -131,26 +112,15 @@ export default config({
 
   session: {
     getSession: async () => {
-      // This is a mock for the example
-      // In a real app, this would integrate with your auth system
-      // For now, return null (not authenticated)
       return null
     },
   },
 
   ui: {
     basePath: '/admin',
-    /**
-     * THEME CONFIGURATION
-     * Demonstrates the theming system with custom colors
-     */
     theme: {
-      preset: 'neon', // Use "neon" preset theme
-      // Optional: Override specific colors
-      // colors: {
-      //   primary: "280 100% 50%", // Custom magenta
-      // },
-      radius: 0.75, // Rounded corners
+      preset: 'neon',
+      radius: 0.75,
     },
   },
 })
