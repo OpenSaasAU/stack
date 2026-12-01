@@ -998,7 +998,11 @@ export function ListViewClient({
                   <TableHead
                     key={column}
                     role="columnheader"
-                    className={cn(sortable && 'p-0', compact && 'h-9', 'max-md:sr-only')}
+                    className={cn(
+                      sortable && 'p-0',
+                      compact && 'h-9',
+                      'max-md:sr-only max-md:focus-within:not-sr-only',
+                    )}
                     aria-sort={
                       sortable && sortBy === column
                         ? sortOrder === 'asc'
@@ -1030,7 +1034,11 @@ export function ListViewClient({
               })}
               <TableHead
                 role="columnheader"
-                className={cn('text-right', compact && 'h-9', 'max-md:sr-only')}
+                className={cn(
+                  'text-right',
+                  compact && 'h-9',
+                  'max-md:sr-only max-md:focus-within:not-sr-only',
+                )}
               >
                 Actions
               </TableHead>

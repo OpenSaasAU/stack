@@ -468,7 +468,7 @@ describe('ListViewClient table semantics', () => {
     const table = screen.getByRole('table')
     expect(table).toBeInTheDocument()
     expect(screen.getAllByRole('rowgroup')).toHaveLength(2)
-    expect(screen.getAllByRole('row')).toHaveLength(3)
+    expect(screen.getAllByRole('row')).toHaveLength(props.items.length + 1)
     const headers = screen.getAllByRole('columnheader')
     expect(headers.map((h) => h.textContent)).toEqual(
       expect.arrayContaining([expect.stringContaining('Title'), expect.stringContaining('Status')]),
