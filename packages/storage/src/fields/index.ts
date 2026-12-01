@@ -101,28 +101,10 @@ function isMultiColumn(columns: ImageDbConfig['columns'] | FileDbConfig['columns
   return columns === 'keystone' || (typeof columns === 'object' && columns?.mode === 'keystone')
 }
 
-/**
- * Nullability is ONE decision, shared by the emitted column, the declared
- * TypeScript face and the Zod schema. Splitting them lets `db.isNullable: false`
- * emit a NOT NULL column while the face and schema still admit `null`, so
- * `create({ data: { field: null } })` type-checks, validates, and then dies on a
- * not-null violation. Multi-column mode has no single column to constrain —
- * every part column is nullable — so the assembled metadata is always nullable.
- */
 function resolveNullable(db: ImageDbConfig | FileDbConfig | undefined): boolean {
   return isMultiColumn(db?.columns) ? true : (db?.isNullable ?? true)
 }
 
-/**
- * Refuse `db.isNullable: false` alongside multi-column mode.
- *
- * Thrown from `getContractField`, which core's `validateExtensionPacks` calls
- * inside a try/catch and reports as a `field-descriptor-error` config refusal
- * naming the list and the field — so generation stops before any column is
- * emitted. Core cannot make this call itself: another field package may
- * legitimately consume `db.isNullable` when building its part columns, and only
- * the package that drops the option knows that it drops it.
- */
 function refuseNullabilityOverride(db: ImageDbConfig | FileDbConfig | undefined): void {
   if (db?.isNullable !== false) return
   throw new Error(
@@ -146,7 +128,6 @@ function refuseMultiColumnTransformations(
   )
 }
 
-/** The metadata blob's single-column backing, honouring the `db` overrides the field documents. */
 function metadataColumn(
   fieldName: string,
   db: ImageDbConfig | FileDbConfig | undefined,
@@ -162,7 +143,6 @@ function metadataColumn(
   return descriptor
 }
 
-/** The `outputType`/`inputType` faces for a metadata field, following its column's nullability. */
 function metadataFaces(
   metadataType: string,
   nullable: boolean,
@@ -174,28 +154,15 @@ function metadataFaces(
   }
 }
 
-/**
- * Apply a field's nullability to its metadata Zod schema. A non-nullable column
- * rejects `null` outright; `undefined` is still allowed on update so partial
- * updates need not restate the field.
- */
 function applyNullability(
   schema: z.ZodTypeAny,
   nullable: boolean,
   operation: 'create' | 'update',
 ): z.ZodTypeAny {
-  // `.nullish()` (= `.nullable().optional()`) makes the object KEY optional in
-  // Zod 4 — a bare union that merely accepts an `undefined` value does NOT
-  // (see issue #618, and the #570 precedent in core's validation tests).
   if (nullable) return schema.nullish()
   return operation === 'create' ? schema : schema.optional()
 }
 
-/**
- * The per-part columns of a multi-column field, as the contract spells them.
- * The model field name and the physical column are the same string here (see
- * `imagePartFieldName` in `../utils/multi-column.js`), so no `map` is carried.
- */
 function partColumns(parts: readonly MultiColumnDescriptor[]): ContractFieldDescriptor {
   return {
     kind: 'columns',
@@ -221,17 +188,10 @@ function fileColumnPartsFor(columns: FileDbConfig['columns']): readonly FileColu
   return typeof columns === 'object' && columns.parts ? columns.parts : DEFAULT_FILE_COLUMN_PARTS
 }
 
-/**
- * An already-shaped metadata value or populated multi-column row is
- * authoritative and must never trigger a re-upload (the no-re-upload
- * guarantee — see ADR-0006).
- */
-/** Shape-only detection of an already-uploaded `FileMetadata` value — see `authorizeStoredMetadata`. */
 function isFileMetadataShaped(value: unknown): value is FileMetadata {
   return typeof value === 'object' && value !== null && 'filename' in value && 'url' in value
 }
 
-/** Shape-only detection of an already-uploaded `ImageMetadata` value. */
 function isImageMetadataShaped(value: unknown): value is ImageMetadata {
   return isFileMetadataShaped(value) && 'width' in value && 'height' in value
 }
@@ -239,11 +199,6 @@ function isImageMetadataShaped(value: unknown): value is ImageMetadata {
 function isFileLike(value: unknown): value is File {
   if (typeof value !== 'object' || value === null) return false
   const candidate = value as Partial<Record<keyof File, unknown>>
-  // Every member the upload path reads, not just `arrayBuffer`: `uploadFile`
-  // and `uploadImage` derive the stored `originalFilename` from `name`, the
-  // MIME type from `type` and validate against `size`. A value carrying only
-  // `arrayBuffer` satisfied the old check and was stored under
-  // `originalFilename: undefined`.
   return (
     typeof candidate.arrayBuffer === 'function' &&
     typeof candidate.name === 'string' &&
@@ -525,8 +480,6 @@ export function file<
 >(options: Omit<FileFieldConfig<TTypeInfo, TKey>, 'type'>): FileFieldConfig<TTypeInfo, TKey> {
   const { hooks: userHooks, ...restOptions } = options
 
-  // Column map resolves lazily per field name so default `<field>_<part>`
-  // names line up with the live columns.
   const multiColumn = isMultiColumn(options.db?.columns)
   const columnMapFor = (fieldName: string): FileColumnMap =>
     resolveFileColumnMap(fieldName, fileColumnOverrides(options.db?.columns))
@@ -578,8 +531,6 @@ export function file<
 
     hooks: composeFieldHooks(
       {
-        // Keystone-compliant field resolveInput args: the field value lives at
-        // `resolvedData[fieldKey]`. See FieldResolveInputHookArgs in core.
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Field builder hooks are generic and resolved at runtime
         resolveInput: async (args: any) => {
           const { resolvedData, inputData, fieldKey, listKey, context, item, operation } = args
@@ -589,9 +540,6 @@ export function file<
             return inputValue
           }
 
-          // An existing metadata value is AUTHORITATIVE and must never
-          // re-upload — but only when it is genuinely the row's own currently
-          // stored value, or the write is sudo. See ADR-0006 and issue #1619.
           if (isFileMetadataShaped(inputValue)) {
             return authorizeStoredMetadata({
               value: inputValue,
@@ -631,7 +579,6 @@ export function file<
             return metadata
           }
 
-          // Unknown type - return as-is and let validation catch it
           return inputValue
         },
       },
@@ -661,7 +608,6 @@ export function file<
       metadataColumn(fieldName, options.db),
   }
 
-  // Only attached in multi-column mode; the single-column jsonb default is unaffected.
   if (multiColumn) {
     fieldConfig.getContractField = (fieldName: string): ContractFieldDescriptor => {
       refuseNullabilityOverride(options.db)
@@ -708,7 +654,6 @@ export function image<
   const { hooks: userHooks, ...restOptions } = options
   refuseMultiColumnTransformations(options.db, options.transformations)
 
-  // See ADR-0006.
   const multiColumn = isMultiColumn(options.db?.columns)
   const columnMapFor = (fieldName: string): ImageColumnMap =>
     resolveImageColumnMap(fieldName, imageColumnOverrides(options.db?.columns))
@@ -765,8 +710,6 @@ export function image<
 
     hooks: composeFieldHooks(
       {
-        // Keystone-compliant field resolveInput args: the field value lives at
-        // `resolvedData[fieldKey]`. See FieldResolveInputHookArgs in core.
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Field builder hooks are generic and resolved at runtime
         resolveInput: async (args: any) => {
           const { resolvedData, inputData, fieldKey, listKey, context, item, operation } = args
@@ -776,9 +719,6 @@ export function image<
             return inputValue
           }
 
-          // An existing metadata value is AUTHORITATIVE and must never
-          // re-upload — but only when it is genuinely the row's own currently
-          // stored value, or the write is sudo. See ADR-0006 and issue #1619.
           if (isImageMetadataShaped(inputValue)) {
             return authorizeStoredMetadata({
               value: inputValue,
@@ -819,7 +759,6 @@ export function image<
             return metadata
           }
 
-          // Unknown type - return as-is and let validation catch it
           return inputValue
         },
       },
@@ -862,7 +801,6 @@ export function image<
       metadataColumn(fieldName, options.db),
   }
 
-  // Only attached in multi-column mode; the single-column jsonb default is unaffected.
   if (multiColumn) {
     fieldConfig.getContractField = (fieldName: string): ContractFieldDescriptor => {
       refuseNullabilityOverride(options.db)

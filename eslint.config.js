@@ -25,6 +25,7 @@ export default [
       '**/.design-sync/**',
       '.claude/worktrees/**',
       '.agents/**',
+      'packages/create-opensaas-app/templates/**',
       'specs/**/spikes/**',
       'packages/cli/tests/fixtures/contract-project/prisma/**',
       'packages/cli/tests/fixtures/contract-project/prisma.config.ts',

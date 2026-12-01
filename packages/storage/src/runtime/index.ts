@@ -145,11 +145,6 @@ export async function uploadFile(
 ): Promise<FileMetadata> {
   const { file, buffer } = data
 
-  // Validated (and, by default, refused for active content) against the
-  // EFFECTIVE type — the declared type, or the type looked up from the
-  // filename when none is declared — never the client's raw `type` alone.
-  // This runs even with no `validation` config, so an active type is
-  // refused for a `file()` field with no config at all (issue #1625).
   const declaredSizeError = checkFileSize(file.size, options?.validation?.maxFileSize)
   if (declaredSizeError) {
     throw new Error(declaredSizeError.error)
@@ -225,10 +220,6 @@ export async function uploadImage(
 ): Promise<ImageMetadata> {
   const { file, buffer } = data
 
-  // Checked before sharp ever touches the buffer: the size limit exists to
-  // bound the cost of processing an upload at all, and a large or malicious
-  // (e.g. deeply nested SVG) file that fails it shouldn't pay for decoding
-  // first.
   const sizeError =
     checkFileSize(file.size, options?.validation?.maxFileSize) ??
     checkFileSize(buffer.byteLength, options?.validation?.maxFileSize)
@@ -236,11 +227,6 @@ export async function uploadImage(
     throw new Error(sizeError.error)
   }
 
-  // The effective type for an image is the format sharp actually decodes
-  // from the bytes, never the client's declared type — a PNG declared as
-  // `image/jpeg` is still detected and stored as PNG, and bytes that aren't
-  // a readable image at all (a `.png` that isn't one) are refused outright
-  // rather than trusted (issue #1625).
   const detected = await detectImage(buffer)
   if (detected === null) {
     throw new Error(`File '${file.name}' is not a recognized image format`)
@@ -351,11 +337,6 @@ export async function deleteImage(config: OpenSaasConfig, metadata: ImageMetadat
 
   if (metadata.transformations) {
     for (const transformationResult of Object.values(metadata.transformations)) {
-      // Prefer the key the provider's own upload recorded (issue #1619) — a
-      // row written before `filename` existed on this shape falls back to
-      // parsing `url`, same as before. The fallback is not itself a
-      // containment boundary: `LocalStorageProvider.delete` (and any other
-      // provider) is what refuses a name that resolves outside its root.
       const filename = transformationResult.filename ?? transformationResult.url.split('/').pop()
       if (filename) {
         await provider.delete(filename)
@@ -388,19 +369,11 @@ export async function deleteImage(config: OpenSaasConfig, metadata: ImageMetadat
  */
 export function createStorageUtils(config: OpenSaasConfig): StorageUtils {
   return {
-    // `async` here isn't incidental: it turns a throw from `uploadFileOptions`
-    // narrowing bad options into the same rejected promise validation and
-    // upload failures already produce, rather than a synchronous throw at
-    // call time that a caller awaiting the result would not catch.
     uploadFile: async (providerName, file, buffer, options) =>
       uploadFile(config, providerName, { file, buffer }, uploadFileOptions(options)),
     uploadImage: async (providerName, file, buffer, options) =>
       uploadImage(config, providerName, { file, buffer }, uploadImageOptions(options)),
     deleteFile: (providerName, filename) => deleteFile(config, providerName, filename),
-    // Resolving on an unrecognised shape would make this surface *quieter*
-    // than an application: the generated context always calls `deleteImage`,
-    // so a test would pass over a value that throws in production. Refuse it
-    // here, where the message can name the shape.
     deleteImage: async (metadata) => {
       if (!isImageMetadata(metadata)) {
         throw new Error(
@@ -423,16 +396,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-/**
- * Checks every member of {@link FileValidationOptions}, not just that
- * `validation` is an object.
- *
- * `isRecord(validation)` narrowed `unknown` to `FileValidationOptions` while
- * checking zero of its members: `{ maxFileSize: 'one megabyte' }` passed the
- * old check and reached `validateFile` as a real `FileValidationOptions`,
- * where `file.size > 'one megabyte'` is always `false` — validation silently
- * disabled rather than refused.
- */
 function uploadFileOptions(options: unknown): UploadFileOptions | undefined {
   if (!isRecord(options)) return undefined
   const result: UploadFileOptions = {}
@@ -460,13 +423,6 @@ const IMAGE_TRANSFORMATION_FITS = ['cover', 'contain', 'fill', 'inside', 'outsid
 const IMAGE_TRANSFORMATION_FORMATS = ['jpeg', 'png', 'webp', 'avif']
 const IMAGE_TRANSFORMATION_CONFIG_KEYS = ['width', 'height', 'fit', 'format', 'quality']
 
-/**
- * Same defect class as {@link isFileValidationOptions}, and the same fix:
- * every member checked, an unrecognised key or an array refused rather than
- * vacuously accepted, and `Number.isFinite` rather than bare `typeof` so a
- * `NaN` doesn't reach `transformImage`'s own `transformation.width ||
- * transformation.height` and `quality || 80` fallbacks as a false "unset".
- */
 function isImageTransformationConfig(value: unknown): value is ImageTransformationConfig {
   return (
     isRecord(value) &&
@@ -516,17 +472,6 @@ function stringRecord(value: Record<string, unknown>): Record<string, string> {
   return result
 }
 
-/**
- * Checks every required member of {@link ImageMetadata}, not just the ones
- * {@link deleteImage} happens to read.
- *
- * A `value is T` predicate is taken on trust by the compiler, so a partial
- * check hands the rest of the program a type it never established: checking
- * only `filename` and `url` let a value through with no `storageProvider`,
- * which `deleteImage` dereferences first and which surfaced as
- * `Storage provider 'undefined' not found in config` from deep inside the
- * provider registry.
- */
 function isImageMetadata(value: unknown): value is ImageMetadata {
   return (
     isRecord(value) &&
@@ -558,8 +503,6 @@ function isImageTransformationResult(value: unknown): boolean {
 
 export { parseFileFromFormData } from '../utils/upload.js'
 
-// Provider registration API: hosts register optional/custom providers so
-// createStorageProvider can construct them (see registry.ts).
 export {
   registerStorageProvider,
   getStorageProviderFactory,

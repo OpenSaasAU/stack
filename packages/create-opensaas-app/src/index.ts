@@ -23,7 +23,6 @@ interface TemplateOptions {
   projectName: string
   withAuth: boolean
   enableMCP: boolean
-  /** Skip the automatic install → generate after scaffolding. */
   skipInstall: boolean
 }
 
@@ -53,9 +52,6 @@ async function main() {
   const hasAuthFlag = args.includes('--with-auth')
   const hasNoAuthFlag = args.includes('--no-auth')
   const hasAiFlag = args.includes('--with-ai')
-  // Explicit opt-outs so the CLI can run fully non-interactively (e.g. in CI or
-  // an automated first-run guard): `--no-auth` skips the auth prompt and
-  // `--no-ai` skips the AI-tooling prompt and its networked MCP install.
   const hasNoAiFlag = args.includes('--no-ai')
   const skipInstall = args.includes('--no-install') || args.includes('--skip-install')
 
@@ -85,7 +81,6 @@ async function main() {
     process.exit(1)
   }
   if (!projectName) {
-    // Unreachable: validateProjectName rejects empty names. Narrows the type.
     process.exit(1)
   }
 
@@ -170,11 +165,8 @@ async function createProject(options: TemplateOptions) {
       await fs.writeFile(readmePath, rewriteReadmeHeading(readme, projectName))
     }
 
-    // Write a runnable .env so `pnpm generate` works with no manual setup.
     await writeEnvFile(targetDir, projectName, withAuth)
 
-    // Templates ship a Claude Code AI bundle (project CLAUDE.md + .claude/).
-    // Remove it when the user opted out of AI tooling.
     await removeAiTooling(targetDir, enableMCP)
 
     spinner.succeed(chalk.green('Project created!'))
@@ -183,8 +175,6 @@ async function createProject(options: TemplateOptions) {
       await installMCPServer()
     }
 
-    // Auto-run install → generate so the project is ready for `pnpm dev`
-    // immediately. Opt out entirely with --no-install.
     const autoRan = skipInstall ? false : await runSetup(targetDir, projectName)
 
     console.log(chalk.green('\n✅ Your project is ready!\n'))
@@ -217,13 +207,6 @@ async function createProject(options: TemplateOptions) {
   }
 }
 
-/**
- * Write a runnable `.env` into the scaffolded project.
- *
- * The basic template gets canonical env files. The auth template ships a
- * complete `.env.example` (database + Better-auth variables), so its `.env` is
- * seeded from that example to preserve those extra variables.
- */
 async function writeEnvFile(
   targetDir: string,
   projectName: string,
@@ -243,11 +226,6 @@ async function writeEnvFile(
   await fs.writeFile(envExamplePath, envExample)
 }
 
-/**
- * Run install → generate in the new project so `pnpm dev` works immediately.
- * Stops at the first failure and prints a recoverable message naming the
- * failed step. Returns whether every step succeeded.
- */
 async function runSetup(targetDir: string, projectName: string): Promise<boolean> {
   for (const step of planSetupSteps()) {
     console.log(chalk.cyan(`\n▶ ${step.title}...`))
