@@ -6,6 +6,9 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import prettier from 'eslint-config-prettier'
 import globals from 'globals'
 import starterAuthGuardrails from './examples/starter-auth/eslint.config.js'
+import noComments from './scripts/eslint-rules/no-comments.js'
+
+const local = { rules: { 'no-comments': noComments } }
 
 export default [
   {
@@ -21,6 +24,7 @@ export default [
       '**/__generated__/**',
       '**/.design-sync/**',
       '.claude/worktrees/**',
+      '.agents/**',
       // Research spikes under specs/ are throwaway scripts run against pre-release
       // APIs and deliberately reach @internal surfaces; they are evidence, not shipped code.
       'specs/**/spikes/**',
@@ -103,6 +107,16 @@ export default [
     rules: {
       'no-console': ['warn', { allow: ['warn', 'error', 'log'] }],
     },
+  },
+  {
+    files: ['**/*.{js,mjs,cjs,ts,tsx,mts,cts}'],
+    plugins: { local },
+    rules: { 'local/no-comments': 'error' },
+  },
+  {
+    files: ['packages/*/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', '**/__tests__/**', '**/tests/**'],
+    rules: { 'local/no-comments': ['error', { allowExportedDocs: true }] },
   },
   ...starterAuthGuardrails.map((entry) => ({ ...entry, basePath: 'examples/starter-auth' })),
   prettier,
