@@ -243,6 +243,7 @@ export type {
 // driver's own, and their predicates (ADR-0042). The Unsafe surface is excluded
 // and yields the driver's error unchanged.
 export {
+  ColumnLimitExceeded,
   DatabaseError,
   SerializationFailure,
   UniqueConstraintViolation,
