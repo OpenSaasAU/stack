@@ -422,6 +422,19 @@ async function reachable(
   return row !== null
 }
 
+async function clearsHiddenEdge(
+  key: { column: string; target: string },
+  fieldKey: string,
+  args: LowerRelationInputArgs,
+): Promise<boolean> {
+  if (args.context._isSudo === true) return false
+  if (args.inputData[fieldKey] !== null) return false
+  const stored = args.originalItem?.[key.column]
+  if (args.originalItem === undefined || stored === undefined || stored === null) return false
+  if (!isRowId(stored)) return true
+  return !(await reachable(key.target, stored, args))
+}
+
 export interface LowerRelationInputArgs {
   listName: string
   config: OpenSaasConfig
@@ -432,6 +445,8 @@ export interface LowerRelationInputArgs {
   data: Record<string, unknown>
   /** What the caller supplied; an edge whose id is not the caller's own is a hook's and is trusted. */
   inputData: Record<string, unknown>
+  /** The locked row an update writes over; absent on create. */
+  originalItem?: Record<string, unknown>
 }
 
 /**
@@ -475,6 +490,10 @@ export async function lowerRelationInput(args: LowerRelationInputArgs): Promise<
 
     if (key.kind === 'foreignKey') {
       foreignKeyIdOf(listName, key, value)
+      if (value === null && (await clearsHiddenEdge(key, fieldKey, args))) {
+        lowered ??= { ...data }
+        delete lowered[fieldKey]
+      }
       continue
     }
 
@@ -482,6 +501,7 @@ export async function lowerRelationInput(args: LowerRelationInputArgs): Promise<
     delete lowered[fieldKey]
     if (value === undefined) continue
     if (value === null) {
+      if (await clearsHiddenEdge(key, fieldKey, args)) continue
       lowered[key.column] = null
       continue
     }

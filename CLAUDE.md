@@ -1242,6 +1242,7 @@ These are decisions, not defects. `specs/prisma-8/architecture-spec.md` section 
 - `needs` outranks a read denial, so `needs: ['passwordHash']` is a real leak channel owned by whoever writes it
 - A `resolveOutput` hook reading an undeclared column breaks silently unless it is typed through `Lists.<List>.TypeInfo`, where it is a compile error
 - Every to-one read off an included row is a null check, `NOT NULL` column or not
+- A list of more than 50 columns cannot be included: Prisma's generated SQL passes Postgres's 100-argument function limit (`cannot pass more than 100 arguments to a function`), so the read fails with `ColumnLimitExceeded`, which names the list and the limit (#2243). Read such a list on its own. Only `all()` and `first()` name the list; other terminals surface the generic database error.
 - A `read` rule that reaches for a relation the row does not carry denies, so a rule reading a relation grants only where the read delivers it whole. Enumerating such a row or writing through `item` denies too, and each rule evaluation pays for a `Proxy` (ADR-0082)
 - A zoneless `Timestamp` column needs a UTC database session: otherwise `createdAt` (database `now()`) and `updatedAt` (ORM) disagree by the offset, and `new Date(row.at)` on the zoneless read value parses it as process-local time whatever the session, so append `Z` first for a UTC value
 - A secured read holds its whole result; bounding a large read is the caller's job
@@ -1251,6 +1252,7 @@ These are decisions, not defects. `specs/prisma-8/architecture-spec.md` section 
 - Inserting a child and then taking `.forUpdate()` on its parent can deadlock against a racer doing the same. Lock the parent first (ADR-0078)
 - A list whose computed field declares a relation pays one more read per write, and that read fetches every visible child on every write, while the row lock is held: `update` took 4 ms at 1k children, 33 ms at 20k and 150 ms at 100k, against 1 ms for a list with no relation in `needs`. Its `delete` returns the row as it stood at the lock, before `beforeOperation` (ADR-0081)
 - A required column added to a populated table is classed `additive` by Prisma's planner, applied with no consent, and filled with `''`, `0`, `{}` or epoch; turning on `db.timestamps` gives every existing row `updatedAt = 1970-01-01`. Dev and production behave the same, and the plan output does not identify the backfilled column, so the stack prints no warning. Give the column a real `defaultValue`, or backfill in two steps (see the migration guide). (#2177)
+- A session cannot clear a to-one edge whose target it cannot query: the `null` is dropped and the write reports success, so it gets no signal that the edge stayed (ADR-0075)
 - A required-foreign-key cycle is unwritable through the secured surface
 - `contains` and text equality in filter URLs are case-insensitive; a to-many count filter other than presence degrades to free text
 - An approximate vector scan under a selective access filter can return fewer rows than asked for

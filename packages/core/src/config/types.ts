@@ -2664,6 +2664,9 @@ export interface BulkActionResult {
  * server-side functions and never leave the server — the client sends `key`
  * back through the generic server action, which looks the handler up and runs
  * it with the freshly-rebuilt secured context.
+ *
+ * Dispatch requires the list's `query` operation access; a handler with side
+ * effects outside `context.db` still needs its own `hasAccess`.
  */
 export interface BulkAction {
   /**
