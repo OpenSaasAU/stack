@@ -5,7 +5,6 @@ import { z } from 'zod'
 import { validateFieldConfig } from '@opensaas/stack-core'
 import type { OpenSaasConfig } from '@opensaas/stack-core'
 
-/** `getContractField` takes the full config; an embedding column reads nothing from it. */
 const CONFIG: OpenSaasConfig = { db: { provider: 'postgresql' }, lists: {} }
 
 describe('Embedding Field', () => {
@@ -14,8 +13,6 @@ describe('Embedding Field', () => {
       const field = embedding()
 
       expect(field.type).toBe('embedding')
-      // Left undeclared, so ragPlugin can resolve it from the provider; the
-      // column falls back to OpenAI's 1536 when nothing declares one.
       expect(field.dimensions).toBeUndefined()
       const descriptor = field.getContractField!('contentEmbedding', 'Article', CONFIG)
       if (descriptor.kind !== 'columns') throw new Error('an embedding emits columns')
@@ -24,7 +21,7 @@ describe('Embedding Field', () => {
         type: 'Vector',
         args: [1536],
       })
-      expect(field.autoGenerate).toBe(false) // No sourceField
+      expect(field.autoGenerate).toBe(false)
     })
 
     it('should create embedding field with custom dimensions', () => {
@@ -113,7 +110,7 @@ describe('Embedding Field', () => {
       const schema = field.getZodSchema!('embedding', 'create')
 
       const invalidEmbedding = {
-        vector: [0.1, 0.2], // Only 2 dimensions, expected 3
+        vector: [0.1, 0.2],
         metadata: {
           model: 'test',
           provider: 'test',
@@ -132,7 +129,6 @@ describe('Embedding Field', () => {
       const invalidEmbedding = {
         vector: [0.1, 0.2, 0.3],
         metadata: {
-          // Missing required fields
           model: 'test',
         },
       }
@@ -191,11 +187,6 @@ describe('Embedding Field', () => {
       ).toEqual([])
     })
 
-    /**
-     * The gate is what stands between a multi-column field and an `unknown`
-     * everywhere it is read (#1292), so the passing case above only means
-     * something if the failing one is reachable.
-     */
     it('is the check that would catch a dropped outputType', () => {
       const field = embedding({ sourceField: 'content' })
       delete field.outputType
@@ -210,8 +201,6 @@ describe('Embedding Field', () => {
     it('passes it on the contract and its own TypeScript face', () => {
       const field = embedding({ sourceField: 'content' })
 
-      // One field, two columns of different types — no single column type
-      // describes it, so the gate takes the descriptor plus a declared face.
       expect(typeof field.getContractField).toBe('function')
       expect(field.outputType).toBe("import('@opensaas/stack-rag').StoredEmbedding | null")
       expect(field.getColumnNames?.('contentEmbedding')).toEqual([
@@ -593,8 +582,6 @@ describe('Embedding Field', () => {
       const field = embedding({ sourceField: '' })
 
       expect(field.sourceField).toBe('')
-      // Empty string is truthy (it's a defined value), so autoGenerate will be true
-      // unless explicitly set to false
       expect(field.autoGenerate).toBe(true)
     })
   })

@@ -74,7 +74,6 @@ describe('redactEmbeddingForClient', () => {
     expect(result).toMatchObject({ isSet: true, dimensions: 3, vector: null })
   })
 
-  // A form re-serialising its own initial data hands back what it was given.
   it('is idempotent over its own output', () => {
     const once = redactEmbeddingForClient(STORED, { showVector: false, showMetadata: true })
     const twice = redactEmbeddingForClient(once, { showVector: false, showMetadata: true })
@@ -119,8 +118,6 @@ describe('embedding() client serialization', () => {
     })
   })
 
-  // The admin UI's submit transform skips any value carrying `isSet`, which is
-  // what stops a redacted embedding being sent back over the stored one.
   it('marks the serialized value so the item form does not resubmit it', () => {
     const field = embedding({ dimensions: 4 })
     const serialized = field.ui?.valueForClientSerialization?.({ value: STORED })

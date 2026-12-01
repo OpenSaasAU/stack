@@ -1,10 +1,3 @@
-// What `embedding()` promises against a real schema: a native vector column
-// with its metadata beside it, ranked by `nearest()`, assembled back into one
-// value on the way out, and write-denied to application code (ADR-0045).
-//
-// Rows are seeded by writing their source text through `context.db`, so every
-// vector under assertion is one the plugin's own generation hook produced.
-
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import pg from 'pg'
 import { config as defineConfig } from '@opensaas/stack-core'
@@ -25,17 +18,12 @@ import { ragPlugin } from './plugin.js'
 
 const BOOT = 120_000
 
-/**
- * A provider whose output is a pure function of its text, so an assertion on
- * the ranking is about the column and the terminal rather than about a model.
- */
 const VECTORS: Record<string, number[]> = {
   red: [1, 0, 0],
   reddish: [0.8, 0.6, 0],
   blue: [0, 1, 0],
 }
 
-/** Texts no field is written with directly — only a hook can produce them. */
 const DERIVED: Record<string, number[]> = {
   'red hot': [0, 0, 1],
   'slow red': [1, 0, 0],
@@ -79,10 +67,6 @@ const source: OpenSaasConfig = {
         contentEmbedding: embedding({ sourceField: 'content', dimensions: 3 }),
       },
       hooks: {
-        // The derive-from-input pattern the root CLAUDE.md documents, written
-        // exactly as an app would write it — unguarded. Run again over a
-        // payload naming only the embedding, it joins two undefineds and
-        // destroys `content` (ADR-0068).
         resolveInput: ({ resolvedData }) => ({
           ...resolvedData,
           content: [resolvedData.title, resolvedData.body].join(' '),
@@ -96,7 +80,6 @@ const source: OpenSaasConfig = {
   },
 }
 
-/** One entry per list-level `afterOperation` the `Derived` list fires. */
 const derivedAfterOperations: string[] = []
 
 const metadata = {
@@ -106,7 +89,6 @@ const metadata = {
   generatedAt: '2026-01-01T00:00:00.000Z',
 }
 
-/** What the generation hook stamps beside a vector it produced itself. */
 const generatedMetadata = { model: 'fake-3', provider: 'fake', dimensions: 3 }
 
 let database: TestDatabase
@@ -115,7 +97,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-/** The client's own collection, as the harness exposes it (ADR-0057). */
 function collection(model: string): Record<string, unknown> {
   const namespace: unknown = Reflect.get(database.client.orm, 'public')
   if (!isRecord(namespace)) throw new Error('no public namespace')
@@ -124,11 +105,6 @@ function collection(model: string): Record<string, unknown> {
   return found
 }
 
-/**
- * The plugin's escalated write, off the context a live `getContext` built. It
- * is keyed by a module-private symbol precisely so no string key names it, so a
- * test reaches it the only way anything can.
- */
 function embeddingWriterOf(
   context: unknown,
 ): (listKey: string, id: string, fieldName: string, stored: unknown) => Promise<void> {
@@ -148,12 +124,6 @@ function embeddingWriterOf(
   }
 }
 
-/**
- * A row built off the secured surface, for the one shape the surface cannot
- * produce: metadata present with no vector beside it. Do not reach for this to
- * seed a vector — every other row here is written through `context.db` so the
- * vector under assertion is the plugin's own output.
- */
 function seedOffSurface(model: string, row: object): Promise<void> {
   const target = collection(model)
   const create: unknown = target.create
@@ -163,7 +133,6 @@ function seedOffSurface(model: string, row: object): Promise<void> {
   })
 }
 
-/** Writes the source text and lets the plugin's hook produce the vector. */
 async function writeSource(content: string): Promise<string> {
   const created = await database.context(null).db.Article.create({ data: { content } })
   const id = created?.id
@@ -171,11 +140,6 @@ async function writeSource(content: string): Promise<string> {
   return id
 }
 
-/**
- * PGlite bundles pgvector, so the default harness always runs this suite. A
- * server reached through the escape must have been provisioned with it
- * (ADR-0065); one that was not skips by name rather than failing.
- */
 const escape = readDatabaseEscape()
 const available =
   escape.kind !== 'postgres' ||
@@ -214,9 +178,6 @@ describe.skipIf(!available)(
 
       const stored = await database.context(null).db.Article.where({}).first()
 
-      // toEqual, not toMatchObject: the assembled value carries these two keys
-      // and no more, which is the same leak the line below checks for on the
-      // row. `generatedAt` and `sourceHash` are the hook's own output.
       expect(stored?.contentEmbedding).toEqual({
         vector: [1, 0, 0],
         metadata: {
@@ -261,10 +222,6 @@ describe.skipIf(!available)(
     })
 
     test('a row with no vector reads back as a null embedding', async () => {
-      // Metadata present and the vector absent, so a null answer can only come
-      // from the vector column. No write through `context.db` can produce that
-      // row — the generation hook writes both columns or neither — so this one
-      // is built off the surface on purpose.
       await seedOffSurface('Article', { content: 'red', contentEmbeddingMetadata: metadata })
 
       const stored = await database.context(null).db.Article.where({}).first()
@@ -279,9 +236,6 @@ describe.skipIf(!available)(
 
       const matches = await database.context(null).db.Article.nearest('contentEmbedding', [1, 0, 0])
 
-      // cos([1,0,0], [0.8,0.6,0]) = 0.8 / (1 × 1.0) = 0.8, so cosine distance
-      // is 0.2 and `1 - distance` scores it 0.8. blue is orthogonal: 0.
-      // Compared with a tolerance because pgvector stores float4.
       expect(matches.map((match) => match.item.content)).toEqual(['red', 'reddish', 'blue'])
       const scores = matches.map((match) => match.score)
       expect(scores[0]).toBeCloseTo(1, 5)
@@ -290,9 +244,6 @@ describe.skipIf(!available)(
     })
 
     test('the embedded text is the persisted source, not the caller’s input', async () => {
-      // `content` is named nowhere in the write — a list-level resolveInput
-      // derives it — so a hook reading `inputData` instead of the committed row
-      // would find nothing to embed.
       await database.context(null).db.Derived.create({ data: { title: 'red', body: 'hot' } })
 
       const stored = await database.context(null).db.Derived.where({}).first()
@@ -305,9 +256,6 @@ describe.skipIf(!available)(
     })
 
     test('the generation write leaves the derived source it did not name intact', async () => {
-      // The corruption ADR-0068 closes: a generation write that re-ran this
-      // list's resolveInput would rewrite `content` as the join of two
-      // undefineds and embed *that*, silently, in the row the caller just made.
       await database.context(null).db.Derived.create({ data: { title: 'red', body: 'hot' } })
 
       const stored = await database.context(null).db.Derived.where({}).first()
@@ -328,9 +276,6 @@ describe.skipIf(!available)(
 
       await database.context(null).db.Derived.create({ data: { title: 'red', body: 'hot' } })
 
-      // One logical change, one side effect. A generation write driven through
-      // the secured `db` surface would fire this a second time for the update
-      // it makes to the embedding column.
       expect(derivedAfterOperations).toEqual(['after'])
     })
 
@@ -358,9 +303,6 @@ describe.skipIf(!available)(
       })
 
       test('the write the throw refused never reaches the columns', async () => {
-        // An empty source returns the generation hook early, so the column is
-        // null for the whole test and the refused write is the only thing that
-        // could have filled it.
         const id = await writeSource('')
         const before = await database.context(null).db.Article.where({}).first()
         expect(before?.contentEmbedding).toBeNull()
@@ -390,17 +332,6 @@ describe.skipIf(!available)(
         })
       })
 
-      /**
-       * The plugin's own write, driven end to end: the symbol-keyed service a
-       * live `getContext` built, over the real column, read back through the
-       * secured surface.
-       *
-       * The source text is empty on purpose. The write commits, so the field's
-       * own `afterTransaction` runs on the way out; over a non-empty source it
-       * would regenerate the embedding and this assertion would be reading the
-       * hook's output rather than the writer's. An empty source returns the
-       * hook early, leaving the bytes under test the ones the writer put there.
-       */
       test('the plugin\u2019s escalated write reaches the column', async () => {
         const id = await writeSource('')
         const seeded = await database.context(null).db.Article.where({}).first()
@@ -416,15 +347,6 @@ describe.skipIf(!available)(
   },
 )
 
-/**
- * Where the write denial meets the two rules around it. `embedding()` is a
- * multi-column field, so its refusal comes from `splitMultiColumnFields`
- * (#568), which the Write Pipeline (#1152) reaches only after the operation
- * gate has had its say: a field-denied write throws and names the field, while
- * a caller the operation gate turned away gets the silent `null` and learns
- * nothing (ADR-0031). `allowManualWrites` is the third case — the same payload
- * on a field that opted out of the denial.
- */
 const combined: OpenSaasConfig = {
   db: { provider: 'postgresql' },
   plugins: [ragPlugin({ provider: { type: 'fake', dimensions: 3 } })],
@@ -520,13 +442,6 @@ describe.skipIf(!available)(
   },
 )
 
-/**
- * #1282: the regeneration skip used to read the stored hash off the write's
- * own Field Visibility output — the caller's projection — rather than the
- * row. A session denied read on the embedding field (a natural thing to
- * write for it) always saw that hash as `undefined`, so every subsequent
- * write, whatever it touched, paid for a fresh provider call forever.
- */
 const restrictedCalls: string[] = []
 
 const restrictedProvider: EmbeddingProvider = {
@@ -554,8 +469,6 @@ const restrictedSource: OpenSaasConfig = {
       fields: {
         title: text(),
         content: text(),
-        // A natural thing to write: an embedding column only an admin
-        // session may read, denied row-independently for everyone else.
         contentEmbedding: embedding({
           sourceField: 'content',
           dimensions: 3,
@@ -595,9 +508,6 @@ describe.skipIf(!available)(
       if (typeof id !== 'string') throw new Error('the create returned no row')
       expect(restrictedCalls).toEqual(['red'])
 
-      // The caller cannot read `contentEmbedding` at all, so the row this
-      // update sees back carries none of it — exactly the projection the
-      // old, buggy comparison read its "current" hash through.
       const updated = await restricted.context(null).db.Restricted.update({
         where: { id },
         data: { title: 'b' },
@@ -605,7 +515,6 @@ describe.skipIf(!available)(
       expect(updated).toMatchObject({ title: 'b' })
       expect(updated).not.toHaveProperty('contentEmbedding')
 
-      // Second write leaving `content` alone: no second provider call.
       expect(restrictedCalls).toEqual(['red'])
     })
 

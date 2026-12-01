@@ -22,7 +22,6 @@ import {
 
 const MAX_SEMANTIC_SEARCH_LIMIT = 100
 
-/** The pgvector extension pack, which the app author never has to name (ADR-0049). */
 const PGVECTOR_EXTENSION = {
   name: 'pgvector',
   from: '@prisma/orm-extension-pgvector',
@@ -32,20 +31,6 @@ function isEmbeddingField(field: { type?: string }): field is EmbeddingField {
   return field.type === 'embedding'
 }
 
-/**
- * An embedding field's effective `read` rule: its source field's own `read`
- * rule AND its author's own, if it declared one — a session denied the
- * source text may not read the vector, the hash or a `nearest()` ranking
- * either, since all three are encodings of that text (ADR-0045).
- *
- * The source rule is resolved off `context._config` — the request's own
- * fully resolved config — at CALL time, not captured here at plugin `init`
- * time. `init` runs once per plugin in dependency order, and another plugin
- * (or `extendList`) can still edit the source field's access after this one
- * runs; reading it live is what keeps this correct regardless of that
- * ordering, and it is the same config the running request itself was built
- * from — never a snapshot.
- */
 function composeSourceReadAccess(
   listKey: string,
   sourceFieldName: string,
@@ -54,10 +39,6 @@ function composeSourceReadAccess(
   return async (args) => {
     const config = args.context._config
     if (config === undefined) {
-      // Same posture as `ownedField()` in core's `plugin-field-write.ts`: a
-      // context core built always carries `_config`, so this only fires for a
-      // hand-built double missing it — and defaulting to "no source rule" here
-      // would silently reopen the exact leak this function exists to close.
       throw new Error(
         `RAG plugin: cannot resolve "${listKey}.${sourceFieldName}"'s read access — the context ` +
           `carries no config to resolve the source field against.`,
@@ -70,17 +51,6 @@ function composeSourceReadAccess(
   }
 }
 
-/**
- * The seat of the plugin's escalated write. Keyed by a module-private symbol
- * and absent from {@link RAGRuntimeServices}, so it is on neither the package's
- * exported surface nor the generated `PluginServices` face — the write reaches
- * the embedding's columns past this field's own denial and past the list's
- * operation access, and only the generation hook below may hold that
- * (ADR-0045). It runs no hook: a write carrying this column alone would lie to
- * every hook it ran (ADR-0068). Application code that maintains its own
- * vectors uses `embedding({ allowManualWrites: true })` and an ordinary
- * `context.db` write, which runs the whole pipeline as usual.
- */
 const WRITE_EMBEDDING = Symbol('rag.writeEmbedding')
 
 type EmbeddingWriter = (
@@ -109,16 +79,6 @@ function rowId(value: unknown): string | number | undefined {
   return typeof value === 'string' || typeof value === 'number' ? value : undefined
 }
 
-/**
- * MCP tool arguments arrive as whatever the assistant sent — `McpCustomTool`
- * types `input` loosely, and `handleCustomTool` validates an `inputSchema`
- * only when it is a Zod schema, so this tool's plain JSON Schema is never
- * enforced and its arguments reach the handler raw.
- *
- * A wrongly-typed argument is refused by name rather than replaced by the
- * default: silently answering a different question than the one asked is
- * worse for an assistant caller than an error it can correct.
- */
 function toolArg(input: unknown, key: string): unknown {
   return typeof input === 'object' && input !== null ? Reflect.get(input, key) : undefined
 }
@@ -141,16 +101,10 @@ function numberArg(input: unknown, key: string, toolName: string): number | unde
   return value
 }
 
-/** `row` without the named keys — used to drop embedding columns from a search result. */
 function omit(row: Record<string, unknown>, keys: ReadonlySet<string>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(row).filter(([key]) => !keys.has(key)))
 }
 
-/**
- * A provider's output dimension where it is known without calling anything.
- * OpenAI's models each have a fixed size; Ollama declares its own; a custom
- * provider that declares none is exempt from the generate-time check.
- */
 function knownDimensions(provider: EmbeddingProviderConfig): number | undefined {
   if (provider.type === 'openai') {
     const model: unknown = Reflect.get(provider, 'model') ?? 'text-embedding-3-small'
@@ -194,24 +148,12 @@ export function ragPlugin(config: RAGConfig): Plugin {
   const normalized = normalizeRAGConfig(config)
   const reportGenerationFailure = createGenerationFailureReporter()
 
-  /**
-   * Whether `name` is a provider this plugin was given. `Object.hasOwn` rather
-   * than `in`: `providers` is an ordinary object, so `in` answers for
-   * `toString` and `constructor` too.
-   */
   const providerIsDeclared = (name: string | undefined): boolean =>
     name === undefined ||
     name === 'default' ||
     Object.hasOwn(normalized.providers, name) ||
     name === normalized.provider?.type
 
-  /**
-   * The provider a name resolves to, or null when the plugin does not declare
-   * it. A name that is not declared never falls back to the default: the
-   * provider fixes a column's dimension, so the fallback silently produced a
-   * column of the wrong width. `beforeGenerate` refuses the same names, so the
-   * generate-time and runtime answers agree.
-   */
   const providerFor = (name: string | undefined): EmbeddingProviderConfig | null => {
     if (!providerIsDeclared(name)) return null
     if (name === undefined || name === 'default') return normalized.provider
@@ -235,8 +177,6 @@ export function ragPlugin(config: RAGConfig): Plugin {
     init: async (context) => {
       context.addExtension(PGVECTOR_EXTENSION)
 
-      // Inject embedding fields for searchable() fields first — the pass
-      // below, which wires up autoGenerate hooks, must see these before it runs.
       for (const [listName, listConfig] of Object.entries(context.config.lists)) {
         const embeddingFieldsToInject: Record<string, ReturnType<typeof embedding>> = {}
 
@@ -261,11 +201,6 @@ export function ragPlugin(config: RAGConfig): Plugin {
         }
       }
 
-      // Every embedding field that names a sourceField — searchable()-injected
-      // above, or declared directly as embedding({ sourceField }) — reads no
-      // more than its source does (ADR-0045). This also catches the fields
-      // injected by the pass above, since extendList mutates context.config.lists
-      // in place.
       for (const [listName, listConfig] of Object.entries(context.config.lists)) {
         for (const [fieldName, fieldConfig] of Object.entries(listConfig.fields)) {
           if (!isEmbeddingField(fieldConfig) || fieldConfig.sourceField === undefined) continue
@@ -288,10 +223,6 @@ export function ragPlugin(config: RAGConfig): Plugin {
         }
       }
 
-      // A field that declares no dimension takes its provider's, so an app on a
-      // 768-dimension model writes `searchable(text())` without repeating the
-      // number at every call site. Only a provider that declares none of its
-      // own reaches `embedding()`'s default.
       for (const [listName, listConfig] of Object.entries(context.config.lists)) {
         for (const [fieldName, fieldConfig] of Object.entries(listConfig.fields)) {
           if (!isEmbeddingField(fieldConfig) || fieldConfig.dimensions !== undefined) continue
@@ -306,8 +237,6 @@ export function ragPlugin(config: RAGConfig): Plugin {
         }
       }
 
-      // Also catches embedding fields injected by the pass above (extendList
-      // mutates context.config.lists in place, so this loop sees them too).
       for (const [listName, listConfig] of Object.entries(context.config.lists)) {
         for (const [fieldName, fieldConfig] of Object.entries(listConfig.fields)) {
           if (!isEmbeddingField(fieldConfig) || !fieldConfig.autoGenerate) continue
@@ -322,24 +251,6 @@ export function ragPlugin(config: RAGConfig): Plugin {
 
           context.extendList(listName, {
             hooks: {
-              // The embedding is write-denied to application code, so the
-              // plugin writes its own columns past that denial and runs no
-              // hook doing it (ADR-0045, ADR-0068) — and after the write's own
-              // transaction settles, because the provider call is a network
-              // round trip that has no business holding a connection.
-              //
-              // Known limits: the row is already committed by the time this
-              // runs, so none of the three gaps below can abort it. Nothing in
-              // this hook is allowed to throw past the try/catch below,
-              // including the escalated-write lookup — a throw here would
-              // reach only onAfterTransactionError instead of this plugin's own
-              // logging (#1342).
-              //  - #1271: a nested record is never embedded — `afterTransaction`
-              //    carries a persisted `item` for the top-level record only.
-              //  - #1271: a provider failure is logged, not thrown. The write
-              //    the caller made did succeed, and reporting it as a failure
-              //    would invite a retry that duplicates the row. A failed update
-              //    clears the previous embedding; there is no regeneration path yet.
               afterTransaction: async (args) => {
                 if (args.status !== 'committed') return
                 if (args.operation !== 'create' && args.operation !== 'update') return
@@ -388,12 +299,6 @@ export function ragPlugin(config: RAGConfig): Plugin {
                 try {
                   const write = embeddingWriter(args.context)
 
-                  // `item` already passed through THIS write's own Field
-                  // Visibility, so a session denied read on `sourceField` or
-                  // the embedding sees `undefined` there regardless of the
-                  // row's real contents. Read both again, past every access
-                  // check, so the regeneration check below sees the row
-                  // rather than this session's projection of it (#1282).
                   const persisted = await readForRegenerationCheck(
                     args.context,
                     listName,
@@ -475,10 +380,6 @@ export function ragPlugin(config: RAGConfig): Plugin {
             const providerNames = new Map(
               embeddingFields.map(([name, fieldConfig]) => [name, fieldConfig.provider]),
             )
-            // Every embedding field on this list, not only the one searched —
-            // a result still carries the OTHER embedding columns too, and each
-            // is a vector plus its metadata that the assistant never asked for
-            // (#1297).
             const embeddingFieldNames = new Set(embeddingFields.map(([name]) => name))
 
             context.registerMcpTool({
@@ -528,10 +429,6 @@ export function ragPlugin(config: RAGConfig): Plugin {
                 const minScore = numberArg(input, 'minScore', toolName)
                 const field = stringArg(input, 'field', toolName) ?? defaultField
 
-                // The field's own provider, not the plugin's default: a
-                // provider fixes the width of the vector it produces, and
-                // `nearest()` validates the query vector against the column's
-                // declared dimension.
                 if (!providerNames.has(field)) {
                   throw new Error(
                     `${toolName}: "${field}" is not an embedding field of ${listName}. Searchable ` +
@@ -569,18 +466,9 @@ export function ragPlugin(config: RAGConfig): Plugin {
         }
       }
 
-      // Access at runtime via: config._pluginData.rag
       context.setPluginData<NormalizedRAGConfig>('rag', normalized)
     },
 
-    /**
-     * Refuse a schema fact that is already known to be wrong: a datasource no
-     * embedding column can be lowered onto, a field naming a provider the
-     * plugin does not declare, a declared dimension that disagrees with its
-     * provider's, and an Ollama provider with no dimension at all. All four
-     * are checked here rather than in the generator, which knows nothing about
-     * embedding providers (ADR-0045).
-     */
     beforeGenerate: (generateConfig: OpenSaasConfig) => {
       const dbProvider: string = generateConfig.db.provider
       if (dbProvider !== 'postgresql') {
@@ -632,8 +520,6 @@ export function ragPlugin(config: RAGConfig): Plugin {
             )
           }
 
-          // A field that declared nothing took its provider's dimension in
-          // `init`, so only an author's own value can disagree here.
           const declared = fieldConfig.dimensions
           const providerConfig = providerFor(providerName)
           const providerDimensions =
@@ -719,20 +605,6 @@ function embeddingWriter(context: AccessContext): EmbeddingWriter {
   return services[WRITE_EMBEDDING]
 }
 
-/**
- * Reads `sourceField` and the embedding's stored metadata for `id`, past
- * every access-control layer — including the field-level read denial
- * `embedding()` is a natural thing to write for itself. `item` on a
- * transaction-boundary hook has already been through THIS write's own Field
- * Visibility, so a session denied read on either column would see
- * `undefined` there whatever the row actually holds (#1282).
- * `readPluginOwnedRow` is the read-side twin of the escalated write below,
- * over the same engine-owned target-read machinery — one extra id-scoped
- * read per write, on every list with an `autoGenerate` field, whether or not
- * it is read-restricted. It has no column projection, so it fetches the
- * whole row; only the metadata column's `sourceHash` is used off it, which
- * sidesteps reassembling the field's own `StoredEmbedding` shape.
- */
 async function readForRegenerationCheck(
   context: AccessContext,
   listKey: string,
@@ -753,7 +625,6 @@ async function readForRegenerationCheck(
   }
 }
 
-/** The `sourceHash` on a stored embedding's metadata, when there is one. */
 function storedSourceHash(metadata: unknown): string | undefined {
   if (metadata === null || typeof metadata !== 'object') return undefined
   const hash: unknown = Reflect.get(metadata, 'sourceHash')

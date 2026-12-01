@@ -8,7 +8,6 @@ import {
 } from './batch.js'
 import type { EmbeddingProvider } from '../providers/types.js'
 
-// Mock embedding provider
 function createMockProvider(delayMs: number = 0): EmbeddingProvider {
   return {
     type: 'mock',
@@ -56,7 +55,6 @@ describe('batchProcess', () => {
       batchSize: 3,
     })
 
-    // Should be called 4 times: 3 + 3 + 3 + 1
     expect(provider.embedBatch).toHaveBeenCalledTimes(4)
   })
 
@@ -196,18 +194,18 @@ describe('batchProcess', () => {
     })
 
     expect(result.embeddings).toHaveLength(1)
-    expect(provider.embedBatch).toHaveBeenCalledTimes(3) // Initial + 2 retries
+    expect(provider.embedBatch).toHaveBeenCalledTimes(3)
   })
 
   it('should track duration', async () => {
-    const provider = createMockProvider(10) // 10ms delay
+    const provider = createMockProvider(10)
     const texts = ['Text 1', 'Text 2']
 
     const result = await batchProcess({
       provider,
       texts,
       batchSize: 1,
-      rateLimit: 1000, // High rate limit to minimize delay
+      rateLimit: 1000,
     })
 
     expect(result.stats.duration).toBeGreaterThan(0)
@@ -229,7 +227,7 @@ describe('batchProcess', () => {
 
 describe('RateLimiter', () => {
   it('should allow requests under rate limit', async () => {
-    const limiter = new RateLimiter(100) // 100 requests per minute
+    const limiter = new RateLimiter(100)
     const setTimeoutSpy = vi.spyOn(global, 'setTimeout')
 
     try {
@@ -237,10 +235,6 @@ describe('RateLimiter', () => {
       await limiter.waitForSlot()
       await limiter.waitForSlot()
 
-      // Under the limit, each slot resolves without scheduling a throttling
-      // delay. Wall-clock elapsed time is a poor proxy for this on a loaded or
-      // coverage-instrumented CI runner (see #1320); the absence of a
-      // `setTimeout` call is the property itself.
       expect(setTimeoutSpy).not.toHaveBeenCalled()
     } finally {
       setTimeoutSpy.mockRestore()
@@ -248,23 +242,21 @@ describe('RateLimiter', () => {
   })
 
   it('should throttle requests exceeding rate limit', { timeout: 70000 }, async () => {
-    const limiter = new RateLimiter(2) // Only 2 requests per minute
+    const limiter = new RateLimiter(2)
 
     const results: number[] = []
 
-    // Try to make 3 requests
     for (let i = 0; i < 3; i++) {
       await limiter.waitForSlot()
       results.push(Date.now())
     }
 
-    // Third request should be delayed
     const delay1 = results[1] - results[0]
     const delay2 = results[2] - results[1]
 
-    expect(delay1).toBeLessThan(1000) // First two are quick
-    expect(delay2).toBeGreaterThan(100) // Third is delayed
-  }) // 70 second timeout for rate limiting test
+    expect(delay1).toBeLessThan(1000)
+    expect(delay2).toBeGreaterThan(100)
+  })
 
   it('should execute function with rate limiting', async () => {
     const limiter = new RateLimiter(100)
@@ -290,14 +282,12 @@ describe('RateLimiter', () => {
 describe('ProcessingQueue', () => {
   it('should process items sequentially with concurrency 1', async () => {
     const processed: number[] = []
-    const queue = new ProcessingQueue(
-      async (item: number) => {
-        processed.push(item)
-        await new Promise((resolve) => setTimeout(resolve, 10))
-        return item * 2
-      },
-      1, // concurrency
-    )
+    const concurrency = 1
+    const queue = new ProcessingQueue(async (item: number) => {
+      processed.push(item)
+      await new Promise((resolve) => setTimeout(resolve, 10))
+      return item * 2
+    }, concurrency)
 
     const promises = [queue.add(1), queue.add(2), queue.add(3)]
 
@@ -310,26 +300,20 @@ describe('ProcessingQueue', () => {
   it('should process items concurrently with concurrency > 1', async () => {
     let inFlight = 0
     let peakInFlight = 0
+    const concurrency = 3
 
-    const queue = new ProcessingQueue(
-      async (item: number) => {
-        inFlight++
-        peakInFlight = Math.max(peakInFlight, inFlight)
-        await new Promise((resolve) => setTimeout(resolve, 10))
-        inFlight--
-        return item * 2
-      },
-      3, // concurrency
-    )
+    const queue = new ProcessingQueue(async (item: number) => {
+      inFlight++
+      peakInFlight = Math.max(peakInFlight, inFlight)
+      await new Promise((resolve) => setTimeout(resolve, 10))
+      inFlight--
+      return item * 2
+    }, concurrency)
 
     const results = await queue.addBatch([1, 2, 3, 4, 5])
 
     expect(results).toEqual([2, 4, 6, 8, 10])
 
-    // Assert concurrency structurally: with 5 items queued at once against a
-    // limit of 3, the peak of simultaneously in-flight processor calls should
-    // reach the limit and never exceed it. Wall-clock duration is a poor proxy
-    // for this property on a loaded CI runner (see #1441).
     expect(peakInFlight).toBe(3)
   })
 
@@ -339,12 +323,10 @@ describe('ProcessingQueue', () => {
       return item
     }, 1)
 
-    // Add items quickly
     queue.add(1)
     queue.add(2)
     queue.add(3)
 
-    // Queue should have items waiting
     expect(queue.size).toBeGreaterThan(0)
   })
 
@@ -354,15 +336,12 @@ describe('ProcessingQueue', () => {
       return item
     }, 2)
 
-    // Start processing
     const promise1 = queue.add(1)
     const promise2 = queue.add(2)
     const promise3 = queue.add(3)
 
-    // Give time for processing to start
     await new Promise((resolve) => setTimeout(resolve, 10))
 
-    // Should have 2 active (concurrency limit)
     expect(queue.activeCount).toBeLessThanOrEqual(2)
 
     await Promise.all([promise1, promise2, promise3])

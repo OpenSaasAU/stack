@@ -97,7 +97,7 @@ export default [
     },
   },
   {
-    files: ['**/*.{js,mjs,cjs,ts,tsx,mts,cts}'],
+    files: ['**/*.{js,mjs,cjs,ts,tsx}'],
     plugins: { local },
     rules: { 'local/no-comments': 'error' },
   },

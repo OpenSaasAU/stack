@@ -48,9 +48,6 @@ export function TiptapField({
   maxHeight,
 }: TiptapFieldProps) {
   const isEditable = mode === 'edit' && !disabled
-  // `undefined` is the "nothing emitted yet" sentinel: `value` is
-  // `JSONContent | null`, so it can never collide with a real incoming value
-  // the way an initial `null` would with a form resetting the field to null.
   const lastEmitted = useRef<JSONContent | undefined>(undefined)
 
   const [linkDraft, setLinkDraft] = useState<string | null>(null)
@@ -68,11 +65,9 @@ export function TiptapField({
       extensions,
       content: value || undefined,
       editable: isEditable,
-      // Don't render immediately on the server to avoid SSR issues
       immediatelyRender: false,
       onUpdate: ({ editor }) => {
         if (!isEditable || !onChange) return
-        // Null-prototype attrs reach server actions as "$T"; keep this clone
         const json: JSONContent = JSON.parse(JSON.stringify(editor.getJSON()))
         lastEmitted.current = json
         onChange(json)
@@ -88,17 +83,8 @@ export function TiptapField({
 
   useEffect(() => {
     if (!editor) return
-    // The parent handing back the very object this editor just emitted is not
-    // an external change. Identity settles the keystroke path in O(1).
     if (value === lastEmitted.current) return
-    // A parent that clones or normalises what it stores defeats that check, so
-    // fall back to comparing serialised forms: `getJSON()` allocates a fresh
-    // object every call, and re-running `setContent` on an unchanged document
-    // resets it and drops the selection mid-typing.
     if (JSON.stringify(value) === JSON.stringify(editor.getJSON())) return
-    // `emitUpdate` defaults to true in Tiptap v3, which would report this
-    // externally-driven change back as if the user had made it — on mount with
-    // a null value that writes an empty document into an untouched field.
     editor.commands.setContent(value ?? '', { emitUpdate: false })
   }, [editor, value])
 
@@ -124,9 +110,6 @@ export function TiptapField({
 
   useEffect(() => {
     if (!editor) return
-    // `setEditable`'s second argument is `emitUpdate`, defaulted to true: it
-    // emits an `update` unconditionally, which this component would report as
-    // a user edit. Changing editability is not a content change.
     editor.setEditable(isEditable, false)
   }, [editor, isEditable])
 
@@ -172,7 +155,6 @@ export function TiptapField({
 
   return (
     <div className="space-y-2">
-      {/* A `for` cannot reach the contenteditable, which takes its name through `aria-labelledby`. */}
       <label
         id={labelId}
         onClick={() => editor?.commands.focus()}
