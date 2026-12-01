@@ -38,7 +38,8 @@ describe('ImageField', () => {
     )
     const file = new File(['x'], 'notes.txt', { type: 'text/plain' })
     const zone = container.querySelector('[class*="border-dashed"]') ?? container.firstElementChild
-    fireEvent.drop(zone as Element, { dataTransfer: { files: [file] } })
+    if (zone === null) throw new Error('no drop zone rendered')
+    fireEvent.drop(zone, { dataTransfer: { files: [file] } })
     expect(screen.getByText('notes.txt is not an image')).toBeInTheDocument()
   })
 })

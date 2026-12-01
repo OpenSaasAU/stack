@@ -252,8 +252,9 @@ export function plainBannerMessage(message: string, fieldErrors?: Record<string,
   const stripped = message.replace(VALIDATION_PREFIX, '')
   if (!fieldErrors) return stripped
   let residue = stripped
-  for (const fieldMessage of Object.values(fieldErrors))
-    residue = residue.split(fieldMessage).join('')
+  for (const fieldMessage of Object.values(fieldErrors)) {
+    if (fieldMessage !== '') residue = residue.split(fieldMessage).join('')
+  }
   return residue.replace(/[\s,;.]/g, '') === '' && stripped !== ''
     ? 'Fix the highlighted fields and try again.'
     : stripped
