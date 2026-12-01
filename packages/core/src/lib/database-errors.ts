@@ -132,8 +132,9 @@ export class ColumnLimitExceeded extends DatabaseError {
 }
 
 export function columnLimitMessage(lists: readonly string[]): string {
-  const named = lists.length > 0 ? ` (${lists.map((list) => `"${list}"`).join(', ')})` : ''
-  return `A read included a list with more than ${INCLUDE_COLUMN_LIMIT} columns${named}, which Postgres cannot return through an include. Read that list on its own instead`
+  const named =
+    lists.length > 0 ? ` Lists over the limit: ${lists.map((list) => `"${list}"`).join(', ')}.` : ''
+  return `A read failed because it reached a list with more than ${INCLUDE_COLUMN_LIMIT} columns, which cannot be returned through an include.${named} Read that list on its own instead`
 }
 
 /** Whether `error` is a serialization failure raised through the secured surface. */
