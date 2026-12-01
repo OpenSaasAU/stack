@@ -46,14 +46,14 @@ describe('ListViewClient', () => {
       const actionsCell = screen.getAllByRole('button', { name: /^Actions for/ })[0].closest('td')
       expect(actionsCell).not.toHaveClass('max-md:sticky')
       expect(actionsCell).toHaveClass('max-md:absolute')
-      expect(screen.getByRole('columnheader', { name: 'Actions' })).toHaveClass('max-md:hidden')
+      expect(screen.getByRole('columnheader', { name: 'Actions' })).toHaveClass('max-md:sr-only')
 
       const row = screen.getByRole('row', { name: /First Post/ })
       expect(row).toHaveClass('max-md:grid')
       const statusCell = within(row)
         .getAllByRole('cell')
         .find((cell) => cell.getAttribute('data-label') === 'Status')
-      expect(statusCell).toHaveClass('max-md:before:content-[attr(data-label)]')
+      expect(statusCell).toHaveClass('max-md:before:content-[attr(data-label)_/_""]')
       expect(screen.getByText('First Post').closest('td')).toHaveClass('max-md:col-span-2')
     })
 
