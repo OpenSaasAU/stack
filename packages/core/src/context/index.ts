@@ -940,6 +940,18 @@ export function getContext<TConfig extends OpenSaasConfig>(
           error: `Bulk action "${props.key}" not found on list "${props.listKey}"`,
         }
       }
+      if (!_isSudo) {
+        const readable = await checkAccess(listConfig.access?.operation?.query, {
+          session: context.session,
+          context,
+        }).catch((error: unknown) => {
+          console.error(`Bulk action "${props.key}" on "${props.listKey}": query rule threw`, error)
+          return false
+        })
+        if (readable !== true && (typeof readable !== 'object' || readable === null)) {
+          return { bulkAction: false, error: 'Access denied' }
+        }
+      }
       if (!(await checkHasAccess(action, context, props.listKey, 'Bulk action'))) {
         return { bulkAction: false, error: 'Access denied' }
       }

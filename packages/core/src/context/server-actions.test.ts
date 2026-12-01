@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
-import type { AccessControlledDB, Session } from '../access/index.js'
+import type { AccessControl, AccessControlledDB, Session } from '../access/index.js'
 import type { BulkAction, OpenSaasConfig, RowAction, RowActionContext } from '../config/types.js'
 import { relationship, text } from '../fields/index.js'
 import { createTestContext, ormClientFor, type TestContext } from '../testing/context.js'
@@ -620,6 +620,69 @@ describe('context.serverAction', () => {
       },
       BOOT,
     )
+
+    describe('dispatch requires the list query access', () => {
+      function run(query: AccessControl, session: Session | null) {
+        const handler = vi.fn(async () => ({ message: 'ran' }))
+        const config = withBulkAction({ handler })
+        config.lists.Post.access = { operation: { ...OPEN, query } }
+        return contextAt(config, session)
+          .serverAction({ listKey: 'Post', action: 'bulkAction', key: 'publish', ids: [] })
+          .then((result) => ({ result, handler }))
+      }
+
+      test(
+        'an anonymous session denied query never runs the handler',
+        async () => {
+          const { result, handler } = await run(() => false, null)
+          expect(result).toEqual({ bulkAction: false, error: 'Access denied' })
+          expect(handler).not.toHaveBeenCalled()
+        },
+        BOOT,
+      )
+
+      test(
+        'a signed-in session denied query never runs the handler',
+        async () => {
+          const { result, handler } = await run(() => false, { userId: 'u1' })
+          expect(result).toEqual({ bulkAction: false, error: 'Access denied' })
+          expect(handler).not.toHaveBeenCalled()
+        },
+        BOOT,
+      )
+
+      test(
+        'a throwing query rule is refused without running the handler',
+        async () => {
+          const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+          try {
+            const { result, handler } = await run(
+              () => {
+                throw new Error('boom')
+              },
+              { userId: 'u1' },
+            )
+            expect(result).toEqual({ bulkAction: false, error: 'Access denied' })
+            expect(handler).not.toHaveBeenCalled()
+          } finally {
+            logged.mockRestore()
+          }
+        },
+        BOOT,
+      )
+
+      test(
+        'a filter-scoped session runs the handler',
+        async () => {
+          const { result, handler } = await run(() => ({ status: { equals: 'x' } }), {
+            userId: 'u1',
+          })
+          expect(result).toEqual({ bulkAction: true, message: 'ran' })
+          expect(handler).toHaveBeenCalledTimes(1)
+        },
+        BOOT,
+      )
+    })
 
     describe('dispatch takes the same strict hasAccess gate as the menu', () => {
       function withBulkHasAccess(hasAccess: () => unknown): OpenSaasConfig {

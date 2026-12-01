@@ -100,6 +100,12 @@ Two rules keep custom actions safe:
   UX affordance — the real boundary is your `handler` running through the secured
   context.
 
+Dispatch also requires the list's `query` operation access: a session denied it
+(a rule returning `false`, or none) gets the generic denial and the handler never
+runs. A rule returning a filter counts as allowed. A handler with side effects
+outside `context.db` (email, external calls, `context.unsafe`) still needs its own
+`hasAccess`.
+
 In the action below `hasAccess` keeps the button off non-admin screens, and the
 `where` on each write is identity-only — a Bulk action addresses rows by the ids
 the selection handed it, never by a secondary column:
