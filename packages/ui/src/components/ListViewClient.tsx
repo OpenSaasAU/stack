@@ -127,6 +127,12 @@ function parseBulkDeleteResult(
   return { deleted: 0, total: attempted }
 }
 
+function parseDeleteReason(result: unknown): string | undefined {
+  if (typeof result !== 'object' || result === null || !('reason' in result)) return undefined
+  const { reason } = result
+  return typeof reason === 'string' && reason.length > 0 ? reason : undefined
+}
+
 /**
  * Read the status line for a custom Bulk or Row action from its server action
  * result, discriminated by `key`: `{ [key]: true, message? }` on success,
@@ -648,9 +654,15 @@ export function ListViewClient({
       return
     }
     const { deleted } = parseBulkDeleteResult(result, 1)
-    setBulkStatus(deleted === 1 ? `“${name}” deleted` : `“${name}” ${NOT_DELETED}`, {
-      handoff: true,
-    })
+    const reason = deleted === 1 ? undefined : parseDeleteReason(result)
+    setBulkStatus(
+      deleted === 1
+        ? `“${name}” deleted`
+        : reason
+          ? `“${name}” not deleted: ${reason}`
+          : `“${name}” ${NOT_DELETED}`,
+      { handoff: true },
+    )
     if (deleted === 1 && selection.isSelected(id)) selection.toggle(id)
     if (deleted === 1 && items.length === 1 && page > 1) refreshFromFirstPage()
     else router.refresh()
