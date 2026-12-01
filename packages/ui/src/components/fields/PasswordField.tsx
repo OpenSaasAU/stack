@@ -77,7 +77,7 @@ export function PasswordField({
   if (!isEditing) {
     return (
       <FieldRoot>
-        <FieldLabel id={fieldLabelId(id)} htmlFor={id}>
+        <FieldLabel id={fieldLabelId(id)} htmlFor={id} required={required && !isPasswordSet}>
           {label}
         </FieldLabel>
         <div>

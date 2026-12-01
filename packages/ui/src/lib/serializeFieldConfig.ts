@@ -173,6 +173,8 @@ export function projectFieldConfig(fieldConfig: FieldConfig): SerializableFieldC
     typeof defaultValue === 'boolean'
   ) {
     config.defaultValue = defaultValue
+  } else if (typeof defaultValue === 'bigint') {
+    config.defaultValue = defaultValue.toString()
   }
 
   if ('virtual' in fieldConfig && fieldConfig.virtual === true) {

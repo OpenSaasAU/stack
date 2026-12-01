@@ -85,6 +85,7 @@ export function ImageField({
   const handleFileSelect = useCallback(
     (file: File) => {
       if (!file.type.startsWith('image/')) {
+        setClientError(`${file.name} is not an image`)
         return
       }
       const problem = validateFile(file, { maxFileSize, acceptedMimeTypes, acceptedExtensions })

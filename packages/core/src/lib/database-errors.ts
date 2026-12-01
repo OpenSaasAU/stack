@@ -5,6 +5,7 @@
 
 /** SQLSTATE a driver reports for a unique-constraint or primary-key violation. */
 const UNIQUE_VIOLATION_SQLSTATE = '23505'
+const FOREIGN_KEY_VIOLATION_SQLSTATE = '23503'
 
 /** SQLSTATEs a driver reports for a serialization failure (`40001`) and a deadlock victim (`40P01`). */
 const RETRYABLE_SQLSTATES: ReadonlySet<string> = new Set(['40001', '40P01'])
@@ -134,6 +135,9 @@ export const SERIALIZATION_FAILURE_MESSAGE =
  */
 export const GENERIC_DATABASE_ERROR_MESSAGE = 'The database refused this operation'
 
+export const FOREIGN_KEY_VIOLATION_MESSAGE =
+  'Other records still depend on this one, or it points at a record that no longer exists'
+
 /**
  * How far down a `cause` chain the driver's own error is looked for.
  *
@@ -188,6 +192,10 @@ export function classifyDriverError(error: unknown): DatabaseError | undefined {
       { constraintName: asString(driver.constraint) },
       { cause: error },
     )
+  }
+
+  if (sqlState === FOREIGN_KEY_VIOLATION_SQLSTATE) {
+    return new DatabaseError(FOREIGN_KEY_VIOLATION_MESSAGE, {}, { cause: error })
   }
 
   return new DatabaseError(GENERIC_DATABASE_ERROR_MESSAGE, {}, { cause: error })

@@ -44,6 +44,16 @@ const config: OpenSaasConfig = {
 }
 
 describe('classifyDriverError', () => {
+  it('maps SQLSTATE 23503 to a foreign-key message that is not the generic one', () => {
+    const classified = classifyDriverError(
+      driverQueryError('violates foreign key', { sqlState: '23503' }),
+    )
+
+    expect(classified?.message).toBe(
+      'Other records still depend on this one, or it points at a record that no longer exists',
+    )
+  })
+
   it('maps SQLSTATE 40001 to SerializationFailure', () => {
     const classified = classifyDriverError(
       driverQueryError('could not serialize access', { sqlState: '40001' }),
