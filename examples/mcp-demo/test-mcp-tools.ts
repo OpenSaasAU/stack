@@ -1,19 +1,3 @@
-/**
- * Drive this project's MCP tools end to end: the derived CRUD tools for `Post`
- * and the two custom tools the config registers.
- *
- * Run with `pnpm test`, which is `opensaas dev -- tsx test-mcp-tools.ts`: the
- * Dev database is up and reconciled before the script starts and stopped again
- * when it exits. `DATABASE_URL` set points it at a Postgres of your own.
- *
- * It builds the same `createMcpHandlers` the route does and posts real
- * JSON-RPC at it, so tool derivation, argument validation, access control and
- * the writes are the real ones. What it substitutes is the session provider:
- * over HTTP that is better-auth's OAuth, and an access token needs a browser
- * to authorise. Here the session is supplied directly, which is exactly what
- * the adapter would have resolved the bearer token to.
- */
-
 import assert from 'node:assert/strict'
 import { createMcpHandlers } from '@opensaas/stack-core/mcp'
 import type { McpSession } from '@opensaas/stack-core/mcp'
@@ -38,7 +22,6 @@ async function check(label: string, assertion: () => void | Promise<void>): Prom
   console.log(`  ✓ ${label}`)
 }
 
-/** The text payload a tool result carries, parsed back out of the MCP envelope. */
 function toolPayload(body: JsonRpcResult): unknown {
   const text = body.result?.content?.[0]?.text
   assert(typeof text === 'string', `tool returned no content: ${JSON.stringify(body)}`)
@@ -57,11 +40,6 @@ function isContentPart(value: unknown): value is { type: string; text: string } 
   return isRecord(value) && typeof value.type === 'string' && typeof value.text === 'string'
 }
 
-/**
- * The envelope validated rather than asserted: `Response.json()` answers `any`,
- * so every member below is checked before the suite reads it, and a malformed
- * reply fails here naming what it was instead of undefined-ing downstream.
- */
 function isJsonRpcResult(value: unknown): value is JsonRpcResult {
   if (!isRecord(value)) return false
 
@@ -95,7 +73,6 @@ function readString(value: unknown, key: string): string {
   return field
 }
 
-/** The row a write tool answers with, out of its `{ success, item }` envelope. */
 function writtenItem(payload: unknown): Record<string, unknown> {
   assert(isRecord(payload) && payload.success === true, `write failed: ${JSON.stringify(payload)}`)
   const item = payload.item
@@ -103,7 +80,6 @@ function writtenItem(payload: unknown): Record<string, unknown> {
   return item
 }
 
-/** The rows a query tool answers with, out of its `{ items, count }` envelope. */
 function queriedItems(payload: unknown): Record<string, unknown>[] {
   assert(
     isRecord(payload) && Array.isArray(payload.items),
@@ -113,8 +89,6 @@ function queriedItems(payload: unknown): Record<string, unknown>[] {
 }
 
 async function main(): Promise<void> {
-  // The rows belong to a user this script invented, and no session it holds may
-  // delete another's, so the teardown runs elevated. Re-runnable as a result.
   const elevated = (await getContext()).sudo()
   for (const post of await elevated.db.Post.all()) {
     await elevated.db.Post.delete({ where: { id: post.id } })

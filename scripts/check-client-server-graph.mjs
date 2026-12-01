@@ -1,49 +1,4 @@
 #!/usr/bin/env node
-// Fails when a `'use client'` module in a shipped package can reach a Node
-// builtin or a server-only dependency through its static import graph. Next's
-// webpack build rejects that graph (`UnhandledSchemeError: node:async_hooks`)
-// while Turbopack tolerates it, so `next dev` and the default `next build` stay
-// green over a client bundle webpack cannot build. See issue #2430.
-//
-// Usage: pnpm check:client-server-graph
-//        --self-test  runs the fixtures in scripts/client-server-graph/self-test
-//                     instead of the repository, asserting the checker reports
-//                     the bad graphs and clears the good ones.
-//        --inventory  also prints every value a client graph imports from
-//                     `@opensaas/stack-core`, under any subpath.
-//
-// Known limits
-//
-//   - Roots are the `'use client'` modules under packages/*/src and examples/,
-//     judged by their leading directive, plus the entries on CLIENT_ENTRIES,
-//     which promise the same thing without the directive. Tests are not roots.
-//     The scaffolder's templates are build-time copies of examples/starter and
-//     examples/starter-auth, so they are covered through examples/.
-//   - `@/` resolves against the nearest package.json directory, trying `src/`
-//     first. No other path alias is resolved: a specifier that is neither
-//     relative, `@/`, nor a valid npm package name (`~/x`, `#x`) is a finding,
-//     as is a relative or `@/` import that resolves to no file, so an alias the
-//     checker cannot follow fails loudly instead of passing as a package.
-//   - The walk reads TypeScript source, not built output: a workspace import is
-//     mapped through the target package.json `exports` from `dist/` back to
-//     `src/`. A subpath whose built path has no source twin is not followed.
-//   - A module is followed only through value imports and re-exports. `import
-//     type`, `export type` and an import whose every named binding is marked
-//     `type` are erased by tsc and are not edges. An import of a type written
-//     without the `type` marker is still an edge, which can only over-report.
-//   - A `'use server'` module is a reference across the boundary, not bundled,
-//     so the walk stops there.
-//   - Third-party packages are not walked. One is a finding only when it is on
-//     SERVER_ONLY_PACKAGES; any other is trusted to ship a browser build.
-//   - Edges are static imports and re-exports, `import()` with a literal first
-//     argument (options or not), `require('…')` and `import x = require('…')`.
-//     An `import()` or `require()` whose specifier is not a literal is not
-//     followed.
-//   - Every JavaScript and TypeScript extension, `.cjs` and `.cts` included, is
-//     walked. A resolved file on ASSET_EXTENSIONS (styles, `.json`, images,
-//     fonts) is a leaf. Any other resolved file is a finding, so a file type
-//     the checker cannot read fails loudly instead of passing as a leaf.
-//     Extensions match case-sensitively: `./x.CSS` is not an asset.
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { builtinModules } from 'node:module'

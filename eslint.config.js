@@ -35,6 +35,7 @@ export default [
       'examples/*/migrations/**',
       '.cold-clone/**',
       'scripts/client-server-graph/self-test/**',
+      'scripts/client-side-effect-imports/self-test/**',
       'packages/rag/.doc-blocks-check-*/**',
     ],
   },
