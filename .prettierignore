@@ -39,3 +39,4 @@ examples/*/migrations/
 
 # Checker fixtures hold deliberately unusual files (JS in a .CSS file).
 scripts/client-server-graph/self-test/
+eslint-suppressions.json

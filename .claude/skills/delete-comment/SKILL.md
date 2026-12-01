@@ -29,10 +29,10 @@ Over ~400 comments, split the slice by directory and hand each part to a subagen
 
 Read the code around the comment, not just the comment.
 
-| Class               | Test                                                                                                                                                             | Action                                                         |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| **Tautology**       | Says what the code, its names or its types already say. Section banners and "Arrange/Act/Assert" labels count.                                                   | Delete                                                         |
-| **Stale**           | Names code, behaviour, versions, issues or files that are no longer true. Check with grep or git before deciding.                                                | Delete                                                         |
+| Class               | Test                                                                                                                                                              | Action                                                         |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| **Tautology**       | Says what the code, its names or its types already say. Section banners and "Arrange/Act/Assert" labels count.                                                    | Delete                                                         |
+| **Stale**           | Names code, behaviour, versions, issues or files that are no longer true. Check with grep or git before deciding.                                                 | Delete                                                         |
 | **Excuse**          | Justifies a shortcut: a cast, a swallowed error, a duplicated block, a sleep, a "for now", a workaround with no tracked upstream fix.                             | Delete, and record `file:line`, the comment and what is hacky  |
 | **Decision Record** | Records a non-obvious constraint or choice that would be wrong to "fix": an upstream behaviour, a security reason, an ordering requirement, a measured trade-off. | Delete, and record it for an ADR unless an ADR already says it |
 
