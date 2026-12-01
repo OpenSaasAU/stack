@@ -956,11 +956,18 @@ export function ListViewClient({
         aria-busy={isFiltering || undefined}
         className="rounded-lg border transition-opacity aria-busy:opacity-60 max-md:border-0 max-md:*:overflow-visible"
       >
-        <Table className="max-md:block">
-          <TableHeader className={selectionEnabled ? 'max-md:block' : 'max-md:hidden'}>
-            <TableRow className="max-md:flex max-md:border-0 max-md:hover:bg-transparent">
+        <Table role="table" className="max-md:block">
+          <TableHeader
+            role="rowgroup"
+            className={selectionEnabled ? 'max-md:block' : 'max-md:sr-only'}
+          >
+            <TableRow
+              role="row"
+              className="max-md:flex max-md:border-0 max-md:hover:bg-transparent"
+            >
               {selectionEnabled && (
                 <TableHead
+                  role="columnheader"
                   data-slot="selection-header"
                   className={cn('w-10', compact && 'h-9', 'max-md:h-auto max-md:px-3 max-md:pb-2')}
                 >
@@ -990,7 +997,8 @@ export function ListViewClient({
                 return (
                   <TableHead
                     key={column}
-                    className={cn(sortable && 'p-0', compact && 'h-9', 'max-md:hidden')}
+                    role="columnheader"
+                    className={cn(sortable && 'p-0', compact && 'h-9', 'max-md:sr-only')}
                     aria-sort={
                       sortable && sortBy === column
                         ? sortOrder === 'asc'
@@ -1020,15 +1028,22 @@ export function ListViewClient({
                   </TableHead>
                 )
               })}
-              <TableHead className={cn('text-right', compact && 'h-9', 'max-md:hidden')}>
+              <TableHead
+                role="columnheader"
+                className={cn('text-right', compact && 'h-9', 'max-md:sr-only')}
+              >
                 Actions
               </TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody className="max-md:block max-md:space-y-2 max-md:p-px">
+          <TableBody role="rowgroup" className="max-md:block max-md:space-y-2 max-md:p-px">
             {items.length === 0 ? (
-              <TableRow className="max-md:block max-md:rounded-lg max-md:ring-1 max-md:ring-border">
+              <TableRow
+                role="row"
+                className="max-md:block max-md:rounded-lg max-md:ring-1 max-md:ring-border"
+              >
                 <TableCell
+                  role="cell"
                   data-slot="list-view-empty"
                   colSpan={displayColumns.length + 1 + (selectionEnabled ? 1 : 0)}
                   className="p-0 max-md:block"
@@ -1094,11 +1109,13 @@ export function ListViewClient({
                 return (
                   <TableRow
                     key={rowId}
+                    role="row"
                     data-state={selection.isSelected(rowId) ? 'selected' : undefined}
                     className={cn(CARD_ROW, selectionEnabled && 'max-md:pl-11')}
                   >
                     {selectionEnabled && (
                       <TableCell
+                        role="cell"
                         data-slot="selection-cell"
                         className={cn(
                           'w-10',
@@ -1117,6 +1134,7 @@ export function ListViewClient({
                     {displayColumns.map((column) => (
                       <TableCell
                         key={column}
+                        role="cell"
                         data-label={formatFieldName(column)}
                         className={cn(
                           isCountAlignedColumn(columnField(column)) && 'text-right',
@@ -1151,6 +1169,7 @@ export function ListViewClient({
                       </TableCell>
                     ))}
                     <TableCell
+                      role="cell"
                       className={cn(
                         'text-right',
                         compact && 'py-1.5',

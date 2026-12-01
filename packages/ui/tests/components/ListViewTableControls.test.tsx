@@ -461,3 +461,20 @@ describe('selection rules', () => {
     expect(screen.getByRole('checkbox', { name: 'Select First Post' })).not.toBeChecked()
   })
 })
+
+describe('ListViewClient table semantics', () => {
+  it('keeps explicit table roles, labelled columns and a readable header below md', () => {
+    render(<ListViewClient {...props} />)
+    const table = screen.getByRole('table')
+    expect(table).toBeInTheDocument()
+    expect(screen.getAllByRole('rowgroup')).toHaveLength(2)
+    expect(screen.getAllByRole('row')).toHaveLength(3)
+    const headers = screen.getAllByRole('columnheader')
+    expect(headers.map((h) => h.textContent)).toEqual(
+      expect.arrayContaining([expect.stringContaining('Title'), expect.stringContaining('Status')]),
+    )
+    headers.forEach((h) => expect(h.className).not.toMatch(/max-md:hidden/))
+    expect(screen.getByRole('cell', { name: /First Post/ })).toHaveAttribute('data-label', 'Title')
+    expect(table.querySelector('thead')?.className).toContain('max-md:sr-only')
+  })
+})
