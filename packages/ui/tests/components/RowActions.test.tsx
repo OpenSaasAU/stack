@@ -311,6 +311,25 @@ describe('Row actions', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('“Live one” not deleted')
   })
 
+  it("shows the application's reason when a delete is refused with one", async () => {
+    const user = userEvent.setup()
+    const serverAction = vi.fn(async () => ({
+      deleted: 0,
+      total: 1,
+      reason: 'Cannot delete a published post',
+    }))
+    renderList(serverAction)
+
+    await user.click(trigger('Live one'))
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      '“Live one” not deleted: Cannot delete a published post',
+    )
+  })
+
   it('returns focus to the trigger when the delete confirmation is cancelled', async () => {
     const user = userEvent.setup()
     renderList()
