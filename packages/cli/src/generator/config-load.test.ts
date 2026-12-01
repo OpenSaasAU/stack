@@ -317,6 +317,26 @@ describe('loadOpenSaasConfig', () => {
       expect(Object.keys(other.cache)).not.toContain(configPath)
     })
 
+    it('leaves an entry the host requires while the load is in flight', async () => {
+      const hostPath = path.join(tempDir, 'host-required.cjs')
+      fs.writeFileSync(hostPath, 'module.exports = 1\n')
+      fs.writeFileSync(
+        configPath,
+        'export default new Promise((resolve) => setTimeout(() => resolve({ lists: {} }), 20))\n',
+      )
+      const nodeRequire = createRequire(import.meta.url)
+
+      try {
+        const loading = loadOpenSaasConfig(tempDir, configPath)
+        nodeRequire(hostPath)
+        await loading
+
+        expect(Object.keys(nodeRequire.cache)).toContain(hostPath)
+      } finally {
+        delete nodeRequire.cache[hostPath]
+      }
+    })
+
     it('leaves entries it does not own in the process-wide cache, on success and failure', async () => {
       const elsewhere = fs.mkdtempSync(
         path.join(fs.realpathSync(os.tmpdir()), 'config-load-other-'),
