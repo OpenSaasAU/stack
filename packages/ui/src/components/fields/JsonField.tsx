@@ -77,7 +77,6 @@ export function JsonField({
       setDraftText(text)
       onChange(parsed)
     } catch (e) {
-      // Invalid JSON: leave the last valid value uncommitted instead of clobbering it.
       setDraftText(text, e instanceof Error ? `Invalid JSON: ${e.message}` : 'Invalid JSON')
     }
   }

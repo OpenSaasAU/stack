@@ -1,12 +1,5 @@
 import type { ListConfig } from '@opensaas/stack-core'
 
-/**
- * `ListConfig<any>['fields']` types every field down to `BaseFieldConfig` —
- * there is no field-type union to narrow through (`FieldConfig` IS
- * `BaseFieldConfig`, root CLAUDE.md). `deriveAuthLists`/`getAuthLists` return
- * exactly that generic shape, but these tests read the relationship- and
- * scalar-specific properties the derivation actually sets at runtime.
- */
 export type AnyField = ListConfig<
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- ListConfig must accept any TypeInfo
   any

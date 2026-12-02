@@ -64,9 +64,6 @@ function makeOpensaasConfig(authConfig: NormalizedAuthConfig): OpenSaasConfig {
 }
 
 function makeContext(): AccessContext {
-  // Neither `unsafe` nor `transaction` is a member of `AccessContext`
-  // (ADR-0038) but the Auth adapter is built from both, so the double has to
-  // carry them.
   return {
     ormHandle: { __mockPrisma: true },
     transaction: () => {
@@ -87,10 +84,6 @@ function makeContext(): AccessContext {
   } as any
 }
 
-/**
- * `database` is the Auth adapter factory — a fresh closure per build, so it
- * compares by identity and never matches. Everything else is compared whole.
- */
 function expectSameOptions(actual: BetterAuthOptions, expected: BetterAuthOptions): void {
   expect(typeof actual.database).toBe('function')
   expect(typeof expected.database).toBe('function')
@@ -99,8 +92,6 @@ function expectSameOptions(actual: BetterAuthOptions, expected: BetterAuthOption
 
 async function buildBetterAuthConfig(authConfig: NormalizedAuthConfig): Promise<BetterAuthOptions> {
   const auth = createAuth(makeOpensaasConfig(authConfig), makeContext())
-  // Calling a nested method is what actually forces the lazy proxy to resolve
-  // the underlying betterAuth() instance — merely accessing `auth.api` does not.
   await auth.api.getSession({ headers: new Headers() })
   expect(betterAuthMock).toHaveBeenCalledTimes(1)
   return betterAuthMock.mock.calls[0][0] as BetterAuthOptions
@@ -235,8 +226,6 @@ describe('createAuth', () => {
       makeAuthConfig({ session: { expiresIn: 604800, updateAge: false } }),
     )
 
-    // better-auth treats `updateAge: 0` as "refresh on every request", not
-    // "never refresh" — disabling refresh requires the separate flag.
     expect(config.session?.disableSessionRefresh).toBe(true)
     expect(config.session?.updateAge).toBeUndefined()
   })
@@ -341,10 +330,6 @@ describe('betterAuthOptions passthrough', () => {
   })
 
   it('produces byte-for-byte identical options to today when unused', async () => {
-    // `normalizeAuthConfig` is what actually defaults a config without
-    // `betterAuthOptions` to `{}` (see config.test.ts) — reproduce that
-    // realistic normalized shape here rather than an AuthConfig missing a
-    // required NormalizedAuthConfig field.
     const authConfig = makeAuthConfig({ betterAuthOptions: {} })
 
     const built = await buildBetterAuthConfig(authConfig)
@@ -390,8 +375,6 @@ describe('betterAuthOptions passthrough', () => {
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- narrow test-only access
     expect((config as any).databaseHooks.user.create.after).toBe(after)
-    // The stack's own session config survives — passthrough added a sibling
-    // top-level key, it didn't replace the whole options object.
     expect(config.session?.expiresIn).toBe(604800)
   })
 
@@ -478,7 +461,6 @@ describe('betterAuthOptions passthrough', () => {
   )
 
   it('does not reject additionalFields nested under an unrelated model key', async () => {
-    // A plain object at `user` with no `additionalFields` key must not trip the guard.
     const config = await buildBetterAuthConfig(
       makeAuthConfig({ betterAuthOptions: { user: { modelName: 'CustomUser' } } }),
     )
@@ -512,7 +494,6 @@ describe('betterAuthOptions passthrough', () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- narrow test-only access
     const rateLimit = config.rateLimit as any
     expect(rateLimit.customRules).toBe(customRules)
-    // The stack's own enabled/window/max survive the merge alongside customRules.
     expect(rateLimit.enabled).toBe(true)
     expect(rateLimit.window).toBe(60)
     expect(rateLimit.max).toBe(100)
@@ -642,13 +623,6 @@ describe('buildBetterAuthOptions / createAuth parity', () => {
     const opensaasConfig = makeOpensaasConfig(authConfig)
     const resolvedContext = makeContext()
 
-    // A minimal double for the generated `rawOpensaasContext`: a stable
-    // `then`-able captured once by `createAuth`, whose first attempt fails
-    // (the database isn't reachable yet) and whose second succeeds. If
-    // `createAuth` ever goes back to pre-resolving this into a plain
-    // `Promise.resolve(context)` up front, that first rejection would settle
-    // permanently and this test's second call would replay it instead of
-    // recovering.
     let attempts = 0
     const flakyContext = {
       then: (
@@ -695,7 +669,7 @@ describe('buildBetterAuthOptions plugin-tuple argument', () => {
   it('rejects naming the mismatching index when a supplied plugin is not the same instance', async () => {
     const pluginA = { id: 'plugin-a' }
     const pluginB = { id: 'plugin-b' }
-    const differentInstance = { id: 'plugin-a' } // same id, different identity
+    const differentInstance = { id: 'plugin-a' }
 
     const authConfig = makeAuthConfig({ betterAuthPlugins: [pluginA, pluginB] })
 
@@ -790,9 +764,6 @@ describe('getSessionFromAuth', () => {
   })
 
   it('projects a customSession shape with no top-level user key instead of reporting anonymous', async () => {
-    // A customSession plugin can fully replace the resolved shape (e.g.
-    // nesting fields under a custom key) and drop the `user` object entirely
-    // — that must still be treated as "a session", not "no session".
     const getSession = vi.fn(async () => ({
       email: 'nested@example.com',
       data: { role: 'admin' },
@@ -844,8 +815,6 @@ describe('getSessionFromAuth', () => {
     })
   })
 
-  // The warn-once cache is module-level state, so these tests re-import the
-  // module fresh via vi.resetModules().
   describe('unresolved field warning', () => {
     let warnSpy: ReturnType<typeof vi.spyOn>
     let freshGetSessionFromAuth: typeof getSessionFromAuth

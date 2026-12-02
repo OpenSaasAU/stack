@@ -49,7 +49,6 @@ export function PasswordField({
   helpText,
 }: PasswordFieldProps) {
   const isSetObject = typeof value === 'object' && value !== null && 'isSet' in value
-  // `value` stops being the sentinel at the first keystroke, and Cancel has to restore it.
   const [loadedSentinel] = useState(isSetObject ? value : null)
   const sentinel = isSetObject ? value : loadedSentinel
   const isPasswordSet = sentinel?.isSet ?? false

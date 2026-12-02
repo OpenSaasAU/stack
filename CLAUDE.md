@@ -847,7 +847,7 @@ if (post === null) throw new Error('Access denied')
 
 ## Comments
 
-**Comments are a lint error** (`local/no-comments`, ADR-0088). Directives and TSDoc on exported declarations in `packages/*/src` are allowed. Existing comments are suppressed in `eslint-suppressions.json` and may only go down: run `/delete-comment <path>` to clear a slice, then `npx eslint . --prune-suppressions`. Never add a suppression to land a new comment.
+**Comments are a lint error** (`local/no-comments`, ADR-0088). Directives and TSDoc on exported declarations in `packages/*/src` are allowed. There are no suppressions: never add an `eslint-disable` or a suppressions file to land a comment. Moving a comment's content somewhere else is `/delete-comment`'s procedure.
 
 **Default to none.** The code says what it does; a good name says why it exists. A comment that restates either is a second copy of the truth that nothing keeps in sync — and prose is the only part of a file no test can falsify.
 

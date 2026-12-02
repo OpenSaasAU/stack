@@ -31,7 +31,6 @@ describe('TextField (Browser)', () => {
       const input = screen.getByRole('textbox')
       await userEvent.type(input, 'test')
 
-      // Check that onChange was called and value updated
       expect(currentValue).toBeTruthy()
     })
 
@@ -132,7 +131,6 @@ describe('TextField (Browser)', () => {
       const input = screen.getByRole('textbox')
       const button = screen.getByRole('button')
 
-      // Click button to set value programmatically
       await act(async () => {
         await userEvent.click(button)
       })
@@ -147,11 +145,9 @@ describe('TextField (Browser)', () => {
 
       const input = screen.getByRole('textbox')
 
-      // Focus
       input.focus()
       expect(document.activeElement).toBe(input)
 
-      // Blur
       input.blur()
       expect(document.activeElement).not.toBe(input)
     })

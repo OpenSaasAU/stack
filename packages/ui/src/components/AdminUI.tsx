@@ -33,7 +33,6 @@ export interface AdminUIProps {
   params?: string[]
   searchParams?: { [key: string]: string | string[] | undefined }
   basePath?: string
-  // Server action can return any shape depending on the list item type
   serverAction: (input: ServerActionInput) => Promise<unknown>
   /**
    * Ends the session: an app-owned server action calling `signOutAndConfirm`, then
@@ -109,9 +108,6 @@ export async function AdminUI({
   if (!listKey) {
     content = <Dashboard context={context} config={config} basePath={basePath} />
   } else if (routedList?.isSingleton && action) {
-    // A singleton has a single record edited at its bare [list] route, so the
-    // create/id sub-routes (`[list, 'create']` / `[list, id]`) don't apply.
-    // Redirect them to the bare editor so old links keep working.
     redirect(`${basePath}/${getUrlKey(listKey)}`)
   } else if (action === 'create') {
     if ((await resolveListUi(routedList, engineContextOf(context))).hideCreate) notFound()
@@ -126,11 +122,6 @@ export async function AdminUI({
       />
     )
   } else if (action && action !== 'create') {
-    // `action` is the item id here, and the id type is per list (ADR-0048), so
-    // the URL segment is parsed through the one boundary coercion. A segment
-    // the list's key type cannot hold names no row that could ever exist — an
-    // integer-keyed list asked for `not-an-int`, say — so it is a 404 rather
-    // than a query built on a `NaN`.
     const parsedId = parseListId(config, listKey, action)
     if (!parsedId.ok) notFound()
 
@@ -163,8 +154,6 @@ export async function AdminUI({
       typeof searchParams.page === 'string' && /^\d+$/.test(searchParams.page)
         ? Number(searchParams.page)
         : 1
-    // Optional `?pageSize=` override (Keystone-style). When absent, ListView's
-    // own default applies.
     const pageSizeParam =
       typeof searchParams.pageSize === 'string' && /^\d+$/.test(searchParams.pageSize)
         ? Number(searchParams.pageSize)
@@ -183,13 +172,8 @@ export async function AdminUI({
             .map((name) => name.trim())
             .filter((name) => name.length > 0)
 
-    // Read list-view defaults (column selection/order + default sort) from the
-    // list-level `ui.listView` config (mirrors Keystone). When absent, the
-    // ListView falls back to its existing defaults (all non-system fields,
-    // no default sort).
     const listView = routedList?.ui?.listView
 
-    // Parse `?sort=field:direction` URL param for user-triggered column sorts.
     const sortParam = typeof searchParams.sort === 'string' ? searchParams.sort : undefined
     let urlSort: { field: string; direction: 'asc' | 'desc' } | undefined
     if (sortParam) {
@@ -223,8 +207,6 @@ export async function AdminUI({
     )
   }
 
-  // Skeleton fallback matching the routed screen, so every data-loading screen
-  // streams behind a placeholder of the same shape instead of a blank frame.
   let fallback: React.ReactNode
   if (!listKey) {
     fallback = <DashboardSkeleton />
@@ -236,10 +218,6 @@ export async function AdminUI({
 
   const themeStyles = config.ui?.theme ? compileTheme(config.ui.theme) : null
 
-  // Access-scoped nav counts for opted-in lists (issue #735). Zero queries when
-  // no list sets `ui.navCount`; each count goes through the secured
-  // `context.db`. Skipped when `navigation` is supplied — see that prop's doc
-  // (ADR-0021).
   const navCounts = navigation
     ? undefined
     : await resolveNavCounts(engineContextOf(context), config)

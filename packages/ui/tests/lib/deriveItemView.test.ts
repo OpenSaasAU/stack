@@ -33,7 +33,7 @@ describe('deriveItemViewLayout', () => {
       Post: {
         fields: {
           title: text(),
-          author: relationship({ ref: 'User.posts' }), // to-one → details
+          author: relationship({ ref: 'User.posts' }),
         },
       },
       User: { fields: { posts: relationship({ ref: 'Post.author', many: true }) } },
@@ -66,7 +66,6 @@ describe('deriveItemViewLayout', () => {
     expect(section.fieldName).toBe('posts')
     expect(section.relatedListKey).toBe('Post')
     expect(section.backReferenceField).toBe('author')
-    // Columns = related list curation minus the back-reference (`author`).
     expect(section.columns).toEqual(['title', 'status'])
     expect(section.sumColumns).toEqual([])
   })
@@ -134,8 +133,6 @@ describe('deriveItemViewLayout', () => {
           relationship({
             ref: 'Post.author',
             many: true,
-            // A malformed take (zero, negative, fractional, NaN) must never
-            // disable the bound — it falls back to the default.
             ui: { itemView: { take } },
           }),
         ),
@@ -169,7 +166,6 @@ describe('deriveItemViewLayout', () => {
 
     const [section] = deriveItemViewLayout(config, 'Order').sections
     expect(section.sumColumns).toEqual(['amount'])
-    // Default columns still exclude the back-reference.
     expect(section.columns).toEqual(['amount'])
   })
 
@@ -191,7 +187,6 @@ describe('deriveItemViewLayout', () => {
     const layout = deriveItemViewLayout(config, 'User')
     expect(layout.arrangement).toBe('single')
     expect(layout.sections).toHaveLength(0)
-    // The demoted relationship stays a details-card field.
     expect(layout.detailsFields).toEqual(['name', 'posts'])
   })
 
@@ -217,7 +212,7 @@ describe('deriveItemViewLayout', () => {
   it('defaults row removal to disconnect and marks a nullable back-reference disconnectable', () => {
     const config = makeConfig({
       User: userWithPosts(),
-      Post: postOf(), // `author` is a nullable FK
+      Post: postOf(),
     })
 
     const [section] = deriveItemViewLayout(config, 'User').sections
@@ -307,8 +302,6 @@ describe('deriveItemViewLayout', () => {
       LineItem: {
         fields: {
           amount: integer(),
-          // A required foreign key on the related side — disconnect is
-          // statically impossible, so the default disconnect control is hidden.
           order: relationship({ ref: 'Order.lineItems', db: { isNullable: false } }),
         },
       },
@@ -319,8 +312,6 @@ describe('deriveItemViewLayout', () => {
     expect(section.disconnectable).toBe(false)
   })
 
-  // A list-only to-many is a config `generate` refuses; the item view still
-  // renders it rather than failing the page.
   const listOnlyTeam = (): OpenSaasConfig =>
     makeConfig({
       Team: {
@@ -368,8 +359,6 @@ describe('deriveItemViewLayout', () => {
   })
 
   it('does not exclude a related-list column merely named or typed password with no declared flag', () => {
-    // A hand-rolled 'password'-typed field with no ui.listView declaration
-    // is no longer excluded by type alone — curation is flag-based only.
     const handRolledPassword: FieldConfig = { ...text(), type: 'password' }
     const config = teamWithMembers({
       name: text(),

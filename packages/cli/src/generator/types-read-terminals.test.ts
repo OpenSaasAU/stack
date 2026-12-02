@@ -8,24 +8,6 @@ import {
   type TypeFixture,
 } from '../../tests/emit-type-fixture.js'
 
-/**
- * The read subset's terminals and refiners, on the surface a generated project
- * actually gets.
- *
- * `aggregate`, `nearest`, `combine`, `.count()`, `.distinct()`,
- * `.distinctOn()`, `.cursor()` and top-level `offset` shipped on the engine's
- * deliberately-untyped `SecuredQuery` alone (#1150, #1151), so every one of
- * them was `TS2339` from a generated project and both changesets documented an
- * API that did not compile (#1253, QA defect D1 on spec #1123). Everything
- * below therefore drives `./.opensaas/types.ts` rather than core's internals —
- * the same discipline `types-read-select-narrowing.test.ts` established for
- * `.select()`.
- *
- * The two changeset examples are compiled verbatim, because they are the
- * artifact the defect was found in.
- */
-
-/** The vector field RAG's `embedding()` will be (#1128), declared here so the fixture owns no plugin. */
 function embedding(
   dimensions: number,
   distanceFunction: VectorDistanceFunction,
@@ -233,12 +215,6 @@ void run
     expect(output).toBe('')
   })
 
-  /**
-   * `populateDbDelegate` wires the composed read only on a list the List
-   * member resolver says is no singleton, so a singleton carries `get` and the CRUD delegate and
-   * none of these. The type has to say the same thing, or every one of them
-   * type-checks and throws `TypeError: … is not a function`.
-   */
   it('leaves the composed read off a singleton list', { timeout: 300_000 }, () => {
     const output = fixture.check(`${CONSUMER_PRELUDE}
 import type { Context } from './.opensaas/types.ts'
@@ -405,11 +381,6 @@ void run
     expect(output).toBe('')
   })
 
-  /**
-   * Spec #1123 story 6: a method appears only where the engine knows how to
-   * scope it. Asserted from the generated surface rather than from the
-   * engine's, so widening `ListQuery` shows up here.
-   */
   it('leaves groupBy, the *All family, *AndCount and upsert absent', { timeout: 300_000 }, () => {
     const output = fixture.check(`${CONSUMER_PRELUDE}
 import type { Context } from './.opensaas/types.ts'
@@ -441,16 +412,6 @@ void run
     expect(output).toBe('')
   })
 
-  /**
-   * The Prisma 7 read names are a **compile** error, not a runtime one (#1255).
-   * They outlived the client that could serve them: every one of these
-   * type-checked and then threw `TypeError: … is not a function`, `sudo`
-   * included, so a generated project could reach a surface that cannot work.
-   *
-   * Asserted on a singleton as well as an ordinary list, because a singleton
-   * carried them through the same `ListOps` and got them however narrow its own
-   * surface was meant to be.
-   */
   it('leaves the Prisma 7 read names absent from the surface', { timeout: 300_000 }, () => {
     const output = fixture.check(`${CONSUMER_PRELUDE}
 import type { Context } from './.opensaas/types.ts'

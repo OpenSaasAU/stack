@@ -81,10 +81,6 @@ function bindingKey(element: ts.BindingElement): string | undefined {
   return undefined
 }
 
-/**
- * Every place `source` names an access evaluator or reads `access` off
- * anything but a `ui` config, whatever it then does with it.
- */
 function offencesIn(fileName: string, text: string): Offence[] {
   const source = parse(fileName, text)
   const offences: Offence[] = []

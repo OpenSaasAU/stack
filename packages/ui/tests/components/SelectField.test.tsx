@@ -22,7 +22,6 @@ describe('SelectField', () => {
       )
 
       expect(screen.getByText('Status')).toBeInTheDocument()
-      // Select is rendered as a button with role combobox
       expect(screen.getByRole('combobox')).toBeInTheDocument()
     })
 
@@ -37,7 +36,6 @@ describe('SelectField', () => {
         />,
       )
 
-      // The component uses a hard-coded placeholder text
       expect(screen.getByText('Select an option...')).toBeInTheDocument()
     })
 
@@ -52,7 +50,6 @@ describe('SelectField', () => {
         />,
       )
 
-      // Should show the selected option label in the select trigger
       expect(screen.getByText('Published')).toBeInTheDocument()
     })
 
@@ -113,7 +110,6 @@ describe('SelectField', () => {
         />,
       )
 
-      // Select trigger should be present
       const select = screen.getByRole('combobox')
       expect(select).toBeInTheDocument()
     })

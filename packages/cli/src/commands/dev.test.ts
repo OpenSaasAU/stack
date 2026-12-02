@@ -14,13 +14,6 @@ import { resolveOutputPaths, stageWritePaths } from '../generator/output-paths.j
 import { devCommand } from './dev.js'
 import { GenerationFailedError, generateCommand } from './generate.js'
 
-/**
- * The loop end to end — a real Dev database, a real reconcile and a real app
- * child — is `tests/dev-loop.test.ts`. What is left here is the boot decisions
- * that test cannot observe cheaply: the guard on a missing config, and what
- * the app child is spawned with when the invocation names no command.
- */
-
 const spawned = vi.hoisted(() => {
   const calls: { file: string; args: string[]; env: typeof process.env }[] = []
   return calls
@@ -31,7 +24,6 @@ const child = vi.hoisted(() => {
   return {
     exitCode: null,
     signalCode: null,
-    /** When true the spawn mock leaves the child running for the test to drive. */
     hold: false,
     kill: () => true,
     once(event: string, handler: (...args: unknown[]) => void) {
@@ -124,13 +116,8 @@ vi.mock('chokidar', () => ({
   },
 }))
 
-/**
- * A file written in the same filesystem clock tick as a request reads as written
- * during it, and refuses. A test whose write is meant to come first waits here.
- */
 const pastClockTick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 30))
 
-/** Waits for the loop's queued work to reach a state the test can assert on. */
 async function until(condition: () => boolean, timeoutMs = 5000): Promise<void> {
   const deadline = Date.now() + timeoutMs
   while (!condition()) {
@@ -146,19 +133,9 @@ describe('devCommand', () => {
   let originalExit: typeof process.exit
   let originalDatabaseUrl: string | undefined
   let revision = 0
-  /**
-   * The devCommand() call each test starts, so afterEach can settle it before
-   * removing the temp dir a timed-out test's abandoned continuation might
-   * still be reading from (#1472).
-   */
   let pendingLoop: Promise<void> | undefined
   let loopSettled = false
 
-  /**
-   * Starts the loop under test and tracks whether it has settled on its own,
-   * so afterEach knows whether it still needs to release the held child
-   * (below) before it can await the result.
-   */
   const startLoop = (options?: Parameters<typeof devCommand>[0]): Promise<void> => {
     pendingLoop = devCommand(options)
     pendingLoop.then(
@@ -168,10 +145,6 @@ describe('devCommand', () => {
     return pendingLoop
   }
 
-  /**
-   * Rewrites the watched config so a fired `change` carries bytes the loop has
-   * not already generated from — the loop skips one that does not.
-   */
   const editConfig = (): void => {
     revision += 1
     fs.writeFileSync(
@@ -195,10 +168,6 @@ describe('devCommand', () => {
     originalDatabaseUrl = process.env.DATABASE_URL
     delete process.env.DATABASE_URL
 
-    // realpath'd: the watched-module paths this suite asserts on come back
-    // canonicalized, and on macOS os.tmpdir() is under a symlink (/var ->
-    // /private/var) — comparing against the un-resolved path would fail on
-    // every mac, never on CI's Linux.
     tempDir = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'dev-test-'))
     originalCwd = process.cwd()
     process.chdir(tempDir)
@@ -215,9 +184,6 @@ describe('devCommand', () => {
 
   afterEach(async () => {
     if (pendingLoop !== undefined) {
-      // A test that held the child (`child.hold = true`) and failed before its
-      // own `child.emit('exit', ...)` would otherwise leave devCommand()
-      // permanently awaiting an exit nothing will ever send.
       if (!loopSettled) child.emit('exit', 0, null)
       await pendingLoop.catch(() => {})
     }
@@ -634,11 +600,6 @@ describe('devCommand', () => {
     await pendingLoop
   })
 
-  /**
-   * The loop over the real config loader: a staged generation is whatever the
-   * config on disk evaluates to, and the plan is a drop whenever that lost
-   * `title` — so a stale load is visible as a stale contract (#2169).
-   */
   describe('generating from what is on disk', () => {
     const planFor = (operations: { label: string; operationClass: string }[]): string =>
       JSON.stringify({
@@ -678,13 +639,11 @@ describe('devCommand', () => {
 
     const splitConfigSource = "import { fields } from './lists.js'\nexport default { fields }\n"
 
-    /** Moves the config onto `lists.ts` through a watched save, so the module is in the graph. */
     const splitTheConfig = async (): Promise<void> => {
       saveLists(['title'])
       await save(() => fs.writeFileSync(configFile(), splitConfigSource))
     }
 
-    /** Fires a save and waits for the reconcile it started to settle. */
     const save = async (write: () => void): Promise<void> => {
       const before = said.length
       write()
@@ -1496,8 +1455,6 @@ describe('devCommand', () => {
     await until(() => said.join('\n').includes('This change would destroy data'))
     expect(stagedGenerations).toBe(1)
 
-    // The save the race is made of: one more watcher event carrying bytes the
-    // loop has already generated from. Nothing may be staged off it.
     change?.()
     await until(() => said.join('\n').includes('Config saved with no change'))
     expect(stagedGenerations).toBe(1)
@@ -1534,8 +1491,6 @@ describe('devCommand', () => {
       }
     })
 
-    // Call 1 is the boot reconcile; call 2 is the first save's dry run, failed
-    // the way a database briefly out of reach fails it.
     let prismaCalls = 0
     vi.mocked(runPrismaCli).mockImplementation(async () => {
       prismaCalls += 1
@@ -1559,9 +1514,6 @@ describe('devCommand', () => {
     await until(() => prismaCalls === 2)
     expect(stagedGenerations).toBe(1)
 
-    // The developer fixes the database and saves again without editing. The
-    // config still differs from what the database and the live bundle carry,
-    // so this must reconcile rather than report that nothing changed.
     change?.()
     await until(() => stagedGenerations === 2)
     expect(prismaCalls).toBeGreaterThan(2)
@@ -1589,8 +1541,6 @@ describe('devCommand', () => {
           resolvedModules: [],
         }
       }
-      // Generation seeds each declared pack's contract space into
-      // `migrations/` before it can refuse on the config surface.
       fs.writeFileSync(path.join(refsDir, 'db.json'), JSON.stringify({ hash: 'after' }), 'utf-8')
       fs.writeFileSync(path.join(refsDir, 'seeded.json'), JSON.stringify({ hash: 'new' }), 'utf-8')
       refusals += 1
@@ -1693,7 +1643,6 @@ describe('devCommand', () => {
       startLoop({ appCommand: ['node', 'server.mjs'] })
       await until(() => fs.existsSync(path.join(tempDir, CONTROL_FILE)))
 
-      // The config file itself is untouched — only the module it imports changes.
       fs.writeFileSync(modulePath, 'export const client = 2\n')
       watcherHandlers.get('change')?.()
       await until(() => stagedGenerations === 1)
@@ -1735,7 +1684,6 @@ describe('devCommand', () => {
       startLoop({ appCommand: ['node', 'server.mjs'] })
       await until(() => fs.existsSync(path.join(tempDir, CONTROL_FILE)))
 
-      // Neither the config nor the module changed — a spurious watcher event.
       watcherHandlers.get('change')?.()
       await until(() => said.join('\n').includes('Config saved with no change'))
       expect(stagedGenerations).toBe(0)
@@ -1829,9 +1777,6 @@ describe('devCommand', () => {
 
       startLoop({ appCommand: ['node', 'server.mjs'] })
 
-      // The boot reconcile is now blocked — standing in for Prisma's real
-      // destructive-change consent prompt. Edit the watched module while it
-      // waits, the way a developer could during that prompt.
       await new Promise((resolve) => setTimeout(resolve, 20))
       fs.writeFileSync(modulePath, 'export const client = 2\n')
       releaseReconcile()
@@ -1843,8 +1788,6 @@ describe('devCommand', () => {
         said.push(parts.map((part) => String(part)).join(' '))
       })
 
-      // The module changed while boot was still blocked on the prompt, so
-      // this event must reconcile — not report nothing changed.
       watcherHandlers.get('change')?.()
       await until(() => said.length > 0)
 
@@ -1883,7 +1826,6 @@ describe('devCommand', () => {
           resolvedModules: [moduleB],
         }
       })
-      // The boot reconcile succeeds; the staged generation's dry run fails.
       let prismaCalls = 0
       vi.mocked(runPrismaCli).mockImplementation(async () => {
         prismaCalls += 1
@@ -1904,8 +1846,6 @@ describe('devCommand', () => {
       await until(() => said.join('\n').includes('did not apply'))
       expect(stagedGenerations).toBe(1)
 
-      // The staged generation named moduleB, but its dry run never applied —
-      // the live watch must still be exactly what it was at boot.
       expect(watcherApi.add).not.toHaveBeenCalled()
       expect(watcherApi.unwatch).not.toHaveBeenCalled()
 

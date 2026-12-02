@@ -29,12 +29,6 @@ export type ExtendUserListConfig = {
   hooks?: ListConfig<any>['hooks']
 }
 
-/**
- * The default better-auth model config (no `modelName`/`fields` overrides).
- * Produces the historical `User`/`Session`/`Account`/`Verification` keys with
- * their original field shapes. Used by the backwards-compatible
- * `createUserList`/`getAuthLists` helpers.
- */
 const DEFAULT_MODELS: NormalizedAuthModels = {
   user: { modelName: 'User', fields: {} },
   session: { modelName: 'Session', fields: {} },

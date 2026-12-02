@@ -10,7 +10,6 @@ import { AdminUI } from '../../src/components/AdminUI.js'
 import { ListView, type ListViewProps } from '../../src/components/ListView.js'
 import { ListViewClient, type ListViewClientProps } from '../../src/components/ListViewClient.js'
 
-// Mock Next.js navigation — client components call useRouter().
 const mockPush = vi.fn()
 const mockRefresh = vi.fn()
 vi.mock('next/navigation.js', () => ({
@@ -23,10 +22,6 @@ vi.mock('next/link.js', () => ({
   ),
 }))
 
-/**
- * The routing assertions below inspect the element AdminUI selected without
- * ever rendering it, so no list is read through this context.
- */
 function makeContext(): AccessContext {
   const context = {
     db: {},
@@ -42,12 +37,6 @@ function makeContext(): AccessContext {
 
 const noopServerAction = vi.fn(async () => ({ success: true }))
 
-/**
- * AdminUI returns <> {style?} <div><Navigation/><main>{content}</main></div> </>.
- * Drill into <main> to recover the routed content element (the <ListView /> the
- * router chose for the bare [list] route) so we can inspect the props AdminUI
- * passed to it.
- */
 function routedContent(tree: React.ReactNode): React.ReactElement<Record<string, unknown>> {
   const fragment = tree as React.ReactElement<{ children: React.ReactNode }>
   const children = React.Children.toArray(fragment.props.children)
@@ -56,8 +45,6 @@ function routedContent(tree: React.ReactNode): React.ReactElement<Record<string,
       React.isValidElement(child) && child.type === AdminShell,
   )
   if (!shell) throw new Error('AdminShell not found')
-  // The shell wraps the routed content in a <Suspense> skeleton boundary; unwrap it
-  // to reach the routed screen component the router selected.
   const boundary = shell.props.children as React.ReactElement<{ children: React.ReactNode }>
   if (React.isValidElement(boundary) && boundary.type === React.Suspense) {
     return boundary.props.children as React.ReactElement<Record<string, unknown>>
@@ -194,9 +181,7 @@ describe('AdminUI ui.listView wiring', () => {
 
     const content = routedContent(tree)
     expect(content.type).toBe(ListView)
-    // initialColumns drives the `columns` prop (selection + order).
     expect(content.props.columns).toEqual(['title', 'status'])
-    // initialSort flows through as the default sort.
     expect(content.props.initialSort).toEqual({ field: 'createdAt', direction: 'desc' })
   })
 
@@ -224,7 +209,6 @@ describe('AdminUI ui.listView wiring', () => {
 
     const content = routedContent(tree)
     expect(content.type).toBe(ListView)
-    // Absent config → current behaviour unchanged (no column override, no default sort).
     expect(content.props.columns).toBeUndefined()
     expect(content.props.initialSort).toBeUndefined()
   })

@@ -1,7 +1,3 @@
-/**
- * Migration command - Helps migrate existing projects to OpenSaaS Stack
- */
-
 import { Command } from 'commander'
 import * as fs from 'fs'
 import * as path from 'path'
@@ -284,9 +280,7 @@ async function migrateCommand(options: MigrateOptions): Promise<void> {
       const prismaAnalysis = await analyzePrismaSchema(cwd)
       analysis.models = prismaAnalysis.models
       analysis.provider = prismaAnalysis.provider
-    } catch {
-      // Prisma analysis failed, continue without it
-    }
+    } catch {}
   }
 
   if (analysis.models && analysis.models.length > 0) {
@@ -334,7 +328,6 @@ async function migrateCommand(options: MigrateOptions): Promise<void> {
     console.log(chalk.cyan('   2. Or manually create opensaas.config.ts'))
   }
 
-  // Always surface the canonical guide + plugin install pointers.
   printMigrationResources()
   console.log()
 }
@@ -343,8 +336,6 @@ export function createMigrateCommand(): Command {
   const migrate = new Command('migrate')
   migrate.description('Migrate an existing project to OpenSaaS Stack')
 
-  // Surface the canonical guide + plugin install pointers in `--help`, so the
-  // resources are discoverable without running a full migration.
   migrate.addHelpText(
     'after',
     [

@@ -11,7 +11,6 @@ import {
   setupClaudeCode,
 } from './migrate.js'
 
-// chalk is mocked to a pass-through so assertions see plain text without ANSI codes.
 vi.mock('chalk', () => {
   const passthrough = (str: string) => str
   return {
@@ -70,11 +69,9 @@ describe('migrate command discoverability', () => {
     it('prints the opensaas-migration plugin install pointer', () => {
       printMigrationResources()
       const output = capturedOutput()
-      // The plugin id and the manual install command must both be surfaced.
       expect(output).toContain(MIGRATION_PLUGIN_ID)
       expect(output).toContain(`/plugin install ${MIGRATION_PLUGIN_ID}`)
       expect(output).toContain('/plugin marketplace add OpenSaasAU/stack')
-      // ...and the automatic path that wires the plugin up.
       expect(output).toContain('npx @opensaas/stack-cli migrate --with-ai')
     })
   })
@@ -83,8 +80,6 @@ describe('migrate command discoverability', () => {
     it('includes the guide URL and the plugin install pointer', () => {
       const command = createMigrateCommand()
 
-      // addHelpText('after', ...) is appended when help is rendered via
-      // outputHelp(), so capture what the command actually writes.
       let helpText = ''
       command.configureOutput({
         writeOut: (str) => {

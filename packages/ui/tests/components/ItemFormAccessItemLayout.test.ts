@@ -7,11 +7,6 @@ import { buildRelationshipInclude, prepareItemForm } from '../../src/lib/prepare
 import { deriveItemViewLayout } from '../../src/lib/deriveItemView.js'
 import { FIELD_WRITE_DENIED_REASON } from '../../src/lib/serializeFieldConfig.js'
 
-/**
- * The derived item-view layout's details form answers each row-dependent
- * update rule as the update itself does: against the edited row as stored
- * (#1402).
- */
 function makeConfig(): OpenSaasConfig {
   return {
     db: { provider: 'postgresql' },

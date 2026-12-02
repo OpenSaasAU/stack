@@ -20,8 +20,6 @@ const PGVECTOR_PACKAGES = [
   '20261106T1401_install_vector_on_search_path',
 ]
 
-// The scratch projects live inside the package so node resolution walks up to
-// its node_modules and finds the declared packs.
 const testsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../tests')
 
 const scratchDirs: string[] = []
@@ -63,7 +61,6 @@ function fakePack(
   }
 }
 
-/** A `/control` module that records which file the loader actually ran. */
 function markerModule(marker: string, which: string): string {
   return (
     `import { writeFileSync } from 'node:fs'\n` +
@@ -135,9 +132,6 @@ describe('seedExtensionContractSpaces', () => {
     expect(head.invariants).toEqual([])
   })
 
-  // The load-bearing property: `generate` runs on every build, so a second run
-  // must leave the committed space byte-identical or CI's dirty-tree check
-  // fails on every unrelated PR.
   it('is byte-identical on a second run and reports the space unchanged', async () => {
     const cwd = scratchProject()
 
@@ -156,8 +150,6 @@ describe('seedExtensionContractSpaces', () => {
     expect(after).toEqual(before)
   })
 
-  // A pack upgrade ships a different head hash, which must surface as a
-  // rewritten head.json — i.e. as a generate diff, not a silent no-op.
   it('rewrites a stale head ref, so a pack version bump shows up as a diff', async () => {
     const cwd = scratchProject()
     await seedExtensionContractSpaces(cwd, contract([pgvector]))
@@ -221,9 +213,6 @@ describe('seedExtensionContractSpaces', () => {
     ).rejects.toThrow(ExtensionSubpathError)
   })
 
-  // The generated prisma.config.ts and Contract module reach these subpaths
-  // with `import`, so a pack publishing them only under the `import` condition
-  // is valid and must not be refused.
   it('accepts a pack that publishes its subpaths only under the import condition', async () => {
     const cwd = scratchProject()
     fakePack(
@@ -251,8 +240,6 @@ describe('seedExtensionContractSpaces', () => {
     expect(result.seeded).toEqual([])
   })
 
-  // A dual publish must load the same half the rest of the pipeline imports:
-  // the CJS build here throws, so reaching it fails the test loudly.
   it('loads the import half of a dual-published pack', async () => {
     const cwd = scratchProject()
     fakePack(
@@ -308,10 +295,6 @@ describe('seedExtensionContractSpaces', () => {
     )
   })
 
-  // ESM has no directory index resolution, so a directory at the subpath is not
-  // something the loader can reach: it throws ERR_UNSUPPORTED_DIR_IMPORT. Taking
-  // the directory's existence as a resolution accepts a pack that then fails on
-  // the generated import — the divergence this whole resolver exists to close.
   it('refuses a pack with no exports map whose subpaths are directories', async () => {
     const cwd = scratchProject()
     const packageDir = path.join(cwd, 'node_modules', '@fake', 'legacy-dir')
@@ -356,8 +339,6 @@ describe('detecting an orphaned extension space', () => {
   it('names every orphaned space, sorted, when more than one is left behind', async () => {
     const cwd = scratchProject()
     await seedExtensionContractSpaces(cwd, contract([pgvector]))
-    // Simulate a second leftover pack space without needing a second real
-    // pack fixture — orphan detection only cares about the directory shape.
     fs.cpSync(path.join(cwd, 'migrations/pgvector'), path.join(cwd, 'migrations/other-orphan'), {
       recursive: true,
     })
@@ -394,11 +375,6 @@ describe('detecting an orphaned extension space', () => {
   })
 })
 
-// The resolver is a hand-rolled reimplementation of Node's `exports` matching,
-// so the loader — not a second copy of the rule — is the oracle: each shape is
-// resolved twice, once by the resolver and once by a real `import` from inside
-// an identical project, and the two must land on the same file. The `/control`
-// candidates record which of them ran.
 const PATTERN_PACK = '@fake/differential'
 
 interface PatternCase {
@@ -483,9 +459,6 @@ describe('resolving a subpath agrees with the loader', () => {
 })
 
 describe('verifyExtensionSubpaths', () => {
-  // Verification runs before the Contract module and prisma.config.ts are
-  // written, so it must be pure resolution: it neither executes the pack nor
-  // puts anything on disk that a later refusal would leave behind.
   it('accepts a well-formed pack without loading it or writing anything', () => {
     const cwd = scratchProject()
     const marker = path.join(cwd, 'marker.txt')

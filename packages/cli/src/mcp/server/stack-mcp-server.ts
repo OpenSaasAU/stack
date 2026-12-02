@@ -1,7 +1,3 @@
-/**
- * OpenSaaS Stack MCP Server - Business logic for MCP tools
- */
-
 import { WizardEngine } from '../lib/wizards/wizard-engine.js'
 import { MigrationWizard } from '../lib/wizards/migration-wizard.js'
 import { OpenSaasDocumentationProvider } from '../lib/documentation-provider.js'
@@ -246,8 +242,6 @@ ${s.feature.includes.map((inc) => `- ${inc}`).join('\n')}
         ],
       }
     }
-
-    // TODO: validate by reading the config file instead of returning a static checklist
 
     return {
       content: [

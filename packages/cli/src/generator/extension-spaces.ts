@@ -11,11 +11,8 @@ import {
 } from '@prisma/orm-toolchain/migration-tools/spaces'
 import type { ContractData } from '@opensaas/stack-core'
 
-// The toolchain declares the per-extension descriptor inline and exports only
-// the enclosing inputs type, so the element type is projected out of it.
 type SeedPhaseExtensionInput = ContractSpaceSeedPhaseInputs['extensions'][number]
 
-/** The subpaths one `db.extensions` entry must publish, one per emission (ADR-0065). */
 const REQUIRED_SUBPATHS = ['pack', 'control', 'runtime'] as const
 
 /**
@@ -73,7 +70,6 @@ export class ExtensionDescriptorError extends Error {
  */
 export class OrphanExtensionSpaceError extends Error {
   constructor(
-    /** One entry per orphaned space directory, keyed by the directory's own name. */
     readonly spaceIds: readonly string[],
     remediations: readonly string[],
   ) {
@@ -105,13 +101,8 @@ export interface SeededExtensionSpaces {
   seeded: SeededExtensionSpace[]
 }
 
-// The conditions Node applies to `import`, which is how the generated
-// prisma.config.ts and Contract module reach these same subpaths. Resolving
-// under the `require` conditions instead refuses an ESM-only pack whose
-// `exports` map is correct, and picks the CJS half of a dual publish.
 const IMPORT_CONDITIONS = new Set(['node', 'import', 'default'])
 
-/** The package directory a bare specifier names, found by Node's own walk. */
 function findPackageRoot(cwd: string, from: string): string | undefined {
   const require = createRequire(path.join(cwd, 'noop.js'))
   for (const dir of require.resolve.paths(from) ?? []) {
@@ -133,7 +124,6 @@ function readExportsField(root: string): unknown {
   return manifest.exports
 }
 
-/** Pick the first target an import-condition matches, substituting a pattern's `*`. */
 function selectTarget(target: unknown, star: string | undefined): string | undefined {
   if (typeof target === 'string') {
     return star === undefined ? target : target.replaceAll('*', star)
@@ -155,11 +145,6 @@ function selectTarget(target: unknown, star: string | undefined): string | undef
   return undefined
 }
 
-// Node's PATTERN_KEY_COMPARE ranks two overlapping patterns by the length of
-// the base (the prefix up to and including `*`) and breaks an equal base with
-// the longer key. Ranking on the prefix alone picks `./*` over `./*l` for
-// `./control`, which is not the file the loader would load.
-// https://nodejs.org/api/esm.html#resolution-algorithm-specification
 function isBetterPatternKey(candidate: string, incumbent: string): boolean {
   const candidateBase = candidate.indexOf('*')
   const incumbentBase = incumbent.indexOf('*')
@@ -189,8 +174,6 @@ function matchSubpath(
     const suffix = name.slice(starAt + 1)
     if (suffix.includes('*')) continue
     if (!key.startsWith(prefix) || !key.endsWith(suffix)) continue
-    // Node requires `matchKey.length >= key.length`, so the star must expand to
-    // at least one character: `./control*` does not match `./control`.
     if (key.length < name.length) continue
     if (best !== undefined && !isBetterPatternKey(name, best.name)) continue
     best = { name, target, star: key.slice(prefix.length, key.length - suffix.length) }
@@ -198,7 +181,6 @@ function matchSubpath(
   return best === undefined ? undefined : { target: best.target, star: best.star }
 }
 
-/** The URL `import('<from>/<subpath>')` would load from `cwd`, or undefined. */
 function resolveImportSubpath(cwd: string, from: string, subpath: string): string | undefined {
   const root = findPackageRoot(cwd, from)
   if (root === undefined) return undefined
@@ -214,20 +196,11 @@ function resolveImportSubpath(cwd: string, from: string, subpath: string): strin
     if (target === undefined || !target.startsWith('./')) return undefined
     file = path.join(root, target)
   }
-  // ESM has no directory index resolution — importing a directory throws
-  // ERR_UNSUPPORTED_DIR_IMPORT — so an existing directory is not a resolution.
   return fs.statSync(file, { throwIfNoEntry: false })?.isFile() === true
     ? pathToFileURL(file).href
     : undefined
 }
 
-/**
- * Resolve every required subpath of a declared pack against the project.
- *
- * @returns the URL of the `/control` module, which the seeder then imports —
- *   the check and the load are the one resolution, so they cannot disagree.
- * @throws {ExtensionSubpathError} naming the pack and the first missing subpath.
- */
 function resolveSubpaths(cwd: string, pack: string, from: string): { control: string } {
   const resolved: Record<string, string> = {}
 
@@ -240,9 +213,6 @@ function resolveSubpaths(cwd: string, pack: string, from: string): { control: st
   return { control: resolved.control }
 }
 
-// Only the descriptor's identity is checked. `contractSpace` is optional and
-// the seed phase validates its own shape, reporting the pack by id; what it
-// cannot report is a missing descriptor, because there is no id to name.
 function isControlDescriptor(value: unknown): value is SeedPhaseExtensionInput {
   return (
     typeof value === 'object' && value !== null && 'id' in value && typeof value.id === 'string'
@@ -385,15 +355,6 @@ export async function seedExtensionContractSpaces(
   }
 }
 
-/**
- * Refuse every on-disk contract-space directory that isn't `loadedSpaces` —
- * the app space plus whatever pack space ids are currently declared and
- * already seeded. Read-only: it never removes a directory itself, leaving
- * that to the user per the toolchain's own `orphanSpaceDir` remediation.
- *
- * @throws {OrphanExtensionSpaceError} naming every orphaned directory.
- */
-// Not exported by @prisma/orm-target-postgres; only named in marker remediations.
 const POSTGRES_MARKER_TABLE = 'prisma_contract.marker'
 
 async function refuseOrphanedExtensionSpaces(

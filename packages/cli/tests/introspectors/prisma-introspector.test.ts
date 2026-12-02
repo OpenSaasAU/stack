@@ -328,7 +328,6 @@ model User {
     const result = await introspector.introspect(tempDir)
     const user = result.models[0]
 
-    // Should only include actual fields, not model-level attributes
     expect(user.fields).toHaveLength(2)
     expect(user.fields.find((f) => f.name === 'firstName')).toBeDefined()
     expect(user.fields.find((f) => f.name === 'lastName')).toBeDefined()

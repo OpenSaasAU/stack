@@ -38,7 +38,6 @@ describe('calendarDay conversions', () => {
     expect(parseCalendarDay(null)).toBeNull()
     expect(parseCalendarDay('')).toBeNull()
     expect(parseCalendarDay('11/09/2026')).toBeNull()
-    // Well-formed but non-existent — must not roll forward into March.
     expect(parseCalendarDay('2026-02-31')).toBeNull()
   })
 })

@@ -4,8 +4,6 @@ import userEvent from '@testing-library/user-event'
 import { ListViewClient } from '../../src/components/ListViewClient.js'
 import { BulkActions } from '../../src/components/BulkActions.js'
 
-// Mock Next.js navigation — capture push/refresh so we can assert the refresh
-// after a custom bulk action without a real router.
 const mockPush = vi.fn()
 const mockRefresh = vi.fn()
 vi.mock('next/navigation.js', () => ({
@@ -51,7 +49,6 @@ describe('BulkActions (standalone)', () => {
     const buttons = screen.getAllByRole('button')
     expect(buttons[0]).toHaveTextContent('Publish')
     expect(buttons[1]).toHaveTextContent('Archive')
-    // Each carries the named Slot for theming/targeting.
     expect(buttons[0]).toHaveAttribute('data-slot', 'selection-action')
     expect(buttons[0]).toHaveAttribute('data-action-key', 'publish')
   })
@@ -80,7 +77,6 @@ describe('BulkActions (standalone)', () => {
     )
 
     await user.click(screen.getByRole('button', { name: 'Purge' }))
-    // Not run yet — a confirmation dialog appears first.
     expect(onRun).not.toHaveBeenCalled()
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'Purge' }))
@@ -109,13 +105,10 @@ describe('ListViewClient custom bulk actions (#736)', () => {
       />,
     )
 
-    // The widened gate: selection turns on for a list with custom actions.
     await user.click(screen.getByRole('checkbox', { name: 'Select row 1' }))
     const bar = screen.getByRole('toolbar', { name: /selection/i })
     expect(within(bar).getByText('1 selected')).toBeInTheDocument()
-    // The custom action button shows in the selection-actions region…
     expect(within(bar).getByRole('button', { name: 'Publish' })).toBeInTheDocument()
-    // …and Delete is NOT offered (delete denied).
     expect(within(bar).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
   })
 
@@ -140,7 +133,6 @@ describe('ListViewClient custom bulk actions (#736)', () => {
     const bar = screen.getByRole('toolbar', { name: /selection/i })
     await user.click(within(bar).getByRole('button', { name: 'Publish' }))
 
-    // Exactly one secured round-trip carrying the action key + selected ids.
     expect(serverAction).toHaveBeenCalledTimes(1)
     expect(serverAction).toHaveBeenCalledWith({
       listKey: 'Post',
@@ -149,11 +141,9 @@ describe('ListViewClient custom bulk actions (#736)', () => {
       ids: ['1', '2'],
     })
 
-    // The handler's message is surfaced in the persisted status line…
     const status = await screen.findByText('Published 2 of 2')
     expect(status.closest('[data-slot="selection-status"]')).not.toBeNull()
     expect(mockRefresh).toHaveBeenCalled()
-    // …and the selection is cleared afterwards.
     expect(screen.queryByRole('toolbar', { name: /selection/i })).not.toBeInTheDocument()
   })
 
@@ -193,7 +183,6 @@ describe('ListViewClient custom bulk actions (#736)', () => {
 
     await user.click(screen.getByRole('checkbox', { name: 'Select row 1' }))
     await user.click(screen.getByRole('button', { name: 'Purge' }))
-    // Nothing dispatched until the confirmation is accepted.
     expect(serverAction).not.toHaveBeenCalled()
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'Purge' }))
@@ -212,8 +201,6 @@ describe('ListViewClient custom bulk actions (#736)', () => {
       <ListViewClient {...baseProps} items={page1} canDelete={false} bulkActions={bulkActions} />,
     )
 
-    // Selection is still enabled (widened gate), but with no server action the
-    // custom buttons cannot run, so they are not shown.
     await user.click(screen.getByRole('checkbox', { name: 'Select row 1' }))
     const bar = screen.getByRole('toolbar', { name: /selection/i })
     expect(within(bar).queryByRole('button', { name: 'Publish' })).not.toBeInTheDocument()

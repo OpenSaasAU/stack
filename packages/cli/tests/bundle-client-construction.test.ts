@@ -4,36 +4,6 @@ import * as path from 'path'
 import { fileURLToPath } from 'url'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
-/**
- * `db.client.pg` is a lazy factory precisely so that loading the config opens
- * no connection (ADR-0049), and the client is a per-process singleton, so the
- * factory runs once however many callers race for a context — and a first
- * attempt that fails leaves the next one free to succeed.
- *
- * All three are observed by counting the factory's own invocations in a real
- * project, since the memo they turn on lives in the emitted module and nowhere
- * else.
- *
- * One thing makes the concurrency probe able to fail rather than merely pass:
- * the config resolves behind a plugin that sleeps, which holds every caller
- * inside `getClient`'s own `await getConfig()` at once — without it a fast
- * implementation could let one racer's construction finish before the next
- * one starts, proving only that they end up sharing a resolved value rather
- * than sharing the same in-flight attempt.
- *
- * A second probe below proves the guarantee the module-local memo alone
- * cannot: that two separate copies of the generated module — what a bundler
- * produces when it compiles the same file into more than one bundle — share
- * one client through the process-wide registry (`processGlobal`), in every
- * environment (ADR-0070). The single-module race above would pass against a
- * per-module-instance implementation too, since `clientPromise` already
- * serialises callers that share one module scope.
- *
- * The scratch tree lives inside this package so node resolution reaches its
- * `node_modules`, and outside `node_modules` itself so type stripping applies.
- * Its `tmp-` prefix is already gitignored, so a killed run that never reaches
- * `afterAll` leaves nothing tracked behind.
- */
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const cliEntry = path.join(packageRoot, 'bin', 'opensaas.js')
 const scratchRoot = fs.mkdtempSync(path.join(packageRoot, 'tests', 'tmp-client-'))
@@ -42,11 +12,6 @@ afterAll(() => {
   fs.rmSync(scratchRoot, { recursive: true, force: true })
 })
 
-/**
- * `db.client` is supplied only under `OPENSAAS_TEST_POOL`, so the same
- * generated bundle serves both the pool branch and the URL branch whose
- * failure the recovery probe drives.
- */
 const CONFIG = `import { appendFileSync } from 'node:fs'
 import { Pool } from 'pg'
 import { config, list } from '@opensaas/stack-core'
@@ -79,11 +44,6 @@ export default config({
 })
 `
 
-/**
- * Pulls on every path that reaches the client — the eager module-level context
- * and two concurrent `getContext()` calls — without issuing a query, so the
- * pool the factory returned is constructed but never dialled.
- */
 const CONCURRENCY_PROBE = `const mod = await import('./.opensaas/context.ts')
 
 const contexts = await Promise.all([mod.getContext(), mod.getContext(), mod.rawOpensaasContext])
@@ -93,11 +53,6 @@ if (contexts.some((context) => typeof context?.db !== 'object')) {
 console.log('CONTEXTS_READY')
 `
 
-/**
- * The dev server that boots before its database: the first construction throws
- * because nothing names a connection, and the second — after the URL appears —
- * must build a client rather than replay the cached rejection.
- */
 const RECOVERY_PROBE = `const mod = await import('./.opensaas/context.ts')
 
 let firstError = null
@@ -115,16 +70,6 @@ if (typeof context?.db !== 'object') throw new Error('the recovered context carr
 console.log('RECOVERED')
 `
 
-/**
- * `rawOpensaasContext` is exported once, at module scope, and handed to
- * helpers like \`createAuth\` that hold onto that one reference for the life
- * of the process — so unlike \`getContext()\`, which is just a function called
- * fresh each time, there is no second call site to fall back on if the first
- * \`await\` poisons it. This is issue #1377: confirm the same object recovers
- * across two \`await\`s, the second made after the connection becomes
- * resolvable, exactly as a caller holding the export across a database blip
- * would experience it.
- */
 const RAW_CONTEXT_RECOVERY_PROBE = `const mod = await import('./.opensaas/context.ts')
 
 const rawContext = mod.rawOpensaasContext
@@ -157,8 +102,6 @@ describe('the generated client is constructed once, from db.client', () => {
   const runProbe = (name: string, source: string, env: Record<string, string>) => {
     fs.writeFileSync(path.join(projectDir, name), source, 'utf-8')
 
-    // `spawnSync` cannot be interrupted by vitest's test timeout, so a probe
-    // that never exits would hang the worker rather than fail the test.
     return spawnSync(process.execPath, [name], {
       cwd: projectDir,
       encoding: 'utf-8',
@@ -194,12 +137,6 @@ describe('the generated client is constructed once, from db.client', () => {
     expect(generate.status, output).toBe(0)
   })
 
-  /**
-   * A guard rather than a regression test: `opensaas generate` never reaches
-   * the runtime, so this held before the client moved behind the singleton too.
-   * The count it reads is cross-validated by the probe below, which asserts `1`
-   * from the same log, so it cannot be passing because the log went missing.
-   */
   test('loading the config for generation never calls db.client.pg', () => {
     expect(calls()).toBe(0)
   })
@@ -220,19 +157,6 @@ describe('the generated client is constructed once, from db.client', () => {
   }, 120_000)
 
   test('two copies of the generated module share one client, under NODE_ENV=production', () => {
-    // A literal second copy of `context.ts`, at its own resolved specifier, is
-    // what stands in for what a bundler produces when it compiles the same
-    // generated file into more than one bundle: Node gives it its own module
-    // scope, so anything held in `context.ts`'s own module-local `clientPromise`
-    // would NOT be shared with the original — only the process-wide registry
-    // (ADR-0070) would be. Its sibling imports (`./types.ts`, `./tables.ts`)
-    // resolve unchanged, so both copies still describe the same config.
-    //
-    // Run under `NODE_ENV=production`: an earlier version of the generated
-    // file wrote its cross-instance registry (`globalForClient`) everywhere
-    // EXCEPT production, so this is the one environment where that
-    // implementation logs two calls instead of one — exactly the asymmetry
-    // this record removes (ADR-0070).
     const opensaasDir = path.join(projectDir, '.opensaas')
     fs.copyFileSync(path.join(opensaasDir, 'context.ts'), path.join(opensaasDir, 'context-copy.ts'))
     const callsBefore = calls()
@@ -261,8 +185,6 @@ console.log('TWO_COPIES_READY')
     expect(result.signal, output).toBe(null)
     expect(output, output).toContain('TWO_COPIES_READY')
     expect(result.status, output).toBe(0)
-    // One call for this process, whichever of the two copies got there first —
-    // not two, which is what a per-module-instance client would log.
     expect(calls() - callsBefore).toBe(1)
   }, 120_000)
 

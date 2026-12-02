@@ -151,9 +151,7 @@ export default {
     const warnings = introspector.getWarnings(result)
 
     expect(warnings.length).toBeGreaterThan(0)
-    // Should warn about storage configuration (helpful reminder)
     expect(warnings.some((w) => w.includes('storage'))).toBe(true)
-    // Should remind about manual migration for virtual field hooks
     expect(warnings.some((w) => w.includes('virtual') && w.includes('manually migrate'))).toBe(true)
   })
 
@@ -205,10 +203,8 @@ export default {
   },
 }
 `
-    // Create config at alternative path
     await fs.writeFile(path.join(tempDir, 'keystone.ts'), config)
 
-    // Should find it even if we specify the default path
     const result = await introspector.introspect(tempDir)
 
     expect(result.models).toHaveLength(1)

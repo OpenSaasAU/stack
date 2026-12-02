@@ -89,20 +89,17 @@ describe('CheckboxField (Browser)', () => {
 
       const checkbox = screen.getByRole('checkbox')
 
-      // First click - check
       expect(checkbox).not.toBeChecked()
       await act(async () => {
         await userEvent.click(checkbox)
       })
       expect(checkbox).toBeChecked()
 
-      // Second click - uncheck
       await act(async () => {
         await userEvent.click(checkbox)
       })
       expect(checkbox).not.toBeChecked()
 
-      // Third click - check again
       await act(async () => {
         await userEvent.click(checkbox)
       })
@@ -156,10 +153,8 @@ describe('CheckboxField (Browser)', () => {
 
       const checkbox = screen.getByRole('checkbox')
 
-      // Verify checkbox is disabled - browsers prevent clicking disabled checkboxes
       expect(checkbox).toBeDisabled()
 
-      // In real browsers, disabled checkboxes cannot be clicked
       expect(currentValue).toBe(false)
     })
 

@@ -14,16 +14,6 @@ import { writeContractModule } from '../src/generator/contract-module.js'
 import { emitContract } from '../src/generator/contract-emit.js'
 import { writePrismaConfig } from '../src/generator/prisma-config.js'
 
-/**
- * The real `prisma contract emit`, over a project on disk. This is the test
- * that would catch a rendered module the toolchain rejects — a purity
- * violation, a validation failure, a builder call spelled for the wrong
- * release. The equivalence test evaluates the module in-process; only this one
- * proves the CLI can read it.
- *
- * The project lives inside this package so node resolution reaches its
- * `node_modules` for `prisma`, `@prisma/orm-postgres` and each declared pack.
- */
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const scratchRoot = fs.mkdtempSync(path.join(packageRoot, 'tests', 'tmp-emit-'))
 
@@ -91,8 +81,6 @@ describe('prisma contract emit — the blog fixture', () => {
     const table = emitted.storage.namespaces.public.entries.table.Post
     const indexes = (table as unknown as { indexes: { name?: string; columns: string[] }[] })
       .indexes
-    // The declared name is the exact physical name, with no content-hash
-    // suffix and no `prefix` — unlike the derived per-column indexes beside it.
     expect(indexes).toContainEqual({
       name: 'post_author_status',
       columns: ['authorId', 'status'],

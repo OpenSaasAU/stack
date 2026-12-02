@@ -1,12 +1,3 @@
-// Every statement the Auth adapter issues carries the unsafe origin.
-//
-// The tripwire is installed unconditionally by the Test context and has no
-// warn mode, so an unmarked statement is a thrown `UnmarkedQueryError` rather
-// than a soft assertion (ADR-0059). Each method below therefore proves its own
-// coverage by completing at all; the recorder is what proves it for *every*
-// statement a multi-statement terminal issues — a single-row ORM `update()` or
-// `delete()` is two.
-
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { config as defineConfig } from '@opensaas/stack-core'
@@ -79,7 +70,6 @@ function origins(): (string | undefined)[] {
 describe('every adapter method runs under the unsafe origin', () => {
   test('create', async () => {
     await seedUser()
-    // seedUser clears the recorder, so replay the statement it just proved.
     await adapter.create({ model: 'user', data: { email: `${randomUUID()}@x.io`, name: 'Ada' } })
     expect(recorder.plans.length).toBeGreaterThan(0)
     expect(origins()).toEqual(recorder.plans.map(() => 'unsafe'))
@@ -107,7 +97,6 @@ describe('every adapter method runs under the unsafe origin', () => {
       update: { name: 'Grace' },
     })
     expect(updated?.name).toBe('Grace')
-    // A single-row ORM update resolves the identity, then writes it.
     expect(recorder.plans.length).toBeGreaterThan(1)
     expect(origins()).toEqual(recorder.plans.map(() => 'unsafe'))
   })
@@ -126,8 +115,6 @@ describe('every adapter method runs under the unsafe origin', () => {
   test('delete covers every statement', async () => {
     const user = await seedUser()
     await adapter.delete({ model: 'user', where: [{ field: 'id', value: user.id }] })
-    // Two statements, not one `DELETE … RETURNING`: Prisma resolves the
-    // identity first (a stated known limit of the ORM lane).
     expect(recorder.plans.length).toBeGreaterThan(1)
     expect(origins()).toEqual(recorder.plans.map(() => 'unsafe'))
   })
@@ -165,7 +152,6 @@ describe('every adapter method runs under the unsafe origin', () => {
     })
     expect(consumed?.identifier).toBe('once')
     expect(recorder.plans.length).toBeGreaterThan(1)
-    // The owner's liveness probe runs last, as the engine.
     expect(origins()).toEqual(
       recorder.plans.map((_, index, all) => (index === all.length - 1 ? 'engine' : 'unsafe')),
     )

@@ -1,7 +1,3 @@
-/**
- * Migration Generator Tests
- */
-
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import fs from 'fs-extra'
 import path from 'path'
@@ -65,8 +61,6 @@ describe('MigrationGenerator', () => {
         },
         currentQuestionIndex: 0,
         answers: {
-          // The wizard's `db_provider` question only ever offers 'postgresql'
-          // now, but a stale session answer must not resurrect a dead provider.
           db_provider: 'sqlite',
           enable_auth: false,
         },
@@ -213,13 +207,11 @@ describe('MigrationGenerator', () => {
 
       const output = await generator.generate(session)
 
-      // Should have isOwner helper
       expect(output.configContent).toContain('const isOwner')
       expect(output.configContent).toContain('session.userId')
     })
 
     it('should respect default access patterns', async () => {
-      // Test that different access patterns are used based on answers
       const authOnlySession: MigrationSession = {
         id: 'test',
         projectType: 'prisma',
@@ -239,13 +231,11 @@ describe('MigrationGenerator', () => {
 
       const output = await generator.generate(authOnlySession)
 
-      // Verify the default_access answer is captured (it will be used when actual schema is provided)
       expect(output.configContent).toBeDefined()
       expect(output.dependencies).toContain('@opensaas/stack-core')
     })
 
     it('should handle different access control strategies', async () => {
-      // Test that admin-only access pattern is registered
       const adminOnlySession: MigrationSession = {
         id: 'test',
         projectType: 'prisma',
@@ -265,7 +255,6 @@ describe('MigrationGenerator', () => {
 
       const output = await generator.generate(adminOnlySession)
 
-      // Verify the config is generated
       expect(output.configContent).toBeDefined()
       expect(output.dependencies).toContain('@opensaas/stack-core')
     })
@@ -296,7 +285,6 @@ describe('MigrationGenerator', () => {
       expect(envFile).toBeDefined()
       expect(envFile?.content).toContain('DATABASE_URL')
       expect(envFile?.content).toContain('postgresql://')
-      // Commented out: `opensaas dev` runs the Dev database unless it is set.
       expect(envFile?.content).toContain('# DATABASE_URL=')
     })
 
@@ -587,12 +575,9 @@ model Product {
 
       const output = await generator.generate(session)
 
-      // References the real decimal() builder, not the non-existent float()
       expect(output.configContent).toContain('price: decimal(')
       expect(output.configContent).not.toContain('float(')
-      // decimal is imported from the fields entry point
       expect(output.configContent).toContain('decimal')
-      // Warns about the Float -> Decimal type change
       expect(output.warnings.some((w) => w.includes('Float') && w.includes('decimal()'))).toBe(true)
     })
   })

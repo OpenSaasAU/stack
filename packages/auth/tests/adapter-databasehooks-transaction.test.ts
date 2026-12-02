@@ -1,20 +1,3 @@
-// #1252: a `databaseHooks` hook's second argument is a `GenericEndpointContext`
-// whose `.context` is the `AuthContext` — carrying `.adapter`, the ROOT
-// adapter instance. better-auth never swaps that reference for the
-// transaction-bound one; only its own AsyncLocalStorage
-// (`runWithTransaction` -> `getCurrentAdapter`) does, and `databaseHooks`
-// hooks read `context.context.adapter` instead of going through that. Before
-// the fix, a hook that reached through `context.context.adapter` during
-// sign-up queried the OUTER lane while the sign-up transaction held the
-// database's only connection: on the Dev database (and this harness's own
-// `max: 1` pool, which mirrors it) that request for a second connection can
-// never be granted, so the hook — and sign-up with it — hung until the pool's
-// own acquire timeout.
-//
-// Both tests below bound their own timeout well under the harness pool's
-// `connectionTimeoutMillis` (10s), so a regression is reported as a timed-out
-// test rather than a 10-second wait for the pool's own error.
-
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import pg from 'pg'
@@ -106,8 +89,6 @@ beforeAll(async () => {
           before: async (user, context) => {
             hookRan = true
             if (context === null) throw new Error('no endpoint context reached the hook')
-            // The read this issue is about: the adapter `AuthContext.adapter`
-            // hands the hook, queried mid sign-up-transaction.
             hookFoundDuringCreate = await context.context.adapter.findOne({
               model: 'user',
               where: [{ field: 'email', value: (user as { email: string }).email }],
@@ -142,8 +123,6 @@ test(
     ).resolves.toBeDefined()
 
     expect(hookRan).toBe(true)
-    // The user row does not exist yet when `create.before` runs, so the read
-    // resolving (rather than hanging) is what this test pins — not its value.
     expect(hookFoundDuringCreate).toBeNull()
   },
   HANG_GUARD,
@@ -177,9 +156,6 @@ beforeAll(async () => {
         create: {
           before: async (user, context) => {
             if (context === null) throw new Error('no endpoint context reached the hook')
-            // A write through the same adapter reference, so its atomicity
-            // with the rest of sign-up (which fails below) is on the line
-            // too, not only whether the read above hangs.
             await context.context.adapter.create({
               model: 'verification',
               data: {

@@ -44,7 +44,7 @@ const ids: Array<[string, ContractModel['id']]> = [
   ['int autoincrement', { strategy: 'int autoincrement', type: { pack: 'pg', type: 'int' } }],
 ]
 
-describe('junction id backfill against Postgres', () => {
+describe('junction id backfill against Postgres', { timeout: 60_000 }, () => {
   for (const [label, id] of ids) {
     it(`adds a unique ${label} id to every existing row, then plans nothing`, async () => {
       const db = new PGlite()

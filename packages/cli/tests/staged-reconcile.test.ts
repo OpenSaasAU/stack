@@ -6,12 +6,6 @@ import { fileURLToPath } from 'url'
 import { afterAll, describe, expect, test } from 'vitest'
 import { startDevDatabase, type DevDatabase } from '@opensaas/stack-core/dev-database'
 
-/**
- * The staged reconcile as a user meets it: a real `opensaas dev` loop, a real
- * config edit, and a real app that answers over HTTP with the contract it
- * loaded and the columns the database actually has (ADR-0063). Nothing here
- * observes the watcher's internals.
- */
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const fixtureConfig = path.join(
   packageRoot,
@@ -32,12 +26,6 @@ const scratchRoot = fs.mkdtempSync(path.join(packageRoot, 'tests', 'tmp-staged-'
 
 const CONNECTION_VARIABLES = ['DATABASE_URL', 'DIRECT_DATABASE_URL'] as const
 
-/**
- * The app: one connection to the Dev database (the sidecar multiplexes every
- * connection onto one backend, so a pool would corrupt itself), a line in
- * `starts.log` per process, and a reply carrying both what the on-disk
- * contract says and what the database has.
- */
 const APP = `import { createServer } from 'node:http'
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import pg from 'pg'
@@ -108,11 +96,6 @@ interface Loop {
   stop(): Promise<void>
 }
 
-/**
- * `env` overrides the cleaned environment rather than replacing it, so a
- * caller naming just `DATABASE_URL` (the Database escape) still inherits
- * everything else a spawned Node process needs.
- */
 function startLoop(projectDir: string, env: typeof process.env = {}): Loop {
   const child = spawn(process.execPath, [cliEntry, 'dev', '--', 'node', 'app.mjs'], {
     cwd: projectDir,
@@ -189,7 +172,6 @@ async function readState(projectDir: string): Promise<AppState | undefined> {
   }
 }
 
-/** Polls the served app until it answers the way `predicate` wants. */
 async function waitForState(
   projectDir: string,
   loop: Loop,
@@ -212,13 +194,6 @@ async function waitForState(
   )
 }
 
-/**
- * `loop.output()` is append-only, so a length taken before an edit is a stable
- * offset into it afterwards. Pass that length as `from` to wait for output the
- * edit *caused*: without it a needle the loop had already printed satisfies the
- * wait immediately, and the caller proceeds while the run it meant to wait for
- * has not started.
- */
 async function waitForOutput(
   loop: Loop,
   needle: string,
@@ -254,10 +229,6 @@ function writeConfig(projectDir: string, extraField: string): void {
   )
 }
 
-/**
- * The fixture's own edit: adds pgvector as a declared pack for the first time
- * and drops `note` — the sequence #1226 needs, in one config save.
- */
 const ADD_PACK_AND_DROP_NOTE = `import { config, list } from '@opensaas/stack-core'
 import { text } from '@opensaas/stack-core/fields'
 
@@ -306,26 +277,13 @@ describe('staged reconcile under opensaas dev', () => {
     )
     expect(promoted.pid, 'an additive promote must not restart the app').toBe(booted.pid)
 
-    // A promotion moves a set of files and the filesystem offers no multi-file
-    // commit, so the app answering with the new contract only means the file
-    // it reads has landed — the root config is promoted after it. The loop's
-    // own line is the one signal emitted once the whole set is in place, so
-    // the stamp below waits for that rather than for the app. `from` keeps it
-    // an ordering guarantee: only a line printed after the edit above counts.
     await waitForOutput(loop, 'Database updated and the new contract promoted.', {
       from: beforeAdditiveEdit,
     })
 
-    // Stamped so the next assertion can tell "left alone" from "rewritten
-    // with the same bytes": the root config is contract-derived, and a change
-    // the loop parks must not reach it.
     const rootPrismaConfig = path.join(projectDir, 'prisma.config.ts')
     fs.appendFileSync(rootPrismaConfig, '\n// held back until promotion\n', 'utf-8')
 
-    // The same bytes saved again, which is what `fs.writeFileSync`'s
-    // truncate-then-write can reach a Linux inotify watcher as: two change
-    // events for one save. A save that changes nothing must reconcile nothing,
-    // or the second event promotes a fresh generation over the stamp.
     const beforeUnchangedSave = loop.output().length
     writeConfig(projectDir, '\n        note: text(),')
     await waitForOutput(loop, 'Config saved with no change', { from: beforeUnchangedSave })
@@ -366,8 +324,6 @@ describe('staged reconcile under opensaas dev', () => {
     const starts = fs.readFileSync(path.join(projectDir, 'starts.log'), 'utf-8').trim().split('\n')
     expect(starts).toHaveLength(2)
 
-    // A second-terminal `db update` against the live sidecar, with nothing to
-    // do: the app must still be answering afterwards.
     const noop = await captureCli(projectDir, ['db', 'update'])
     expect(noop.exitCode, noop.output).toBe(0)
     const stillServing = await waitForState(projectDir, loop, () => true, 'the app to answer')
@@ -384,19 +340,6 @@ describe('staged reconcile under opensaas dev', () => {
     expect(run.output).toContain('opensaas dev')
   }, 60_000)
 
-  // #1226: a config edit that both declares a pack for the first time and
-  // carries a destructive change parks the pack's seed alongside the parked
-  // plan. Restoring the pre-stage refs to discard that plan must not also
-  // strand the newly-seeded pack refless — `db update --plan` later has
-  // nothing else to re-seed from.
-  //
-  // The dev loop's own PGlite freezes its loaded extensions at boot, and this
-  // project boots with none declared — `CREATE EXTENSION vector` would have
-  // nothing to install once the edit below declares pgvector. So the loop
-  // runs against a second PGlite, started here with `vector` already loaded,
-  // over the Database escape (ADR-0063) — the same technique `dev-loop.test.ts`
-  // uses for its own escape coverage. The escape carries the pack's real
-  // extension, not the bug: what's under test is whether the ref survives.
   test('a pack seeded alongside a parked destructive change survives to `db update`', async () => {
     const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opensaas-new-pack-escape-'))
     const escape = await startDevDatabase({

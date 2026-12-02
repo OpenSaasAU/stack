@@ -101,8 +101,6 @@ describe('ComboboxField', () => {
       await waitFor(() => {
         expect(screen.getByText('Grace Hopper')).toBeInTheDocument()
       })
-      // The un-matching initial-window item is no longer shown — the list
-      // reflects the server's search result, not a client-side filter.
       expect(screen.queryByText('Ada Lovelace')).not.toBeInTheDocument()
     })
 

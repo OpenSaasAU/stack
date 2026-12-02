@@ -33,7 +33,7 @@ program
   .command('init [project-name]')
   .description('Create a new OpenSaas project (delegates to create-opensaas-app)')
   .option('--with-auth', 'Include authentication (Better-auth)')
-  .allowUnknownOption() // Allow passing through other options
+  .allowUnknownOption()
   .action(async (projectName, options) => {
     const args = []
     if (projectName) args.push(projectName)
@@ -55,10 +55,8 @@ program
 
 program.addCommand(createDbCommand())
 
-// Add MCP command group
 program.addCommand(createMCPCommand())
 
-// Add migrate command
 program.addCommand(createMigrateCommand())
 
 program.parse()

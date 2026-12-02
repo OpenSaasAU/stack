@@ -34,9 +34,6 @@ export async function Dashboard({ context, config, basePath = '/admin' }: Dashbo
     .filter(({ visible }) => visible)
     .map(({ listKey }) => listKey)
 
-  // Split lists into standard lists (shown in the counted grid) and singletons
-  // (shown in their own "Settings" section). A singleton's count is always 0/1,
-  // so the "N items" label is misleading — show a "Configure" affordance instead.
   const standardLists = lists.filter((listKey) => !config.lists[listKey]?.isSingleton)
   const singletonLists = lists.filter((listKey) => config.lists[listKey]?.isSingleton)
 
@@ -69,8 +66,6 @@ export async function Dashboard({ context, config, basePath = '/admin' }: Dashbo
 
   return (
     <div className="p-4 md:p-8">
-      {/* The dashboard header is the design system's one signature gradient
-          moment in the chrome (spec: gradients as garnish, not sprinkled). */}
       <PageHeader
         title="Dashboard"
         icon={<LayoutDashboard />}
@@ -165,9 +160,6 @@ export async function Dashboard({ context, config, basePath = '/admin' }: Dashbo
         </div>
       )}
 
-      {/* Quick Actions only contains "Create {list}" links for standard lists,
-          so hide the whole card when there are no standard lists (e.g. a
-          singleton-only admin). */}
       {creatableLists.length > 0 && (
         <Card className="mt-12">
           <CardHeader>
