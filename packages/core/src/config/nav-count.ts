@@ -4,11 +4,6 @@ import type { AggregateBuild } from '../secured/aggregate.js'
 import { resolveListMembers } from '../members/list-members.js'
 import type { ListConfig, OpenSaasConfig, TypeInfo } from './types.js'
 
-/**
- * The minimal shape a `context.db[list]` delegate needs for a nav count. The
- * access-controlled DB carries an `any` index signature, so this narrows the
- * lookup to just the access-scoped reducer we call.
- */
 type CountDelegate = {
   aggregate?: (build: AggregateBuild) => Promise<Record<string, number>>
 }
@@ -43,11 +38,6 @@ export async function resolveNavCounts(
   await Promise.all(
     optedIn.map(async (listKey) => {
       const delegate: CountDelegate | undefined = context.db?.[listKey]
-      // A single list's count failing (a DB hiccup, a throwing access filter or
-      // hook) must not blank the whole admin chrome — `AdminUI` awaits this
-      // before rendering the shell. Degrade like the sibling `ListView`: log and
-      // omit just that badge. Other lists' counts are unaffected. A framework's
-      // control flow (`redirect()`, `notFound()`) still reaches the framework.
       try {
         if (resolveListMembers(config, listKey).singleton) return
         const questions = context._sessionVocabularyQuestions?.(listKey) ?? null

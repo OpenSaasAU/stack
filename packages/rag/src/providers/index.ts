@@ -39,17 +39,6 @@ export function registerEmbeddingProvider(
   providerFactories.set(type, factory)
 }
 
-/**
- * The config a literal naming a built-in provider must satisfy, whatever else
- * it declares.
- *
- * `EmbeddingProviderConfig`'s third member is `CustomEmbeddingConfig`, an open
- * `{ type: string }`, so `{ type: 'ollama', model }` is assignable to the union
- * through it even though `OllamaEmbeddingConfig.dimensions` is required.
- * TypeScript has no way to subtract `'ollama'` from `string`, so the union
- * itself cannot close that; intersecting the argument here does, for every
- * literal that reaches this funnel.
- */
 type BuiltInConfigFor<TConfig> = TConfig extends { type: 'openai' }
   ? OpenAIEmbeddingConfig
   : TConfig extends { type: 'ollama' }

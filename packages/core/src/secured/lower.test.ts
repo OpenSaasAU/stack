@@ -1,10 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-/**
- * `whereCombinators`/`vectorLowering` cache a module-level promise, so each
- * case needs a fresh module instance to control what the lazy `import()`
- * resolves to — `vi.resetModules()` plus a re-import gets that.
- */
 afterEach(() => {
   vi.doUnmock('@prisma/orm-postgres/orm-client')
   vi.doUnmock('@prisma/orm-postgres/relational-core/expression')
@@ -58,12 +53,6 @@ describe('vectorLowering', () => {
 
     await expect(vectorLowering()).rejects.toThrow()
 
-    // Retry with a stand-in rather than unmocking to the real module: this
-    // test exercises the retry-after-rejection behaviour, not the ORM
-    // itself, and a cold import of the real module is slow enough to blow
-    // the suite's default timeout on a loaded CI runner (issue #1404).
-    // `ast` was never mocked in the rejected call above, so it needs a
-    // stand-in here too or it cold-imports on its own.
     vi.doUnmock('@prisma/orm-postgres/relational-core/expression')
     vi.doMock('@prisma/orm-postgres/relational-core/expression', () => ({
       buildOperation: vi.fn(() => ({ buildAst: vi.fn() })),

@@ -13,17 +13,6 @@ import type {
   FilterTokenOperator,
 } from './types.js'
 
-/**
- * A Where fragment an `AND` chain can carry that never matches a row. `NOT`
- * on an empty predicate: the empty predicate resolves to the vacuous,
- * always-true `AND ()`, and negating it lowers to `ops.all().not()` —
- * always-false by construction, though a different `WherePlan` shape than
- * the `{ kind: 'false' }` a denied relation's Access Filter produces
- * (`resolveRelatedAccessPlan`), which evaluates false the same way without
- * going through `NOT`. Used for a word that survives to the free-text stage
- * but still can't be turned into a real condition, so the chain narrows to
- * nothing rather than silently dropping a term and widening the result.
- */
 const NEVER_MATCHES: FilterCondition = { NOT: {} }
 
 /** What {@link isFieldConditionToken} needs to know about a field. */
@@ -291,14 +280,6 @@ export function buildFilterWhere(
   }
 
   const addToken = (token: FilterToken): void => {
-    // An empty value is incomplete input, not a constraint the engine failed
-    // to honour: `role:` (or a bare `""`) says nothing to filter on, so it is
-    // inert by design rather than narrowed away (#1509). This must be checked
-    // before a token ever reaches the free-text path — an empty value there
-    // would call `toCondition('eq', '')`, and a `contains`-style mapping over
-    // `''` matches every row, not none. That is the opposite of #1356's
-    // narrow-on-failure rule, which only ever applies to a token that DOES
-    // carry a value the system cannot compile.
     if (isEmptyFilterToken(token)) return
     const condition = tokenCondition(token)
     if (condition !== null) fieldConditions.push(condition)

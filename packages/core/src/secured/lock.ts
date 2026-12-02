@@ -1,8 +1,3 @@
-// The row lock's second statement: the engine-composed locking `SELECT` over
-// the primary keys a scoped read returned, and the advisory lock beside it.
-// Prisma owns quoting, placeholders, codecs and the executor; the stack owns
-// the clause text. See ADR-0047, ADR-0062 and ADR-0078.
-
 import type { RuntimeScope, SqlOrmPlan } from '@prisma/orm-postgres/relational-core'
 import { codecRefForStorageColumn } from '@prisma/orm-postgres/relational-core/codec-descriptor-registry'
 import type { SqlStorage } from '@prisma/orm-postgres/family-contract/types'
@@ -138,17 +133,11 @@ export class RowLockKeyLimitExceededError extends DatabaseError {
   }
 }
 
-/**
- * What the raw builder gives the lock statement. Narrower than Prisma's own
- * `ContractRawBuilder` on purpose: these are the two terminators the engine
- * uses, and nothing here re-implements the tag.
- */
 interface RowLockRawBuilder {
   returnsRow(spec: Record<string, string>): { build(): SqlOrmPlan<OrmRow> }
   affectedCount(): { build(): SqlOrmPlan }
 }
 
-/** The contract-bound raw tag (`client.raw.sql`), as the lock statement invokes it. */
 type RowLockRawTag = (
   strings: TemplateStringsArray,
   ...values: readonly (string | number)[]
@@ -174,13 +163,6 @@ export interface RowLockLane {
   advisory(key: string): Promise<void>
 }
 
-/**
- * The slice of a built Prisma 8 contract the lock lane reads: a model's
- * physical table and namespace, and the storage the identity column's primary
- * key and codec come off. Declared structurally, the way
- * {@link EmittedContract} is, so the lane reads the contract without importing
- * its full generic shape.
- */
 interface RowLockContract {
   readonly domain: {
     readonly namespaces: Readonly<
@@ -205,14 +187,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-/**
- * Presence, not completeness — the rule `isReadableCollection` states in
- * `read.ts`, for the same reason. The client's raw lane and contract are
- * carried as `object` on {@link UnsafeCapableClient} so a context assembled
- * from a hand-built double still type-checks; what is asserted here is that
- * the members the lock statement reaches are actually there, and a member that
- * is genuinely absent surfaces at its own call site.
- */
 function isRawLane(value: unknown): value is RowLockRawLane {
   return isRecord(value) && typeof value.sql === 'function'
 }
@@ -221,12 +195,6 @@ function isContract(value: unknown): value is RowLockContract {
   return isRecord(value) && isRecord(value.domain) && isRecord(value.storage)
 }
 
-/**
- * The table a model is stored in, and the namespace it lives in. The contract
- * keys storage by physical table name and the engine reaches a model by list
- * key, so the domain side is what joins the two — the same reconciliation
- * `ormHandleFor` performs for collections.
- */
 function locate(
   contract: RowLockContract,
   listName: string,
@@ -238,7 +206,6 @@ function locate(
   return undefined
 }
 
-/** The single primary-key column of a storage table, or `undefined`. */
 function soleKeyColumn(storage: SqlStorage, namespace: string, table: string): string | undefined {
   const entry: unknown = storage.namespaces[namespace]?.entries.table?.[table]
   if (!isRecord(entry)) return undefined
@@ -277,22 +244,6 @@ function pgCastOf(codecId: string): string {
   return cast
 }
 
-/**
- * The statement, assembled: `SELECT <pk> FROM <table> WHERE <pk> IN ($1…$n)
- * ORDER BY <pk> LIMIT $n+1 <clause>`, the clause being `strength`'s.
- *
- * The engine writes the clause text and nothing else. Identifiers are quoted
- * by the target package's own helper, each key is bound with the identity
- * column's cast written into the text — so a `uuid` key renders `$1::uuid` —
- * and the `LIMIT` is the key count, true by construction and the one bound an
- * armed `lints()` would otherwise refuse (ADR-0062).
- *
- * `ORDER BY <pk>` is always emitted, so lock acquisition order is the same in
- * every session and the overlapping-set deadlock class is closed by
- * construction rather than by advice (ADR-0047). The key order in the `IN`
- * list is the read's own and carries no meaning: Postgres acquires in the
- * `ORDER BY`, not in the list.
- */
 function lockStatement(
   identity: RowLockIdentity,
   keys: readonly RowLockKey[],
@@ -393,10 +344,6 @@ export function createRowLockLane(
       keys: readonly RowLockKey[],
       strength: RowLockStrength,
     ): Promise<RowLockKey[]> {
-      // No keys, no statement. `lockStatement` has one fragment per key, so at
-      // arity 0 the tag never consumes its trailing fragment and the statement
-      // arrives without its locking clause and with a dangling `LIMIT` — a Postgres
-      // syntax error rather than an empty result (ADR-0062).
       if (keys.length === 0) return []
       if (keys.length > ROW_LOCK_MAX_KEYS) {
         throw new RowLockKeyLimitExceededError(listName, keys.length)

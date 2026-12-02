@@ -9,17 +9,6 @@ import { getContext } from './index.js'
 import { UnmarkedQueryError, withOrigin } from '../origin.js'
 import { DatabaseError } from '../lib/database-errors.js'
 
-/**
- * #1205 / ADR-0010: every write through `context.db` opens a transaction, so a
- * write that fails partway leaves nothing behind. #1152: the write path drives
- * the rc.8 collection itself, so these contexts sit directly on the harness's
- * client — the Prisma-7-shaped delegate that used to stand between them is
- * gone.
- *
- * The assertions read the tables through the driver — a row that survived a
- * rollback is the failure, whatever the engine returned.
- */
-
 const BOOT = 120_000
 
 function schemaConfig(): OpenSaasConfig {
@@ -44,11 +33,6 @@ function openConfig(): OpenSaasConfig {
   }
 }
 
-/**
- * A context over the harness's own client at a config of this test's choosing —
- * the same client `database.context()` uses, so the schema is the one that was
- * applied and only the hooks and access rules vary.
- */
 function contextOver(
   database: TestDatabase,
   config: OpenSaasConfig,
@@ -58,13 +42,6 @@ function contextOver(
   return getContext(config, orm, session, undefined, false, undefined, undefined, database.client)
 }
 
-/**
- * Write an Audit row directly through the raw ORM handle a hook receives,
- * bypassing `context.db` entirely. `marked: true` wraps the call in
- * `withOrigin('engine', …)`, the shape a hook must use to reach the database
- * without the tripwire refusing it; `marked: false` omits that wrap, so the
- * statement carries no origin and the tripwire refuses it (ADR-0059).
- */
 async function writeAuditRow(
   context: { ormHandle: Record<string, unknown> },
   note: string,
@@ -167,8 +144,6 @@ describe('every write through context.db opens a transaction', () => {
             },
             access: { operation: OPEN },
             hooks: {
-              // Runs before the field hook below, so both rows are in the
-              // database by the time the write fails.
               afterOperation: async ({ context }) => {
                 await context.db.Audit.create({ data: { note: 'job created' } })
               },
@@ -215,9 +190,6 @@ describe('every write through context.db opens a transaction', () => {
       expect(await rows(database.url, 'Job')).toEqual([])
       expect(await rows(database.url, 'Audit')).toEqual([])
 
-      // The control: the same hook without the throw leaves both rows, so the
-      // assertion above is about the rollback and not about the write failing
-      // to reach the database at all.
       await contextOver(database, config(false)).db.Job.create({ data: { name: 'ship' } })
 
       expect(await rows(database.url, 'Job')).toHaveLength(1)
@@ -229,11 +201,6 @@ describe('every write through context.db opens a transaction', () => {
   test(
     'a tripwire refusal mid-write rolls back and reaches the caller unwrapped',
     async () => {
-      // Same shape as the hook above, but `marked: false` omits the
-      // `withOrigin` wrap: this statement carries no origin at all (ADR-0059's
-      // tripwire is the whole of ADR-0038's enforcement), so the second
-      // statement of this write is refused rather than merely throwing an
-      // application error, which is #1209's guarantee.
       const config: OpenSaasConfig = {
         ...schemaConfig(),
         lists: {
@@ -257,12 +224,7 @@ describe('every write through context.db opens a transaction', () => {
           (error: unknown) => error,
         )
 
-      // A regression that stops the tripwire from firing would otherwise crash
-      // this assertion on `Object.getPrototypeOf(undefined)` rather than fail
-      // it cleanly, so pin that the write actually rejected first.
       expect(failure).toBeInstanceOf(Error)
-      // Prototype identity, not message matching (#1209's acceptance criterion):
-      // a wrapped or re-classified error would still carry a plausible message.
       expect(Object.getPrototypeOf(failure)).toBe(UnmarkedQueryError.prototype)
       expect(failure).not.toBeInstanceOf(DatabaseError)
 

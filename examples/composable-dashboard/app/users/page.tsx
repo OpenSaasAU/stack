@@ -9,10 +9,6 @@ export default async function UsersPage() {
   await connection()
   const context = await getContext(await demoSession())
 
-  // `.select()` because the table shows four columns and an unprojected row
-  // carries `password`, which reads as a `HashedPassword` and is not something
-  // a Client Component may be handed; the relation is reduced to its count
-  // rather than fetched and measured here.
   const users = await context.db.User.orderBy({ createdAt: 'desc' })
     .select('id', 'name', 'email', 'createdAt')
     .include('posts', (posts) => posts.count())
@@ -25,7 +21,6 @@ export default async function UsersPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
       <header className="border-b border-border bg-card">
         <div className="container mx-auto px-6 py-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -45,7 +40,6 @@ export default async function UsersPage() {
         </div>
       </header>
 
-      {/* Main Content */}
       <main className="container mx-auto px-6 py-8">
         <div className="mb-6">
           <h2 className="text-3xl font-bold">Users</h2>

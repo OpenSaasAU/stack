@@ -1,8 +1,3 @@
-// @opensaas/stack-core/procedures/client
-//
-// The browser client for procedures, importable from a `'use client'` module.
-// Its only runtime import is `codes.ts`, which imports nothing. See ADR-0086.
-
 import type * as z from 'zod'
 import {
   DECLARED_FAILURE_CODE_PATTERN,
@@ -155,7 +150,6 @@ function isFieldErrors(value: unknown): boolean {
   return isRecord(value) && Object.values(value).every((message) => typeof message === 'string')
 }
 
-/** A success needs no `data` key: an output accepting `undefined` serialises without it. */
 function isSuccess<TData>(status: number, body: unknown): body is { success: true; data: TData } {
   return status === 200 && isRecord(body) && body.success === true
 }

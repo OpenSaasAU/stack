@@ -1,6 +1,3 @@
-// Field Visibility: raw rows and a resolved plan in, the rows a caller may see out,
-// for every read terminal and every write return (ADR-0027, ADR-0044, ADR-0051).
-
 import type { AccessContext, OrmRow } from '../access/types.js'
 import type { FieldConfig, ListConfig, OpenSaasConfig, TypeInfo } from '../config/types.js'
 import { isComputedField } from '../config/field-kind.js'
@@ -95,15 +92,8 @@ interface VisitedRow {
   readonly related: ReadonlyMap<string, readonly VisitedRow[]>
 }
 
-/** The rule views of one read, by the plan level whose rows they describe. */
 type ReadViews = ReadonlyMap<PlanLevel, RuleViews>
 
-/**
- * One pass over the plan: the unshaped declared rows each level's rules and
- * hooks are owed, then each row's rule view, field strip, computed fields,
- * reductions and included foreign keys in one visit per node, then each
- * node's un-included foreign keys across every row that reached it.
- */
 async function traverse(
   binding: VisibilityBinding,
   rows: readonly OrmRow[],
@@ -122,12 +112,6 @@ function viewsOf(level: PlanLevel, views: ReadViews): RuleViews {
   return views.get(level) ?? NO_RULE_VIEWS
 }
 
-/**
- * A reduction's value, read here and nowhere else on the traversal: the rows
- * of the caller's rows branch, the rows the declaring hooks are owed, what
- * stands in for the value where a rule, a hook or the visit reads rows, and
- * what the caller receives.
- */
 interface Reduction {
   readonly rowsKey: string | undefined
   readonly rows: (value: unknown) => OrmRow[]
@@ -187,7 +171,6 @@ function reducesBeneath(level: PlanLevel): boolean {
   return found
 }
 
-/** One row as its level's rules and hooks read it: each reduced relation as the rows standing in for it. */
 function ruleFacingRow(row: OrmRow, level: PlanLevel): OrmRow {
   if (!reducesBeneath(level)) return row
   const facing: OrmRow = { ...row }
@@ -213,11 +196,6 @@ function ruleFacingRow(row: OrmRow, level: PlanLevel): OrmRow {
   return facing
 }
 
-/**
- * The rule views of every level the read reaches, each built over every row
- * that reached it, fetching a caller-shaped declared relation's unshaped rows
- * before any rule or hook runs.
- */
 async function collectRuleViews(
   binding: VisibilityBinding,
   level: PlanLevel,
@@ -242,10 +220,8 @@ async function collectRuleViews(
   views.set(level, { viewFor: (row) => ruleViewFor(row, level.includes, unshaped) })
 }
 
-/** Postgres caps a statement at 65,535 bind parameters. */
 const UNSHAPED_READ_KEYS = 10_000
 
-/** The declared rows each relation's rules and hooks see in place of the caller's, by owner id. */
 async function unshapedRowsAt(
   binding: VisibilityBinding,
   level: PlanLevel,
@@ -285,10 +261,6 @@ async function unshapedRowsAt(
   return byRelation
 }
 
-/**
- * Each related row a relation's value carries, paired with the raw row it was
- * read from: the same row unless a reduction beneath it stands rows in.
- */
 function relatedPairs(
   facingValue: unknown,
   rawValue: unknown,
@@ -443,13 +415,6 @@ async function visitRow(
   return { raw, shown, related }
 }
 
-/**
- * Narrow each foreign-key column the level did not include to what the caller
- * may see: the owning field's own `read` rule per row, and the related list's
- * own `query` access, with one batched existence query per owner whose access
- * is a filter; then the same for every level beneath it, across the rows that
- * reached it.
- */
 async function narrowForeignKeysAt(
   binding: VisibilityBinding,
   rows: readonly VisitedRow[],
@@ -524,12 +489,6 @@ async function narrowForeignKeysAt(
   }
 }
 
-/**
- * Set the foreign-key column of each included to-one on one shown row to the
- * related row's id, or `null` when the relation is not visible (ADR-0058),
- * without descending: the rows beneath were set on their own visit. A relation
- * the caller's own `where()` refined is left to the foreign-key pass.
- */
 function narrowIncludedForeignKeys(row: OrmRow, plans: readonly IncludePlan[]): void {
   for (const plan of plans) {
     if (plan.declared || plan.arity !== 'one' || plan.foreignKey === undefined) continue
@@ -582,13 +541,6 @@ type FieldVisibilityArgs = {
   context: AccessContext
 }
 
-/**
- * A NEW context whose `_resolveOutputChain` extends the caller's with this
- * hook's own link, so concurrent hook invocations each see their own chain
- * (ADR-0023). `context.db`'s operations capture their context at construction,
- * so `db` is rebuilt against the derived context: without that, a hook's own
- * read would fall back to the un-extended chain and defeat the cycle guard.
- */
 function deriveResolveOutputContext(
   binding: VisibilityBinding,
   context: AccessContext,
@@ -604,17 +556,6 @@ function deriveResolveOutputContext(
   return derived
 }
 
-/**
- * The core Field Visibility step for a single field: check read access and, if
- * granted, produce the output value by running any `resolveOutput` hook.
- *
- * `ruleRow` is the row used to evaluate field access: the fetched row under its
- * `RuleView`, which a rule reads through a guard (ADR-0082). `hookItem` builds the object passed
- * to the hook as `item`: exactly the field's own declared dependency set plus
- * the list's system fields, so a hook never sees another computed field's
- * resolved value and never sees what some other call site's projection
- * happened to fetch (ADR-0027, ADR-0051).
- */
 async function resolveReadableFieldValue(params: {
   fieldConfig: FieldConfig | undefined
   fieldName: string
@@ -634,15 +575,10 @@ async function resolveReadableFieldValue(params: {
   }
 
   if (fieldConfig?.hooks?.resolveOutput) {
-    // The hook is erased to this runtime shape here; at the actual call it
-    // receives the value typed for its own field.
     const hook = fieldConfig.hooks.resolveOutput as unknown as ResolveOutputHookRuntime
     const link = { listKey, fieldKey: fieldName }
     const chain = args.context._resolveOutputChain
 
-    // Cycle guard: a hook that would re-enter a (list, field) pair already on
-    // its own chain cannot terminate — refuse loudly rather than recurse
-    // until the process runs out of memory (issue #844, ADR-0023).
     const alreadyOnChain = chain.some(
       (entry) => entry.listKey === link.listKey && entry.fieldKey === link.fieldKey,
     )
@@ -650,9 +586,6 @@ async function resolveReadableFieldValue(params: {
       throw new ResolveOutputCycleError([...chain, link])
     }
 
-    // Cost cap: a chain this long is refused only as a cost limit, never a
-    // correctness one — an acyclic chain that works today can legitimately
-    // reach this. Omit the field and warn instead of throwing.
     if (chain.length >= RESOLVE_CHAIN_MAX_LENGTH) {
       const path = [...chain, link].map((entry) => `${entry.listKey}.${entry.fieldKey}`).join(' → ')
       console.warn(
@@ -721,7 +654,6 @@ function relatedResolveContext(binding: VisibilityBinding, level: PlanLevel): Re
   }
 }
 
-/** A multi-column field's parts never leak: its value is assembled under its own key (ADR-0006). */
 function assembleColumnFields(
   row: OrmRow,
   fieldConfigs: ListConfig<TypeInfo>['fields'],
@@ -739,7 +671,6 @@ function assembleColumnFields(
   return assembled
 }
 
-/** What a hook is handed of one row: what `declared` names on it and the list's system fields. */
 function declaredItem(
   config: OpenSaasConfig,
   members: ListMembers,
@@ -781,7 +712,6 @@ function declaredValue(
   return assembled
 }
 
-/** A to-one reading `null` for a row the session cannot see. Inverse sides cannot be told apart. */
 function isScopedAway(row: OrmRow, plan: IncludePlan, value: unknown): boolean {
   if (plan.arity !== 'one' || value !== null) return false
   return plan.foreignKey === undefined ? plan.accessScoped : row[plan.foreignKey] !== null
@@ -801,8 +731,6 @@ function ruleViewFor(
     if (isScopedAway(row, plan, rows ?? row[plan.relation])) scopedAway.add(plan.relation)
     if (rows !== undefined) declared[plan.relation] = rows
     else if (plan.ruleView === 'declaredFetch') {
-      // The owner went between the two statements: a hook is owed an empty
-      // value, and a rule must not read it as no row.
       declared[plan.relation] = plan.arity === 'many' ? [] : null
       scopedAway.add(plan.relation)
     } else if (plan.ruleView !== 'fetched') removed.add(plan.relation)

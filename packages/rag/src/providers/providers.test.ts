@@ -53,11 +53,7 @@ describe('Embedding Providers', () => {
         expect(provider.dimensions).toBe(1536)
       })
 
-      it('should throw error if openai package is not installed', () => {
-        // Skip this test - it's difficult to mock require() in ESM environment
-        // The actual error handling is tested when the package is genuinely missing
-        // This test would require more complex module mocking that isn't worth it
-      })
+      it('should throw error if openai package is not installed', () => {})
     })
 
     describe('embed', () => {
@@ -177,8 +173,6 @@ describe('Embedding Providers', () => {
           apiKey: 'test-key',
         })
 
-        // We expect this to filter out empty texts and process valid ones
-        // The implementation should fill empty slots with zero vectors
         expect(provider.dimensions).toBe(1536)
       })
     })
@@ -268,12 +262,10 @@ describe('Embedding Providers', () => {
       it('should provide helpful error when Ollama is not running', async () => {
         const provider = new OllamaEmbeddingProvider({
           type: 'ollama',
-          baseURL: 'http://localhost:99999', // Invalid port
+          baseURL: 'http://localhost:99999',
           dimensions: 768,
         })
 
-        // The error message will vary depending on the environment
-        // Just check that it throws an error
         await expect(provider.embed('test')).rejects.toThrow()
       })
 
@@ -339,8 +331,6 @@ describe('Embedding Providers', () => {
           dimensions: 768,
         })
 
-        // This test will fail if Ollama is not running, which is expected
-        // The error could be about initialization or about empty texts
         await expect(provider.embedBatch(['', '   ', '\n'])).rejects.toThrow()
       })
 
@@ -395,12 +385,6 @@ describe('Embedding Providers', () => {
     })
   })
 
-  /**
-   * `pnpm build` type-checks this file, and an `@ts-expect-error` that does not
-   * fire is itself an error — so `tsc` is the assertion here and nothing needs
-   * to run. Before the funnel was tightened, both of these compiled, because
-   * `CustomEmbeddingConfig`'s open `{ type: string }` absorbed them.
-   */
   function _refusesABuiltInConfigMissingARequiredMember(): void {
     // @ts-expect-error `dimensions` is required on OllamaEmbeddingConfig
     createEmbeddingProvider({ type: 'ollama', model: 'nomic-embed-text' })

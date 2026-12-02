@@ -1,8 +1,3 @@
-// @opensaas/stack-core/procedures
-//
-// Procedures: named, typed actions an application defines once and exposes on
-// the surfaces it names. See ADR-0086.
-
 export {
   createProcedureBuilder,
   isProcedure,

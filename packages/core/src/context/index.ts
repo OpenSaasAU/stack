@@ -73,33 +73,8 @@ export type ServerActionProps =
   | { listKey: string; action: 'update'; id: string; data: Record<string, unknown> }
   | { listKey: string; action: 'delete'; id: string }
   | { listKey: string; action: 'bulkDelete'; ids: string[] }
-  // Custom list-specific bulk action (issue #736). `key` names an action
-  // declared in the list's `ui.listView.bulkActions`; the client sends only
-  // this serialisable `{ key, ids }` and the server-side `handler` (never
-  // serialised) is looked up by `key`. Returns a distinct `{ bulkAction,
-  // message? }` shape, never `success`, so a redirect-on-`success` wrapper
-  // does not hijack it.
   | { listKey: string; action: 'bulkAction'; key: string; ids: string[] }
-  // A Row action declared in `ui.listView.rowActions`. Returns a distinct
-  // `{ rowAction }` shape, never `success`, so a redirect-on-`success` wrapper
-  // does not hijack it.
   | { listKey: string; action: 'rowAction'; key: string; id: string }
-  // Relationship-table row removal (ADR-0018, #739). `listKey`/`id` target the
-  // RELATED row, so the related list's own access control and hooks apply —
-  // never the parent's. The other relationship-table actions below share this
-  // boundary. `mode: 'disconnect'` unlinks the row by assigning `null` to its
-  // back-reference (`field`) without deleting it; `mode: 'delete'` truly
-  // deletes the row. Returns a distinct `{ removed }` shape, never `success`,
-  // so a UI wrapper that redirects on `success` does not hijack an in-place row
-  // removal.
-  //
-  // `parentId`, when sent, is the parent the CALLER believes this row is still
-  // linked to (#1358) — the stale-baseline guard for an unlink. A disconnect that names one locks
-  // the row, compares its CURRENT back-reference against it, and clears the
-  // column only when the two still agree; a mismatch means the row was
-  // re-pointed since the caller's baseline was read, and the write is refused
-  // rather than silently reverting that newer write. Omitting it makes the
-  // disconnect unconditional.
   | {
       listKey: string
       action: 'removeRelated'
@@ -108,10 +83,6 @@ export type ServerActionProps =
       field?: string
       parentId?: string
     }
-  // Relationship-table inline cell edit (issue #737); same ADR-0018 boundary
-  // as `removeRelated` — `listKey`/`id` target the RELATED row. Returns a
-  // distinct `{ updated }` shape, never `success`, so a UI wrapper that
-  // redirects on `success` does not hijack an in-place cell edit.
   | {
       listKey: string
       action: 'updateRelated'
@@ -119,12 +90,6 @@ export type ServerActionProps =
       field: string
       value: unknown
     }
-  // Relationship-table pre-linked create (issue #738); same ADR-0018 boundary
-  // as `removeRelated` — `listKey` targets the RELATED list. The back-reference
-  // to the parent is set on the SERVER from `field`/`parentId`, never trusted
-  // from `data`, so a hostile client cannot re-target the link. Returns a
-  // distinct `{ created }` shape, never `success`, so a UI wrapper that
-  // redirects on `success` does not hijack an in-place create.
   | {
       listKey: string
       action: 'createRelated'
@@ -132,17 +97,6 @@ export type ServerActionProps =
       field?: string
       parentId?: string
     }
-  // Adding an edge across an explicit junction list (ADR-0050, ADR-0018 as
-  // amended). Unlike every other relationship-table action, `listKey` names the
-  // PARENT list and `field` its to-many field: the junction list, its
-  // back-reference and its far-endpoint field are all resolved from the config
-  // on the SERVER, so a client can neither name a junction list of its own
-  // choosing nor set a column of the edge row beyond the two endpoints. The
-  // create runs under the JUNCTION list's own create access, and the far
-  // endpoint goes through `connect`, so an endpoint the caller cannot read is
-  // the same answer as one that is not there. Returns a distinct `{ added }`
-  // shape, never `success`, so a UI wrapper that redirects on `success` does
-  // not hijack an in-place link.
   | {
       listKey: string
       action: 'addRelated'
@@ -150,11 +104,6 @@ export type ServerActionProps =
       parentId: string
       targetId: string
     }
-  // `listKey`/`id` target the RELATED row, as `removeRelated` does; `field` is
-  // the to-one back-reference owning the column, and `parentId` is composed
-  // into a `connect` on the SERVER, so the payload carries no relation input of
-  // the client's choosing. Returns a distinct `{ linked }` shape, never
-  // `success`, so a UI wrapper that redirects on `success` does not hijack it.
   | {
       listKey: string
       action: 'linkRelated'
@@ -162,9 +111,6 @@ export type ServerActionProps =
       field: string
       parentId: string
     }
-  // Returns a distinct `{ options, searched }` shape, never `success`, so a UI
-  // wrapper that redirects on `success` does not navigate away mid-edit.
-  // `searched` is false when `search` was not applied to the options.
   | {
       listKey: string
       action: 'relationshipOptions'
@@ -176,10 +122,6 @@ export type ServerActionProps =
       linkableFor?: string
     }
 
-/**
- * Warn once per (list, operation) when a caller passes `select` to a read op
- * that ignores it. See "Narrowing Reads" in packages/core/CLAUDE.md.
- */
 function warnIfSelectIgnored(
   args: { select?: unknown } | undefined,
   listName: string,
@@ -229,13 +171,6 @@ function classifyBackReference(
   }
 }
 
-/**
- * The one-row, one-column read `removeRelated`'s stale-baseline compare needs:
- * unscoped, so it is unaffected by Field Visibility's own narrowing of the
- * very column being compared (see the call site). Structural, matching
- * `isDelegate`/`isReadableCollection`'s own rule elsewhere in the engine — a
- * test double implementing only what it needs is not a defect to reject.
- */
 interface RawRowCollection {
   where(predicate: (model: PredicateAccessor) => AnyExpression): RawRowCollection
   select(...fields: string[]): RawRowCollection
@@ -252,16 +187,6 @@ function isRawRowCollection(value: unknown): value is RawRowCollection {
   )
 }
 
-/**
- * `update` and `delete` target a row by its identity: the engine lowers `id`
- * alone into the write's predicate, so a `where` naming anything else — a
- * secondary unique column included — selects nothing. That is a caller-shape
- * error, not an access denial, so it THROWS rather than returning the
- * denied-or-gone `null`.
- *
- * `ListIdentityWhere` makes it a compile error for a typed caller; this is the
- * runtime half, for a payload that reached the engine untyped.
- */
 function assertIdentityWhere(
   where: Record<string, unknown> | undefined,
   listName: string,
@@ -295,15 +220,6 @@ function autoCreates(listConfig: ListConfig<any>): boolean {
   return typeof listConfig.isSingleton !== 'object' || listConfig.isSingleton.autoCreate !== false
 }
 
-/**
- * Minimal shape of a client that can open an interactive transaction by
- * exposing `$transaction`. A transaction client (the `tx` handed to the
- * callback) does NOT expose it, which is how a nested `transaction()` detects
- * it is already inside one and joins it rather than opening another.
- *
- * It is tried before {@link TransactionOpener}; on a Prisma 8 client this
- * member is absent and the opener runs instead.
- */
 interface TransactionCapable {
   $transaction?: (fn: (tx: OrmClient) => Promise<unknown>) => Promise<unknown>
 }
@@ -371,18 +287,8 @@ type OrmHandleResolution =
   | { readonly handle: OrmClient; readonly unresolved?: undefined }
   | { readonly handle?: undefined; readonly unresolved: { list: string; namespace: string } }
 
-/** A list key paired with the namespace its collection lives under — the part of the
- * reconciliation below that is fixed by the config alone and never by the `orm` root
- * it is resolved against. */
 type OrmListShape = ReadonlyArray<{ readonly listKey: string; readonly namespaceName: string }>
 
-/**
- * The config's own list-to-namespace shape, independent of any `orm` root. A
- * config's lists don't change during a context's life, so a caller that will
- * resolve the same config against more than one root (the client's own, then
- * each transaction's) derives this once and reuses it, rather than re-walking
- * `config.lists` on every resolution.
- */
 function ormListShapeFor(config: OpenSaasConfig): OrmListShape {
   return Object.entries(config.lists).map(([listKey, listConfig]) => ({
     listKey,
@@ -390,24 +296,6 @@ function ormListShapeFor(config: OpenSaasConfig): OrmListShape {
   }))
 }
 
-/**
- * The engine's ORM handle, resolved off a Prisma 8 `orm` root against an
- * already-derived {@link OrmListShape}.
- *
- * A Prisma 8 client exposes its collections at `orm.<namespace>.<Model>` while
- * the engine reaches a model by db key, so a handle bound to a transaction has
- * to be rebuilt rather than reused — the same reconciliation the test harness
- * performs, over the config's lists rather than the derived contract's models
- * (both spell the model name as the list key and the namespace as `db.schema`).
- *
- * Reports the first list it cannot reach rather than a bare failure, so a
- * caller can name the collection that is missing instead of every list the
- * config declares.
- *
- * Reads go through `Reflect.get`: `orm` and its namespaces are Proxies with a
- * `get` trap and no `has` trap, so `key in namespace` reports false for a
- * collection that is right there.
- */
 function resolveOrmHandle(shape: OrmListShape, orm: OrmRoot): OrmHandleResolution {
   const models: Record<string, unknown> = {}
   for (const { listKey, namespaceName } of shape) {
@@ -471,26 +359,6 @@ export function requireOrmHandle(config: OpenSaasConfig, orm: OrmRoot): OrmClien
   return handle
 }
 
-/**
- * The transaction opener for a context over `client`, or `undefined` when this
- * context cannot open one: no Prisma 8 client, or a context already bound to an
- * enclosing transaction (`unsafeTransaction`). A write reached through a
- * context with no opener runs directly against the handle it was given, joining
- * whatever transaction is already open around it (ADR-0028).
- *
- * A client whose collections do not cover the config throws here rather than
- * yielding no opener: an unresolvable handle downgrades every write to
- * non-transactional, which is the loss of the rollback guarantee this opener
- * exists to provide.
- *
- * The list-to-namespace shape is derived from `config` exactly ONCE, here —
- * this function itself runs once per context construction — and the returned
- * closure reuses it for every write's own transaction, rather than re-walking
- * `config.lists` inside `client.transaction()` on each call. Only the `orm`
- * root differs per write (`tx.orm` is a distinct object per transaction, so
- * the resolved handle itself cannot be shared); the shape it is resolved
- * against cannot change during the context's life (issue #1266).
- */
 function transactionOpenerFor(
   config: OpenSaasConfig,
   client: UnsafeCapableClient | undefined,
@@ -527,19 +395,6 @@ function throwIfPoisoned(registry: TransactionRegistry): void {
   if (registry.isPoisoned) throw new TransactionRolledBackError({ cause: registry.poisonCause })
 }
 
-/**
- * Drain a `context.transaction()` owner's deferral registry once its callback
- * (and any real underlying transaction) has settled (ADR-0028). A transaction/
- * callback error always wins and is re-surfaced; deferred `afterTransaction`
- * errors never reject — they go to `onAfterTransactionError` (ADR-0074).
- *
- * The settle is the second normalisation site (ADR-0042). PostgreSQL raises
- * some failures at `COMMIT`, after every terminal in the callback has already
- * returned — a `23505` on a `DEFERRABLE INITIALLY DEFERRED` constraint, by
- * design — so the error the owner observes is normalised here, BEFORE the
- * deferred-hook flush, which keeps ADR-0028's precedence rule operating on a
- * normalised value.
- */
 async function settleTransactionOwner<T>(
   settled: Promise<T>,
   registry: TransactionRegistry,
@@ -580,19 +435,6 @@ async function joinNested<T>(
   }
 }
 
-/**
- * The transaction-bound face of a context: everything it already carries, plus
- * `advisoryLock`, and with `sudo()`, `withSession()` and `transaction()`
- * answering in the same face rather than dropping back to the plain one
- * (ADR-0047).
- *
- * A wrapper rather than a second `getContext` branch, because the difference
- * between the two shapes is exactly these four members — `db` is the same
- * object, already built over the transaction's own collections and its lock
- * lane. The nested `transaction()` joins the owner's transaction and poisons it
- * if the callback rejects (ADR-0012); it is spelled here so the callback is
- * handed this face.
- */
 function transactionFace(
   base: StackContext<AccessControlledDB>,
   lock: RowLockLane | undefined,
@@ -618,10 +460,6 @@ function transactionFace(
   return bindSessionReadOnly(face)
 }
 
-// A database failure reaches the client as the stack's own message (ADR-0042),
-// so the driver's diagnostic text — carried on `cause` — reaches no channel at
-// all unless it is logged here. Deleting this closes the operator's only view
-// of a production database failure.
 function logDatabaseFailure(error: unknown, listKey: string, action: string): void {
   if (!(error instanceof DatabaseError)) return
   console.error(`Database error on "${action}" for list "${listKey}":`, error.cause ?? error)
@@ -668,17 +506,6 @@ function clientFailure(
   return { error: normalized.message, fieldErrors }
 }
 
-/**
- * The lock lane a context carries, present only inside a transaction — which
- * is what makes `forUpdate()` answerable there and a refusal everywhere else.
- * The raw tag comes from the client because Prisma's transaction context
- * carries none, and the executor from the transaction because the lock has to
- * be the transaction's (ADR-0047, ADR-0062).
- *
- * Inside a transaction whose client cannot compose the statement the seat is
- * filled by a refusing lane rather than left empty, so `undefined` keeps
- * meaning exactly one thing: there is no transaction.
- */
 function rowLockSeat(
   client: UnsafeCapableClient | undefined,
   transaction: UnsafeTransactionScope | undefined,
@@ -716,10 +543,6 @@ export class InvalidSessionError extends Error {
   }
 }
 
-/**
- * @throws {InvalidSessionError} when `session` is non-null and holds
- *   `undefined` for one of its own keys.
- */
 function assertValidSession(session: Session | null): void {
   if (session === null) return
   const undefinedKeys = Object.keys(session).filter((key) => session[key] === undefined)
@@ -732,38 +555,15 @@ export function getContext<TConfig extends OpenSaasConfig>(
   givenSession: Session | null,
   storage?: StorageUtils,
   _isSudo: boolean = false,
-  // Internal: when rebuilding the context against a transaction client, reuse the
-  // already-initialised plugin services rather than re-running plugin runtimes.
   _sharedPlugins?: Record<string, unknown>,
-  // Internal (ADR-0028, #899): when rebuilding the context for a transaction
-  // owner's callback body, carry the deferral registry so writes reached
-  // through this context join it instead of firing afterTransaction eagerly.
   _transactionOwner?: TransactionRegistry,
-  // The Prisma 8 client the Unsafe surface AND the write transaction opener
-  // are both built over. Omitted by a caller that assembles a context from a
-  // hand-built ORM double: `context.unsafe` then refuses rather than being
-  // typed as absent, and — the costlier omission — every `context.db` write
-  // runs with no transaction opener, so it commits directly against the
-  // handle with no rollback guarantee: exactly the defect #1205 fixed, left
-  // undiagnosed until now (a `console.warn` names it once per list and
-  // operation, but nothing stops the write itself). Pass the client whenever
-  // the caller can.
   client?: UnsafeCapableClient,
-  // Internal: the transaction the Unsafe surface binds its executors to, set
-  // when rebuilding the context inside `transaction()` (ADR-0056).
   _unsafeTransaction?: UnsafeTransactionScope,
-  // Internal (ADR-0028, issue #1348): the base-client context a
-  // transaction-boundary hook reached through this one must actually be
-  // invoked with. Set when this call builds a context bound to (or joining) a
-  // transaction — `context.transaction()`'s own transaction-child — and
-  // carried through by `sudo()`/`withSession()` unchanged; omitted for a
-  // fresh, non-transactional context, which is its own base.
   _baseContext?: AccessContext,
 ): StackContext<AccessControlledDB> {
   assertValidSession(givenSession)
   const session = givenSession === null ? null : sealSession(givenSession)
 
-  // Broad type to allow dynamic model access; populated by populateDbDelegate below.
   const db: Record<string, unknown> = {}
 
   const openTransaction = transactionOpenerFor(config, client, _unsafeTransaction)
@@ -806,12 +606,6 @@ export function getContext<TConfig extends OpenSaasConfig>(
         )
       },
     },
-    // Reuse already-initialised plugin services when rebinding to a transaction
-    // client, otherwise start empty and populate via plugin runtimes below.
-    // Null-prototype: keyed by author-supplied plugin names, so a plugin named
-    // `__proto__` must not reach the object's actual prototype, and a lookup
-    // of a name nobody registered (`constructor`, `toString`, …) must come
-    // back `undefined` rather than an inherited function.
     plugins: _sharedPlugins ?? nullPrototypeRegistry(),
     _isSudo,
     _resolveOutputChain: [],
@@ -826,15 +620,11 @@ export function getContext<TConfig extends OpenSaasConfig>(
 
   populateDbDelegate(db, config, ormHandle, context, lock)
 
-  // Skipped when reusing shared plugins (transaction rebind) so runtimes — and
-  // any side effects they carry — run exactly once per top-level context.
   if (!_sharedPlugins) {
     const pluginsToExecute = config._plugins || config.plugins || []
     for (const plugin of pluginsToExecute) {
       if (plugin.runtime) {
         try {
-          // Passed as a plain second argument rather than a method on
-          // `context` itself — see the `sudo` param doc on `Plugin['runtime']`.
           context.plugins[plugin.name] = plugin.runtime(context, sudo)
         } catch (error) {
           console.error(`Error executing runtime for plugin "${plugin.name}":`, error)
@@ -845,14 +635,9 @@ export function getContext<TConfig extends OpenSaasConfig>(
 
   type WrittenRow = { id: unknown } | null | undefined
 
-  // Returns a result object instead of throwing — required for server actions
-  // to work in Next.js production builds.
   async function serverAction(props: ServerActionProps): Promise<
     | { success: true; data: unknown }
     | { success: false; error: string; fieldErrors?: Record<string, string>; code?: string }
-    // The distinct shapes below (never `success`) mirror the ServerActionProps
-    // variants above — see their comments for the redirect-on-`success`
-    // footgun each one avoids.
     | { deleted: number; total: number; reason?: string }
     | { removed: boolean; error?: string; code?: string }
     | {
@@ -894,21 +679,11 @@ export function getContext<TConfig extends OpenSaasConfig>(
       delete: (args: { where: { id: ListIdValue } }) => Promise<WrittenRow>
     }
 
-    // Every id here arrived as a string on the wire, and the id type is per
-    // list (ADR-0048), so each one is parsed through the one boundary coercion
-    // before it reaches the ORM. `null` is an id the list's key type cannot
-    // hold — refused here rather than sent on as a `NaN` or a Postgres type
-    // error.
     const parseId = (listKey: string, raw: unknown): ListIdValue | null => {
       const parsed = parseListId(config, listKey, raw)
       return parsed.ok ? parsed.value : null
     }
 
-    // Bulk delete: remove each id row-by-row through the secured context,
-    // honouring Silent failure — a denied (or missing) row returns `null` and is
-    // simply not counted. Returns "N of M" so partial denials are visible without
-    // revealing which rows were denied or why. One row's error never aborts the
-    // rest.
     if (props.action === 'bulkDelete') {
       let deleted = 0
       let reason: string | undefined
@@ -929,13 +704,6 @@ export function getContext<TConfig extends OpenSaasConfig>(
         : { deleted, total: props.ids.length, reason }
     }
 
-    // Custom Bulk action (issue #736). Look the declared action up by `key` and
-    // run its server-side `handler` over the selected ids with THIS secured
-    // context — the handler does its own row-by-row work through `context.db`,
-    // so per-id access control and hooks apply and denials stay Silent. The
-    // `hasAccess` visibility gate (if any) is re-checked here so a hidden action
-    // can never be invoked by a hand-crafted request; the client only ever sends
-    // the serialisable `{ key, ids }`, never the handler itself.
     if (props.action === 'bulkAction') {
       const bulkActions = listConfig.ui?.listView?.bulkActions ?? []
       const action = bulkActions.find((a) => a.key === props.key)
@@ -977,9 +745,6 @@ export function getContext<TConfig extends OpenSaasConfig>(
       }
     }
 
-    // A missing row, a denied row, a failed `hasAccess` and a row that is no
-    // longer eligible all answer with this one outcome, so a caller cannot tell
-    // them apart (Silent failure).
     if (props.action === 'rowAction') {
       const notRun = { rowAction: false, error: ROW_ACTION_NOT_RUN } as const
       const rowActions = listConfig.ui?.listView?.rowActions ?? []
@@ -1023,10 +788,6 @@ export function getContext<TConfig extends OpenSaasConfig>(
       }
     }
 
-    // Runs on the RELATED row (ADR-0018 boundary — see ServerActionProps above).
-    // Honours Silent failure: an access-denied operation returns `null`, which
-    // becomes `{ removed: false }` with a generic reason — never leaking whether
-    // the row was denied or absent.
     if (props.action === 'removeRelated') {
       const relatedId = parseId(props.listKey, props.id)
       if (relatedId === null) return { removed: false, error: 'Access denied or operation failed' }
@@ -1035,13 +796,6 @@ export function getContext<TConfig extends OpenSaasConfig>(
         if (props.mode === 'delete') {
           result = await model.delete({ where: { id: relatedId } })
         } else {
-          // Disconnect: an UPDATE on the related list nulling its back-reference,
-          // never a delete — the row itself survives. A non-owning back-reference
-          // (a to-many, the inverse half of a one-to-one, or a synthetic
-          // `from_<List>_<field>` back-relation) owns no foreign key to null, so
-          // removing that edge is deleting the junction row under its own delete
-          // access (`mode: 'delete'`), or nulling the field on the list that DOES
-          // own the column, not an update here (ADR-0050, ADR-0018 as amended).
           if (!props.field) {
             return { removed: false, error: 'Missing back-reference field for disconnect' }
           }
@@ -1067,10 +821,6 @@ export function getContext<TConfig extends OpenSaasConfig>(
               data: { [props.field]: null },
             })
           } else {
-            // Lock-then-compare (#1358): `props.parentId` is the caller's stale
-            // baseline for what this row points at. The contract names the
-            // owning foreign-key column `<field>Id` (relationship-input.ts),
-            // which is the key a bare read (no `include`) returns it under.
             const fieldName = props.field
             const foreignKeyColumn = backRef.foreignKey
             const expectedParentId = parseId(backRef.relatedList, props.parentId)
@@ -1079,12 +829,6 @@ export function getContext<TConfig extends OpenSaasConfig>(
             }
             const outcome = await transaction(async (tx) => {
               const relatedList = tx.db[props.listKey]
-              // The secured read locks the row, but its columns are pre-lock and
-              // may be narrowed by Field Visibility, so the comparison value is
-              // re-read unscoped on the transaction's own handle (a second
-              // connection deadlocks the dev pool, ADR-0063). A stored link the
-              // session's own read cannot see is denied whatever `parentId` was
-              // sent, so a guess never confirms a hidden row (#1818).
               const locked = await relatedList
                 .where({ id: { equals: relatedId } })
                 .forUpdate()
@@ -1104,9 +848,6 @@ export function getContext<TConfig extends OpenSaasConfig>(
                   .select(foreignKeyColumn)
                   .first(),
               )
-              // `current` is absent only if the row vanished between the lock
-              // above and here, which the lock itself rules out — kept as a
-              // defensive branch rather than a non-null assertion.
               if (current === null) return 'denied' as const
               const visible = await relatedList.where({ id: { equals: relatedId } }).first()
               if (visible === null) return 'denied' as const
@@ -1148,19 +889,8 @@ export function getContext<TConfig extends OpenSaasConfig>(
       }
     }
 
-    // Runs on the RELATED list (ADR-0018 boundary — see ServerActionProps above).
-    // The back-reference to the parent is set here from `field`/`parentId`, so
-    // the client can never re-target the link. Only the foreign-key-owning side
-    // owns a column to hold it; a non-owning one is refused below. Honours
-    // Silent failure: an access-denied create returns `null`, surfaced as
-    // `{ created: false }` with a generic reason (no denied-vs-absent leak).
     if (props.action === 'createRelated') {
       try {
-        // Defensive guard (hardening; unreachable from the drawer, which always
-        // mounts on a valid back-reference and sends BOTH field and parentId).
-        // A lone field/parentId is a malformed direct call — reject it rather
-        // than silently skip back-reference injection and let a client-supplied
-        // data[field] slip through unguarded to the create.
         if (!!props.field !== !!props.parentId) {
           return {
             created: false,
@@ -1170,20 +900,12 @@ export function getContext<TConfig extends OpenSaasConfig>(
         const data: Record<string, unknown> = { ...props.data }
         if (props.field && props.parentId) {
           const backRef = classifyBackReference(props.listKey, props.field, config)
-          // The back-reference must name a relationship field on this list; a
-          // non-relationship field would otherwise receive a nonsensical
-          // { connect } value. Also hardening — the drawer only ever passes a
-          // real relationship back-reference here.
           if (backRef.kind === 'notRelationship') {
             return {
               created: false,
               error: `Field "${props.field}" on list "${props.listKey}" is not a relationship field`,
             }
           }
-          // A non-owning back-reference (a to-many, the inverse half of a
-          // one-to-one, or a synthetic back-relation) owns no foreign key, so
-          // there is no column on the row being created for the parent to go
-          // in (ADR-0050).
           if (backRef.kind === 'nonOwning') {
             return {
               created: false,
@@ -1196,9 +918,6 @@ export function getContext<TConfig extends OpenSaasConfig>(
           if (parentId === null) {
             return { created: false, error: 'Access denied or operation failed' }
           }
-          // The back-reference is set on the SERVER from the trusted parentId,
-          // OVERWRITING any client-supplied data[field] spread in above, so a
-          // hostile client can never re-target the link.
           data[props.field] = { connect: { id: parentId } }
         }
         const result = await model.create({ data })
@@ -1215,15 +934,6 @@ export function getContext<TConfig extends OpenSaasConfig>(
       }
     }
 
-    // Adds one edge across an explicit junction list by creating the junction
-    // row (ADR-0050). Both foreign keys are `connect`s the SERVER composes from
-    // the resolved edge, so the payload carries no column of the client's
-    // choosing, and the reachability query behind each `connect` keeps an
-    // endpoint the caller cannot read indistinguishable from one that is not
-    // there. Honours Silent failure: a denied create on the junction list — the
-    // list this write is evaluated against, never the parent's — returns
-    // `null`, surfaced as `{ added: false }` with the same generic reason an
-    // unreachable endpoint gets.
     if (props.action === 'addRelated') {
       const edge = resolveJunctionEdge(config, props.listKey, props.field)
       if (!edge) {
@@ -1267,11 +977,6 @@ export function getContext<TConfig extends OpenSaasConfig>(
       }
     }
 
-    // The write runs on the RELATED list, so that list's own update access and
-    // hooks decide it, never the parent's. Only the foreign-key-owning side
-    // owns a column to hold the link. Honours Silent failure: an access-denied
-    // update returns `null`, surfaced as `{ linked: false }` with a generic
-    // reason.
     if (props.action === 'linkRelated') {
       try {
         const backRef = classifyBackReference(props.listKey, props.field, config)
@@ -1307,11 +1012,6 @@ export function getContext<TConfig extends OpenSaasConfig>(
       }
     }
 
-    // Updates ONE scalar field on the RELATED row (ADR-0018 boundary — see
-    // ServerActionProps above). Honours Silent failure: an access-denied update
-    // returns `null`, surfaced as `{ updated: false }` with a generic reason (no
-    // denied-vs-absent leak); a validation/db error surfaces its message and
-    // fieldErrors so the cell can revert with a reason and show an inline error.
     if (props.action === 'updateRelated') {
       const relatedId = parseId(props.listKey, props.id)
       if (relatedId === null) return { updated: false, error: 'Access denied or operation failed' }
@@ -1397,7 +1097,6 @@ export function getContext<TConfig extends OpenSaasConfig>(
             : await model.delete({ where: { id } })
       }
 
-      // Check for access denial (null return from access-controlled operations)
       if (result === null || result === undefined) {
         return {
           success: false,
@@ -1411,7 +1110,6 @@ export function getContext<TConfig extends OpenSaasConfig>(
     }
   }
 
-  // Bypasses access control; hooks and validation still run.
   function sudo(): StackContext<AccessControlledDB> {
     return vocabularyDerivedFrom(
       context,
@@ -1422,20 +1120,14 @@ export function getContext<TConfig extends OpenSaasConfig>(
         context.storage,
         true,
         undefined,
-        // ADR-0028: a sudo write issued from inside an owned transaction (e.g.
-        // `tx.sudo().db.x.create()`) must still defer to that owner.
         context._transactionOwner,
         client,
         _unsafeTransaction,
-        // Carry the same base-client context forward (issue #1348) — sudo()
-        // derives a new context, not a new transaction boundary.
         context._baseContext,
       ),
     )
   }
 
-  // Substitutes the session; access control and hooks still run against it
-  // (orthogonal to `sudo`, so the receiver's sudo state is preserved).
   function withSession(newSession: Session | null): StackContext<AccessControlledDB> {
     return vocabularyDerivedFrom(
       context,
@@ -1446,29 +1138,14 @@ export function getContext<TConfig extends OpenSaasConfig>(
         context.storage,
         _isSudo,
         undefined,
-        // ADR-0028: a write issued from inside an owned transaction (e.g.
-        // `tx.withSession(s).db.x.create()`) must still defer to that owner.
         context._transactionOwner,
         client,
         _unsafeTransaction,
-        // Carry the same base-client context forward (issue #1348) — withSession()
-        // derives a new context, not a new transaction boundary.
         context._baseContext,
       ),
     )
   }
 
-  // Interactive, hook-firing transaction (#614). See the `transaction` doc on
-  // `StackContext` above for the atomicity/isolation/retry contract.
-  //
-  // This call OWNS a deferral registry for its callback's writes (ADR-0028):
-  // it always observes when its own callback settles — resolve/reject — even
-  // when the underlying client cannot open a real interactive transaction, so
-  // every `txContext.db.*` write defers its transaction-boundary bracket here
-  // instead of firing eagerly, and this call flushes them with the real
-  // outcome once the callback (and any real transaction) has settled. A
-  // `transaction()` nested inside another joins the outer owner's queue
-  // rather than creating a second one.
   function transaction<T>(
     fn: (txContext: StackTransactionContext<AccessControlledDB>) => Promise<T>,
   ): Promise<T> {
@@ -1511,23 +1188,12 @@ export function getContext<TConfig extends OpenSaasConfig>(
           registry,
           client,
           unsafeTransaction,
-          // This transaction is opening fresh here, so its own base is this
-          // context — or, if this context already carries one (defence in
-          // depth; `context._transactionOwner` being unset here should
-          // already imply it doesn't), that same base (issue #1348).
           context._baseContext ?? context,
         ),
         rowLockSeat(client, unsafeTransaction),
         registry,
       )
 
-    // Known limits: this branch hands `fn` a context whose `unsafe` is built
-    // over the outer client, because a Prisma 7 transaction client carries no
-    // `sql`/`orm` lanes to derive an `UnsafeTransactionScope` from. It is
-    // unreachable while `$transaction` is a name no Prisma 8 object carries;
-    // the moment the engine's handle becomes transaction-capable and takes
-    // this branch, the scope has to be derived here too or `tx.unsafe` starts
-    // executing outside the transaction it opened.
     if (typeof ormClient.$transaction === 'function') {
       return ormClient.$transaction(async (tx) => {
         const result = await fn(child(tx))
@@ -1536,11 +1202,6 @@ export function getContext<TConfig extends OpenSaasConfig>(
       }) as Promise<T>
     }
 
-    // Prisma 8's transaction holds a pooled connection for the whole callback,
-    // so the engine's handle is rebound to the transaction's own collections:
-    // a `db` left on the outer handle would auto-commit outside the open
-    // transaction, or wait forever for a second connection the dev database's
-    // single-connection pool never frees (ADR-0056, ADR-0063).
     if (openTransaction !== undefined) {
       return openTransaction(async (opened) => {
         const result = await fn(child(opened.ormHandle, opened.unsafe))
@@ -1553,9 +1214,6 @@ export function getContext<TConfig extends OpenSaasConfig>(
       })
     }
 
-    // Already inside a transaction someone else opened: run directly, because
-    // hook and access semantics are identical and the atomicity comes from
-    // that enclosing transaction (ADR-0028).
     if (_unsafeTransaction !== undefined) {
       return fn(child(ormHandle, _unsafeTransaction)).then((result) => {
         throwIfPoisoned(registry)
@@ -1591,18 +1249,6 @@ function vocabularyDerivedFrom(
   return derived
 }
 
-/**
- * Complete the normalisation the engine terminal started, for a write.
- *
- * A terminal classifies by SQLSTATE alone — it holds no config, so a `23505`
- * leaves it as a `UniqueConstraintViolation` carrying the constraint
- * name and the generic message. Resolving that name to the OpenSaas fields it
- * covers needs the generated constraint map, which is reached through the
- * config, so the write operations close the gap here (ADR-0042).
- *
- * Reads are not wrapped: no read raises a unique violation, and every other
- * driver failure is already final at the terminal.
- */
 function resolvingConstraints<Args extends unknown[], Result>(
   operation: (...args: Args) => Promise<Result>,
   config: OpenSaasConfig,
@@ -1763,8 +1409,6 @@ function createCreate(
   context: AccessContext,
   config: OpenSaasConfig,
 ) {
-  // Thin adapter over the Write Pipeline: pick the create strategy, run the
-  // canonical secured write sequence, return its result.
   return async (args: { data: Record<string, unknown> }) => {
     assertWriteArgs(args, listName, 'create', resolveListMembers(config, listName).singleton)
     return runWritePipeline({
@@ -1787,11 +1431,7 @@ function createUpdate(
   context: AccessContext,
   config: OpenSaasConfig,
 ) {
-  // Thin adapter over the Write Pipeline: pick the update strategy, run the
-  // canonical secured write sequence, return its result.
   return async (args: { where: Record<string, unknown>; data: Record<string, unknown> }) => {
-    // Runs before the pipeline's access gate — a `where` the engine cannot
-    // lower is the caller's own shape error, not a denial.
     assertWriteArgs(args, listName, 'update', resolveListMembers(config, listName).singleton)
     assertIdentityWhere(args.where, listName, 'update')
 
@@ -1815,8 +1455,6 @@ function createDelete(
   context: AccessContext,
   config: OpenSaasConfig,
 ) {
-  // Thin adapter over the Write Pipeline: pick the delete strategy, run the
-  // canonical secured write sequence, return its result.
   return async (args: { where: Record<string, unknown> }) => {
     assertWriteArgs(args, listName, 'delete', resolveListMembers(config, listName).singleton)
     assertIdentityWhere(args.where, listName, 'delete')
@@ -1833,14 +1471,6 @@ function createDelete(
   }
 }
 
-/**
- * A singleton's `get({ include })` has no refinement to hand a nested shape
- * to: there is one row, so `where`/`orderBy`/`take` on a related list have
- * nothing to scope against. A non-boolean entry — `{ posts: { take: 5 } }` —
- * used to be treated as truthy and include the relation whole, silently
- * discarding the bound the caller wrote. Refuse it instead of guessing at
- * semantics for it (issue #1371).
- */
 function assertBooleanInclude(
   include: Record<string, unknown> | undefined,
   listName: string,
@@ -1862,23 +1492,6 @@ function assertBooleanInclude(
   }
 }
 
-/**
- * A singleton's read. The composed read is not offered on a singleton
- * (`populateDbDelegate` wires it in the other branch), but the engine drives it
- * here: `get()` resolves the one row through the same secured path an ordinary
- * list reads through, so operation access, the Access Filter, Field Visibility
- * and the related lists' own `query` access are the composed read's and not a
- * second copy of them.
- *
- * `null` from the read is denied-or-absent, so the auto-create below runs only
- * once the read has answered nothing — a denied session gets `null`, not a row.
- *
- * Known limits: auto-create fires only for a `query` rule that answered a
- * strict `true`, or under `sudo`. A rule that answered a filter scopes the read
- * rather than opening it, and there is no row yet to test that filter against,
- * so the create is refused and `get()` answers `null` — the same `null` a
- * denied or an absent row answers with.
- */
 async function tookSingletonLock(lock: RowLockLane, listName: string): Promise<boolean> {
   try {
     await lock.advisory(`opensaas:singleton-create:${listName}`)
@@ -1898,11 +1511,7 @@ function createGet(
   createFn: (args: { data: Record<string, unknown> }) => Promise<OrmRow | null>,
   lock?: RowLockLane,
 ) {
-  return async (args?: {
-    include?: Record<string, unknown>
-    // `select` is not honoured — accepted only so the no-op can be made visible.
-    select?: Record<string, unknown>
-  }) => {
+  return async (args?: { include?: Record<string, unknown>; select?: Record<string, unknown> }) => {
     warnIfSelectIgnored(args, listName, 'get')
     assertBooleanInclude(args?.include, listName)
 
@@ -1916,13 +1525,6 @@ function createGet(
 
     if (!autoCreates(listConfig)) return null
 
-    // `first()` conflates denied with absent, and auto-create must fire only on
-    // absent — a denied session that provoked a create would both write a row it
-    // may not read and turn the read's silence into an observable side effect.
-    // Only a strict `true` clears the create: a filter scopes rather than opens,
-    // and `false`, a missing rule and anything else are denials. This is the one
-    // place the query rule is consulted directly; the read above owns every
-    // other use of it.
     if (!context._isSudo) {
       const readable = await checkAccess(listConfig.access?.operation?.query, {
         session: context.session,

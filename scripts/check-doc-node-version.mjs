@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// Fails when a doc states a Node.js version below the engines floor.
-// Usage: pnpm check:doc-node-version
-// Known limits: only "Node" / "Node.js" followed by `N+` or `vN` is read.
 
 import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'

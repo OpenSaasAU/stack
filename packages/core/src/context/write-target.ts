@@ -30,12 +30,6 @@ import { resolveWhere, type WherePlan } from '../secured/vocabulary.js'
 export type TargetResolution =
   { status: 'ok'; originalItem: OrmRow | undefined; scope: WriteScope } | { status: 'denied' }
 
-/**
- * The Access Filter as a predicate to AND into the write's own, lowered
- * through the same seam a read lowers it through: trusted config, so its keys
- * are not read-gated, but total, so a rule that resolved to `undefined` is
- * refused rather than dropped (ADR-0022, ADR-0055).
- */
 async function accessFilterPlan(
   listName: string,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- ListConfig must accept any TypeInfo

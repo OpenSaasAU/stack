@@ -8,7 +8,6 @@
 
 export type ProjectNameValidation = { ok: true } | { ok: false; message: string }
 
-/** Project names map directly to a directory and an npm package name. */
 const PROJECT_NAME_PATTERN = /^[a-z0-9-]+$/
 
 export function validateProjectName(name: string | undefined | null): ProjectNameValidation {

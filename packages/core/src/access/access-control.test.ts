@@ -139,14 +139,6 @@ describe('Access Control', () => {
     })
   })
 
-  /**
-   * #1009: `checkAccess`'s `AccessControl` return type also admits a
-   * `PrismaFilter` — the shape `query`/`update`/`delete` legitimately use to
-   * scope which rows an operation may touch. `create` has no row to re-check
-   * a filter against, so `checkCreateAccess` (the evaluator both create paths
-   * share) must reject anything that isn't a strict boolean instead of
-   * silently treating it as an allow.
-   */
   describe('checkCreateAccess', () => {
     it('denies (returns false) when no access control is defined', async () => {
       const result = await checkCreateAccess('Post', undefined, {
@@ -253,10 +245,6 @@ describe('Access Control', () => {
       })
     })
 
-    // The legacy read paths fold their access
-    // filter in here rather than through the secured builder's Where
-    // vocabulary, so the total-lowering guarantee the docs state has to hold
-    // here too (#1147).
     describe('an undefined condition in the access filter is refused, not dropped', () => {
       it('refuses the shape an anonymous session produces', () => {
         expect(() => mergeFilters(undefined, { authorId: undefined })).toThrow(
@@ -298,10 +286,6 @@ describe('Access Control', () => {
         expect(mergeFilters(undefined, accessFilter)).toEqual(accessFilter)
       })
 
-      // #1443: the message's sample used to be built from `path[0]` alone, so
-      // a nested condition rendered a sample from the wrong level — e.g.
-      // `{ AND: session.userId }`, which `AND` does not accept as a bare
-      // value. The sample must reconstruct the real nesting instead.
       describe('the suggested fix reconstructs the real nesting (#1443)', () => {
         it('renders the full path for a condition nested in an array branch', () => {
           expect(() => mergeFilters(undefined, { AND: [{ ownerId: undefined }] })).toThrow(
@@ -404,7 +388,6 @@ describe('Access Control', () => {
       const inputData = { title: 'Test', authorId: '123' }
       const fieldAccess: FieldAccess = {
         create: vi.fn(async ({ inputData: data }) => {
-          // Field access can validate inputData
           return data?.authorId === '123'
         }),
       }
@@ -424,7 +407,6 @@ describe('Access Control', () => {
       const item = { id: '1', authorId: '123' }
       const fieldAccess: FieldAccess = {
         update: vi.fn(async ({ inputData: data, item: existingItem }) => {
-          // Field access can validate inputData and check existing item
           return data?.authorId === existingItem?.authorId
         }),
       }
@@ -443,7 +425,6 @@ describe('Access Control', () => {
     it('should not receive inputData for read operations', async () => {
       const fieldAccess: FieldAccess = {
         read: vi.fn(async ({ inputData }) => {
-          // inputData should be undefined for read operations
           expect(inputData).toBeUndefined()
           return true
         }),
@@ -500,8 +481,6 @@ describe('Access Control', () => {
       ).rejects.toThrow(/"id": it is system-managed/)
     })
 
-    // #568: a denied write field must THROW (Keystone fail-loud parity), rather
-    // than being silently stripped. Updated from the old silent-strip contract.
     it('should throw when a field with denied write access is supplied', async () => {
       const data = {
         name: 'John',
@@ -536,7 +515,6 @@ describe('Access Control', () => {
       ).rejects.toThrow(/role/)
     })
 
-    // #568: create-allowed / update-denied — create passes, update THROWS.
     it('should respect different access for create vs update', async () => {
       const data = {
         email: 'john@example.com',
@@ -551,7 +529,6 @@ describe('Access Control', () => {
         }),
       }
 
-      // Allow on create
       const createResult = await filterWritableFields(data, 'create', {
         ...onList(fieldConfigs),
         session: null,
@@ -560,7 +537,6 @@ describe('Access Control', () => {
 
       expect(createResult.email).toBe('john@example.com')
 
-      // Deny on update — now throws instead of silently dropping the field.
       await expect(
         filterWritableFields(data, 'update', {
           ...onList(fieldConfigs),

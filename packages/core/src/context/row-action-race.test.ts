@@ -11,15 +11,6 @@ import { ESCAPE_VARIABLES, readDatabaseEscape } from '../testing/escape.js'
 import type { StackContext } from '../types/context.js'
 import { getContext } from './index.js'
 
-/**
- * Two concurrent dispatches of a one-shot Row action run its handler once.
- *
- * Escape-only for the reason `secured/capacity-gate.test.ts` gives: PGlite
- * serialises every transaction, so the barrier would never release there. The
- * barrier sits in the list's `query` rule, which the lock's own scoped read
- * evaluates, so both dispatches have read the row before either takes the lock.
- */
-
 const BOOT = 120_000
 const RACERS = 2
 

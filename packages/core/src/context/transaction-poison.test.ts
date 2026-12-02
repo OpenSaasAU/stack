@@ -340,9 +340,7 @@ describe('a caught failing secured read poisons its transaction owner', () => {
           const created = await tx.db.Bill.create({ data: { name: 'kept' } })
           try {
             await tx.db.Bill.where({ qty: { equals: 2 ** 31 } }).first()
-          } catch {
-            // treated as not found
-          }
+          } catch {}
           return created
         }),
       ).rejects.toBeInstanceOf(TransactionRolledBackError)

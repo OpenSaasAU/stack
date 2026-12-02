@@ -3,10 +3,6 @@ import fs from 'fs-extra'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-/**
- * The built `templates/` directory is not committed and is copied from the
- * examples, so the assertion runs against the examples.
- */
 const here = path.dirname(fileURLToPath(import.meta.url))
 const examplesDir = path.resolve(here, '../../../examples')
 

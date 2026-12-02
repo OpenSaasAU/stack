@@ -1,22 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { signUp, generateTestUser } from '../utils/auth.js'
 
-/**
- * Relationship-table inline cell edit (issue #737, ADR-0018).
- *
- * The User item view renders a `posts` Relationship table whose cells are
- * inline-editable for the signed-in author (Post's update access is `isAuthor`).
- * Clicking a cell opens an in-place editor; Enter commits a single-field update
- * on the RELATED row through the secured context, so the related list's own
- * access + hooks/validation apply — never the parent's.
- *
- * - Happy path: editing a post's title inline persists (the change is visible on
- *   the Post list, proving it went through the secured context, not just the UI).
- * - Revert path: an edit the related list rejects (a validation hook forbids the
- *   word "spam") reverts the cell to its original value with a visible reason,
- *   and the database is left unchanged.
- */
-
 async function createPost(page: Page, { title, slug }: { title: string; slug: string }) {
   await page.goto('/admin/post')
   await page.waitForLoadState('networkidle')
@@ -29,12 +13,6 @@ async function createPost(page: Page, { title, slug }: { title: string; slug: st
   await page.waitForURL(/admin\/post$/, { timeout: 10000 })
 }
 
-/**
- * Open the CURRENT user's item view directly by id (resolved from the session),
- * rather than hunting the user's row in the paginated `/admin/user` list — that
- * list caps at 50 rows, so once the suite has signed up enough users the newest
- * one is off page 1 and unfindable.
- */
 async function openCurrentUserEditPage(page: Page) {
   const res = await page.request.get('/api/auth/get-session')
   const body = (await res.json().catch(() => null)) as { user?: { id?: string } } | null
@@ -65,7 +43,6 @@ test.describe('Relationship-table inline cell edit', () => {
     const posts = postsTable(page)
     await expect(posts).toBeVisible()
 
-    // Click the title cell → inline editor, change the value, commit on Enter.
     await posts
       .locator('[data-slot="relationship-table-cell-edit-trigger"]', { hasText: `Inline ${stamp}` })
       .click()
@@ -73,16 +50,12 @@ test.describe('Relationship-table inline cell edit', () => {
     await input.fill(`Renamed ${stamp}`)
     await input.press('Enter')
 
-    // Optimistic + refresh: the cell now shows the committed value.
     await expect(
       posts.locator('[data-slot="relationship-table-cell-edit-trigger"]', {
         hasText: `Renamed ${stamp}`,
       }),
     ).toBeVisible({ timeout: 10000 })
 
-    // Persisted through the SECURED context — the Post list reflects the change.
-    // Filter by the unique slug so the assertion is immune to the list's 50-row
-    // page cap as the suite accumulates posts.
     await page.goto(`/admin/post?search=inline-${stamp}`)
     await page.waitForLoadState('networkidle')
     await expect(page.getByText(`Renamed ${stamp}`)).toBeVisible()
@@ -99,7 +72,6 @@ test.describe('Relationship-table inline cell edit', () => {
     await openCurrentUserEditPage(page)
     const posts = postsTable(page)
 
-    // Post's validation hook forbids the word "spam" — the commit fails.
     await posts
       .locator('[data-slot="relationship-table-cell-edit-trigger"]', { hasText: `Keepme ${stamp}` })
       .click()
@@ -107,7 +79,6 @@ test.describe('Relationship-table inline cell edit', () => {
     await input.fill('spam')
     await input.press('Enter')
 
-    // Reverted to the original value with a visible reason (role="alert").
     await expect(posts.getByRole('alert')).toBeVisible({ timeout: 10000 })
     await expect(
       posts.locator('[data-slot="relationship-table-cell-edit-trigger"]', {
@@ -115,10 +86,8 @@ test.describe('Relationship-table inline cell edit', () => {
       }),
     ).toBeVisible()
 
-    // The database is unchanged — the Post list still shows the original title.
     await page.goto(`/admin/post?search=keepme-${stamp}`)
     await page.waitForLoadState('networkidle')
-    // `exact` avoids matching the content cell ("Keepme … content").
     await expect(page.getByText(`Keepme ${stamp}`, { exact: true })).toBeVisible()
   })
 })

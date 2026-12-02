@@ -10,26 +10,15 @@ export default config({
   },
 
   storage: {
-    // Local filesystem storage for documents
     documents: localStorage({
       uploadDir: './public/uploads/documents',
       serveUrl: '/uploads/documents',
     }),
 
-    // Local storage for avatars (in production, use S3 or Vercel Blob)
     avatars: localStorage({
       uploadDir: './public/uploads/avatars',
       serveUrl: '/uploads/avatars',
     }),
-
-    // Example S3 configuration (commented out)
-    // avatars: s3Storage({
-    //   bucket: process.env.AWS_BUCKET || 'my-avatars',
-    //   region: process.env.AWS_REGION || 'us-east-1',
-    //   accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-    //   secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-    //   acl: 'public-read',
-    // }),
   },
 
   lists: {
@@ -38,7 +27,6 @@ export default config({
         name: text({ validation: { isRequired: true } }),
         email: text({ validation: { isRequired: true } }),
 
-        // Avatar image with transformations
         avatar: image({
           storage: 'avatars',
           transformations: {
@@ -46,7 +34,7 @@ export default config({
             profile: { width: 400, height: 400, fit: 'cover', format: 'webp' },
           },
           validation: {
-            maxFileSize: 5 * 1024 * 1024, // 5MB
+            maxFileSize: 5 * 1024 * 1024,
             acceptedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
           },
           ui: {
@@ -73,7 +61,6 @@ export default config({
         title: text({ validation: { isRequired: true } }),
         content: text({ ui: { placeholder: 'Write your post content...' } }),
 
-        // Cover image for the post
         coverImage: image({
           storage: 'avatars',
           transformations: {
@@ -81,7 +68,7 @@ export default config({
             large: { width: 1200, height: 800, fit: 'cover', format: 'jpeg', quality: 90 },
           },
           validation: {
-            maxFileSize: 10 * 1024 * 1024, // 10MB
+            maxFileSize: 10 * 1024 * 1024,
             acceptedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
           },
           ui: {
@@ -90,11 +77,10 @@ export default config({
           },
         }),
 
-        // Attachment file (PDF, DOC, etc.)
         attachment: file({
           storage: 'documents',
           validation: {
-            maxFileSize: 10 * 1024 * 1024, // 10MB
+            maxFileSize: 10 * 1024 * 1024,
             acceptedMimeTypes: [
               'application/pdf',
               'application/msword',

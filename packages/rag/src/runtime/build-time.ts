@@ -1,8 +1,3 @@
-/**
- * Build-time utilities for generating and managing embeddings
- * Used by CLI tools and custom build scripts
- */
-
 import { readFileSync, existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import type { EmbeddingProvider } from '../providers/types.js'
@@ -96,7 +91,7 @@ export async function generateDocumentEmbeddings(
         text: allTextChunks[embeddingIndex],
         embedding: allEmbeddings[embeddingIndex],
         metadata: {
-          chunkIndex: -1, // Special index for title
+          chunkIndex: -1,
           startOffset: 0,
           endOffset: 0,
           isTitle: true,

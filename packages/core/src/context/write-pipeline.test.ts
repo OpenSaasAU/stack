@@ -10,21 +10,10 @@ import type { StackContext } from '../types/context.js'
 import { engineContextOf } from './engine-context.js'
 import { getContext } from './index.js'
 
-/**
- * The Write Pipeline's phase order, its short-circuits and what `sudo` skips,
- * asserted through `context.db` against a real database (ADR-0057).
- *
- * The DB's position in the order is observed the only way that cannot drift
- * from the pipeline: a hook reads through its own `context.db`, which the
- * pipeline has rebound to the write's transaction, so `beforeOperation` sees
- * the row absent and `afterOperation` sees it present.
- */
-
 const BOOT = 120_000
 
 const OPEN = { query: () => true, create: () => true, update: () => true, delete: () => true }
 
-/** A well-formed id the identity column accepts and no row carries. */
 const ABSENT_ID = '00000000-0000-4000-8000-000000000000'
 
 function schemaConfig(): OpenSaasConfig {
@@ -43,7 +32,6 @@ function schemaConfig(): OpenSaasConfig {
   }
 }
 
-/** Rows straight off the driver, so nothing the engine returns can hide one. */
 async function storedTitles(url: string): Promise<string[]> {
   const client = new pg.Client({ connectionString: url })
   await client.connect()
@@ -80,10 +68,6 @@ describe('Write Pipeline', () => {
     return getContext(config, orm, session, undefined, false, undefined, undefined, harness.client)
   }
 
-  /**
-   * The schema config with a spy on every hook phase, list-level and
-   * field-level. `access` and the field's own rules are what each test varies.
-   */
   function spiedConfig(options?: {
     operation?: Partial<Record<'create' | 'update' | 'delete', AccessControl>>
     secretCreate?: () => boolean
@@ -170,11 +154,6 @@ describe('Write Pipeline', () => {
       BOOT,
     )
 
-    /**
-     * The negative control for the pair above: without the write between them
-     * the two hooks would report the same thing, and the order assertion would
-     * pass on a pipeline that wrote before `beforeOperation` ran.
-     */
     test(
       'the order assertion is falsifiable: both hooks report present once the row is already there',
       async () => {
@@ -259,11 +238,6 @@ describe('Write Pipeline', () => {
       BOOT,
     )
 
-    /**
-     * #1009: a `create` rule returning a filter reads as though it scopes the
-     * create, but there is no existing row to re-check it against. It is a
-     * config bug, so it is reported rather than folded into a denial.
-     */
     test(
       'create: an access rule returning a filter is a loud error, not a denial',
       async () => {
@@ -424,13 +398,6 @@ describe('Write Pipeline', () => {
     )
   })
 
-  /**
-   * `bindContextToTransaction` rebuilds the `AccessContext` a hook's own
-   * `context` argument is (#1345) — proven here rather than by a unit test on
-   * that private function, per ADR-0057: no test-only seam, only the real
-   * surface. `_config` is the member #1345 found missing; the rest are every
-   * other member the rebuild is responsible for.
-   */
   describe('the hook context bindContextToTransaction rebuilds', () => {
     test(
       'carries every member of the request context, not a hand-picked list',
@@ -444,19 +411,14 @@ describe('Write Pipeline', () => {
 
         expect(seen).toHaveLength(1)
         const rebuilt = seen[0]
-        // The member #1345 found dropped: fails the moment the carry is deleted.
         expect(rebuilt._config).toBe(config)
         expect(rebuilt.session).toBe(engine.session)
         expect(rebuilt.storage).toBe(engine.storage)
         expect(rebuilt.plugins).toBe(engine.plugins)
         expect(rebuilt._isSudo).toBe(false)
         expect(rebuilt._resolveOutputChain).toEqual([])
-        // A rebound context runs directly against the handle it was given —
-        // it never opens a second transaction of its own (ADR-0028).
         expect(rebuilt._transactionOpener).toBeUndefined()
-        // This write opened its own transaction, so it becomes the owner.
         expect(rebuilt._transactionOwner).toBeDefined()
-        // The lane of the transaction this write opened (ADR-0047).
         expect(rebuilt._rowLock).toBeDefined()
       },
       BOOT,
@@ -554,7 +516,6 @@ describe('Write Pipeline', () => {
   })
 })
 
-/** The schema config with one `afterOperation` recording what it was handed. */
 function withAfterOperationSpy(
   seen: Array<{ item: unknown; originalItem: unknown }>,
 ): OpenSaasConfig {
@@ -581,7 +542,6 @@ function withAfterOperationSpy(
   }
 }
 
-/** The schema config with one `beforeOperation` recording the context it was handed. */
 function withContextSpy(seen: AccessContext[]): OpenSaasConfig {
   return {
     db: { provider: 'postgresql', timestamps: true },

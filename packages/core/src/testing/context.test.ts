@@ -67,12 +67,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-/**
- * The client's own collection for a model. The harness deliberately exposes
- * the constructed client rather than a seam on the secured wrapper, and a
- * contract built from config data is not statically indexable, so the lookup
- * narrows structurally — the same step `ormModel` performs for the engine.
- */
 function collection(database: Harness, model: string): Record<string, unknown> {
   const namespace: unknown = Reflect.get(database.client.orm, 'public')
   if (!isRecord(namespace)) throw new Error('no public namespace')
@@ -92,7 +86,6 @@ function seed(database: Harness, model: string, row: object): Promise<unknown> {
   return withOrigin('unsafe', () => create(database, model, row))
 }
 
-/** Reads through the driver, not the ORM: truncation is a fact about the table. */
 async function rows(database: Harness, table: string): Promise<Record<string, unknown>[]> {
   const client = new pg.Client({ connectionString: database.url })
   await client.connect()
@@ -150,9 +143,6 @@ describe('the test database stands a blog-shaped config up', () => {
       const poolSpy = vi.spyOn(pg, 'Pool')
       try {
         await database.truncate()
-        // While a test body is executing, the harness's declared connection
-        // count (its own `max: 1` pool) is the ceiling — proven here by
-        // showing truncate() never reaches for a connection beside it.
         expect(clientSpy).not.toHaveBeenCalled()
         expect(poolSpy).not.toHaveBeenCalled()
       } finally {
@@ -191,12 +181,6 @@ describe('the test database stands a blog-shaped config up', () => {
   )
 })
 
-/**
- * PGlite bundles pgvector, so the default harness always runs this. A server
- * reached through the escape has to have been provisioned with it (ADR-0065),
- * and one that was not skips by name rather than failing on a missing control
- * file — the skip says which server and why.
- */
 const escape = readDatabaseEscape()
 const vectorAvailable = escape.kind !== 'postgres' || (await probePgvectorAvailability(escape.url))
 

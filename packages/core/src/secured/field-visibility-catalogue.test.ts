@@ -1,6 +1,3 @@
-// Field Visibility through the secured surface: what each read and write hands
-// back, and the rule and hook calls and statements it took to get there.
-
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import type { FieldConfig, OpenSaasConfig } from '../config/types.js'
 import type { Session } from '../access/types.js'
@@ -631,7 +628,6 @@ async function seedLedger(): Promise<void> {
     .db.Ledger.create({ data: { amount: 3, secretSauce: 41, note: 'n' } })
 }
 
-/** Runs one read or write with the call log and the statement record cleared. */
 async function recorded<T>(run: () => Promise<T>): Promise<T> {
   calls.length = 0
   recorder.clear()
@@ -912,12 +908,6 @@ describe('write returns', () => {
   })
 })
 
-/**
- * Regions r1–r3; teams t1–t4 two per region in r1 and r2, and t5 in r3, hidden;
- * players p1–p8 two per visible team, coached by the listed c1 when odd and
- * the unlisted c2 when even; awards a1–a16 two per player, sponsored by the
- * listed s1 when odd and the unlisted s2 when even.
- */
 async function seedLeague(): Promise<void> {
   const sudo = database.context(null).sudo().db
   for (const name of ['r1', 'r2', 'r3'])
@@ -994,7 +984,6 @@ function shownTeam(team: number): Record<string, unknown> {
   }
 }
 
-/** Each rule and hook call as its label and the row it ran on, in the order they ran. */
 function ruleAndHookOrder(): string[] {
   return ruleAndHookCalls().map(
     (call) => `${String(call[1])} ${String(call[1] === 'Award.worth' ? call[3] : call[2])}`,
@@ -1632,11 +1621,6 @@ describe('reductions', () => {
   })
 })
 
-/**
- * Shelves sh1 and sh3 kept by the listed coach c1, sh2 by the unlisted c2;
- * books b1 (120 pages), b2 (80) and the hidden b3 (200) on sh1, and b4 (150)
- * on sh2.
- */
 async function seedShelves(withCoaches = true): Promise<void> {
   const sudo = database.context(null).sudo().db
   if (withCoaches) {
@@ -1684,7 +1668,6 @@ function book(id: number): Record<string, unknown> {
   }
 }
 
-/** The pages of each book `Book.blurb` computed on, in the order it ran. */
 function blurbed(): unknown[] {
   return callsTo('resolveOutput', 'Book.blurb').map((call) => call[3])
 }

@@ -9,11 +9,6 @@ import { isZonelessNativeType } from '../fields/index.js'
 import { listIdJsonSchema } from '../contract/id-boundary.js'
 
 function connectSchema(config: OpenSaasConfig, relatedList: string): Record<string, unknown> {
-  // `null` is the only spelling that clears the edge — nested `disconnect`
-  // is refused (ADR-0050) — so the schema has to admit it alongside `connect`.
-  // `connect.id` is the RELATED list's own id, at its own type (ADR-0048).
-  // `required` and `additionalProperties` constrain the object form only, so
-  // `null` still validates (`MalformedRelationInputError` refuses a second key).
   return {
     type: ['object', 'null'],
     description:
@@ -160,25 +155,9 @@ export async function generateFieldSchemas(
   for (const [fieldName, fieldConfig] of declaredFieldsOf(config, listKey)) {
     if (fieldName === 'id') continue
 
-    // A relationship whose foreign key lives on the related row — a to-many,
-    // and the non-owning end of a one-to-one — has no column here to lower a
-    // `connect` onto, so the engine refuses it (ADR-0050). Advertising it would
-    // invite a tool call that can only fail.
     const relation = relationFieldOf(config, listKey, fieldName)
     if (relation?.ownsForeignKey === false) continue
 
-    // `validation.isRequired` is an application-layer check; `db.isNullable:
-    // false` is a column-level one — either makes a denied write break every
-    // create for this session (#1355), so either drops the `create` tool.
-    // Neither implies the other: a column can be non-null with no
-    // `isRequired`, or `isRequired` with a nullable column.
-    //
-    // A `defaultValue` does not need its own exception here: `applyCreateDefaults`
-    // (context/apply-defaults.ts) fills an omitted field's default into
-    // `resolvedData` before `filterWritableFields` checks write access
-    // (write-pipeline.ts), so a denied write on an `isNullable: false` field
-    // throws on every create — whether the caller supplied it or relied on
-    // the default — not only when the column is genuinely omittable.
     const isRequired =
       operation === 'create' &&
       fieldConfig.access?.write !== 'hooks' &&

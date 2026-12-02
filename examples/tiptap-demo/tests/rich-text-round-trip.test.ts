@@ -5,13 +5,11 @@ import type { Context } from '../.opensaas/types.js'
 
 const BOOT = 120_000
 
-/** Narrows away the silent-denial `null` every secured read and write can return. */
 function present<T>(value: T | null, what: string): T {
   if (value === null) throw new Error(`${what} returned null — denied, or not found`)
   return value
 }
 
-/** The shape Tiptap actually serializes: a nested document with marks. */
 const DOC = {
   type: 'doc',
   content: [
@@ -59,8 +57,6 @@ describe('rich text round-trips through the secured context', () => {
     const context = harness.context.withSession({ userId: authorId })
     const created = present(
       await context.db.Article.create({
-        // `slug` is a required column, filled by the list's own `resolveInput`
-        // hook when omitted — an empty string leaves that omission intact.
         data: { title: 'Rich text', slug: '', content: DOC, author: { connect: { id: authorId } } },
       }),
       'Article.create',
@@ -156,7 +152,6 @@ describe('rich text round-trips through the secured context', () => {
         .first(),
       'Article read',
     )
-    // A to-one include is `Row | null` whether or not its column is nullable.
     expect(read.author).not.toBeNull()
     expect(read.author?.name).toBe('Ada')
   })

@@ -12,13 +12,6 @@ import { text } from '../fields/index.js'
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const DIST = path.join(HERE, '..', '..', 'dist', 'testing')
 
-/**
- * Every package this subpath may reach only through a dynamic `import()`: the
- * optional peers, the dev database module that pulls them in, and `pg` — a real
- * dependency of core elsewhere, but one this subpath must not drag into a
- * production install's module graph. A static import of any of them makes
- * `@opensaas/stack-core` unloadable for an install that carries none of them.
- */
 const LAZY_ONLY = [
   '@electric-sql/pglite',
   '@electric-sql/pglite-socket',
@@ -51,11 +44,6 @@ const config: OpenSaasConfig = {
   lists: { Note: { fields: { body: text() } } },
 }
 
-/**
- * A ceiling for a pathological run, not an expected duration: the tests that
- * carry it re-load or re-parse a module graph that grows with the package, and
- * Vitest's 5s default left no margin for that on a loaded CI runner. See #1290.
- */
 const GRAPH_WALK_TIMEOUT_MS = 30_000
 
 describe('the optional peers are reached only lazily', () => {

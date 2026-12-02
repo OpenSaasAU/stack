@@ -6,19 +6,8 @@ import { createTestContext, ormClientFor, type TestContext } from '../testing/co
 import type { StackContext } from '../types/context.js'
 import { getContext } from '../context/index.js'
 
-/**
- * Issue #1531: a third-party field can declare a `{ kind: 'computed' }`
- * contract descriptor without also setting core's `virtual` flag or
- * `type: 'virtual'` — #1309/#1529 fixed the generator's own sorting of such a
- * field, but `field-visibility.ts`'s virtual-field pass still gated on
- * `fieldConfig.virtual` alone, so its `resolveOutput` never ran on a real
- * read. These prove the runtime against a real database, both before relying
- * on the generator fix and as its regression guard.
- */
-
 const OPEN = { query: () => true, create: () => true }
 
-/** A field that stores nothing by its contract descriptor, but sets neither `virtual` nor `type: 'virtual'`. */
 function thirdPartyComputed(args: {
   needs?: string[]
   resolveOutput: (params: { item: Record<string, unknown> }) => unknown

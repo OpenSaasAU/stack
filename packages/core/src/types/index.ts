@@ -1,13 +1,3 @@
-// ───────────────────────────────────────────────────────────────
-// The contract-keyed generics the Generated bundle instantiates.
-//
-// `.opensaas/types.ts` authors one `Remainder` entry per list — the facts the
-// emitted Contract artifacts cannot carry — and names one interface per shape
-// extending a generic from here. Every shape the contract DOES carry (scalar
-// types, nullability, relation arity, foreign-key ownership, column defaults)
-// is derived once, here, and never written into generated text. See ADR-0052.
-// ───────────────────────────────────────────────────────────────
-
 export type {
   ListRemainder,
   RemainderBase,

@@ -1,11 +1,3 @@
-/**
- * RAG with Ollama, end to end against the running database.
- *
- * Reseeds both lists, waits for the embeddings ragPlugin generates after each
- * write commits, then ranks through `nearest()` — the engine terminal, which
- * puts the ordering and the Access Filter in one query. Re-runs from empty.
- */
-
 import { getContext } from './.opensaas/context.js'
 import { createEmbeddingProvider } from '@opensaas/stack-rag/providers'
 
@@ -53,8 +45,6 @@ const documents = [
     published: true,
   },
   {
-    // Unpublished on purpose: this is the row the two-session check below
-    // expects an anonymous reader's ranking not to contain.
     title: 'Reinforcement Learning Draft',
     content:
       'Reinforcement learning trains an agent to act by rewarding the outcomes we want. The agent explores a state space, receives a scalar reward, and updates a policy that maximises the return it expects over time.',
@@ -84,11 +74,6 @@ const articles = [
   },
 ]
 
-/**
- * ragPlugin embeds after the write's own transaction commits, so a row read
- * back immediately can still carry a null column (ADR-0045). Poll until every
- * row has one rather than sleeping for a guessed interval.
- */
 async function waitForEmbeddings(
   label: string,
   expected: number,
@@ -109,9 +94,6 @@ async function waitForEmbeddings(
 async function main() {
   console.log('🚀 RAG demo: Ollama embeddings over a native pgvector column\n')
 
-  // Two sessions over one database. The config scopes `query` to published
-  // rows for an anonymous reader, so the same search run through each is what
-  // shows `nearest()` ranking inside the scoped set.
   const anonymous = await getContext()
   const signedIn = await getContext({ userId: 'demo-editor' })
 
@@ -126,8 +108,6 @@ async function main() {
 
   heading('Reseeding')
 
-  // Deleting through the signed-in context: the anonymous scope cannot see an
-  // unpublished row, and a reseed that leaves one behind is not a reseed.
   for (const doc of await signedIn.db.Document.all()) {
     await signedIn.db.Document.delete({ where: { id: doc.id } })
   }

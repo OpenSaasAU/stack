@@ -5,12 +5,6 @@ import type { OpenSaasConfig } from '../config/types.js'
 import { DatabaseError, isUniqueConstraintViolation } from '../lib/database-errors.js'
 import { createTestDatabase, type TestDatabase } from '../testing/context.js'
 
-/**
- * ADR-0042 against a real PostgreSQL: what a caller catches from the secured
- * surface when the database refuses a write, and what it catches from the
- * Unsafe surface for the same refusal.
- */
-
 const BOOT = 120_000
 
 const afterTransaction = vi.fn()
@@ -42,9 +36,6 @@ const testConfig: OpenSaasConfig = {
       access: open,
       hooks: { afterTransaction },
     },
-    // Its one declared column is dropped from the database below, so every
-    // read of it raises a driver error at the terminal — the only kind of
-    // failure a read can produce on demand.
     Orphan: {
       fields: { gone: text() },
       access: open,
@@ -67,14 +58,12 @@ async function ddl(url: string, statement: string): Promise<void> {
   }
 }
 
-/** The driver's own error shape, so a raw escape can be recognised without the ORM's class. */
 function driverSqlState(error: unknown): string | undefined {
   if (!(error instanceof Error) || !('sqlState' in error)) return undefined
   const { sqlState } = error
   return typeof sqlState === 'string' ? sqlState : undefined
 }
 
-/** The error class a boundary hook was handed, named for a legible assertion. */
 function errorName(value: unknown): string {
   return value instanceof Error ? value.name : String(value)
 }
@@ -86,12 +75,6 @@ async function raised(work: PromiseLike<unknown>): Promise<unknown> {
   )
 }
 
-/**
- * The two terminals this suite drives on the Unsafe surface's ORM lane. The
- * lane is typed `object` on a context built from a structural client
- * (`UnsafeCapableClient`), so a collection is reached by narrowing rather than
- * by indexing — the same shape `authCollection` resolves in `@opensaas/stack-auth`.
- */
 interface UnsafeCollection {
   all(): { toArray(): PromiseLike<unknown> }
   create(data: Record<string, unknown>): PromiseLike<unknown>
@@ -126,17 +109,11 @@ describe('a database refusal through the secured surface', () => {
   beforeAll(async () => {
     database = await createTestDatabase(testConfig)
 
-    // A unique index the generator never emitted, so the constraint map cannot
-    // name it — the fall-through this suite pins.
     await ddl(
       database.url,
       'create unique index "tenant_name_handmade" on "public"."Tenant" ("name")',
     )
 
-    // Re-declare the emitted unique on Ledger as deferred, so a duplicate is
-    // refused at COMMIT rather than at the INSERT. PostgreSQL's ALTER
-    // CONSTRAINT cannot change deferrability for a unique, so it is dropped
-    // and re-added under the same name.
     await ddl(database.url, 'alter table "public"."Ledger" drop constraint "Ledger_entry_key"')
     await ddl(
       database.url,
@@ -212,8 +189,6 @@ describe('a database refusal through the secured surface', () => {
         }),
       )
 
-      // Both terminals returned a row: the constraint is deferred, so nothing
-      // failed until COMMIT — after every engine terminal had already settled.
       expect(returnedFromTerminals).toHaveLength(2)
       expect(returnedFromTerminals.every((row) => row !== null)).toBe(true)
 
@@ -248,9 +223,6 @@ describe('a database refusal through the secured surface', () => {
       expect(afterTransaction.mock.calls.every((call) => call[0].status === 'rolled-back')).toBe(
         true,
       )
-      // The normalisation happens BEFORE the deferred-hook flush, so the
-      // outcome a boundary hook is handed is the normalised error, not the
-      // driver's own.
       expect([
         ...new Set(afterTransaction.mock.calls.map((call) => errorName(call[0].error))),
       ]).toEqual(['UniqueConstraintViolation'])
@@ -279,7 +251,6 @@ describe('a database refusal through the secured surface', () => {
       expect(isUniqueConstraintViolation(error)).toBe(false)
       if (!(error instanceof SlugTakenError)) throw new Error('the application error was replaced')
       expect(error.message).toBe('That slug belongs to another tenant')
-      // The stack's error is still reachable, as the application put it.
       expect(isUniqueConstraintViolation(error.cause)).toBe(true)
     },
     BOOT,

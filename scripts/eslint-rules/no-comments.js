@@ -1,0 +1,91 @@
+const DIRECTIVE =
+  /^\s*(?:eslint(?:-disable|-enable)?\b|global\b|globals\b|exported\b|@ts-(?:expect-error|ignore|nocheck|check)\b|prettier-ignore\b|@vitest-environment\b|@jsx|@jsxImportSource\b|@vite-ignore\b|webpack[A-Z]\w*:|(?:istanbul|c8|v8) ignore\b|#__PURE__|@__PURE__)/
+const TRIPLE_SLASH = /^\/\s*<(?:reference|amd-module)\b/
+
+const DOCUMENTABLE = new Set([
+  'ExportNamedDeclaration',
+  'ExportDefaultDeclaration',
+  'FunctionDeclaration',
+  'TSDeclareFunction',
+  'ClassDeclaration',
+  'ClassBody',
+  'MethodDefinition',
+  'PropertyDefinition',
+  'TSAbstractMethodDefinition',
+  'TSAbstractPropertyDefinition',
+  'VariableDeclaration',
+  'VariableDeclarator',
+  'TSInterfaceDeclaration',
+  'TSInterfaceBody',
+  'TSPropertySignature',
+  'TSMethodSignature',
+  'TSCallSignatureDeclaration',
+  'TSConstructSignatureDeclaration',
+  'TSIndexSignature',
+  'TSTypeAliasDeclaration',
+  'TSTypeLiteral',
+  'TSMappedType',
+  'TSUnionType',
+  'TSIntersectionType',
+  'TSTypeAnnotation',
+  'TSEnumDeclaration',
+  'TSEnumBody',
+  'TSEnumMember',
+  'TSModuleDeclaration',
+  'TSModuleBlock',
+  'Identifier',
+])
+
+const isDirective = (comment) =>
+  DIRECTIVE.test(comment.value) || (comment.type === 'Line' && TRIPLE_SLASH.test(comment.value))
+
+function documentsExport(sourceCode, comment) {
+  if (comment.type !== 'Block' || !comment.value.startsWith('*')) return false
+  const token = sourceCode.getTokenAfter(comment, { includeComments: false })
+  if (!token) return false
+  let node = sourceCode.getNodeByRangeIndex(token.range[0])
+  let exported = false
+  while (node && node.type !== 'Program') {
+    if (!DOCUMENTABLE.has(node.type)) return false
+    if (node.type === 'ExportNamedDeclaration' || node.type === 'ExportDefaultDeclaration') {
+      exported = true
+    }
+    if (node.type === 'TSModuleDeclaration' && node.declare) exported = true
+    node = node.parent
+  }
+  return exported
+}
+
+export default {
+  meta: {
+    type: 'suggestion',
+    docs: {
+      description:
+        'Disallow comments. Directives and, where enabled, TSDoc on exported declarations are allowed.',
+    },
+    schema: [
+      {
+        type: 'object',
+        properties: { allowExportedDocs: { type: 'boolean' } },
+        additionalProperties: false,
+      },
+    ],
+    messages: {
+      noComment:
+        'Comments are not allowed. Delete it, move the decision to an ADR (docs/adr/), or file an issue for the workaround. See .claude/skills/delete-comment.',
+    },
+  },
+  create(context) {
+    const allowExportedDocs = context.options[0]?.allowExportedDocs === true
+    const sourceCode = context.sourceCode
+    return {
+      Program() {
+        for (const comment of sourceCode.getAllComments()) {
+          if (comment.type === 'Shebang' || isDirective(comment)) continue
+          if (allowExportedDocs && documentsExport(sourceCode, comment)) continue
+          context.report({ loc: comment.loc, messageId: 'noComment' })
+        }
+      },
+    }
+  },
+}

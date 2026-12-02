@@ -1,8 +1,3 @@
-// The Where vocabulary (ADR-0055): the closed predicate grammar the secured
-// surface accepts, and the resolution pass that turns a vocabulary value into
-// a plan the lowering can build without asking another question. Nothing here
-// imports the ORM — the same property that keeps `../filter/` unit-testable.
-
 import type {
   FieldConfig,
   ListConfig,
@@ -162,13 +157,6 @@ export class AccessFilterRecursionError extends Error {
   }
 }
 
-/**
- * An `undefined` condition is refused rather than dropped. Dropping it widens
- * the read, and the Access Filter is lowered through this same seam: a rule
- * spelled `({ session }) => ({ authorId: session?.userId })` would otherwise
- * match every row for an anonymous caller, which is fail-open (ADR-0022,
- * ADR-0055).
- */
 function undefinedCondition(listName: string, key: string): ValidationError {
   return new ValidationError([
     `Cannot query "${listName}" — the predicate on "${key}" is undefined. The Where vocabulary ` +
@@ -441,18 +429,12 @@ async function resolveRelation(
       throw malformedCondition(ctx.listName, `${key}.${quantifier}`, 'takes a predicate')
     }
 
-    // Resolved before the denied-list short circuit below, so a malformed
-    // nested predicate is refused whether or not the session may query the
-    // related list — otherwise the refusal itself says which lists it may.
     const caller = await resolveWhere(nested, {
       ...ctx,
       listName: related.listName,
       listConfig: related.listConfig,
     })
 
-    // A related list the session cannot query is an empty set, not an error:
-    // `some` is false, `none` and `every` are true. That keeps a relation
-    // token from distinguishing parent rows by a list the session cannot see.
     if (access.kind === 'false') {
       nodes.push(quantifier === 'some' ? { kind: 'false' } : { kind: 'true' })
       continue
@@ -462,11 +444,6 @@ async function resolveRelation(
       access.kind === 'true' ? node : { kind: 'and', nodes: [node, access] }
 
     if (quantifier === 'every') {
-      // "Every row the caller may SEE also matches", lowered as "no visible
-      // row fails the predicate". ANDing the access filter into an `every`
-      // body would instead mean "every related row is visible AND matches",
-      // which drops a parent for owning a row the caller cannot see — a
-      // positive signal about an invisible row (spec #1123, story 10).
       nodes.push({
         kind: 'relation',
         listName: ctx.listName,
@@ -752,10 +729,6 @@ export async function resolveOrderBy(
       }
       const member = memberOf(key, ctx)
       const target = predicateKeyOf(member, ctx)
-      // The read gate runs before the relationship refusal, as `resolveKey`
-      // does: a read-denied key must be indistinguishable from one the list
-      // does not declare, and "orderBy takes scalar columns only" would
-      // otherwise confirm that a read-denied relationship exists (ADR-0031).
       await refuseUnlessReadable(key, memberGate(member, ctx), ctx)
       if (target.kind === 'relation') {
         throw new ValidationError([

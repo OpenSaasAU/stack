@@ -3,9 +3,6 @@ import { expect, request, type Cookie, type Page } from '@playwright/test'
 import { findDatabaseConnection } from '@opensaas/stack-core/internal'
 import pg from 'pg'
 
-/**
- * Test user credentials for E2E tests
- */
 export const testUser = {
   email: 'test@example.com',
   password: 'testpassword123',
@@ -18,10 +15,6 @@ export const secondUser = {
   name: 'Second User',
 }
 
-/**
- * Generate a unique test user to avoid email conflicts between tests
- * Uses timestamp + random string to ensure uniqueness
- */
 export function generateTestUser(name = 'Test User') {
   const timestamp = Date.now()
   const random = Math.random().toString(36).substring(7)
@@ -32,9 +25,6 @@ export function generateTestUser(name = 'Test User') {
   }
 }
 
-/**
- * Sign up a new user
- */
 export async function signUp(
   page: Page,
   {
@@ -46,23 +36,17 @@ export async function signUp(
 ) {
   await page.goto('/sign-up', { waitUntil: 'networkidle' })
 
-  // Wait for the form to be ready (React hydration)
   await page.waitForSelector('input#name:not([disabled])', { state: 'visible' })
 
-  // Use role-based selectors for better reliability
   await page.getByRole('textbox', { name: 'Name' }).fill(name)
   await page.getByRole('textbox', { name: 'Email' }).fill(email)
   await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password)
   await page.getByRole('textbox', { name: 'Confirm Password' }).fill(password)
   await page.getByRole('button', { name: 'Sign Up' }).click()
 
-  // Wait for redirect after successful signup
   await page.waitForURL(redirectTo, { timeout: 10000 })
 }
 
-/**
- * Sign in an existing user
- */
 export async function signIn(
   page: Page,
   {
@@ -73,15 +57,12 @@ export async function signIn(
 ) {
   await page.goto('/sign-in', { waitUntil: 'networkidle' })
 
-  // Wait for the form to be ready (React hydration)
   await page.waitForSelector('input#email:not([disabled])', { state: 'visible' })
 
-  // Use role-based selectors for better reliability
   await page.getByRole('textbox', { name: 'Email' }).fill(email)
   await page.getByRole('textbox', { name: 'Password' }).fill(password)
   await page.getByRole('button', { name: 'Sign In' }).click()
 
-  // Wait for redirect after successful signin
   await page.waitForURL(redirectTo, { timeout: 10000 })
 }
 
@@ -91,7 +72,6 @@ async function sessionRowCount(sessionCookie: Cookie): Promise<number> {
   })
   if (connection === undefined) throw new Error('No database found for examples/starter-auth.')
 
-  // The cookie's value is `<token>.<signature>`, URL-encoded.
   const [token] = decodeURIComponent(sessionCookie.value).split('.')
   const client = new pg.Client({ connectionString: connection.url })
   await client.connect()
@@ -106,11 +86,6 @@ async function sessionRowCount(sessionCookie: Cookie): Promise<number> {
   }
 }
 
-/**
- * Sign out through the admin's Sign Out control, and prove the session ended:
- * its row is gone, the browser holds no session cookie, and replaying the
- * cookie it held is refused.
- */
 export async function signOut(page: Page) {
   const held = await page.context().cookies()
   const sessionCookie = held.find((cookie) => cookie.name.endsWith('session_token'))
@@ -146,12 +121,8 @@ export async function signOut(page: Page) {
   }
 }
 
-/**
- * Check if user is signed in by looking for common UI elements
- */
 export async function isSignedIn(page: Page): Promise<boolean> {
   try {
-    // Look for sign out text/button
     await page.waitForSelector('text=/sign out/i', { timeout: 2000 })
     return true
   } catch {

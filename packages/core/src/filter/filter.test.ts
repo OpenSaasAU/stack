@@ -34,9 +34,6 @@ import { withOwnSessionVocabulary } from '../access/session-vocabulary.js'
 
 const tokensOf = (written: string) => filterQueryTokens(parseFilterQuery(written))
 
-// An anonymous session over a context that carries only what the Session
-// vocabulary needs, so a field with no `read` rule is filterable and every
-// rule is asked exactly as a real context asks it.
 const unusedStorage: StorageUtils = {
   uploadFile: async () => undefined,
   uploadImage: async () => undefined,
@@ -61,10 +58,6 @@ function argsFor(config: OpenSaasConfig): FilterAccessArgs {
 }
 
 const READABLE = { operation: { query: () => true } }
-
-// ─────────────────────────────────────────────────────────────
-// parseFilterQuery — the pure query-string → structured query boundary
-// ─────────────────────────────────────────────────────────────
 
 const v = (text: string, quoted = false): FilterValue => ({ text, quoted })
 
@@ -232,12 +225,6 @@ describe('parseFilterQuery', () => {
   })
 })
 
-// ─────────────────────────────────────────────────────────────
-// buildFilterWhere — query + specs → Where (the mapping seam)
-// ─────────────────────────────────────────────────────────────
-
-// Small hand-rolled specs so the mapping is tested independently of the field
-// builders.
 const nameSpec: FilterSpec = {
   operators: ['eq'],
   freeText: true,
@@ -301,7 +288,6 @@ describe('buildFilterWhere', () => {
   })
 
   it('maps a bare word to an OR across free-text fields', () => {
-    // Only `name` is free-text here.
     expect(buildFilterWhere(parseFilterQuery('beta'), specs)).toEqual({
       name: { contains: 'beta' },
     })
@@ -324,7 +310,6 @@ describe('buildFilterWhere', () => {
     })
   })
 
-  // ─── Graceful degradation (ADR-0017): unknown syntax → free text, never error
   it('degrades an unknown field to free text', () => {
     expect(buildFilterWhere(parseFilterQuery('role:Editor'), specs)).toEqual({
       name: { contains: 'Editor' },
@@ -350,17 +335,11 @@ describe('buildFilterWhere', () => {
   })
 
   it('narrows to no rows — never drops — a degraded token when there are no free-text fields', () => {
-    // `role:Editor` degrades (no spec for `role`), and there is nowhere to
-    // search it: dropping the token would silently widen the result set, so
-    // it must instead constrain the read to match nothing (#1356).
     const noFreeText = { orders: ordersSpec }
     expect(buildFilterWhere(parseFilterQuery('role:Editor'), noFreeText)).toEqual({ NOT: {} })
   })
 
   it('narrows to no rows when every free-text field rejects the degraded word too', () => {
-    // A free-text field exists, but its own mapping still can't place the
-    // word — same "cannot be honoured" outcome as having no free-text field
-    // at all, so the result must be the same: narrowed, not widened (#1356).
     const rejectsEverything: FilterSpec = {
       operators: ['eq'],
       freeText: true,
@@ -373,8 +352,6 @@ describe('buildFilterWhere', () => {
   })
 
   it('ANDs a never-matching word in with real conditions rather than dropping only that word', () => {
-    // `status:Active` compiles; `role:Editor` cannot be honoured at all. The
-    // whole chain must narrow to nothing, not just drop the bad term.
     const noFreeText = { orders: ordersSpec, status: statusSpec }
     expect(buildFilterWhere(parseFilterQuery('status:Active role:Editor'), noFreeText)).toEqual({
       AND: [{ status: { equals: 'active' } }, { NOT: {} }],
@@ -382,8 +359,6 @@ describe('buildFilterWhere', () => {
   })
 
   it('searches a pasted URL as whole free text (scheme not dropped)', () => {
-    // `http://x` must be searched in full, not mangled to `//x` by a spurious
-    // `http:` field prefix.
     expect(buildFilterWhere(parseFilterQuery('http://x'), specs)).toEqual({
       name: { contains: 'http://x' },
     })
@@ -544,16 +519,6 @@ describe('buildFilterWhere — is empty, and "is not" keeps empty rows', () => {
   })
 })
 
-// ─────────────────────────────────────────────────────────────
-// Empty-value tokens are a deliberate no-op, not narrowed (#1509)
-//
-// An empty value (`role:`, or a bare `""`) is incomplete input, not a
-// constraint the system failed to compile — it must never reach a real
-// free-text condition, because a `contains`-style mapping over `''` matches
-// every row (the opposite of #1356's narrow-on-failure rule, which only
-// applies to a token that DOES carry a value).
-// ─────────────────────────────────────────────────────────────
-
 describe('buildFilterWhere — empty-value tokens (#1509)', () => {
   it('produces no condition for a bare empty-string token, and never calls toCondition', () => {
     const calls: string[] = []
@@ -584,12 +549,6 @@ describe('buildFilterWhere — empty-value tokens (#1509)', () => {
   })
 
   it('would let an empty value match every row if the guard were relaxed — proving the trap the guard closes', () => {
-    // A realistic `contains`-style spec returns a non-null condition for ANY
-    // value, empty string included — this is exactly what #1509 warns against:
-    // `contains: ''` matches everything. If the early `token.value === ''`
-    // guard in buildFilterWhere is ever relaxed to let the empty string flow
-    // through to `freeTextWords`, this spec turns it into a real (wrong)
-    // condition instead of `undefined`, and this assertion catches it.
     const containsEverything: FilterSpec = {
       operators: ['eq'],
       freeText: true,
@@ -628,8 +587,6 @@ describe('buildFilterWhere — empty-value tokens (#1509)', () => {
   })
 
   it('contributes nothing when ANDed with a real condition, rather than narrowing the whole chain', () => {
-    // Unlike an undegradable non-empty token (#1356), an empty value is inert
-    // — it must not turn the chain into NEVER_MATCHES.
     expect(buildFilterWhere(parseFilterQuery('status:Active role:'), specs)).toEqual({
       status: { equals: 'active' },
     })
@@ -655,10 +612,6 @@ describe('buildFilterWhere — empty-value tokens (#1509)', () => {
     expect(withEmptyValue).toBeUndefined()
   })
 })
-
-// ─────────────────────────────────────────────────────────────
-// Field-builder Filter specs + collect helpers (config-aware layer)
-// ─────────────────────────────────────────────────────────────
 
 function makeConfig(): OpenSaasConfig {
   return {
@@ -882,8 +835,6 @@ describe('core field Filter specs', () => {
 
   it('relationship maps to a nested label filter (some, for either cardinality)', () => {
     const spec = postConfig.fields.author.getFilterSpec!('author', 'Post', config)!
-    // User's label field falls back to `name`. Prisma 8 has no to-one
-    // predicate form, so a label match is a `some` (ADR-0055).
     expect(spec.toCondition('eq', 'Ada')).toEqual({
       author: { some: { name: { contains: 'Ada' } } },
     })
@@ -895,10 +846,6 @@ describe('core field Filter specs', () => {
   })
 
   it('declines the filter when the related list has no conventional label field (#1359)', async () => {
-    // Ledger has neither `name` nor `title`, and no `ui.labelField` — its
-    // label resolves to `id`, which is never a declared field. A to-one
-    // filter against it must decline rather than emit `contains` on `id`
-    // (a Where-vocabulary refusal the engine would otherwise throw on).
     const gatedConfig: OpenSaasConfig = {
       db: { provider: 'postgresql' },
       lists: {
@@ -913,11 +860,6 @@ describe('core field Filter specs', () => {
     )
     expect(spec).toBeUndefined()
 
-    // Both call paths degrade the same way — no spec means the token falls
-    // back to free text where one exists, and to the never-matching
-    // fragment where none does (#1356/#1504), so `ListView` and a direct
-    // `buildListFilterWhere` caller behave identically instead of one
-    // silently returning 0 results and the other throwing.
     const where = await buildListFilterWhere(
       'ledger:something',
       gatedConfig.lists.Entry,
@@ -929,10 +871,6 @@ describe('core field Filter specs', () => {
   })
 
   it('declines the filter when ui.labelField names a non-text field (#1359)', () => {
-    // `contains` needs a real text column (ADR-0055's `ilike` accessor) — a
-    // label explicitly pointed at an integer has none, the same failure
-    // direction as the id-fallback case above, just reached explicitly
-    // instead of by omission.
     const gatedConfig: OpenSaasConfig = {
       db: { provider: 'postgresql' },
       lists: {
@@ -953,14 +891,12 @@ describe('core field Filter specs', () => {
   })
 
   it('does not produce specs for password/json/virtual (absence degrades gracefully)', async () => {
-    // A list of non-filterable fields yields no specs at all.
     const specsForUser = await collectFilterSpecs(
       config.lists.User,
       'User',
       config,
       argsFor(config),
     )
-    // User only has `name` (text) → exactly one spec, proving non-text absence.
     expect(Object.keys(specsForUser)).toEqual(['name'])
   })
 
@@ -1132,8 +1068,6 @@ describe('buildListFilterWhere (end-to-end over a real list config)', () => {
         { status: { equals: 'published' } },
         { views: { gt: 10 } },
         { author: { some: { name: { contains: 'Ada' } } } },
-        // `hello` is free text over the two text fields (title only — status is
-        // not free-text) → but title is the only free-text field here.
         { title: { contains: 'hello' } },
       ],
     })
@@ -1158,9 +1092,6 @@ describe('buildListFilterWhere (end-to-end over a real list config)', () => {
         }),
       },
     }
-    // `billingAddress:12` never produces `{ billingAddress: { contains: '12' } }`
-    // — the spec is excluded, so the token degrades to a free-text search for
-    // "12" across `name` (the only remaining free-text field) instead.
     const where = await buildListFilterWhere(
       'billingAddress:12',
       gatedConfig.lists.Organisation,
@@ -1202,9 +1133,6 @@ describe('to-many relationship Filter spec (presence — issue #732, ADR-0055)',
     expect(spec.toCondition('gte', '1')).toEqual({ posts: { some: {} } })
     expect(spec.toCondition('gte', '0')).toBeNull()
     expect(spec.toCondition('lt', '0')).toBeNull()
-    // Prisma 8 cannot compare a relation count in a `where`, so a bookmarked
-    // `posts:>5` stops filtering rather than erroring — it degrades to free
-    // text under ADR-0017's own degradation rule.
     expect(spec.toCondition('gt', '5')).toBeNull()
     expect(spec.toCondition('lt', '3')).toBeNull()
     expect(spec.toCondition('gt', 'lots')).toBeNull()
@@ -1234,7 +1162,6 @@ describe('collectFilterSuggestions', () => {
       config,
       argsFor(config),
     )
-    // No functions anywhere → JSON round-trips cleanly.
     expect(JSON.parse(JSON.stringify(suggestions))).toEqual(suggestions)
     const status = suggestions.find((s) => s.field === 'status')!
     expect(status.valueSource.kind).toBe('enum')
@@ -1618,10 +1545,6 @@ describe('ranges (`field:a..b`)', () => {
     })
   })
 })
-
-// ─────────────────────────────────────────────────────────────
-// OR groups (ADR-0083): `(a OR b)`
-// ─────────────────────────────────────────────────────────────
 
 const orGroup = (...tokens: FilterToken[]) => ({ kind: 'group' as const, tokens })
 

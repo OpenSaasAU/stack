@@ -9,10 +9,6 @@ import { originTripwire } from '../origin.js'
 import { createTestDatabase, ormClientFor, type TestDatabase } from '../testing/context.js'
 import { ESCAPE_VARIABLES, readDatabaseEscape } from '../testing/escape.js'
 
-// Root writes take the lock ADR-0078 records: an update stays out of a child
-// INSERT's way and every other pairing still excludes. Escape-only: PGlite
-// serialises transactions, so neither the deadlock nor a lock wait can occur.
-
 const BOOT = 120_000
 const CONTENTION = 30_000
 const RACERS = 4
@@ -73,7 +69,6 @@ const config: OpenSaasConfig = {
   },
 }
 
-/** A latch that releases only once `count` callers are waiting on it. */
 function barrier(count: number): () => Promise<void> {
   let arrived = 0
   let release = (): void => {}
@@ -140,7 +135,6 @@ describe.skipIf(escape.kind !== 'postgres')(
       return rows[0]?.query
     }
 
-    /** The statement `pending` parks on, or `'finished'` if it never needs to. */
     async function outcome(pending: Promise<unknown>): Promise<string> {
       let finished = false
       const finish = (): void => {
@@ -155,11 +149,6 @@ describe.skipIf(escape.kind !== 'postgres')(
       return 'finished'
     }
 
-    /**
-     * Sit on the lock `take` acquires, on a connection of its own. A root write
-     * parks in its own hook, before its statement runs, so all it holds is the
-     * engine's lock.
-     */
     async function hold(
       take: (tx: Transaction) => Promise<unknown>,
     ): Promise<{ release(): Promise<void> }> {
@@ -298,8 +287,6 @@ describe.skipIf(escape.kind !== 'postgres')(
       CONTENTION,
     )
 
-    // A contender's own UPDATE or DELETE would wait on the holder too, so each
-    // case pins the lock statement it parks on, not merely that it waits.
     test.each([
       {
         held: 'a root update',

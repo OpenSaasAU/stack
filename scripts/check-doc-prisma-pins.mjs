@@ -1,11 +1,4 @@
 #!/usr/bin/env node
-// Fails when an install command in docs/content names `prisma` or an
-// `@prisma/*` package without the exact version the workspace pins. See #2000.
-//
-// Usage: pnpm check:doc-prisma-pins   (--self-test to run the built-in fixtures)
-//
-// Known limits: only `pnpm|npm|yarn|bun add|install|i` commands are read, and
-// only on the line they start (no `\` continuations). `npx`/`dlx` are not.
 
 import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'

@@ -10,15 +10,6 @@ import type {
 } from './types.js'
 import { nullPrototypeRegistry } from '../lib/null-prototype-registry.js'
 
-/**
- * `context.plugins`, `config._pluginData` and `config.lists` are all plain
- * objects keyed by an author-supplied name — a plugin name or a list name.
- * Writing one of these under `__proto__` reaches the object's actual
- * prototype instead of adding a member, and `constructor`/`prototype` shadow
- * an inherited member on lookup. Refusing them by name at the point a plugin
- * supplies one tells the author outright, rather than leaving them to debug a
- * registry that behaves oddly around this one name.
- */
 const RESERVED_OBJECT_KEYS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype'])
 
 function sortPluginsByDependencies(plugins: Plugin[]): Plugin[] {
@@ -74,7 +65,6 @@ function sortPluginsByDependencies(plugins: Plugin[]): Plugin[] {
   return sorted
 }
 
-/** Two side-effect hooks as one, the list's own first and the plugin's after it. */
 function chainSideEffects<TArgs>(
   first: ((args: TArgs) => Promise<void> | void) | undefined,
   second: ((args: TArgs) => Promise<void> | void) | undefined,
@@ -151,9 +141,7 @@ export async function executePlugins(config: OpenSaasConfig): Promise<OpenSaasCo
 
   let currentConfig: OpenSaasConfig = {
     ...config,
-    lists: { ...config.lists }, // Clone lists object to avoid mutating original
-    // Null-prototype: keyed by author-supplied plugin names, same hazard as
-    // context.plugins below.
+    lists: { ...config.lists },
     _pluginData: nullPrototypeRegistry(),
   }
 
@@ -162,8 +150,6 @@ export async function executePlugins(config: OpenSaasConfig): Promise<OpenSaasCo
 
   const mcpToolsRegistry: McpCustomTool[] = []
 
-  // listKey -> fieldKey -> the plugin that introduced it. A field absent here
-  // belongs to the application.
   const fieldOwners = new Map<string, Map<string, string>>()
   const claimFields = (listKey: string, fieldKeys: string[], owner: string) => {
     const owners = fieldOwners.get(listKey) ?? new Map<string, string>()
@@ -208,11 +194,6 @@ export async function executePlugins(config: OpenSaasConfig): Promise<OpenSaasCo
           )
         }
 
-        // Operation-level access belongs to whoever owns the list (the
-        // application, or an earlier plugin that created it via addList).
-        // An extension of a pre-existing list must never define or override
-        // that access — see ADR-0013. Fields/hooks/relationships/mcp may
-        // still be merged in below.
         if (extension.access?.operation) {
           throw new Error(
             `Plugin "${plugin.name}" tried to set operation-level access while extending list "${name}", ` +
@@ -308,7 +289,6 @@ export async function executePlugins(config: OpenSaasConfig): Promise<OpenSaasCo
     currentConfig._pluginData.__mcpTools = mcpToolsRegistry
   }
 
-  // Stored so context creation can call each plugin's runtime() function.
   if (!currentConfig._plugins) {
     currentConfig._plugins = []
   }

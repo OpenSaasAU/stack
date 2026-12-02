@@ -121,7 +121,6 @@ export function list<TTypeInfo extends import('./types.js').TypeInfo>(
     access: normalizeListAccess(config.access),
   }
 
-  // Runtime shape is unchanged; the cast only narrows the TS type to inject TTypeInfo.
   return normalizedConfig as ListConfig<TTypeInfo>
 }
 

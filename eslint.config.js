@@ -6,6 +6,9 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import prettier from 'eslint-config-prettier'
 import globals from 'globals'
 import starterAuthGuardrails from './examples/starter-auth/eslint.config.js'
+import noComments from './scripts/eslint-rules/no-comments.js'
+
+const local = { rules: { 'no-comments': noComments } }
 
 export default [
   {
@@ -21,25 +24,19 @@ export default [
       '**/__generated__/**',
       '**/.design-sync/**',
       '.claude/worktrees/**',
-      // Research spikes under specs/ are throwaway scripts run against pre-release
-      // APIs and deliberately reach @internal surfaces; they are evidence, not shipped code.
+      '.agents/**',
+      'packages/create-opensaas-app/templates/**',
       'specs/**/spikes/**',
-      // Generator output committed as a CI determinism fixture, plus the scratch
-      // projects the contract tests evaluate a rendered module in.
       'packages/cli/tests/fixtures/contract-project/prisma/**',
       'packages/cli/tests/fixtures/contract-project/prisma.config.ts',
       'packages/cli/tests/fixtures/contract-project/migrations/**',
       'packages/cli/tests/tmp-*/**',
-      // The same generator output, committed by every example (ADR-0067).
       'examples/*/prisma/**',
       'examples/*/prisma.config.ts',
       'examples/*/migrations/**',
-      // The nightly cold-clone scaffold, when one has been run locally.
       '.cold-clone/**',
-      // Deliberately bad client graphs (`require`, `import x = require`) that
-      // `pnpm check:client-server-graph --self-test` must report.
       'scripts/client-server-graph/self-test/**',
-      // Doc-block compile check scratch (ESLint 9 flat config does not read .gitignore)
+      'scripts/client-side-effect-imports/self-test/**',
       'packages/rag/.doc-blocks-check-*/**',
     ],
   },
@@ -69,9 +66,6 @@ export default [
       ...tseslint.configs.recommended.rules,
       ...react.configs.recommended.rules,
       ...reactHooks.configs.recommended.rules,
-      // Base `no-redeclare` doesn't understand TypeScript function overload
-      // signatures and flags each one as a duplicate declaration;
-      // `@typescript-eslint/no-redeclare` is overload-aware.
       'no-redeclare': 'off',
       '@typescript-eslint/no-redeclare': 'error',
       '@typescript-eslint/no-explicit-any': 'error',
@@ -90,8 +84,6 @@ export default [
     },
   },
   {
-    // Plain-Node ESM/CJS scripts (e.g. the Node-build verification consumer)
-    // run under `node` and use Node globals (`console`, `process`).
     files: ['**/*.mjs', '**/*.cjs'],
     languageOptions: {
       ecmaVersion: 'latest',
@@ -103,6 +95,19 @@ export default [
     rules: {
       'no-console': ['warn', { allow: ['warn', 'error', 'log'] }],
     },
+  },
+  {
+    files: ['**/*.{js,mjs,cjs,ts,tsx}'],
+    plugins: { local },
+    rules: {
+      'local/no-comments': 'error',
+      'no-empty': ['error', { allowEmptyCatch: true }],
+    },
+  },
+  {
+    files: ['packages/*/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', '**/__tests__/**', '**/tests/**'],
+    rules: { 'local/no-comments': ['error', { allowExportedDocs: true }] },
   },
   ...starterAuthGuardrails.map((entry) => ({ ...entry, basePath: 'examples/starter-auth' })),
   prettier,
