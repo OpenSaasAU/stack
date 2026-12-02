@@ -1,5 +1,11 @@
 const UNIQUE_VIOLATION_SQLSTATE = '23505'
 
+/** SQLSTATE Postgres reports when a function is called with more than 100 arguments. */
+export const TOO_MANY_ARGUMENTS_SQLSTATE = '54023'
+
+/** The most columns of one list a single included read can carry before Postgres refuses it. */
+export const INCLUDE_COLUMN_LIMIT = 50
+
 const RETRYABLE_SQLSTATES: ReadonlySet<string> = new Set(['40001', '40P01'])
 
 interface DriverQueryError {
@@ -92,6 +98,28 @@ export class UniqueConstraintViolation extends DatabaseError {
   }
 }
 
+/**
+ * A read whose generated SQL passed Postgres's 100-argument function limit,
+ * which Prisma's lowering of an include reaches at {@link INCLUDE_COLUMN_LIMIT}
+ * columns of the included list. {@link lists} names the lists wide enough to
+ * have caused it, empty when the config is not known here.
+ */
+export class ColumnLimitExceeded extends DatabaseError {
+  public readonly lists: readonly string[]
+
+  constructor(lists: readonly string[], options?: ErrorOptions) {
+    super(columnLimitMessage(lists), {}, options)
+    this.name = 'ColumnLimitExceeded'
+    this.lists = lists
+  }
+}
+
+export function columnLimitMessage(lists: readonly string[]): string {
+  const named =
+    lists.length > 0 ? ` Lists over the limit: ${lists.map((list) => `"${list}"`).join(', ')}.` : ''
+  return `A read failed because it reached a list with more than ${INCLUDE_COLUMN_LIMIT} columns, which cannot be returned through an include.${named} Read that list on its own instead`
+}
+
 /** Whether `error` is a serialization failure raised through the secured surface. */
 export function isSerializationFailure(error: unknown): error is SerializationFailure {
   return error instanceof SerializationFailure
@@ -156,6 +184,10 @@ export function classifyDriverError(error: unknown): DatabaseError | undefined {
       { constraintName: asString(driver.constraint) },
       { cause: error },
     )
+  }
+
+  if (sqlState === TOO_MANY_ARGUMENTS_SQLSTATE) {
+    return new ColumnLimitExceeded([], { cause: error })
   }
 
   return new DatabaseError(GENERIC_DATABASE_ERROR_MESSAGE, {}, { cause: error })

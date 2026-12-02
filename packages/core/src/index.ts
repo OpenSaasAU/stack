@@ -171,6 +171,7 @@ export type {
 } from './hooks/transition-guard.js'
 
 export {
+  ColumnLimitExceeded,
   DatabaseError,
   SerializationFailure,
   UniqueConstraintViolation,
