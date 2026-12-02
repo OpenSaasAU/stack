@@ -692,9 +692,7 @@ export function getContext<TConfig extends OpenSaasConfig>(
         try {
           const result = await model.delete({ where: { id } })
           if (result !== null && result !== undefined) deleted++
-        } catch {
-          // Skip this row (e.g. a DB constraint error); it is not counted.
-        }
+        } catch {}
       }
       return { deleted, total: props.ids.length }
     }

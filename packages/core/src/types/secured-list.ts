@@ -21,7 +21,6 @@ import type { RelationValue, Row, StoredRow, SystemFieldKey } from './rows.js'
  */
 export type ListIdentityWhere<C, K extends string> = { id: ListId<C, K> }
 
-
 /** Nested `select`/`include` on a relation the caller named. */
 export type SubArgs<C, R extends RemainderBase, K extends keyof R & string> = {
   select?: ListSelect<C, R, K>
@@ -101,7 +100,6 @@ export type QueryResult<C, R extends RemainderBase, K extends keyof R & string, 
     : Row<C, R, K> & IncludeMembers<C, R, K, I>
   : SelectResult<C, R, K, S>
 
-
 export type CreateArgs<C, R extends RemainderBase, K extends keyof R & string> = {
   data: CreateInput<C, R, K>
 }
@@ -120,12 +118,6 @@ export type GetArgs<C, R extends RemainderBase, K extends keyof R & string> = {
   include?: SingletonInclude<C, R, K>
 }
 
-/**
- * `get` exists on a singleton list and nowhere else. The key union is empty
- * for every other list, so the member simply is not there — a mapped type
- * rather than a conditional, so a generated interface can still extend the
- * whole {@link SecuredList}.
- */
 type SingletonOpKey<R extends RemainderBase, K extends keyof R & string> = R[K] extends {
   singleton: true
 }
@@ -163,11 +155,6 @@ export type ColumnCondition<V> =
       contains?: string
     }
 
-/**
- * One relation's condition. Every relation takes the same three quantifiers
- * regardless of cardinality: Prisma 8 lowers each to an `EXISTS`, and the
- * engine ANDs the related list's own `query` access inside it.
- */
 type RelationPredicate<C, R extends RemainderBase, K extends keyof R & string, Rel> =
   RelationTarget<C, K, Rel> extends infer Target
     ? Target extends keyof R & string
@@ -195,7 +182,6 @@ export type ListSort<C, R extends RemainderBase, K extends keyof R & string> = {
   [F in keyof StoredRow<C, R, K>]?: 'asc' | 'desc'
 }
 
-/** The list an include's relation points at, when the remainder describes it. */
 type IncludeTargetOf<C, R extends RemainderBase, K extends keyof R & string, Rel> =
   RelationTarget<C, K, Rel> extends infer Target
     ? Target extends keyof R & string
@@ -227,24 +213,13 @@ export type SelectedRow<
 > = Pick<Row<C, R, K>, Extract<F | SystemFieldKey, keyof Row<C, R, K>>>
 
 /** A composed read's row: the projection when there is one, the whole row when there is not. */
-type ComposedRow<
+export type ComposedRow<
   C,
   R extends RemainderBase,
   K extends keyof R & string,
   Selected extends string,
 > = [Selected] extends [never] ? Row<C, R, K> : SelectedRow<C, R, K, Selected>
 
-/**
- * What one include adds to the row.
- *
- * Arity alone decides, off the contract's relation graph: a to-one is
- * `| null` whatever its foreign key's nullability, because the Access Filter
- * can scope it away for one session and not another and the result shape must
- * not vary (ADR-0058). Prisma's own `IncludeRelationValue` is never consulted.
- *
- * `Sel` is the refinement's own `.select()`, inferred at the include's call
- * site, so a projection is exact at every level exactly as it is at the root.
- */
 type IncludedRelation<
   C,
   R extends RemainderBase,
@@ -277,10 +252,6 @@ export type VectorKey<C, R extends RemainderBase, K extends keyof R & string> = 
   [F in StoredKey<C, R, K>]: IsVectorColumn<C, K, F> extends true ? F : never
 }[StoredKey<C, R, K>]
 
-/**
- * The relations that read as rows rather than as one row or null — the only
- * ones a `.count()` or `.combine()` can reduce (`ReducedToOneIncludeError`).
- */
 type ToManyKey<C, K extends string> = {
   [Rel in RelationKey<C, K>]: IsToOne<C, K, Rel> extends true ? never : Rel
 }[RelationKey<C, K>]
@@ -315,11 +286,10 @@ export interface ListReduction<V> {
  * defaults to `unknown`, which is the un-included case and leaves the row
  * untouched.
  */
-type IncludedRow<Base, Included> = [unknown] extends [Included]
+export type IncludedRow<Base, Included> = [unknown] extends [Included]
   ? Base
   : Omit<Base, keyof Included> & Included
 
-/** What an include contributes to the row when its refinement reduced the relation. */
 type ReducedRelation<Rel, Red> = {
   [P in Rel & string]: Red extends ListReduction<infer V> ? V : never
 }
@@ -345,7 +315,7 @@ export type ListRefinement<
 > = ComposableRefinement<C, R, K, Selected, Reducible> &
   (Reducible extends true ? Reducers : Record<never, never>)
 
-type ComposableRefinement<
+export type ComposableRefinement<
   C,
   R extends RemainderBase,
   K extends keyof R & string,
@@ -382,7 +352,7 @@ type ComposableRefinement<
 }
 
 /** What a refinement that has composed nothing but `where()` can still be reduced to. */
-type Reducers = {
+export type Reducers = {
   /**
    * Reduce the related rows to how many of them this session may see, in
    * place of the rows themselves.
@@ -417,19 +387,9 @@ export type ListQuery<
   Tx extends boolean = false,
 > = ComposedRead<C, R, K, Included, Selected, Tx> & RowLock<C, R, K, Included, Selected, Tx>
 
-/**
- * `forUpdate()` exists on a transaction-bound read and nowhere else. A lock
- * taken outside a transaction is released at the end of the statement that
- * took it, so it would compile, run, return rows and guard nothing — the
- * restriction is a type parameter rather than a runtime throw (ADR-0047).
- *
- * A mapped type over a key union that is empty outside a transaction, for the
- * reason {@link SingletonOpKey} is one: a generated interface still extends
- * the whole {@link SecuredList}.
- */
 type RowLockKey<Tx extends boolean> = Tx extends true ? 'forUpdate' : never
 
-type RowLock<
+export type RowLock<
   C,
   R extends RemainderBase,
   K extends keyof R & string,
@@ -459,7 +419,7 @@ type RowLock<
   [M in RowLockKey<Tx>]: () => ListQuery<C, R, K, Included, Selected, Tx>
 }
 
-type ComposedRead<
+export type ComposedRead<
   C,
   R extends RemainderBase,
   K extends keyof R & string,
@@ -552,14 +512,6 @@ type ComposedRead<
   ) => Promise<{ [P in keyof S]: number }>
 }
 
-/**
- * The composed read exists on a list and not on a singleton, mirroring
- * `populateDbDelegate`: a singleton gets `get` plus the CRUD delegate, and the
- * read wiring sits in the other branch. A `Pick` over a key union that is
- * empty for a singleton rather than a conditional over the whole type, for the
- * reason {@link SingletonOpKey} is one — a generated interface still extends
- * the whole {@link SecuredList}.
- */
 type ComposedReadKey<
   C,
   R extends RemainderBase,

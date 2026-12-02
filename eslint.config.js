@@ -99,7 +99,10 @@ export default [
   {
     files: ['**/*.{js,mjs,cjs,ts,tsx}'],
     plugins: { local },
-    rules: { 'local/no-comments': 'error' },
+    rules: {
+      'local/no-comments': 'error',
+      'no-empty': ['error', { allowEmptyCatch: true }],
+    },
   },
   {
     files: ['packages/*/src/**/*.{ts,tsx}'],

@@ -38,3 +38,7 @@ The vocabulary is data because three producers already speak data and one of the
 - **`aggregate`'s count throws `RUNTIME.DECODE_FAILED` beyond ±(2^53 − 1)**, inherited from ADR-0041; irrelevant to a list-view total and noted so nobody rediscovers it.
 - **Every Prisma fact here is read from the shipped `.d.mts`/`.mjs` at `8.0.0-rc.8`** (`ComparisonMethodFns`, the Postgres target's single contributed `ilike` operation, `RelationFilterAccessor`, `combineWhereExprs`, `collectColumnRefs`), not from a compiler run. They join the map's CLI re-verification gate.
 - **ADR-0017 and ADR-0041 are amended in place**; neither is superseded. ADR-0031 stands unchanged and is confirmed.
+
+## Amendment: `every` under an Access Filter (#1123)
+
+`every` is the exception to ANDing the related list's access into the `EXISTS`. It lowers as "no visible row fails the predicate": ANDing the access filter into the `every` body would drop a parent because of a child row the caller cannot see. Denied still means the empty set, so `every` over a denied list is true.

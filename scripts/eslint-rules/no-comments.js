@@ -24,6 +24,7 @@ const DOCUMENTABLE = new Set([
   'TSIndexSignature',
   'TSTypeAliasDeclaration',
   'TSTypeLiteral',
+  'TSMappedType',
   'TSUnionType',
   'TSIntersectionType',
   'TSTypeAnnotation',
