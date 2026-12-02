@@ -76,12 +76,8 @@
                 "cardinality": "N:1",
                 "nullable": true,
                 "on": {
-                  "localFields": [
-                    "actorId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
+                  "localFields": ["actorId"],
+                  "targetFields": ["id"]
                 },
                 "to": {
                   "model": "User",
@@ -136,12 +132,8 @@
               "from_Post_category": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "categoryId"
-                  ]
+                  "localFields": ["id"],
+                  "targetFields": ["categoryId"]
                 },
                 "to": {
                   "model": "Post",
@@ -250,12 +242,8 @@
                 "cardinality": "N:1",
                 "nullable": true,
                 "on": {
-                  "localFields": [
-                    "authorId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
+                  "localFields": ["authorId"],
+                  "targetFields": ["id"]
                 },
                 "to": {
                   "model": "User",
@@ -266,12 +254,8 @@
                 "cardinality": "N:1",
                 "nullable": true,
                 "on": {
-                  "localFields": [
-                    "categoryId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
+                  "localFields": ["categoryId"],
+                  "targetFields": ["id"]
                 },
                 "to": {
                   "model": "Category",
@@ -362,12 +346,8 @@
                 "cardinality": "N:1",
                 "nullable": true,
                 "on": {
-                  "localFields": [
-                    "userId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
+                  "localFields": ["userId"],
+                  "targetFields": ["id"]
                 },
                 "to": {
                   "model": "User",
@@ -514,12 +494,8 @@
               "from_AuditEntry_actor": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "actorId"
-                  ]
+                  "localFields": ["id"],
+                  "targetFields": ["actorId"]
                 },
                 "to": {
                   "model": "AuditEntry",
@@ -530,12 +506,8 @@
                 "cardinality": "N:1",
                 "nullable": true,
                 "on": {
-                  "localFields": [
-                    "managerId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
+                  "localFields": ["managerId"],
+                  "targetFields": ["id"]
                 },
                 "to": {
                   "model": "User",
@@ -545,12 +517,8 @@
               "posts": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "authorId"
-                  ]
+                  "localFields": ["id"],
+                  "targetFields": ["authorId"]
                 },
                 "to": {
                   "model": "Post",
@@ -561,12 +529,8 @@
                 "cardinality": "1:1",
                 "nullable": true,
                 "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "userId"
-                  ]
+                  "localFields": ["id"],
+                  "targetFields": ["userId"]
                 },
                 "to": {
                   "model": "Profile",
@@ -576,12 +540,8 @@
               "reports": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "managerId"
-                  ]
+                  "localFields": ["id"],
+                  "targetFields": ["managerId"]
                 },
                 "to": {
                   "model": "User",
@@ -661,16 +621,12 @@
               "foreignKeys": [
                 {
                   "source": {
-                    "columns": [
-                      "actorId"
-                    ],
+                    "columns": ["actorId"],
                     "namespaceId": "audit",
                     "tableName": "AuditEntry"
                   },
                   "target": {
-                    "columns": [
-                      "id"
-                    ],
+                    "columns": ["id"],
                     "namespaceId": "public",
                     "tableName": "User"
                   }
@@ -678,18 +634,14 @@
               ],
               "indexes": [
                 {
-                  "columns": [
-                    "actorId"
-                  ],
+                  "columns": ["actorId"],
                   "name": "AuditEntry_actorId_idx_a58f6b4b",
                   "prefix": "AuditEntry_actorId_idx",
                   "unique": false
                 }
               ],
               "primaryKey": {
-                "columns": [
-                  "id"
-                ]
+                "columns": ["id"]
               },
               "uniques": []
             }
@@ -703,10 +655,7 @@
           "native_enum": {
             "PostStatus": {
               "kind": "postgres-enum",
-              "members": [
-                "draft",
-                "published"
-              ],
+              "members": ["draft", "published"],
               "typeName": "PostStatus"
             }
           },
@@ -727,15 +676,11 @@
               "foreignKeys": [],
               "indexes": [],
               "primaryKey": {
-                "columns": [
-                  "id"
-                ]
+                "columns": ["id"]
               },
               "uniques": [
                 {
-                  "columns": [
-                    "name"
-                  ]
+                  "columns": ["name"]
                 }
               ]
             },
@@ -775,16 +720,12 @@
                 {
                   "onDelete": "cascade",
                   "source": {
-                    "columns": [
-                      "userId"
-                    ],
+                    "columns": ["userId"],
                     "namespaceId": "public",
                     "tableName": "Profile"
                   },
                   "target": {
-                    "columns": [
-                      "id"
-                    ],
+                    "columns": ["id"],
                     "namespaceId": "public",
                     "tableName": "User"
                   }
@@ -792,15 +733,11 @@
               ],
               "indexes": [],
               "primaryKey": {
-                "columns": [
-                  "id"
-                ]
+                "columns": ["id"]
               },
               "uniques": [
                 {
-                  "columns": [
-                    "userId"
-                  ]
+                  "columns": ["userId"]
                 }
               ]
             },
@@ -851,9 +788,7 @@
               "foreignKeys": [],
               "indexes": [],
               "primaryKey": {
-                "columns": [
-                  "id"
-                ]
+                "columns": ["id"]
               },
               "uniques": []
             },
@@ -906,16 +841,12 @@
               "foreignKeys": [
                 {
                   "source": {
-                    "columns": [
-                      "managerId"
-                    ],
+                    "columns": ["managerId"],
                     "namespaceId": "public",
                     "tableName": "User"
                   },
                   "target": {
-                    "columns": [
-                      "id"
-                    ],
+                    "columns": ["id"],
                     "namespaceId": "public",
                     "tableName": "User"
                   }
@@ -923,24 +854,18 @@
               ],
               "indexes": [
                 {
-                  "columns": [
-                    "managerId"
-                  ],
+                  "columns": ["managerId"],
                   "name": "User_managerId_idx_f8369ba6",
                   "prefix": "User_managerId_idx",
                   "unique": false
                 }
               ],
               "primaryKey": {
-                "columns": [
-                  "id"
-                ]
+                "columns": ["id"]
               },
               "uniques": [
                 {
-                  "columns": [
-                    "email"
-                  ]
+                  "columns": ["email"]
                 }
               ]
             },
@@ -1023,32 +948,24 @@
                 {
                   "onDelete": "setNull",
                   "source": {
-                    "columns": [
-                      "authorId"
-                    ],
+                    "columns": ["authorId"],
                     "namespaceId": "public",
                     "tableName": "post"
                   },
                   "target": {
-                    "columns": [
-                      "id"
-                    ],
+                    "columns": ["id"],
                     "namespaceId": "public",
                     "tableName": "User"
                   }
                 },
                 {
                   "source": {
-                    "columns": [
-                      "categoryId"
-                    ],
+                    "columns": ["categoryId"],
                     "namespaceId": "public",
                     "tableName": "post"
                   },
                   "target": {
-                    "columns": [
-                      "id"
-                    ],
+                    "columns": ["id"],
                     "namespaceId": "public",
                     "tableName": "Category"
                   }
@@ -1056,34 +973,25 @@
               ],
               "indexes": [
                 {
-                  "columns": [
-                    "authorId"
-                  ],
+                  "columns": ["authorId"],
                   "name": "post_authorId_idx_e47547ed",
                   "prefix": "post_authorId_idx",
                   "unique": false
                 },
                 {
-                  "columns": [
-                    "authorId",
-                    "status"
-                  ],
+                  "columns": ["authorId", "status"],
                   "name": "post_author_status",
                   "unique": false
                 },
                 {
-                  "columns": [
-                    "categoryId"
-                  ],
+                  "columns": ["categoryId"],
                   "name": "post_categoryId_idx_15c304f2",
                   "prefix": "post_categoryId_idx",
                   "unique": false
                 }
               ],
               "primaryKey": {
-                "columns": [
-                  "id"
-                ]
+                "columns": ["id"]
               },
               "uniques": []
             }
@@ -1091,10 +999,7 @@
           "valueSet": {
             "PostStatus": {
               "kind": "valueSet",
-              "values": [
-                "draft",
-                "published"
-              ]
+              "values": ["draft", "published"]
             }
           }
         },

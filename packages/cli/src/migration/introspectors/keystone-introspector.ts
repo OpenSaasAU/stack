@@ -2,6 +2,7 @@ import path from 'path'
 import fs from 'fs-extra'
 import { createJiti } from 'jiti'
 import { resolveTsconfigAlias } from '../../generator/tsconfig-alias.js'
+import { SchemaNotFoundError } from '../types.js'
 import type { IntrospectedSchema, IntrospectedModel, IntrospectedField } from '../types.js'
 
 export interface KeystoneList {
@@ -43,7 +44,10 @@ export class KeystoneIntrospector {
     }
 
     if (!foundPath) {
-      throw new Error(`KeystoneJS config not found. Tried: ${paths.join(', ')}`)
+      throw new SchemaNotFoundError(
+        `KeystoneJS config not found. Tried: ${paths.join(', ')}`,
+        paths,
+      )
     }
 
     try {
@@ -158,6 +162,7 @@ export class KeystoneIntrospector {
       if (fieldDefObj.isRequired !== undefined) options.isRequired = fieldDefObj.isRequired
       if (fieldDefObj.ref !== undefined) options.ref = fieldDefObj.ref
       if (fieldDefObj.many !== undefined) options.many = fieldDefObj.many
+      if (fieldDefObj.isIndexed !== undefined) options.isIndexed = fieldDefObj.isIndexed
     }
 
     return { name, type, options }
@@ -173,7 +178,7 @@ export class KeystoneIntrospector {
           name: field.name,
           type: field.type,
           isRequired,
-          isUnique: false,
+          isUnique: field.options?.isIndexed === 'unique',
           isId: field.name === 'id',
           isList: field.options?.many === true,
         }
@@ -260,7 +265,7 @@ export class KeystoneIntrospector {
 
     if (hasFloatFields) {
       warnings.push(
-        'Your schema uses float() fields - these will be mapped to decimal() (a decimal.js Decimal, not a JS number). Review precision/rounding.',
+        'Your schema uses float() fields - these will be mapped to decimal(), which reads and writes a numeric string, not a JS number. Review precision/rounding.',
       )
     }
 

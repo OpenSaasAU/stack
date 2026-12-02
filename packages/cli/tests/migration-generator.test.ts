@@ -679,4 +679,141 @@ model Product {
       expect(output.warnings.some((w) => w.includes('Decimal'))).toBe(false)
     })
   })
+
+  describe('Migration source failures', () => {
+    let tempDir: string
+
+    beforeEach(async () => {
+      tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'migration-source-'))
+    })
+
+    afterEach(async () => {
+      await fs.remove(tempDir)
+    })
+
+    const sessionFor = (projectType: 'prisma' | 'keystone'): MigrationSession => ({
+      id: 'test',
+      projectType,
+      analysis: { projectTypes: [projectType], cwd: tempDir },
+      currentQuestionIndex: 0,
+      answers: { enable_auth: false },
+      isComplete: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+
+    it('falls back to an example config, and says so, when there is no Prisma schema', async () => {
+      const output = await generator.generate(sessionFor('prisma'))
+
+      expect(output.configContent).toContain('// Add your lists here')
+      expect(
+        output.warnings.some(
+          (w) => w.includes('Schema file not found') && w.includes('example config'),
+        ),
+      ).toBe(true)
+    })
+
+    it('refuses to generate when the Prisma schema exists but cannot be read', async () => {
+      await fs.ensureDir(path.join(tempDir, 'prisma', 'schema.prisma'))
+
+      await expect(generator.generate(sessionFor('prisma'))).rejects.toThrow(
+        /Could not read your prisma schema/,
+      )
+    })
+
+    it('refuses to generate when the Keystone config cannot be loaded', async () => {
+      await fs.writeFile(path.join(tempDir, 'keystone.config.js'), 'export default {{{')
+      await expect(generator.generate(sessionFor('keystone'))).rejects.toThrow(
+        /Could not read your keystone schema/,
+      )
+    })
+  })
+
+  describe('Default values', () => {
+    let tempDir: string
+
+    beforeEach(async () => {
+      tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'migration-defaults-'))
+      await fs.ensureDir(path.join(tempDir, 'prisma'))
+    })
+
+    afterEach(async () => {
+      await fs.remove(tempDir)
+    })
+
+    async function generateFrom(model: string) {
+      await fs.writeFile(
+        path.join(tempDir, 'prisma', 'schema.prisma'),
+        `datasource db {\n  provider = "postgresql"\n  url      = env("DATABASE_URL")\n}\n\n${model}\n`,
+      )
+      return generator.generate({
+        id: 'test',
+        projectType: 'prisma',
+        analysis: { projectTypes: ['prisma'], cwd: tempDir, provider: 'postgresql' },
+        currentQuestionIndex: 0,
+        answers: { enable_auth: false, default_access: 'public-read-auth-write' },
+        isComplete: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+    }
+
+    it('carries string, integer and decimal literal defaults over', async () => {
+      const output = await generateFrom(`model Product {
+  id     String  @id @default(cuid())
+  status String  @default("draft")
+  stock  Int     @default(0)
+  price  Decimal @default(9.99)
+}`)
+
+      expect(output.configContent).toContain('status: text({ defaultValue: "draft" })')
+      expect(output.configContent).toContain('stock: integer({ defaultValue: 0 })')
+      expect(output.configContent).toContain("price: decimal({ defaultValue: '9.99' })")
+    })
+
+    it('warns, naming the field and the default, when a default cannot be carried over', async () => {
+      const output = await generateFrom(`model Product {
+  id   String @id @default(cuid())
+  code String @default(uuid())
+}`)
+
+      expect(output.configContent).toContain('code: text({ validation: { isRequired: true } })')
+      expect(output.warnings.some((w) => w.includes('"code"') && w.includes('uuid()'))).toBe(true)
+    })
+
+    it('does not warn about the id default, which the stack generates itself', async () => {
+      const output = await generateFrom(`model Product {
+  id   String @id @default(cuid())
+  name String
+}`)
+
+      expect(output.warnings.some((w) => w.includes('cuid()'))).toBe(false)
+    })
+  })
+
+  describe('Float warning', () => {
+    it('describes decimal() as a numeric string, not a decimal.js Decimal', async () => {
+      const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'migration-floatmsg-'))
+      await fs.ensureDir(path.join(tempDir, 'prisma'))
+      await fs.writeFile(
+        path.join(tempDir, 'prisma', 'schema.prisma'),
+        'datasource db {\n  provider = "postgresql"\n  url = env("DATABASE_URL")\n}\n\nmodel P {\n  id String @id @default(cuid())\n  price Float\n}\n',
+      )
+      const output = await generator.generate({
+        id: 'test',
+        projectType: 'prisma',
+        analysis: { projectTypes: ['prisma'], cwd: tempDir, provider: 'postgresql' },
+        currentQuestionIndex: 0,
+        answers: { enable_auth: false },
+        isComplete: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      await fs.remove(tempDir)
+
+      const warning = output.warnings.find((w) => w.includes('Float'))
+      expect(warning).toContain('string')
+      expect(warning).not.toContain('decimal.js')
+    })
+  })
 })

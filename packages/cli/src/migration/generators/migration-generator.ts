@@ -5,6 +5,7 @@ import type {
   IntrospectedModel,
   IntrospectedField,
 } from '../types.js'
+import { SchemaNotFoundError } from '../types.js'
 import { PrismaIntrospector } from '../introspectors/prisma-introspector.js'
 import { KeystoneIntrospector } from '../introspectors/keystone-introspector.js'
 
@@ -21,20 +22,30 @@ export class MigrationGenerator {
     const { projectType, analysis, answers } = session
 
     let schema: IntrospectedSchema | undefined
+    let sourceWarning: string | undefined
     try {
       if (projectType === 'prisma') {
         schema = await this.prismaIntrospector.introspect(analysis.cwd)
       } else if (projectType === 'keystone') {
         schema = await this.keystoneIntrospector.introspect(analysis.cwd)
       }
-    } catch {}
+    } catch (error) {
+      if (!(error instanceof SchemaNotFoundError)) {
+        const message = error instanceof Error ? error.message : String(error)
+        throw new Error(
+          `Could not read your ${projectType} schema, so no config was generated: ${message}`,
+          { cause: error },
+        )
+      }
+      sourceWarning = `${error.message}. Generated an example config instead of one from your ${projectType} schema.`
+    }
 
     if (projectType === 'keystone') {
       return this.generateKeystoneMigrationGuide(schema, answers)
     }
 
     const usedFieldTypes = new Set<string>(['text'])
-    const warnings: string[] = []
+    const warnings: string[] = sourceWarning === undefined ? [] : [sourceWarning]
 
     const lists = this.generateLists(schema, answers, usedFieldTypes, warnings)
     const accessHelpers = this.generateAccessHelpers(answers)
@@ -431,7 +442,9 @@ control.
 
     const options: string[] = []
 
-    if (field.isRequired && !field.defaultValue) {
+    const defaultLiteral = field.defaultValue ? this.defaultLiteral(field) : undefined
+
+    if (field.isRequired && defaultLiteral === undefined) {
       options.push('validation: { isRequired: true }')
     }
 
@@ -449,12 +462,12 @@ control.
       options.push(`scale: ${scale}`)
     }
 
-    if (field.defaultValue) {
-      if (field.type === 'DateTime' && field.defaultValue === 'now()') {
-        options.push("defaultValue: { kind: 'now' }")
-      } else if (field.type === 'Boolean') {
-        options.push(`defaultValue: ${field.defaultValue}`)
-      }
+    if (defaultLiteral !== undefined) {
+      options.push(`defaultValue: ${defaultLiteral}`)
+    } else if (field.defaultValue) {
+      warnings.push(
+        `Field "${field.name}" has default "${field.defaultValue}", which was not carried over. Set it in the generated config by hand.`,
+      )
     }
 
     if (field.type === 'Bytes') {
@@ -465,12 +478,43 @@ control.
 
     if (field.type === 'Float') {
       warnings.push(
-        `Field "${field.name}" uses type "Float" - mapped to decimal() (a decimal.js Decimal, not a JS number). Review precision/rounding.`,
+        `Field "${field.name}" uses type "Float" - mapped to decimal(), which reads and writes a numeric string, not a JS number. Review precision/rounding.`,
       )
     }
 
     const optionsStr = options.length > 0 ? `{ ${options.join(', ')} }` : ''
     return `${mapping.type}(${optionsStr})`
+  }
+
+  private defaultLiteral(field: IntrospectedField): string | undefined {
+    const value = field.defaultValue
+    if (value === undefined) return undefined
+    switch (field.type) {
+      case 'DateTime':
+        return value === 'now()' ? "{ kind: 'now' }" : undefined
+      case 'Boolean':
+        return value === 'true' || value === 'false' ? value : undefined
+      case 'String':
+        return this.stringLiteral(value)
+      case 'Int':
+        return /^-?\d+$/.test(value) ? value : undefined
+      case 'BigInt':
+      case 'Float':
+      case 'Decimal':
+        return /^-?\d+(\.\d+)?$/.test(value) ? `'${value}'` : undefined
+      default:
+        return undefined
+    }
+  }
+
+  private stringLiteral(value: string): string | undefined {
+    if (!/^".*"$/s.test(value)) return undefined
+    try {
+      const parsed: unknown = JSON.parse(value)
+      return typeof parsed === 'string' ? JSON.stringify(parsed) : undefined
+    } catch {
+      return undefined
+    }
   }
 
   private generateListAccess(
