@@ -109,74 +109,60 @@ export const contract = defineContract(
 
     return {
       models: {
-        User: model_User
-          .attributes(() => ({
-            uniques: [],
-          }))
-          .sql(({ cols, constraints }) => ({
-            indexes: [constraints.index([cols.managerId])],
-            foreignKeys: [
-              constraints.foreignKey(cols.managerId, model_User.refs.id, { index: false }),
-            ],
-          })),
-        Profile: model_Profile
-          .attributes(() => ({
-            uniques: [],
-          }))
-          .sql(({ cols, constraints }) => ({
-            indexes: [],
-            foreignKeys: [
-              constraints.foreignKey(cols.userId, model_User.refs.id, {
-                index: false,
-                onDelete: 'cascade',
-              }),
-            ],
-          })),
-        Post: model_Post
-          .attributes(() => ({
-            uniques: [],
-          }))
-          .sql(({ cols, constraints }) => ({
-            table: 'post',
-            indexes: [
-              constraints.index([cols.authorId]),
-              constraints.index([cols.categoryId]),
-              constraints.index([cols.authorId, cols.status], { map: 'post_author_status' }),
-            ],
-            foreignKeys: [
-              constraints.foreignKey(cols.authorId, model_User.refs.id, {
-                index: false,
-                onDelete: 'setNull',
-              }),
-              constraints.foreignKey(cols.categoryId, model_Category.refs.id, { index: false }),
-            ],
-          })),
-        Category: model_Category
-          .attributes(() => ({
-            uniques: [],
-          }))
-          .sql(() => ({
-            indexes: [],
-            foreignKeys: [],
-          })),
-        AuditEntry: model_AuditEntry
-          .attributes(() => ({
-            uniques: [],
-          }))
-          .sql(({ cols, constraints }) => ({
-            indexes: [constraints.index([cols.actorId])],
-            foreignKeys: [
-              constraints.foreignKey(cols.actorId, model_User.refs.id, { index: false }),
-            ],
-          })),
-        Settings: model_Settings
-          .attributes(() => ({
-            uniques: [],
-          }))
-          .sql(() => ({
-            indexes: [],
-            foreignKeys: [],
-          })),
+        User: model_User.attributes(() => ({
+          uniques: [],
+        })).sql(({ cols, constraints }) => ({
+          indexes: [
+            constraints.index([cols.managerId]),
+          ],
+          foreignKeys: [
+            constraints.foreignKey(cols.managerId, model_User.refs.id, { index: false }),
+          ],
+        })),
+        Profile: model_Profile.attributes(() => ({
+          uniques: [],
+        })).sql(({ cols, constraints }) => ({
+          indexes: [],
+          foreignKeys: [
+            constraints.foreignKey(cols.userId, model_User.refs.id, { index: false, onDelete: 'cascade' }),
+          ],
+        })),
+        Post: model_Post.attributes(() => ({
+          uniques: [],
+        })).sql(({ cols, constraints }) => ({
+          table: 'post',
+          indexes: [
+            constraints.index([cols.authorId]),
+            constraints.index([cols.categoryId]),
+            constraints.index([cols.authorId, cols.status], { map: 'post_author_status' }),
+          ],
+          foreignKeys: [
+            constraints.foreignKey(cols.authorId, model_User.refs.id, { index: false, onDelete: 'setNull' }),
+            constraints.foreignKey(cols.categoryId, model_Category.refs.id, { index: false }),
+          ],
+        })),
+        Category: model_Category.attributes(() => ({
+          uniques: [],
+        })).sql(() => ({
+          indexes: [],
+          foreignKeys: [],
+        })),
+        AuditEntry: model_AuditEntry.attributes(() => ({
+          uniques: [],
+        })).sql(({ cols, constraints }) => ({
+          indexes: [
+            constraints.index([cols.actorId]),
+          ],
+          foreignKeys: [
+            constraints.foreignKey(cols.actorId, model_User.refs.id, { index: false }),
+          ],
+        })),
+        Settings: model_Settings.attributes(() => ({
+          uniques: [],
+        })).sql(() => ({
+          indexes: [],
+          foreignKeys: [],
+        })),
       },
     }
   },

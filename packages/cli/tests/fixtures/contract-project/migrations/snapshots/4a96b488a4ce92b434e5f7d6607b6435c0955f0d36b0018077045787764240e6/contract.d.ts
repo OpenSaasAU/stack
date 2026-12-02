@@ -7,4 +7,4 @@
  * until that ships, consumers should import `contract.json`
  * and pass it through the target descriptor’s `contractSerializer`.
  */
-export {}
+export {};
