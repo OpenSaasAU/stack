@@ -40,7 +40,6 @@ function FieldRendererInner({
   serverAction,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 }: FieldRendererProps & { Component: React.ComponentType<any> }) {
-  // A create drawer can sit over a form holding a field of the same name.
   const id = `${React.useId()}-${fieldName}`
   const label = resolveFieldLabel(fieldName, fieldConfig)
   const isRequired =
@@ -80,15 +79,11 @@ function FieldRendererInner({
       ...uiOptions
     } = fieldConfig.ui
     Object.assign(specificProps, uiOptions)
-    // Config exposes help/description text as `ui.description` (Keystone-aligned);
-    // the component prop is `helpText`.
     if (description !== undefined && specificProps.helpText === undefined) {
       specificProps.helpText = description
     }
   }
 
-  // Why the control is read-only takes precedence over any configured help
-  // text: without it the field is simply inert, and the user is left to guess.
   if (fieldConfig.readOnly && fieldConfig.readOnlyReason) {
     specificProps.helpText = fieldConfig.readOnlyReason
   }
@@ -101,10 +96,6 @@ function FieldRendererInner({
   )
 }
 
-/**
- * Derive field-specific UI props from the serialised field config using
- * data-presence checks rather than `fieldConfig.type` comparisons.
- */
 function buildFallbackUIProps(
   fieldConfig: SerializableFieldConfig,
   relationshipItems: Array<{ id: string; label: string }> | undefined,
@@ -135,9 +126,6 @@ function buildFallbackUIProps(
     props.items = relationshipItems
     props.isLoading = relationshipLoading
     props.basePath = basePath
-    // Live search needs the raw listKey of the list being edited (the
-    // `relationshipOptions` op resolves the related list itself from the
-    // field config) plus the generic server action to call it through.
     props.listKey = listKey
     props.serverAction = serverAction
   }
@@ -170,10 +158,6 @@ export function FieldRenderer(props: FieldRendererProps) {
     )
   }
 
-  // Virtual fields are computed and unwritable — force read-only regardless of
-  // requested mode (issue #821; see `VirtualField`'s defence-in-depth doc).
-  // `readOnly` is the same treatment for a field the form must not collect a
-  // value for, carrying its own reason to show the user.
   const effectiveMode = fieldConfig.virtual || fieldConfig.readOnly ? 'read' : mode
 
   return <FieldRendererInner {...props} mode={effectiveMode} Component={Component} />

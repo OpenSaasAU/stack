@@ -61,11 +61,6 @@ async function reachServer(
   }
 }
 
-/**
- * Normalise a server action's response into the form engine's result shape.
- * Supports both the `{ success, error, fieldErrors }` envelope and the legacy
- * "truthy data = success, null = access denied" convention.
- */
 function toSubmitResult(result: unknown, deniedMessage: string): ItemFormSubmitResult {
   if (result && typeof result === 'object' && 'success' in result) {
     const r = result as
@@ -105,7 +100,6 @@ export function ItemFormClient({
   const listName = formatListName(listKey)
   const stayAfterSave = mode === 'edit' && !singleton
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
-  // Separate transition for delete (not a form submit, so outside the engine).
   const [isDeleting, startDeleteTransition] = useTransition()
 
   const {

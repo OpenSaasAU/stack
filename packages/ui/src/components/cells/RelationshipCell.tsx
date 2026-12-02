@@ -5,23 +5,11 @@ import Link from 'next/link.js'
 import { getUrlKey } from '@opensaas/stack-core/client-safe'
 import type { CellComponentProps, CellValue } from './registry.js'
 
-/**
- * One related row's `{ id, label }`. The label is normally resolved server-side
- * via the shared label seam (`getItemLabel`); the fallback here covers callers
- * that pass unresolved rows.
- */
 interface RelatedRef {
   id: string | null
   label: string
 }
 
-/**
- * A related-row object is never an array. Narrowing through this (rather than
- * an `as` cast) is what makes deleting the `value === null` check below a type
- * error: `object` excludes `null`, but `typeof null === 'object'` means a
- * caller who forgets that check still has `null` in `value`'s type here, and
- * this function's parameter type refuses it.
- */
 function isRelatedRowShape(value: object): value is Record<string, unknown> {
   return !Array.isArray(value)
 }

@@ -50,22 +50,10 @@ export type CellComponentProps = {
  */
 export type CellComponent = ComponentType<CellComponentProps>
 
-/**
- * Registry mapping field types to their default Cell components. Mirrors
- * `fieldComponentRegistry` for form fields; extend it with
- * {@link registerCellComponent} exactly the same way a third-party field
- * registers its form component.
- */
 const cellComponentRegistry: Record<string, CellComponent> = {
   text: TextCell,
   integer: IntegerCell,
-  // Renders identically to `integer` — `String(value)` needs no numeric-type
-  // branching, and after the server/client JSON round-trip (`jsonSafeClone`)
-  // the value here is a real `bigint`.
   bigInt: IntegerCell,
-  // `decimal()`'s value is already a plain numeric-text string (Prisma 8's
-  // `pg/numeric@1` codec, never a `decimal.js` `Decimal`), so `String(value)`
-  // is a no-op and the same Cell applies unchanged.
   decimal: IntegerCell,
   checkbox: CheckboxCell,
   select: SelectCell,

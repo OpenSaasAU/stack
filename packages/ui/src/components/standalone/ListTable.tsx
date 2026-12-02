@@ -84,21 +84,6 @@ export interface ListTableProps {
   renderActions?: (item: Record<string, unknown>) => React.ReactNode
 }
 
-/**
- * @example
- * ```tsx
- * <ListTable
- *   items={posts}
- *   fieldTypes={{ title: 'text', status: 'select', publishedAt: 'timestamp', author: 'relationship' }}
- *   relationshipRefs={{ author: 'User.posts' }}
- *   columns={['title', 'status', 'publishedAt', 'author']}
- *   onRowClick={(post) => router.push(`/posts/${post.id}`)}
- *   renderActions={(post) => (
- *     <Button onClick={() => deletePost(post.id)}>Delete</Button>
- *   )}
- * />
- * ```
- */
 type SortKind = 'number' | 'time' | 'text'
 
 function sortKind(fieldType: string | undefined): SortKind {
@@ -120,6 +105,21 @@ function sortKey(value: unknown, kind: SortKind): number | string | null {
   return String(value)
 }
 
+/**
+ * @example
+ * ```tsx
+ * <ListTable
+ *   items={posts}
+ *   fieldTypes={{ title: 'text', status: 'select', publishedAt: 'timestamp', author: 'relationship' }}
+ *   relationshipRefs={{ author: 'User.posts' }}
+ *   columns={['title', 'status', 'publishedAt', 'author']}
+ *   onRowClick={(post) => router.push(`/posts/${post.id}`)}
+ *   renderActions={(post) => (
+ *     <Button onClick={() => deletePost(post.id)}>Delete</Button>
+ *   )}
+ * />
+ * ```
+ */
 export function ListTable({
   items,
   fieldTypes,
@@ -138,26 +138,12 @@ export function ListTable({
   const [sortBy, setSortBy] = useState<string | null>(null)
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc')
 
-  /**
-   * Build the serialised field config for one column so its value can be
-   * routed through the shared cell registry (`CellRenderer`), exactly the path
-   * `ListView` uses (issue #748). `many` is deliberately omitted: unlike
-   * `ListView`'s pre-resolved access-scoped `_count`, this standalone table
-   * only ever receives the raw relationship value, so `RelationshipCell`'s
-   * array-vs-single branching (not its `many`-driven count branch) is what
-   * renders the linked value(s).
-   */
   const getFieldConfig = (fieldName: string): SerializableFieldConfig => ({
     type: fieldTypes[fieldName],
     ref: relationshipRefs?.[fieldName],
     options: fieldOptions?.[fieldName],
   })
 
-  // Absent an explicit `columns` list, curate off each field's own declared
-  // `ui.listView.defaultColumn` (issue #1018). The column set comes from
-  // `fieldTypes` (not `Object.keys(fields)`), since `fields` may cover only
-  // a subset of columns — one missing from it has no declaration to curate
-  // by, so it defaults to shown, same as when `fields` is omitted entirely.
   const displayColumns =
     columns || Object.keys(fieldTypes).filter((key) => isDefaultColumnField(fields?.[key]))
 

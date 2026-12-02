@@ -69,13 +69,6 @@ export interface RelationshipTableProps {
   pagination?: RelationshipTablePagination
 }
 
-/**
- * Decide which removal control (if any) a row should show (ADR-0018, #739).
- * The configured `removeAction` is the ceiling; the RELATED list's Session
- * vocabulary is the gate, and only a deny withholds the control. A row the
- * rule denies surfaces at commit time as a Silent failure (row stays, reason
- * shown).
- */
 async function resolveRemoveMode(
   section: RelationshipTableSection,
   relatedListConfig: AnyListConfig,
@@ -95,7 +88,6 @@ async function resolveRemoveMode(
   return 'disconnect'
 }
 
-/** Columns never inline-editable regardless of access (system + write-excluded). */
 const NON_EDITABLE_COLUMNS = new Set(['id', 'createdAt', 'updatedAt'])
 
 /**
@@ -138,14 +130,6 @@ export function resolveEditableColumns(
   return editable
 }
 
-/**
- * Each row's own write answers, from one batched read of the related list's
- * stored rows: a column stays editable on a row only when the vocabulary
- * resolved for that row does not deny its `update`, and the removal control
- * follows the row's `delete` (or `update`, for a disconnect) answer. Keyed by
- * the row's id as a string; a row whose answers cannot be resolved is read-only.
- * `null` when no per-row decision is needed.
- */
 async function resolveRowAccess(
   context: AccessContext,
   section: RelationshipTableSection,
@@ -183,27 +167,11 @@ async function resolveRowAccess(
   return access
 }
 
-/** The serialisable props the pre-linked create drawer needs, or `null` to hide it. */
 interface CreateFormData {
   fields: Record<string, SerializableFieldConfig>
   relationshipData: Record<string, Array<{ id: string; label: string }>>
 }
 
-/**
- * Prepare the pre-linked create drawer (#738) for this table, or `null` when it
- * should not be offered.
- *
- * Gating (ADR-0018): the "+ Add" is shown only when
- * - a back-reference field exists to preset the link (list-only refs have none,
- *   so cannot be pre-linked and are excluded — mirroring #739's disconnect), and
- * - the RELATED list's Session vocabulary denies neither `create` nor the
- *   back-reference field's own `create`, which the drawer presets.
- *
- * The create form is the related list's fields with the back-reference removed —
- * it is preset + hidden, set on the server from the parent id — so the drawer
- * still enforces the related list's full validation and required fields (issue
- * #738's reason for a drawer over an inline draft row).
- */
 async function resolveCreateForm(
   section: RelationshipTableSection,
   relatedListConfig: AnyListConfig,
@@ -321,12 +289,6 @@ export async function resolveLinkEdge(
   }
 }
 
-/**
- * Resolve a fetched relationship column value (a related record, or an array of
- * them, or `null`) into the `{ id, label }` shape the cell registry's
- * relationship Cell renders — using the shared label seam so it never drifts
- * from the list page's relationship cells.
- */
 function toRelationshipCellValue(value: unknown, relatedListConfig: AnyListConfig | null): unknown {
   if (value == null) return value
   if (!relatedListConfig) return Array.isArray(value) ? [] : null
@@ -341,12 +303,6 @@ function toRelationshipCellValue(value: unknown, relatedListConfig: AnyListConfi
   return Array.isArray(value) ? value.map(resolveOne) : resolveOne(value)
 }
 
-/**
- * Serialised config for a Relationship-table column. Columns are usually
- * declared fields on the related list; a column that isn't (e.g. an explicit
- * `id`/`createdAt` override) falls back to a minimal text/timestamp config so
- * the cell registry can still resolve a Cell.
- */
 function columnFieldConfig(
   column: string,
   relatedListConfig: AnyListConfig,
@@ -357,7 +313,6 @@ function columnFieldConfig(
   return { type: 'text' }
 }
 
-/** Coerce a cell value to a number for footer summing, or `null` if not numeric. */
 function toNumber(value: unknown): number | null {
   if (typeof value === 'number' && Number.isFinite(value)) return value
   if (typeof value === 'string' && value.trim() !== '') {
@@ -476,8 +431,6 @@ export async function RelationshipTable({
   const shownEditableColumns = editableColumns.filter((column) => !unreadable.has(column))
   const rowAccess = await resolveRowAccess(context, section, rows, shownEditableColumns, removeMode)
 
-  // Resolve relationship-column values to { id, label } and drop everything
-  // outside the shown columns (keeping `id` for the row link).
   const shownFields: Record<string, FieldConfig> = {}
   for (const column of shownColumns) {
     const field = relatedListConfig.fields[column]
@@ -493,7 +446,6 @@ export async function RelationshipTable({
     return applyClientValueTransforms(shownFields, prepared)
   })
 
-  // Sum only explicitly-configured numeric columns, over access-visible values.
   const sums: Record<string, number> = {}
   for (const column of shownSumColumns) {
     sums[column] = rows.reduce((total, row) => {
@@ -507,7 +459,6 @@ export async function RelationshipTable({
     fields[column] = columnFieldConfig(column, relatedListConfig)
   }
 
-  // JSON round-trip so only serialisable data crosses to the client component.
   const serializedRows = jsonSafeClone(preparedRows)
   const labelColumn = section.junctionTargetListKey
     ? junctionEdgeForRender(config, parentListKey, section.fieldName)?.targetField

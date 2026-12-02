@@ -66,8 +66,6 @@ export function TextField({
   const InputComponent = displayMode === 'textarea' ? Textarea : Input
 
   const handleChange = (next: string) => {
-    // A required field keeps `''`: that is the value `text()`'s validation
-    // answers with "is required", where a null is only "must be text".
     if (nullable && !required && next === '') onChange(null)
     else onChange(next)
   }

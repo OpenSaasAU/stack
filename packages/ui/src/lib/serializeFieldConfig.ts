@@ -179,12 +179,6 @@ export function projectFieldConfig(fieldConfig: FieldConfig): SerializableFieldC
     config.virtual = true
   }
 
-  // A to-many relationship's foreign key lives on the related row, so a value
-  // collected here has no column to land in and the engine refuses it
-  // (ADR-0050). Marking it read-only is what stops the form offering an edit it
-  // would then have to discard. The non-owning end of a one-to-one is the same
-  // case but needs the whole config to recognise — see
-  // {@link markUnwritableRelationships}.
   if (config.type === 'relationship' && config.many === true) {
     config.readOnly = true
     config.readOnlyReason = UNWRITABLE_RELATIONSHIP_REASON
@@ -232,14 +226,6 @@ export function markUnwritableRelationships(
     if (!isRelationshipField(fieldConfig)) continue
     const serialized = serializableFields[fieldName]
     if (!serialized) continue
-    // The mark stands — a to-many can never ride in this record's payload — but
-    // an edge across a junction now has a control of its own, so the reason
-    // names it rather than sending the user to another list. Only the reason
-    // this branch owns is replaced: a field read-only for some other cause
-    // (`ui.readOnly`) keeps the reason that cause gave it. And only a field the
-    // item view renders as a table has that control at all — a picker-demoted
-    // one has no table anywhere, so the message would name something that does
-    // not exist.
     if (serialized.readOnly) {
       if (
         serialized.readOnlyReason === UNWRITABLE_RELATIONSHIP_REASON &&
@@ -250,10 +236,6 @@ export function markUnwritableRelationships(
       }
       continue
     }
-    // `shouldHaveForeignKey` throws on a ref naming a list the config does not
-    // declare. `validateRelations` refuses that at `generate`, so reaching it
-    // here means an unvalidated config — leave the field alone rather than
-    // failing the whole page render.
     if (!config.lists[fieldConfig.ref.split('.')[0]]) continue
     if (shouldHaveForeignKey(listKey, fieldName, fieldConfig, config)) continue
     serialized.readOnly = true

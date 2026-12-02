@@ -13,9 +13,7 @@ export default defineConfig({
     globals: true,
     globalSetup: ['./vitest.global-setup.mjs'],
     setupFiles: ['./tests/setup.ts'],
-    // Exclude browser tests from regular test runs
     exclude: process.env.BROWSER_TEST === 'true' ? [] : ['**/browser/**'],
-    // Include only browser tests when in browser mode
     include:
       process.env.BROWSER_TEST === 'true'
         ? ['tests/browser/**/*.test.{ts,tsx}']
@@ -26,7 +24,6 @@ export default defineConfig({
       reportsDirectory: process.env.BROWSER_TEST === 'true' ? './coverage-browser' : './coverage',
       exclude: ['node_modules/', 'tests/', 'dist/', '**/*.d.ts', '**/*.config.*', '**/index.ts'],
     },
-    // Browser mode configuration
     browser: {
       enabled: process.env.BROWSER_TEST === 'true',
       instances: [
@@ -34,9 +31,6 @@ export default defineConfig({
           browser: 'chromium',
         },
       ],
-      // Allow pointing at a preinstalled Chromium binary (e.g. sandboxed CI
-      // environments where Playwright cannot download browsers). Unset in
-      // normal CI, so Playwright uses its own managed browser.
       provider: playwright(
         process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
           ? { launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE } }

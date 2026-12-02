@@ -105,34 +105,21 @@ export function useRelationshipSearch({
 }: UseRelationshipSearchOptions): UseRelationshipSearchResult {
   const [ownQuery, setOwnQuery] = useState('')
   const searchQuery = query ?? ownQuery
-  // Only ever written from a resolved server search response — never derived
-  // from render inputs — so it's a legitimate piece of state, not a value
-  // that belongs in an effect-driven copy of props.
   const [liveResults, setLiveResults] = useState<{
     fieldName: string | undefined
     query: string
     options: RelationshipSearchOption[]
     searched: boolean
   } | null>(null)
-  // The deferred empty-query window (#1365), distinct from `liveResults` so
-  // clearing the search box falls back to it rather than to `initialItems` —
-  // which a `loadOnOpen` caller leaves empty on purpose.
   const [openResults, setOpenResults] = useState<{
     fieldName: string | undefined
     options: RelationshipSearchOption[]
   } | null>(null)
-  // A count, not a boolean: the debounced search and the `loadOnOpen` fetch
-  // below can be in flight at once (the control opens, then the user types
-  // before the open-fetch resolves), and a boolean one of them can clear
-  // while the other is still pending flashes "no results" over a search
-  // that hasn't actually finished.
   const [pendingRequests, setPendingRequests] = useState(0)
   const [fetchedLabels, setFetchedLabels] = useState<Map<string, string>>(new Map())
 
   const canSearchServer = Boolean(serverAction && listKey && fieldName)
   const trimmedQuery = searchQuery.trim()
-  // Includes the debounce wait, while `liveResults` still answers the previous
-  // query: Enter there would otherwise pick a row the new query never matched.
   const awaitingResults =
     canSearchServer &&
     trimmedQuery !== '' &&
@@ -144,17 +131,11 @@ export function useRelationshipSearch({
     trimmedQuery !== '' &&
     (!canSearchServer || (!awaitingResults && liveResults?.searched === true))
 
-  // Props that change often (inline callbacks, freshly-derived arrays) are
-  // read from a ref inside the debounced callback so the search effect only
-  // re-runs when the query itself (or the search mode) changes. Updated in an
-  // effect (not during render) per the rules of hooks.
   const latestRef = useRef({ serverAction, listKey, fieldName, selectedIds, take, linkableFor })
   useEffect(() => {
     latestRef.current = { serverAction, listKey, fieldName, selectedIds, take, linkableFor }
   })
 
-  // Derived directly from render inputs — no effect needed for the
-  // no-server / empty-query cases.
   const searchResults = !canSearchServer
     ? trimmedQuery
       ? initialItems.filter((item) => item.label.toLowerCase().includes(trimmedQuery.toLowerCase()))
@@ -165,8 +146,6 @@ export function useRelationshipSearch({
         : (liveResults?.options ?? [])
       : (currentOpenResults ?? initialItems)
 
-  // The debounced server search is the one genuine side effect — it
-  // synchronizes with an external system (the server action).
   useEffect(() => {
     if (!canSearchServer || !trimmedQuery) {
       return
@@ -213,9 +192,6 @@ export function useRelationshipSearch({
             searched: true,
           })
         })
-        // Unconditional: a superseded request still leaves the flight it
-        // started, and `pendingRequests` counts flights, not results — only
-        // `then`/`catch` (which touch `liveResults`) need the `cancelled` guard.
         .finally(() => setPendingRequests((n) => n - 1))
     }, debounceMs)
 
@@ -225,11 +201,6 @@ export function useRelationshipSearch({
     }
   }, [trimmedQuery, canSearchServer, debounceMs, fieldName])
 
-  // The deferred empty-query fetch (#1365): runs once per field, the first time
-  // `loadOnOpen` turns true, and is never debounced — the control has already
-  // opened and is waiting on it. A failure or an abandoned fetch clears the
-  // guard so the next open retries, rather than leaving the control
-  // permanently empty.
   const loadedOpenForRef = useRef<{ fieldName: string | undefined } | null>(null)
   useEffect(() => {
     if (!loadOnOpen && reloadOnOpen) loadedOpenForRef.current = null
@@ -272,7 +243,6 @@ export function useRelationshipSearch({
         console.error('Failed to load relationship options:', error)
         setOpenResults({ fieldName: currentFieldName, options: [] })
       })
-      // Unconditional for the same reason as the debounced search above.
       .finally(() => setPendingRequests((n) => n - 1))
 
     return () => {

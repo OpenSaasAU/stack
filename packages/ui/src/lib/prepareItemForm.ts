@@ -17,11 +17,6 @@ import {
 } from './sessionFieldConfigs.js'
 import { fieldReadable, vocabularyQuestionsOf } from './vocabularyQuestions.js'
 
-/**
- * Extract the currently-selected id(s) from a hydrated relationship value so
- * they can be unioned into the bounded options fetch (the item's current
- * value must always resolve a label, even outside the window).
- */
 function extractSelectedIds(value: unknown, many: boolean | undefined): string[] {
   if (many) {
     return Array.isArray(value) ? value.map(readId).filter((id): id is string => id !== null) : []
@@ -87,7 +82,6 @@ export async function prepareItemForm(
   const vocabularyPromise = resolvedVocabulary
     ? Promise.resolve(resolvedVocabulary)
     : readSessionVocabulary(context, listKey, operation === 'update' ? itemId : undefined)
-  // Bounded/projected fetch — see getRelationshipOptions.
   const relationshipData: Record<string, Array<{ id: string; label: string }>> = {}
   const relationshipFields = Object.entries(listConfig.fields).filter(
     ([, fieldConfig]) => (fieldConfig as { type: string }).type === 'relationship',
@@ -97,7 +91,6 @@ export async function prepareItemForm(
     relationshipFields.map(async ([fieldName, fieldConfigAny]) => {
       const ref = fieldConfigAny.ref
       if (!ref) return null
-      // Parse ref format: "ListName.fieldName"
       const relatedListName = ref.split('.')[0]
       if (!Object.hasOwn(config.lists, relatedListName)) return null
       const relatedListConfig = config.lists[relatedListName]

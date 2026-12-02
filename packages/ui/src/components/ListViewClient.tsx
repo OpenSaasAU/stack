@@ -110,12 +110,6 @@ function valueFilterToken(
   return option ? { token: fieldToken(column, 'eq', option.value), label: null } : null
 }
 
-/**
- * Read the `{ deleted, total }` count a bulk-delete server action returns. The
- * deletion runs row-by-row through the secured context server-side, so denied
- * rows (Silent failure) are already absent from `deleted`; `total` falls back to
- * the number attempted if the result shape is unexpected.
- */
 function parseBulkDeleteResult(
   result: unknown,
   attempted: number,
@@ -127,13 +121,6 @@ function parseBulkDeleteResult(
   return { deleted: 0, total: attempted }
 }
 
-/**
- * Read the status line for a custom Bulk or Row action from its server action
- * result, discriminated by `key`: `{ [key]: true, message? }` on success,
- * `{ [key]: false, error }` on failure. A handler's own `message`, else
- * `${label} complete`; an `error`, prefixed with `errorPrefix`; else
- * `fallback` for a shape this does not recognise.
- */
 function parseActionResult(
   result: unknown,
   key: 'bulkAction' | 'rowAction',
@@ -409,19 +396,12 @@ export function ListViewClient({
   const density = React.useSyncExternalStore(subscribeDensity, readStoredDensity, readServerDensity)
   const compact = density === 'compact'
 
-  // Row selection (issue #733) is keyed on the active `search` filter query
-  // (the ADR-0017 filter engine's URL param, parsed server-side in `ListView`)
-  // — changing any filter token changes `filterKey` and clears the accumulated
-  // id set, while page/sort changes keep it stable so selection persists while
-  // paging. Reads back empty under a different filter.
   const filterKey = initialSearch ?? ''
   const selection = useRowSelection(listKey, filterKey)
 
   const hasCustomBulkActions = bulkActions.length > 0
   const selectionEnabled = canDelete || hasCustomBulkActions
   const canBulkDelete = canDelete && !!serverAction
-  // Custom actions dispatch through the generic `serverAction`; without it
-  // they are not rendered.
   const canRunBulkActions = hasCustomBulkActions && !!serverAction
 
   const {
@@ -452,7 +432,6 @@ export function ListViewClient({
     }
   }
 
-  // Starting a fresh selection dismisses any prior report.
   const handleToggle = (id: string) => {
     clearStatus()
     selection.toggle(id)
@@ -563,11 +542,6 @@ export function ListViewClient({
       : [...others.slice(0, before), column, ...others.slice(before)]
   }
 
-  // Reset to page 1 of the current filter: a delete can remove the rows that
-  // made the current page exist, leaving it out of range. `router.refresh()`
-  // first invalidates the client Router Cache (so a previously-visited page 1
-  // is not served stale), then the push lands on page 1 and fetches the
-  // now-shorter list fresh.
   const refreshFromFirstPage = () => {
     if (page !== 1) keepThroughNextReset()
     router.refresh()
@@ -686,7 +660,6 @@ export function ListViewClient({
     return hasLabel ? String(label) : `row ${(page - 1) * pageSize + index + 1}`
   }
 
-  /** Resolves a column's field config: the explicit `fields` entry, or a synthesised fallback (see `fields` prop) plus the relationship ref. */
   const columnField = (column: string): SerializableFieldConfig => {
     if (fields?.[column]) return fields[column]
     const ref = relationshipRefs[column]
@@ -701,19 +674,6 @@ export function ListViewClient({
       ? labelColumn
       : (chosenColumns.find((column) => !relationshipRefs[column]) ?? chosenColumns[0])
 
-  /**
-   * Render one body cell. The label column of an avatar-opted-in list
-   * (`avatarColumn`) renders through {@link AvatarLabelCell} — unless that
-   * field declares a per-field cell override (`ui.cell`), which still wins and
-   * flows through the normal {@link CellRenderer} resolution chain.
-   *
-   * Only `ui.cell` (the explicit per-field override) suppresses the avatar; a
-   * `ui.fieldType` type-registry hint does NOT. This is deliberate: `ui.avatar`
-   * is a list-level opt-in specifically for the label column, so it outranks a
-   * type-level registry default the same way `ui.cell` outranks `ui.fieldType`
-   * in the cell chain. A project that wants a custom cell on the label column
-   * instead of the avatar sets `ui.cell` on that field.
-   */
   const renderCell = (column: string, item: Record<string, unknown>) => {
     const field = columnField(column)
     const countLink = Object.hasOwn(countLinks, column) ? countLinks[column] : undefined
@@ -906,8 +866,6 @@ export function ListViewClient({
         />
       </div>
 
-      {/* Always mounted (outside the selection bar) so the report survives the
-          selection clearing after a bulk action. */}
       {bulkStatus && (
         <div
           data-slot="selection-status"

@@ -70,7 +70,6 @@ export function SelectField({
         {label}
       </FieldLabel>
       <div className="flex items-center gap-2">
-        {/* Radix treats `undefined` as uncontrolled and would show the value last picked from empty. */}
         <Select
           value={value ?? ''}
           onValueChange={(val) => onChange(val || null)}
@@ -93,7 +92,6 @@ export function SelectField({
             ))}
           </SelectContent>
         </Select>
-        {/* Not a list item: Radix's typeahead on the closed trigger would reach it, so one keypress could clear the value. */}
         {nullable && !required && value && (
           <Button
             type="button"

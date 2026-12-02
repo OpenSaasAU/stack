@@ -115,12 +115,6 @@ async function availableRowActionKeys(
   return keysById
 }
 
-/**
- * Resolve a fetched relationship value (the full related record, or `null`)
- * into the `{ id, label }` shape `ListViewClient` renders — computing the
- * label via the shared label seam (`getItemLabel`) so list-page cells never
- * drift from the item form's relationship-option labels.
- */
 function toRelationshipLabel(
   value: unknown,
   relatedListConfig: OpenSaasConfig['lists'][string] | undefined,
@@ -131,12 +125,6 @@ function toRelationshipLabel(
   return { id: String(row.id), label: getItemLabel(relatedListConfig, row) }
 }
 
-/**
- * Read a to-many relationship's access-scoped count off a fetched row. The
- * native count reducer puts the number at the relation's own key, in place of
- * its rows. A relation the session may not read is absent, and an unknown count
- * is not a zero, so it stays `null` and the cell renders no number.
- */
 function readRelationshipCount(item: Record<string, unknown>, fieldName: string): number | null {
   const value = item[fieldName]
   return typeof value === 'number' ? value : null
@@ -587,10 +575,6 @@ export async function ListView({
     (name) => Object.hasOwn(displayFields, name) && !baseColumns.includes(name),
   )
   const displayedColumns = new Set([...baseColumns, ...autoColumns])
-  // Naming a relation in the read suppresses the engine's declared-dependency
-  // widening for it (`resolveIncludes`), and a reduced relation is masked to
-  // `[]` for the rules and computed fields that read it — so a to-many is
-  // counted only where a column displays that count.
   const countedRelations = new Set(
     Object.entries(listConfig.fields)
       .filter(([name, field]) => isToManyRelationshipField(field) && displayedColumns.has(name))
@@ -613,22 +597,11 @@ export async function ListView({
       throw new Error(`Context for ${listKey} not found`)
     }
 
-    // Parse the URL filter query into a server-side `where` fragment via the
-    // filter engine (ADR-0017). Field-scoped tokens, comparisons, quoted values
-    // and bare-word free text are all driven by each field's Filter spec — no
-    // hard-coded `type === 'text'` search here. The fragment is handed to the
-    // secured `context.db` below, which ANDs it with the access filter, so the
-    // filter can only ever narrow (never widen) what this session may see.
     const parsedWhere =
       searchEntries.length > 0
         ? buildFilterWhere({ terms: entriesTerms(searchEntries) }, filterSpecs)
         : undefined
 
-    // A to-one relationship fetches the related row (for its Item label); a
-    // to-many displayed as a count reduces to the count of the related rows
-    // this session may see, through the surface's own reducer — never the
-    // related rows themselves, which would be an unbounded per-row fetch
-    // (issue #732).
     const scoped: SecuredQuery = parsedWhere ? dbContext[key].where(parsedWhere) : dbContext[key]
     const readPlan = await planAdminRead(appContext, config, listKey, vocabulary)
     const withRelations = Object.entries(listConfig.fields).reduce(
@@ -653,8 +626,6 @@ export async function ListView({
         : withRelations
     ).orderBy(activeSort?.field === 'id' ? [] : { id: 'asc' })
 
-    // The total is the same scoped read, counted in the database — so it can
-    // only ever equal the number of rows this session may page through.
     const [rows, totals, links] = await Promise.all([
       sorted.offset(skip).limit(pageSize).all(),
       scoped.aggregate((aggregate) => ({ total: aggregate.count() })),
@@ -692,8 +663,6 @@ export async function ListView({
     }
   })
 
-  // Resolve each relationship value before crossing the server/client boundary
-  // — ListConfig objects carry functions and can't be passed as props.
   const itemsWithResolvedLabels = items.map((item) => {
     const resolved = withoutKeys(item, strippedRowKeys)
     for (const [fieldName, ref] of Object.entries(relationshipRefs)) {
@@ -739,10 +708,6 @@ export async function ListView({
         )
       : null
 
-  // When the list opts into avatars (issue #735), the label column renders with
-  // an initials bubble ahead of the emphasized Item label. The label column is
-  // resolved through the shared label seam (`getLabelFieldName`), so it can
-  // never drift from the field the Item label is read off.
   const labelField = getLabelFieldName(listConfig)
   const labelColumn = readable(labelField) ? labelField : undefined
   const avatarColumn = listConfig.ui?.avatar ? labelColumn : undefined
