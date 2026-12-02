@@ -59,7 +59,6 @@ function NavItemComponent({
   )
 }
 
-/** The docs navigation tree, shared by the desktop sidebar and the mobile drawer. */
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="space-y-4">

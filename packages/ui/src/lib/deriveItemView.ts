@@ -97,24 +97,12 @@ function readStringArray(value: unknown): string[] | undefined {
     : undefined
 }
 
-/** Falls back to {@link DEFAULT_ITEM_VIEW_TAKE} for anything not a positive integer, so a malformed override can't disable the bound. */
 function readPositiveInteger(value: unknown): number {
   return typeof value === 'number' && Number.isInteger(value) && value > 0
     ? value
     : DEFAULT_ITEM_VIEW_TAKE
 }
 
-/**
- * `ui.itemView` is `unknown` (index-signature), so each property is narrowed at
- * runtime instead of cast.
- *
- * The default `removeAction` depends on the section's shape (#1339): a section
- * backed by an explicit junction list defaults to `'delete'` — the only remove
- * that expresses anything, since nulling one of an edge row's two endpoints
- * leaves an orphan pointing nowhere — while an ordinary to-many back-reference
- * keeps `'disconnect'`, which correctly leaves the child record on its own. An
- * explicit `removeAction` in config always wins over whichever default applies.
- */
 function readRelationshipItemView(
   field: FieldConfig,
   isJunctionEdge: boolean,
@@ -144,14 +132,6 @@ function readRelationshipItemView(
   return { displayMode, columns, sum, take, removeAction }
 }
 
-/**
- * Whether a to-many relationship's rows can be disconnected (ADR-0018): the
- * related list must expose a back-reference field to unlink through, and that
- * field must not be a required foreign key (`db.isNullable: false`), which the
- * schema would make impossible to null. List-only refs (no back-reference)
- * cannot be disconnected via the related list and are treated as not
- * disconnectable.
- */
 function isDisconnectable(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- ListConfig is generic over TypeInfo
   relatedListConfig: ListConfig<any> | undefined,
@@ -178,17 +158,9 @@ function isToManyRelationship(field: FieldConfig): boolean {
  */
 export function rendersAsRelationshipTable(field: FieldConfig): boolean {
   if (!isToManyRelationship(field) || !('ref' in field)) return false
-  // `displayMode` never depends on the junction default, so the flag here is inert.
   return readRelationshipItemView(field, false).displayMode === 'table'
 }
 
-/**
- * The related list's own column curation, minus the back-reference to the
- * parent: `ui.listView.initialColumns` when set, else every field whose own
- * `ui.listView.defaultColumn` declaration holds (issue #1018) — including
- * the list's structural `createdAt`/`updatedAt` timestamp columns, excluded
- * via {@link withStructuralTimestampDefaults} rather than by name.
- */
 function defaultColumnsFor(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- ListConfig is generic over TypeInfo
   relatedListConfig: ListConfig<any> | undefined,
@@ -204,7 +176,6 @@ function defaultColumnsFor(
   return curated.filter((column) => column !== backReferenceField)
 }
 
-/** Reorder sections by `ui.itemView.order`; unlisted sections keep their declaration order after the listed ones. */
 function applyOrder(
   sections: RelationshipTableSection[],
   order: string[] | undefined,
@@ -219,7 +190,7 @@ function applyOrder(
       if (ra !== undefined && rb !== undefined) return ra - rb
       if (ra !== undefined) return -1
       if (rb !== undefined) return 1
-      return a.index - b.index // stable: preserve declaration order
+      return a.index - b.index
     })
     .map((entry) => entry.section)
 }
@@ -244,8 +215,6 @@ export function deriveItemViewLayout(config: OpenSaasConfig, listKey: string): I
   }
 
   for (const [fieldName, field] of Object.entries(listConfig.fields)) {
-    // A to-many relationship becomes a Relationship table unless demoted to the
-    // compact picker, which keeps it in the details card (pre-#734 behaviour).
     if (!rendersAsRelationshipTable(field) || !('ref' in field)) {
       detailsFields.push(fieldName)
       continue

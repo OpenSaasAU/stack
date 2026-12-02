@@ -14,7 +14,7 @@ import {
   fieldHelpId,
 } from './field-shell.js'
 
-interface TextFieldBaseProps {
+export interface TextFieldBaseProps {
   name: string
   /** The control's DOM id. `FieldRenderer` supplies one unique to the form. Defaults to `name`. */
   id?: string
@@ -66,8 +66,6 @@ export function TextField({
   const InputComponent = displayMode === 'textarea' ? Textarea : Input
 
   const handleChange = (next: string) => {
-    // A required field keeps `''`: that is the value `text()`'s validation
-    // answers with "is required", where a null is only "must be text".
     if (nullable && !required && next === '') onChange(null)
     else onChange(next)
   }

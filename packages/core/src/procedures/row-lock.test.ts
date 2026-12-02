@@ -14,12 +14,6 @@ import type { StackContext } from '../types/context.js'
 import { createProcedureHandler } from './http.js'
 import { createProcedureBuilder } from './procedure.js'
 
-/**
- * Escape-only: PGlite serialises every transaction, so the barrier below,
- * which releases only once every racer's transaction is open, would never
- * release there. See `../secured/capacity-gate.test.ts`.
- */
-
 const BOOT = 120_000
 const ORIGIN = 'http://app.test'
 const CAPACITY = 2

@@ -4,7 +4,6 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white">
       <div className="max-w-5xl mx-auto px-4 py-16">
-        {/* Header */}
         <div className="text-center mb-16">
           <h1 className="text-5xl font-bold text-gray-900 mb-4">OpenSaas RAG Chatbot</h1>
           <p className="text-xl text-gray-600 max-w-2xl mx-auto">
@@ -13,7 +12,6 @@ export default function HomePage() {
           </p>
         </div>
 
-        {/* Feature Cards */}
         <div className="grid md:grid-cols-3 gap-8 mb-16">
           <div className="bg-white rounded-lg shadow-md p-6 border border-gray-100">
             <div className="text-3xl mb-4">🤖</div>
@@ -43,7 +41,6 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* CTA Buttons */}
         <div className="flex flex-col sm:flex-row gap-4 justify-center mb-16">
           <Link
             href="/chat"
@@ -65,7 +62,6 @@ export default function HomePage() {
           </Link>
         </div>
 
-        {/* Tech Stack */}
         <div className="bg-white rounded-lg shadow-md p-8 border border-gray-100">
           <h2 className="text-2xl font-semibold text-gray-900 mb-6 text-center">
             Built With
@@ -90,7 +86,6 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Features List */}
         <div className="mt-16">
           <h2 className="text-2xl font-semibold text-gray-900 mb-6 text-center">
             Features

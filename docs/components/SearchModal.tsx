@@ -29,7 +29,6 @@ export function SearchModal() {
   // eslint-disable-next-line no-undef
   const debounceRef = useRef<NodeJS.Timeout>(null)
 
-  // Handle keyboard shortcut (Cmd+K or Ctrl+K)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
@@ -45,14 +44,12 @@ export function SearchModal() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
 
-  // Focus input when modal opens
   useEffect(() => {
     if (isOpen && inputRef.current) {
       inputRef.current.focus()
     }
   }, [isOpen])
 
-  // Perform search
   const performSearch = useCallback(async (searchQuery: string) => {
     if (!searchQuery.trim()) {
       setResults([])
@@ -83,7 +80,6 @@ export function SearchModal() {
     }
   }, [])
 
-  // Debounced search
   useEffect(() => {
     if (debounceRef.current) {
       clearTimeout(debounceRef.current)
@@ -100,7 +96,6 @@ export function SearchModal() {
     }
   }, [query, performSearch])
 
-  // Handle result click
   const handleResultClick = () => {
     setIsOpen(false)
     setQuery('')
@@ -126,7 +121,6 @@ export function SearchModal() {
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] px-4 bg-black/50 backdrop-blur-sm">
       <div className="w-full max-w-2xl bg-gray-900 rounded-lg shadow-2xl border border-gray-800 overflow-hidden">
-        {/* Search Input */}
         <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-800">
           <Search className="w-5 h-5 text-gray-400" />
           <input
@@ -145,7 +139,6 @@ export function SearchModal() {
           </button>
         </div>
 
-        {/* Results */}
         <div className="max-h-[60vh] overflow-y-auto">
           {isLoading && (
             <div className="px-4 py-8 text-center text-gray-400">
@@ -200,7 +193,6 @@ export function SearchModal() {
           )}
         </div>
 
-        {/* Footer */}
         <div className="px-4 py-2 border-t border-gray-800 text-xs text-gray-500 flex items-center justify-between">
           <span>Semantic search powered by @opensaas/stack-rag</span>
           <div className="flex items-center gap-2">

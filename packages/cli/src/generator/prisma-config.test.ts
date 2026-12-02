@@ -98,7 +98,6 @@ describe('generatePrismaConfig', () => {
     expect(load).toBeGreaterThan(-1)
     expect(load).toBeLessThan(connection)
     expect(lines).toContain("const envFile = join(import.meta.dirname, '.env')")
-    // `loadEnvFile` throws on a missing file, so the guard is load-bearing.
     expect(lines).toContain('if (existsSync(envFile)) process.loadEnvFile(envFile)')
   })
 
@@ -106,7 +105,6 @@ describe('generatePrismaConfig', () => {
     const output = generatePrismaConfig(contract(), './prisma/contract.ts', './prisma')
     const imports = output.split('\n').filter((line) => line.startsWith('import '))
     expect(imports.some((line) => line.includes('opensaas.config'))).toBe(false)
-    // Nothing relative either: the file must stand alone from the app's tree.
     expect(imports.some((line) => /from '\.\.?\//.test(line))).toBe(false)
   })
 
@@ -123,7 +121,6 @@ describe('generatePrismaConfig', () => {
     expect(output).toContain("import pgvector from '@prisma/orm-extension-pgvector/control'")
     expect(output).toContain("import postgis from '@prisma/orm-extension-postgis/control'")
     expect(output).toContain('extensions: [pgvector, postgis],')
-    // The `/pack` flavour belongs to the Contract module, not here.
     expect(output).not.toContain("/pack'")
   })
 
@@ -177,17 +174,6 @@ describe('writePrismaConfig', () => {
   })
 })
 
-/**
- * The emitted file has to run, not just read correctly: it is evaluated for
- * every Prisma command, so a `.env` that never loads leaves `db update` and
- * `migrate` with no connection, and an unguarded `loadEnvFile` breaks every
- * command for a project that keeps none.
- *
- * The scratch project lives inside this package so node resolution reaches its
- * `node_modules` for `jiti`, `prisma`, `@prisma/orm-postgres` and
- * `@opensaas/stack-core`, and the child process runs without the connection
- * variables CI exports.
- */
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 const EVALUATE = `

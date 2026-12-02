@@ -73,7 +73,6 @@ describe('select field builder', () => {
       })
 
       const column = columnOf(field, 'status')
-      // Default behaviour: a present default makes the column NOT NULL
       expect(column.default).toEqual({ kind: 'literal', value: 'draft' })
       expect(column.nullable).toBe(false)
     })
@@ -291,7 +290,6 @@ describe('select field builder', () => {
     it('should ignore db.enumName for string (non-enum) selects', () => {
       const field = select({
         options: [{ label: 'Open', value: 'open' }],
-        // enumName only applies to native-enum selects; string selects stay text
         db: { enumName: 'ShouldBeIgnored' },
       })
 

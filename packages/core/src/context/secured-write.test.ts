@@ -13,15 +13,6 @@ import {
   NonOwningRelationInputError,
 } from './relationship-input.js'
 
-/**
- * #1152: the write terminals over a real rc.8 collection.
- *
- * Everything here goes in through `context.db` and comes back either through
- * the secured read surface or through the driver, so no assertion depends on
- * the statement the engine built. The database is the in-process one the Test
- * context stands up (ADR-0057).
- */
-
 const BOOT = 120_000
 
 const OPEN = { query: () => true, create: () => true, update: () => true, delete: () => true }
@@ -38,11 +29,6 @@ function schemaConfig(): OpenSaasConfig {
   }
 }
 
-/**
- * The foreign key each post carries, straight off the driver by its contract
- * member (`authorId`) — so this reads what was actually stored, not what the
- * engine chose to return.
- */
 async function storedAuthorIds(url: string): Promise<Array<string | null>> {
   const client = new pg.Client({ connectionString: url })
   await client.connect()
@@ -56,7 +42,6 @@ async function storedAuthorIds(url: string): Promise<Array<string | null>> {
   }
 }
 
-/** Rows straight off the driver, so nothing the engine returns can hide one. */
 async function storedTitles(url: string): Promise<string[]> {
   const client = new pg.Client({ connectionString: url })
   await client.connect()
@@ -83,10 +68,6 @@ describe('the write terminals over a real collection', () => {
     await harness.truncate()
   })
 
-  /**
-   * A context over the harness's client at a config of this test's choosing.
-   * The schema is the one already applied; only the access rules and hooks vary.
-   */
   function contextAt(
     config: OpenSaasConfig,
     session: Session | null,
@@ -112,12 +93,6 @@ describe('the write terminals over a real collection', () => {
     BOOT,
   )
 
-  /**
-   * The negative control for the round trip above: the same call under a
-   * `create` rule that denies. A `create` that short-circuited to `null`
-   * whatever the rule said would pass this test and fail the one above, so the
-   * pair pins the difference rather than the shape.
-   */
   test(
     'a denied create returns null and writes nothing',
     async () => {
@@ -175,7 +150,6 @@ describe('the write terminals over a real collection', () => {
       })
       expect(updatedMine).toMatchObject({ title: 'mine, edited' })
 
-      // Same call, same session, a row the filter excludes: denied-or-gone.
       expect(
         await scoped.db.Post.update({
           where: { id: String(theirs?.id) },
@@ -194,13 +168,6 @@ describe('the write terminals over a real collection', () => {
     BOOT,
   )
 
-  /**
-   * Defence in depth for the Access Filter reaching the write STATEMENT, not
-   * just the gate. The target read and the filter re-check both pass; a
-   * `beforeOperation` hook then moves the row out of the filter from inside the
-   * same transaction. Only a write whose own predicate carries the filter can
-   * answer `null` here — one scoped by identity alone still matches the row.
-   */
   test(
     'a row that leaves the filter mid-transaction is not written',
     async () => {
@@ -222,8 +189,6 @@ describe('the write terminals over a real collection', () => {
             },
             hooks: {
               beforeOperation: async (args) => {
-                // Only the caller's own update reassigns; the nested one below
-                // must not re-enter this hook.
                 if (args.operation !== 'update') return
                 if (args.resolvedData?.title !== 'after') return
                 await args.context.db.Post.update({
@@ -249,10 +214,6 @@ describe('the write terminals over a real collection', () => {
     BOOT,
   )
 
-  /**
-   * The bracket reports what happened, not what was attempted: the write above
-   * persisted nothing, so a compensator keyed on `committed` must not run.
-   */
   test(
     'a write that persisted nothing reports rolled-back to afterTransaction',
     async () => {
@@ -288,12 +249,7 @@ describe('the write terminals over a real collection', () => {
         }),
       ).toBeNull()
 
-      // The owner's own bracket first (the update, which wrote nothing), then
-      // the joined delete's deferred one (ADR-0028), which rolled back with it.
       expect(settled).toEqual(['rolled-back', 'rolled-back'])
-      // The reason reaches the compensator as a named type off the package
-      // root, so telling "matched nothing" from a real rollback does not mean
-      // matching on `error.name`.
       expect(reasons).toHaveLength(2)
       expect(reasons[0]).toBeInstanceOf(WriteMatchedNothingError)
       expect(await storedTitles(harness.url)).toEqual(['before'])
@@ -301,11 +257,6 @@ describe('the write terminals over a real collection', () => {
     BOOT,
   )
 
-  /**
-   * A write selector the engine cannot lower is a caller-shape error, not a
-   * denial, so it is refused loudly rather than answered with the
-   * denied-or-gone `null`.
-   */
   test(
     'update and delete by anything but `id` are a loud caller-shape error',
     async () => {
@@ -551,12 +502,6 @@ describe('a nested write in a payload is refused', () => {
     )
   }
 
-  /**
-   * `{ connect: cond ? { id } : undefined }` names no spelling once the
-   * conditional resolves, but an object on a relationship key is not a column
-   * value either. It is refused by name rather than reaching the driver, which
-   * answers `invalid input syntax for type uuid: "{}"`.
-   */
   test('a relation object carrying no spelling is refused, and nothing is written', async () => {
     await expect(
       harness.context.db.Post.create({ data: { title: 't', author: { connect: undefined } } }),
@@ -569,12 +514,6 @@ describe('a nested write in a payload is refused', () => {
     expect(await storedTitles(harness.url)).toEqual([])
   })
 
-  /**
-   * The pre-transaction pass reads the caller's payload, which a hook has not
-   * touched yet. A `resolveInput` that assembles relation input — the shape
-   * `examples/starter-auth` uses to preset an author — is only visible after
-   * the hooks run, so the lowering has to look again.
-   */
   test(
     'relation input a resolveInput hook assembles is lowered too',
     async () => {
@@ -615,11 +554,6 @@ describe('a nested write in a payload is refused', () => {
     BOOT,
   )
 
-  /**
-   * A synthetic back-relation key is undeclared by design and rides through
-   * `filterWritableFields` under sudo, so the refusal is the only thing between
-   * it and the driver.
-   */
   test(
     'a sudo payload naming a synthetic back-relation is refused too',
     async () => {
@@ -657,9 +591,6 @@ describe('a nested write in a payload is refused', () => {
         harness.client,
       )
 
-      // The payload is malformed AND the caller is denied. Access wins, so the
-      // error never tells a denied caller which fields this list declares
-      // (ADR-0031).
       expect(
         await denied.db.Post.create({ data: { title: 't', author: { create: { name: 'a' } } } }),
       ).toBeNull()
@@ -668,14 +599,6 @@ describe('a nested write in a payload is refused', () => {
   )
 })
 
-/**
- * The other path that throws a `ValidationError` naming a field: the
- * field-level write gate. #568 made it throw for a multi-column field in
- * `splitMultiColumnFields` too, so both now run inside the transaction body —
- * strictly after the operation gate has already answered `null`. A denied
- * caller must not learn from an error which fields this list declares
- * (ADR-0031).
- */
 describe('a field-level refusal never outranks the operation gate', () => {
   let harness: TestContext
 

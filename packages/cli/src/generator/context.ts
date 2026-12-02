@@ -51,14 +51,6 @@ export function projectDependsOnNext(projectDir: string): boolean {
   })
 }
 
-// Known limits:
-// - Next's bundler resolves `next/navigation` only by that exact specifier,
-//   aliasing it per layer, and plain Node cannot resolve it at all (`next`
-//   has no `exports` map, ADR-0054). So it is imported lazily, and a host
-//   that cannot load it keeps core's built-in recognition alone.
-// - Detection reads the project's own `package.json` only: a workspace that
-//   declares `next` only at its root gets no injection and keeps the
-//   built-in recognition alone.
 const NEXT_CONTROL_FLOW_LOADER = `
 /**
  * Next's own recognition of its control flow, so a redirect() or notFound()

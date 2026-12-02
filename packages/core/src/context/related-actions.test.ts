@@ -7,15 +7,6 @@ import { createTestContext, ormClientFor, type TestContext } from '../testing/co
 import type { StackContext } from '../types/context.js'
 import { getContext } from './index.js'
 
-/**
- * The relationship table's server actions over a real database (#758, #1153).
- *
- * Two guarantees were parked while `connect` was refused outright and no
- * relation input reached the database at all: which row a pre-linked create
- * links to, and the to-one/to-many split the remove control turns on. Both are
- * live again with the lowering, so both are asserted here on stored rows.
- */
-
 const BOOT = 120_000
 
 const OPEN = { query: () => true, create: () => true, update: () => true, delete: () => true }
@@ -28,8 +19,6 @@ function schemaConfig(postDelete: () => boolean = () => true): OpenSaasConfig {
         fields: {
           name: text(),
           posts: relationship({ ref: 'Post.author', many: true }),
-          // The non-owning half of a one-to-one: `Bio.author` claims the
-          // foreign key below, so this side owns no column (#1442).
           bio: relationship({ ref: 'Bio.author' }),
         },
         access: { operation: OPEN },
@@ -38,8 +27,6 @@ function schemaConfig(postDelete: () => boolean = () => true): OpenSaasConfig {
         fields: {
           title: text(),
           author: relationship({ ref: 'Author.posts' }),
-          // A list-only ref: synthesises the always-non-owning
-          // `from_Post_category` back-relation on Category (#1442).
           category: relationship({ ref: 'Category' }),
         },
         access: { operation: { ...OPEN, delete: postDelete } },
@@ -160,12 +147,6 @@ describe('the relationship table server actions over a real database', () => {
     return String(category?.id)
   }
 
-  /**
-   * The link target's identity (#758). Both ids below name real, readable
-   * rows, so the write succeeds either way — what separates a server that
-   * chose the parent from one that took the client's word is which row the
-   * stored foreign key points at.
-   */
   test(
     'createRelated links the parent the server chose, not the one the client named',
     async () => {
@@ -206,12 +187,6 @@ describe('the relationship table server actions over a real database', () => {
     BOOT,
   )
 
-  /**
-   * The other arity branch: a to-many back-reference owns no column on the row
-   * being created, so there is nowhere for the parent to go (ADR-0050). A
-   * server that emitted the to-one shape for both branches reaches the engine's
-   * own refusal instead of this one, which is what the message pins.
-   */
   test(
     'createRelated refuses a to-many back-reference by naming its ownership',
     async () => {
@@ -233,11 +208,6 @@ describe('the relationship table server actions over a real database', () => {
     BOOT,
   )
 
-  /**
-   * The non-owning half of a one-to-one (#1442): `Author.bio` has `many`
-   * falsy exactly like the owning `Post.author`, so a guard keyed on arity
-   * alone lets this one through — it must be caught on ownership instead.
-   */
   test(
     'createRelated refuses the non-owning half of a one-to-one',
     async () => {
@@ -258,11 +228,6 @@ describe('the relationship table server actions over a real database', () => {
     BOOT,
   )
 
-  /**
-   * A synthetic `from_<List>_<field>` back-relation (#1442): never declared,
-   * so never itself in `listConfig.fields` — the undeclared shape the guard's
-   * `!!backRefField` check used to mistake for "not many" and let through.
-   */
   test(
     'createRelated refuses a synthetic back-relation',
     async () => {
@@ -282,11 +247,6 @@ describe('the relationship table server actions over a real database', () => {
     BOOT,
   )
 
-  /**
-   * Remove on a to-many nulls the foreign key — the row itself survives
-   * (ADR-0018). Collapsing this branch onto the delete one destroys an
-   * endpoint the caller only asked to unlink.
-   */
   test(
     'removeRelated disconnect nulls the back-reference and keeps the row',
     async () => {
@@ -310,11 +270,6 @@ describe('the relationship table server actions over a real database', () => {
     BOOT,
   )
 
-  /**
-   * `parentId` names the parent the caller's own baseline believes the row is
-   * still linked to. When it still matches the stored value, the compare-and-set
-   * this enables must not change the ordinary deselect's outcome (#1358).
-   */
   test(
     'removeRelated disconnect with a matching parentId nulls the back-reference',
     async () => {
@@ -338,13 +293,6 @@ describe('the relationship table server actions over a real database', () => {
     BOOT,
   )
 
-  /**
-   * The lost-update race the issue describes: Alice's form rendered Post P as
-   * ada's, Bob re-points it to grace before Alice submits, and Alice's stale
-   * disconnect must not revert Bob's write. The row is locked and its CURRENT
-   * back-reference compared against Alice's baseline — a mismatch refuses the
-   * write and surfaces a conflict rather than nulling Bob's link.
-   */
   test(
     'removeRelated disconnect with a stale parentId is refused rather than reverting the newer link',
     async () => {
@@ -354,14 +302,11 @@ describe('the relationship table server actions over a real database', () => {
         data: { title: 'ship it', author: { connect: { id: ada } } },
       })
 
-      // Bob re-points the row after Alice's form rendered it as ada's.
       await harness.context.db.Post.update({
         where: { id: String(post?.id) },
         data: { author: { connect: { id: grace } } },
       })
 
-      // Alice's stale form still believes the row is ada's and submits the
-      // deselect against that baseline.
       const result = await harness.context.serverAction({
         listKey: 'Post',
         action: 'removeRelated',
@@ -549,11 +494,6 @@ describe('the relationship table server actions over a real database', () => {
     BOOT,
   )
 
-  /**
-   * The non-owning half of a one-to-one (#1442): `many` is falsy on both
-   * `Author.bio` and the owning `Bio.author`, so the old arity guard let this
-   * one through to an `update` that the engine's own ownership check refused.
-   */
   test(
     'removeRelated refuses to disconnect through the non-owning half of a one-to-one',
     async () => {
@@ -579,12 +519,6 @@ describe('the relationship table server actions over a real database', () => {
     BOOT,
   )
 
-  /**
-   * A synthetic `from_<List>_<field>` back-relation (#1442): undeclared, so
-   * `listConfig.fields[field]` is `undefined` and the old guard's
-   * `!!backRefField` check read that as "not many" — this is the shape the
-   * issue's reachability note asked to confirm rather than assume.
-   */
   test(
     'removeRelated refuses to disconnect through a synthetic back-relation',
     async () => {
@@ -610,12 +544,6 @@ describe('the relationship table server actions over a real database', () => {
     BOOT,
   )
 
-  /**
-   * A plain scalar carries neither shape `classifyBackReference` recognises as
-   * a relationship, so it must refuse rather than fall through to `update` —
-   * `removeRelated` is a mislabelled "unlink" action, not a general column
-   * setter (#1442 review).
-   */
   test(
     'removeRelated refuses to disconnect through a non-relationship field',
     async () => {
@@ -656,8 +584,6 @@ describe('the relationship table server actions over a real database', () => {
     BOOT,
   )
 
-  // The write runs against the RELATED list, so it is that list's update access
-  // that decides it — the reason the item form reverts a selection with.
   test(
     'linkRelated is refused when the related list denies the update',
     async () => {
@@ -712,12 +638,6 @@ describe('the relationship table server actions over a real database', () => {
     BOOT,
   )
 
-  /**
-   * The non-owning half of a one-to-one (#1442): same falsy `many` as the
-   * to-many case above, but a different reason it owns no column — the guard
-   * must reach the same refusal by ownership, not by re-deriving it from
-   * arity.
-   */
   test(
     'linkRelated through the non-owning half of a one-to-one has no column to write',
     async () => {
@@ -739,11 +659,6 @@ describe('the relationship table server actions over a real database', () => {
     BOOT,
   )
 
-  /**
-   * A synthetic back-relation (#1442): undeclared on `Category`, so it never
-   * appears in `listConfig.fields` and the old `isRelationshipField` guard
-   * already refused it — but with the wrong message. Ownership is the reason.
-   */
   test(
     'linkRelated through a synthetic back-relation has no column to write',
     async () => {

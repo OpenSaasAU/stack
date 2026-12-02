@@ -200,7 +200,6 @@ export async function generateCommand(
       const pluginSpinner = ora('Running plugin beforeGenerate hooks...').start()
 
       try {
-        // Dynamic import avoids a circular dependency with the plugin engine.
         const { executeBeforeGenerateHooks } =
           await import('@opensaas/stack-core/config/plugin-engine')
         config = await executeBeforeGenerateHooks(config)
@@ -220,9 +219,6 @@ export async function generateCommand(
     }
     validationSpinner.succeed(chalk.green('Field configuration valid'))
 
-    // Validate `needs` declarations (ADR-0025) up front too: an entry naming
-    // nothing on the list, or a declaration nothing can consume, must fail
-    // generation rather than be silently ignored at runtime.
     const needsSpinner = ora('Validating declared dependencies...').start()
     const needsErrors = validateNeedsDeclarations(config)
     if (needsErrors.length > 0) {
@@ -257,9 +253,6 @@ export async function generateCommand(
       throw new GenerationFailedError('contract derivation failed')
     }
 
-    // Ahead of the writes: prisma.config.ts and the Contract module both
-    // import a declared pack's subpaths, so a refusal after them would leave
-    // the project carrying an unresolvable import.
     const packSpinner = ora('Resolving declared extension packs...').start()
     try {
       verifyExtensionSubpaths(cwd, contractData)
@@ -293,21 +286,11 @@ export async function generateCommand(
           outputDir: crossReferences.prismaConfigOutput,
         })
       } else {
-        // Held back rather than written: the root config's contract-derived
-        // content is the extension import list, so writing it now would leave
-        // the project describing extensions a discarded plan never applied.
-        // Promotion moves this file into place with the rest.
         writePrismaConfig(contractData, path.join(staging, STAGED_ROOT_PRISMA_CONFIG), {
           contractModule: crossReferences.prismaConfigContract,
           outputDir: crossReferences.prismaConfigOutput,
         })
 
-        // The staged config names absolute paths and the project's own
-        // migrations directory: `db update --to` takes a ref or a migration
-        // directory rather than a contract file, so pointing the CLI at a
-        // staged contract means pointing it at a config that reads one — and
-        // it has to share the graph the project's refs live in, not start a
-        // private one beside itself (ADR-0063).
         writePrismaConfig(contractData, paths.prismaConfig, {
           contractModule: paths.contractModule,
           outputDir: paths.contractDir,
@@ -329,10 +312,6 @@ export async function generateCommand(
       throw new GenerationFailedError('the Contract module was not written')
     }
 
-    // One computation, three consumers: the emitted `tables.ts` the runtime
-    // widens a read from, and the `Remainder`'s per-field `needs` type the
-    // bundle renders it as (#1136). Derived once so the type and the runtime
-    // widening cannot disagree (ADR-0051).
     const generatedTables = deriveGeneratedTables(config, contractData)
 
     const bundleSpinner = ora('Generating the bundle...').start()
@@ -414,10 +393,6 @@ export async function generateCommand(
       throw new GenerationFailedError('bundle generation failed')
     }
 
-    // Extension contract spaces are seeded between the Contract module and
-    // emission (ADR-0065), so `contract emit` and every later `db` command
-    // read a migrations directory that already carries each declared pack's
-    // space.
     const seedSpinner = ora('Seeding extension contract spaces...').start()
     try {
       const { seeded } = await seedExtensionContractSpaces(cwd, contractData)
@@ -431,11 +406,6 @@ export async function generateCommand(
       throw new GenerationFailedError('extension contract spaces were not seeded')
     }
 
-    // Emission runs after `afterGenerate`, so a plugin's rewrite of the
-    // Contract module is what the artifacts and the agreement gate below
-    // describe. Emitting first would commit a contract.json for the pre-hook
-    // module and leave it silently disagreeing with the checked-in
-    // contract.ts.
     const emitSpinner = ora('Emitting contract artifacts...').start()
     try {
       await emitContract(
@@ -452,10 +422,6 @@ export async function generateCommand(
       throw new GenerationFailedError('contract emission failed')
     }
 
-    // Reading the artifact is its own failure: a missing or unparseable
-    // contract.json means emission did not put it where the resolved paths say
-    // it is, which is not the same problem as a config the emitted graph
-    // disagrees with.
     let emitted: EmittedContract
     try {
       emitted = JSON.parse(fs.readFileSync(paths.contractJson, 'utf-8'))
@@ -470,9 +436,6 @@ export async function generateCommand(
       throw new GenerationFailedError('the emitted contract could not be read')
     }
 
-    // The emitted contract is the artifact the runtime executes, so the last
-    // gate is that its relation graph is the one the config describes — a
-    // divergence is a build error, not a query-time Prisma rejection.
     const agreementSpinner = ora('Checking the emitted relation graph...').start()
     try {
       assertRelationGraphAgrees(contractData, emitted)

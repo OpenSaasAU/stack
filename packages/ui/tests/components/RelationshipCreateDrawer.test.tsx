@@ -7,7 +7,6 @@ import {
 } from '../../src/components/RelationshipCreateDrawer.js'
 import type { RelationshipCreateDrawerProps } from '../../src/components/RelationshipCreateDrawer.js'
 
-// The drawer refreshes the table on a successful create (never navigates away).
 const mockPush = vi.fn()
 const mockRefresh = vi.fn()
 vi.mock('next/navigation.js', () => ({
@@ -18,9 +17,6 @@ function baseProps(): RelationshipCreateDrawerProps {
   return {
     relatedListKey: 'Post',
     title: 'Post',
-    // The related list's create fields with the back-reference (`author`)
-    // removed — `slug` is required but is deliberately not a table column, the
-    // acceptance case a drawer (not an inline draft row) exists to serve.
     fields: {
       title: { type: 'text', validation: { isRequired: true } },
       slug: { type: 'text', validation: { isRequired: true } },
@@ -52,8 +48,6 @@ describe('RelationshipCreateDrawer', () => {
     await user.click(screen.getByRole('button', { name: /add post/i }))
 
     const dialog = screen.getByRole('dialog')
-    // The full create form is present — including `slug`, a required field that
-    // is NOT one of the table's columns.
     expect(within(dialog).getByLabelText(/title/i)).toBeInTheDocument()
     expect(within(dialog).getByLabelText(/slug/i)).toBeInTheDocument()
   })
@@ -69,9 +63,6 @@ describe('RelationshipCreateDrawer', () => {
     await user.type(within(dialog).getByLabelText(/slug/i), 'hello')
     await user.click(within(dialog).getByRole('button', { name: 'Create' }))
 
-    // The create runs on the RELATED list; the back-reference (`author`) +
-    // parentId are passed so the SERVER links the row to exactly this parent —
-    // the client never sets the link in `data`.
     expect(serverAction).toHaveBeenCalledWith({
       listKey: 'Post',
       action: 'createRelated',
@@ -79,7 +70,6 @@ describe('RelationshipCreateDrawer', () => {
       field: 'author',
       parentId: 'u1',
     })
-    // Success is in-place: the table refreshes and the drawer closes (no navigation).
     expect(mockRefresh).toHaveBeenCalled()
     expect(mockPush).not.toHaveBeenCalled()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -103,8 +93,6 @@ describe('RelationshipCreateDrawer', () => {
     await user.type(within(dialog).getByLabelText(/slug/i), 'hello')
     await user.click(within(dialog).getByRole('button', { name: 'Create' }))
 
-    // The table can show the row immediately, without depending on
-    // router.refresh() having observed the write it is itself requesting.
     expect(onRowCreated).toHaveBeenCalledWith({ id: 'p1', title: 'Hello', slug: 'hello' })
     expect(onRowCreated.mock.invocationCallOrder[0]).toBeLessThan(
       mockRefresh.mock.invocationCallOrder[0],
@@ -139,7 +127,6 @@ describe('RelationshipCreateDrawer', () => {
     await user.type(within(dialog).getByLabelText(/slug/i), 'hello')
     await user.click(within(dialog).getByRole('button', { name: 'Create' }))
 
-    // Denied: the drawer stays open with the generic reason; no refresh.
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(screen.getByRole('alert').textContent).toMatch(/access denied/i)
     expect(mockRefresh).not.toHaveBeenCalled()

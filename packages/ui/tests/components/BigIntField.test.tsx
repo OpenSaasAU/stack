@@ -69,10 +69,7 @@ describe('BigIntField', () => {
       await user.type(input, 'abc')
 
       expect(screen.getByText('Epoch must be an integer')).toBeInTheDocument()
-      // The last valid parse stays committed — a partial invalid edit never
-      // clobbers it with an unparseable value.
       expect(onChange).toHaveBeenLastCalledWith(12n)
-      // The input itself still shows what was actually typed.
       expect(input).toHaveValue('12abc')
     })
 

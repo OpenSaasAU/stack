@@ -1,4 +1,3 @@
-// What each usable name on a list is: its List members.
 import { isComputedField } from '../config/field-kind.js'
 import type { ContractFieldDescriptor, FieldConfig, OpenSaasConfig } from '../config/types.js'
 import { resolveIdStrategy, resolveListTimestamps } from '../contract/strategy.js'

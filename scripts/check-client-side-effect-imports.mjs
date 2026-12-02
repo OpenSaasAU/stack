@@ -1,43 +1,6 @@
 #!/usr/bin/env node
-// Fails when a server module imports a local `'use client'` module for its side
-// effects alone. Next.js only evaluates a `'use client'` module where something
-// in the tree renders it, so `import '@/lib/register-fields'` from a server
-// component never runs in the browser: the registration it exists for silently
-// does not happen. See issue #1172 and the FieldRegistration components under
-// examples/*/app/admin/.
-//
-// Usage: pnpm check:client-side-effect-imports
-//        --self-test  runs the fixtures in scripts/client-side-effect-imports/
-//                     self-test instead of the repository, asserting the
-//                     checker reports the bad shape and clears the good one.
-//
-// Known limits
-//
-//   - Roots are examples/ and packages/create-opensaas-app/templates/, not the
-//     whole tree. Application code under packages/*/src is not scanned.
-//   - Three shapes are findings: a bare side-effect import
-//     (`import './m'`, a trailing line comment tolerated), a star re-export
-//     (`export * from './m'`), and a standalone dynamic import
-//     (`await import('./m')` as its own statement). `import { x } from './m'`,
-//     `export { x } from './m'`, and a dynamic import whose result is assigned
-//     all consume the module themselves and are the supported boundary, so
-//     they are ignored — as is a side-effect import of a package
-//     (non-relative, non-`@/`) whose source this checker does not resolve.
-//   - Markdown is not scanned. A fenced code block teaching the broken shape
-//     (as `claude-plugins/opensaas-migration/skills/migrate-document-fields/
-//     SKILL.md` did until issue #1405) is invisible to this checker; catching
-//     it would mean pointing this check at the same fenced-block extraction
-//     the documentation type-checker already does, which is out of scope here.
-//   - The importer is judged by its own first directive only. A server module
-//     that is itself reached solely from a client module is still reported;
-//     that shape is rare and worth an explicit `'use client'` anyway.
-//   - Resolution tries the literal path then `.ts`/`.tsx`/`.js`/`.jsx` and an
-//     `index.*` under it. A path alias other than the `@/` root convention
-//     these projects use is not resolved and so is not checked.
-//   - Each pattern is matched line-by-line. An import, re-export, or dynamic
-//     import statement broken across multiple lines is not detected.
 
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
@@ -69,8 +32,6 @@ function collectSourceFiles(dir, found = []) {
   return found
 }
 
-// The directive counts only when it leads the module, so skip comments and
-// blank lines and then require it at the very first statement position.
 function isClientModule(source) {
   const body = source.replace(/^(?:\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/)*/, '')
   return /^(['"])use client\1\s*;?/.test(body)
@@ -90,49 +51,34 @@ function resolveLocalImport(specifier, importerFile, projectRoot) {
   const candidates = [base]
   for (const ext of SOURCE_EXTENSIONS) candidates.push(base + ext)
   for (const ext of SOURCE_EXTENSIONS) candidates.push(path.join(base, 'index' + ext))
-  // A published-form specifier ('./m.js') whose source is TypeScript.
   const withoutJs = base.replace(/\.js$/, '')
   if (withoutJs !== base) {
     candidates.push(withoutJs + '.ts', withoutJs + '.tsx')
   }
 
   for (const candidate of candidates) {
-    try {
-      if (statSync(candidate).isFile()) return candidate
-    } catch {
-      /* next candidate */
-    }
+    if (existsSync(candidate) && statSync(candidate).isFile()) return candidate
   }
   return null
 }
 
-// The nearest ancestor holding a package.json is what `@/` is rooted at.
 function findProjectRoot(file) {
   let dir = path.dirname(file)
   for (;;) {
-    try {
-      if (statSync(path.join(dir, 'package.json')).isFile()) return dir
-    } catch {
-      /* keep walking */
-    }
+    const manifest = path.join(dir, 'package.json')
+    if (existsSync(manifest) && statSync(manifest).isFile()) return dir
     const parent = path.dirname(dir)
     if (parent === dir) return null
     dir = parent
   }
 }
 
-// A trailing `// comment` is tolerated on all three: it is the most natural
-// thing an author writes next to a side-effect import, and the checker would
-// otherwise miss the exact shape issue #1405 found in shipped documentation.
 const TRAILING = '[^\\S\\n]*;?[^\\S\\n]*(?://[^\\n]*)?$'
 const IMPORT_PATTERNS = [
-  // A bare side-effect import: `import './m'`.
   {
     describe: (specifier) => `import '${specifier}'`,
     regex: new RegExp(`^[^\\S\\n]*import\\s+(['"])([^'"]+)\\1${TRAILING}`, 'gm'),
   },
-  // A star re-export forwards bindings without a renderer consuming them
-  // either: `export * from './m'` / `export * as ns from './m'`.
   {
     describe: (specifier) => `export * from '${specifier}'`,
     regex: new RegExp(
@@ -140,9 +86,6 @@ const IMPORT_PATTERNS = [
       'gm',
     ),
   },
-  // A standalone dynamic import: `import('./m')` / `await import('./m')` as
-  // its own statement. One whose result is assigned is a consumed import and
-  // is not matched, because the line no longer starts with `import`/`await`.
   {
     describe: (specifier) => `import('${specifier}')`,
     regex: new RegExp(

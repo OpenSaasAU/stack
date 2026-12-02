@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { cn } from '@opensaas/stack-ui/lib/utils'
 
 export interface SlugFieldProps {
@@ -13,13 +13,9 @@ export interface SlugFieldProps {
   disabled?: boolean
   required?: boolean
   mode?: 'read' | 'edit'
-  sourceField?: string // Field to auto-generate slug from
+  sourceField?: string
 }
 
-/**
- * Custom slug field component with auto-generation
- * Demonstrates per-field component override
- */
 export function SlugField({
   name,
   id = name,
@@ -32,14 +28,6 @@ export function SlugField({
   mode = 'edit',
 }: SlugFieldProps) {
   const [isAutoMode, setIsAutoMode] = useState(true)
-
-  // Auto-generate slug from title if in auto mode
-  useEffect(() => {
-    if (isAutoMode && !value) {
-      // In a real app, you'd listen to the title field changes
-      // For now, this is just a demo
-    }
-  }, [isAutoMode, value])
 
   const generateSlug = (text: string) => {
     return text

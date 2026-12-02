@@ -44,3 +44,12 @@ So the question is not which surface the plugin builds its query on. It is that 
 - **ADR-0031 and ADR-0022 are confirmed, not changed.** Both were load-bearing in the reasoning: 0031 decides the field-access question outright, and 0022 is what rules out the hand-rolled filter.
 - **Four of the decisions above were corrected under review**, each against code in this repository: Ollama's dimension is not knowable at generate time, `text-embedding-3-large` exceeds HNSW's dimension cap, a write denial throws rather than drops (so it would have broken the plugin's own hook), and an approximate scan does not honour an exact `LIMIT` under a selective filter. The decisions' intent survived all four; their stated mechanisms did not, and the gap between the two is where a design record is most likely to be wrong.
 - **Everything here was reasoned against `8.0.0-rc.8`.** The extension's API surface, and the ORM-versus-`db.sql` question above, should be re-checked at GA alongside the map's other CLI-dependent conclusions.
+
+## Amendment: what the engine does today (ADR-0088 comment sweep)
+
+Two statements above do not match the code, which records them as known limits:
+
+- **The score is not 0–1.** `distanceToScore` returns `1 - distance` for cosine, so a cosine score ranges over [-1, 1], and `-distance` for inner product, which is unbounded. A `minScore` such as `0.2` is a loose floor, not a percentage.
+- **`hnsw.iterative_scan` is not set, and no index is authored.** `@prisma/orm-extension-pgvector@8.0.0-rc.8` registers no index types, so a declared index never becomes `CREATE INDEX` and every search is an exact scan (#1128, #1265). Under an exact scan the top-K guarantee holds; the approximate-scan paragraph applies once an index exists.
+
+The score is recomputed from the row's vector, because a Prisma 8 collection (rc.8) cannot project an expression.

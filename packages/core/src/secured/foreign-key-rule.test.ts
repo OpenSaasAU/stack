@@ -3,15 +3,6 @@ import type { OpenSaasConfig } from '../config/types.js'
 import { relationship, text } from '../fields/index.js'
 import { createTestDatabase, type TestDatabase } from '../testing/context.js'
 
-/**
- * The same two rule shapes, one level deeper: `Blog.posts` is a to-many the
- * top-level read always reaches, and `Post.author` is the nested to-one the
- * two field rules read `item.authorId` off. Before #1236 this nesting was
- * refused outright (`NestedToOneIncludeError`); now that the foreign key's
- * physical column no longer collides with the relation's own alias, the read
- * executes, and `restoreForeignKeys`'s removal must not have reopened the
- * fail-open the flat shapes above close (issue #1236).
- */
 const nestedConfig: OpenSaasConfig = {
   db: { provider: 'postgresql' },
   lists: {
@@ -24,8 +15,6 @@ const nestedConfig: OpenSaasConfig = {
     },
     User: {
       fields: { name: text({ validation: { isRequired: true } }) },
-      // Denied outright, exactly like `scopedConfig.User` — the include's own
-      // subquery scopes `author` away regardless of the outer read.
       access: { operation: { query: () => false } },
     },
     Post: {
@@ -45,12 +34,6 @@ const nestedConfig: OpenSaasConfig = {
 
 const BOOT = 120_000
 
-/**
- * A scalar whose `read` rule compares the row's foreign key with the session.
- * On the include path the ORM hands the related row back under the foreign
- * key's own key, so this is the rule that observes whether the engine folds
- * it to the id before or after Field Visibility runs.
- */
 const config: OpenSaasConfig = {
   db: { provider: 'postgresql' },
   lists: {
@@ -76,13 +59,6 @@ const config: OpenSaasConfig = {
   },
 }
 
-/**
- * The same two rules over a related list the session may not query at all, so
- * the include's own subquery scopes the author away and the foreign key's key
- * comes back empty. `orphanNotes` is the inverse rule — it opens the field on
- * rows that have no author — and is the direction in which a foreign key the
- * engine reports as `null` DISCLOSES rather than denies.
- */
 const scopedConfig: OpenSaasConfig = {
   db: { provider: 'postgresql' },
   lists: {
@@ -319,7 +295,6 @@ describe('a read rule comparing the foreign key of an unreadable relation', () =
   )
 })
 
-/** The row type here carries no generated contract, so `.posts` reads as `unknown`. */
 function postsOf(row: unknown): Record<string, unknown>[] {
   const posts = (row as { posts?: unknown })?.posts
   return Array.isArray(posts) ? (posts as Record<string, unknown>[]) : []

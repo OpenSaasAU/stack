@@ -42,8 +42,6 @@ describe('Navigation children region (ADR-0021)', () => {
   it('with no children, produces unchanged output', () => {
     render(<Navigation context={context} config={config} basePath="/admin" currentPath="" />)
 
-    // Only the header wordmark + built-in Dashboard/Lists links are present —
-    // no extra region rendered when children is absent.
     expect(screen.getAllByRole('link')).toHaveLength(3)
     expect(screen.getByRole('link', { name: 'Dashboard' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Posts' })).toBeInTheDocument()

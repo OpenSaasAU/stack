@@ -292,7 +292,6 @@ describe('DeleteButton', () => {
       const user = userEvent.setup()
       render(<DeleteButton onDelete={mockOnDelete} />)
 
-      // First attempt - fails
       const deleteButton = screen.getByRole('button', { name: /delete/i })
       await user.click(deleteButton)
 
@@ -303,7 +302,6 @@ describe('DeleteButton', () => {
         expect(screen.getByText('First error')).toBeInTheDocument()
       })
 
-      // Second attempt - succeeds
       await user.click(deleteButton)
 
       const confirmButton2 = screen.getByRole('button', { name: /^delete$/i })

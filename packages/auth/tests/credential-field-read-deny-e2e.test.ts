@@ -4,30 +4,9 @@ import path from 'node:path'
 import { createAuth } from '../src/server/index.js'
 import { generateProject, toolchainPresent, type GeneratedProject } from './generated-project.js'
 
-/**
- * Live end-to-end proof for issue #981 / ADR-0036: the credential-bearing
- * fields the auth plugin ships read-denied (`Session.token`,
- * `Verification.identifier`/`value`, `Account.password`/`accessToken`/`refreshToken`/
- * `idToken`) are actually stripped from an opened list's `context.db` reads,
- * `sudo()` still reads them, and — the part a unit test on `deriveAuthLists`
- * cannot show — better-auth's own sign-up/sign-in/password-reset flows are
- * unaffected because they write through the Auth adapter over the Unsafe
- * surface, never through the access-controlled context these denies gate.
- *
- * Opt-in via an env flag, run only in the `e2e` CI job (ADR-0002); the
- * project, toolchain and database come from `generated-project.ts`.
- */
-
 const guardEnabled = process.env.RUN_CREDENTIAL_DENY_E2E === '1'
 const prerequisitesPresent = guardEnabled && toolchainPresent()
 
-/**
- * Every derived Auth list is opened for `query`, so a `context.db` read is
- * what exercises the field-level deny (a closed list would return `[]`
- * outright and prove nothing about field stripping). `sendResetPassword`
- * writes the reset token to a file the test reads back, since it runs in the
- * temp project's own module scope, not the test process's.
- */
 function configSource(resetTokenFile: string): string {
   return `import { config } from '@opensaas/stack-core'
 import { authPlugin } from '@opensaas/stack-auth'
@@ -96,15 +75,12 @@ describe.skipIf(!prerequisitesPresent)(
         const email = 'reader@example.com'
         const password = 'correct horse battery staple'
 
-        // Sign-up writes User + Account (with the hashed password) through
-        // the Auth adapter — unaffected by the deny.
         const signUpRes = await auth.api.signUpEmail({
           body: { name: 'Reader', email, password },
           asResponse: true,
         })
         expect(signUpRes.status).toBe(200)
 
-        // Sign-in writes a Session row and returns a session cookie.
         const signInRes = await auth.api.signInEmail({
           body: { email, password },
           asResponse: true,
@@ -112,16 +88,11 @@ describe.skipIf(!prerequisitesPresent)(
         expect(signInRes.status).toBe(200)
         const cookieHeaders = convertSetCookieToCookie(signInRes.headers)
 
-        // Session refresh: the cookie from sign-in resolves a session twice.
         for (let i = 0; i < 2; i++) {
           const session = await auth.api.getSession({ headers: cookieHeaders })
           expect(session?.user.email).toBe(email)
         }
 
-        // --- context.db reads, with operation-level access opened ---
-
-        // `.all()` is the whole opened list: better-auth signs a new user in
-        // on sign-up, so sign-up plus sign-in is exactly two sessions.
         const sessions = await context.db.Session.all()
         expect(sessions).toHaveLength(2)
         for (const s of sessions) {
@@ -136,11 +107,8 @@ describe.skipIf(!prerequisitesPresent)(
           expect(a.accessToken).toBeUndefined()
           expect(a.refreshToken).toBeUndefined()
           expect(a.idToken).toBeUndefined()
-          // Identifying fields stay open.
           expect(a.providerId).toBe('credential')
         }
-
-        // --- sudo() still reads every one of these fields ---
 
         const sudoAccount = await context.sudo().db.Account.first()
         expect(typeof sudoAccount?.password).toBe('string')
@@ -151,8 +119,6 @@ describe.skipIf(!prerequisitesPresent)(
         const token = String(sudoSession?.token)
         expect(token.length).toBeGreaterThan(0)
 
-        // Naming a denied field in a read's predicate is rejected up front by
-        // the predicate-time read-access check, not silently stripped.
         await expect(context.db.Session.where({ token: { equals: token } }).all()).rejects.toThrow()
         await expect(
           context
@@ -161,15 +127,12 @@ describe.skipIf(!prerequisitesPresent)(
             .all(),
         ).resolves.toHaveLength(1)
 
-        // --- password reset: exercises Verification.value end-to-end ---
-
         const resetReq = await auth.api.requestPasswordReset({
           body: { email },
           asResponse: true,
         })
         expect(resetReq.status).toBe(200)
 
-        // context.db strips Verification.value even though a live reset token exists.
         const verifications = await context.db.Verification.all()
         expect(verifications.length).toBeGreaterThan(0)
         for (const v of verifications) {
@@ -193,8 +156,6 @@ describe.skipIf(!prerequisitesPresent)(
         })
         expect(resetRes.status).toBe(200)
 
-        // Sign in with the new password proves the reset (through the Auth
-        // adapter, past the field-level deny) actually took effect.
         const signInAfterReset = await auth.api.signInEmail({
           body: { email, password: newPassword },
           asResponse: true,
@@ -208,7 +169,6 @@ describe.skipIf(!prerequisitesPresent)(
   },
 )
 
-// Surface, in a normal unit run, why this guard was skipped.
 describe.runIf(!prerequisitesPresent)('credential field read-deny e2e (skipped)', () => {
   it('runs only in the e2e job (set RUN_CREDENTIAL_DENY_E2E=1 after install + build)', () => {
     expect(prerequisitesPresent).toBe(false)

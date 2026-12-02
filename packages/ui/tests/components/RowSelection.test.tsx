@@ -4,8 +4,6 @@ import userEvent from '@testing-library/user-event'
 import { ListViewClient } from '../../src/components/ListViewClient.js'
 import { isPageFullySelected, getPageCheckboxState } from '../../src/lib/useRowSelection.js'
 
-// Mock Next.js navigation — capture push/refresh so we can assert refresh after
-// a bulk delete without a real router.
 const mockPush = vi.fn()
 const mockRefresh = vi.fn()
 vi.mock('next/navigation.js', () => ({
@@ -80,7 +78,6 @@ describe('ListViewClient row selection', () => {
     const bar = screen.getByRole('toolbar', { name: /selection/i })
     expect(within(bar).getByText('2 selected')).toBeInTheDocument()
 
-    // Clicking again clears the page.
     await user.click(header)
     expect(screen.queryByRole('toolbar', { name: /selection/i })).not.toBeInTheDocument()
   })
@@ -100,13 +97,10 @@ describe('ListViewClient row selection', () => {
     const user = userEvent.setup()
     const { unmount } = render(<ListViewClient {...baseProps} items={page1} canDelete />)
 
-    // Select a row on page 1, then simulate navigating to page 2 (remount with
-    // the same list + filter but a different visible page).
     await user.click(screen.getByRole('checkbox', { name: 'Select row 1' }))
     unmount()
     render(<ListViewClient {...baseProps} items={page2} page={2} canDelete />)
 
-    // The prior page-1 selection is restored, then a page-2 row is added.
     await user.click(await screen.findByRole('checkbox', { name: 'Select row 4' }))
     const bar = screen.getByRole('toolbar', { name: /selection/i })
     expect(within(bar).getByText('2 selected')).toBeInTheDocument()
@@ -119,7 +113,6 @@ describe('ListViewClient row selection', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Select row 1' }))
     expect(screen.getByText('1 selected')).toBeInTheDocument()
 
-    // A new filter (search) resets the selection.
     rerender(<ListViewClient {...baseProps} items={page1} search="query" canDelete />)
     expect(screen.queryByRole('toolbar', { name: /selection/i })).not.toBeInTheDocument()
   })
@@ -128,8 +121,6 @@ describe('ListViewClient row selection', () => {
 describe('ListViewClient bulk delete', () => {
   it('reports "N of M deleted" and refreshes, absorbing per-row Silent failures', async () => {
     const user = userEvent.setup()
-    // One bulkDelete round-trip: the server deleted 1 of the 2 attempted (the
-    // other denied via Silent failure server-side) and reports the count.
     const serverAction = vi.fn(async (input: { action: string; ids?: string[] }) => {
       if (input.action === 'bulkDelete') return { deleted: 1, total: input.ids?.length ?? 0 }
       return { success: false, error: 'Access denied or operation failed' }
@@ -141,16 +132,11 @@ describe('ListViewClient bulk delete', () => {
     const bar = screen.getByRole('toolbar', { name: /selection/i })
     await user.click(within(bar).getByRole('button', { name: 'Delete' }))
 
-    // Confirm in the dialog.
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
 
-    // Only the allowed row counted; report never says which. Target the report by
-    // its Slot (the Delete button's spinner also uses role="status").
     const status = await screen.findByText('1 of 2 deleted')
     expect(status.closest('[data-slot="selection-status"]')).not.toBeNull()
-    // One secured server round-trip with both selected ids; denials are absorbed
-    // server-side into the count.
     expect(serverAction).toHaveBeenCalledTimes(1)
     expect(serverAction).toHaveBeenCalledWith({
       listKey: 'Post',
@@ -159,7 +145,6 @@ describe('ListViewClient bulk delete', () => {
     })
     expect(mockRefresh).toHaveBeenCalled()
 
-    // Selection is cleared after the delete.
     expect(screen.queryByRole('toolbar', { name: /selection/i })).not.toBeInTheDocument()
   })
 
@@ -170,7 +155,6 @@ describe('ListViewClient bulk delete', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Select row 1' }))
     const bar = screen.getByRole('toolbar', { name: /selection/i })
     expect(within(bar).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
-    // Clear is still available.
     expect(within(bar).getByRole('button', { name: 'Clear' })).toBeInTheDocument()
     cleanup()
   })

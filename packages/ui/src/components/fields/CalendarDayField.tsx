@@ -44,8 +44,6 @@ export function CalendarDayField({
   helpText,
   placeholder,
 }: CalendarDayFieldProps) {
-  // A calendar day is a day, not an instant — see `lib/calendarDay.ts` for why
-  // neither direction may go through ISO parsing or `toISOString()`.
   const dateValue = parseCalendarDay(value)
 
   if (mode === 'read') {

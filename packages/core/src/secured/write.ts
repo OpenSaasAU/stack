@@ -1,9 +1,3 @@
-// The secured write surface's ORM lane: the part of a Prisma 8 collection the
-// Write Pipeline drives, and the statements it issues. Reads compose through
-// `read.ts`; a write composes here, over the same lowered predicates, so the
-// Access Filter reaches an `UPDATE` the way it reaches a `SELECT`.
-// See ADR-0044, ADR-0050, ADR-0059.
-
 import type { AnyExpression } from '@prisma/orm-postgres/relational-core'
 import type { OrmClient, OrmRow } from '../access/types.js'
 import { ValidationError } from '../hooks/index.js'
@@ -19,7 +13,6 @@ import type { WherePlan } from './vocabulary.js'
 export { whereCombinators } from './lower.js'
 export type { WhereCombinators } from './lower.js'
 
-/** What a bare aggregate spec names on the ORM's aggregate accessor. */
 interface AggregateAccessor {
   count(): AggregateReduction
 }
@@ -49,12 +42,6 @@ export interface WriteCollection {
   delete(): Promise<OrmRow | null>
 }
 
-/**
- * Presence, not completeness — the same rule `isReadableCollection` states in
- * `read.ts`. A test double implements only the operations its test reaches, so
- * requiring the full set would refuse a client the engine can drive; a member
- * that is genuinely absent surfaces at its own call site.
- */
 function isWriteCollection(value: unknown): value is WriteCollection {
   return typeof value === 'object' && value !== null
 }

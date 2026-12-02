@@ -1,12 +1,3 @@
-/**
- * Semantic search over the secured surface's `nearest()` terminal.
- *
- * Nothing here builds a query: `nearest()` is core-owned, so the Access
- * Filter, Field Visibility, the `minScore` distance bound and the ranking all
- * live inside one scoped query (ADR-0045). This module turns text into a
- * vector and hands it to a list the caller already named.
- */
-
 import type { Where } from '@opensaas/stack-core'
 import type { SearchResult } from '../config/types.js'
 import type { EmbeddingProvider } from '../providers/types.js'
@@ -40,34 +31,12 @@ export interface SearchableList<TRow extends Row = Row> {
   first(): Promise<TRow | null>
 }
 
-/**
- * The row a list's own `nearest()` returns, and the field name it actually
- * accepts — pattern-matched off `L`'s own `nearest` signature rather than
- * inferred through `SearchableList<TRow>` assignability.
- *
- * That distinction is the fix for
- * {@link https://github.com/OpenSaasAU/stack/issues/1303 | #1303}: method
- * syntax makes `SearchableList`'s own parameter comparison bivariant (needed
- * so a generated list — whose `include`/`orderBy` are not otherwise
- * assignable — still satisfies this interface as a constraint), and
- * bivariance is exactly what let a list with no vector column through: its
- * `nearest(field: never, …)` is bivariantly compatible with
- * `nearest(field: string, …)`, so inferring a type parameter *from that
- * assignability check* always lands on the parameter's declared bound
- * (`string`) rather than the list's real, narrower field type. Matching `L`
- * itself against a minimal `nearest` shape with `infer` sidesteps
- * assignability entirely: TypeScript reads the literal union (or `never`)
- * directly off `L`'s own method, so a list with no vector column makes
- * `ListField<L>` `never` and `fieldName` uncallable at the call site, exactly
- * as `context.db.<List>.nearest(...)` already refuses to compile.
- */
 type ListRow<L extends SearchableList> = L extends {
   nearest(...args: never[]): Promise<SearchResult<infer R>[]>
 }
   ? R
   : never
 
-/** See {@link ListRow}. */
 type ListField<L extends SearchableList> = L extends {
   nearest(field: infer F extends string, ...args: never[]): unknown
 }
@@ -155,7 +124,6 @@ export interface FindSimilarOptions<L extends SearchableList = SearchableList> {
   where?: Where
 }
 
-/** The vector off a stored embedding, or `null` when the item carries none. */
 function storedVector(item: Row, fieldName: string): number[] | null {
   const stored: unknown = item[fieldName]
   if (stored === null || typeof stored !== 'object') return null

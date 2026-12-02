@@ -1,17 +1,3 @@
-/**
- * Pure `metadata ↔ columns` mapper for the multi-column (Keystone-parity) mode
- * of the `image()` / `file()` fields.
- *
- * Keystone stores an image across seven per-part columns and a file across
- * three. To adopt a live Keystone database without a destructive migration (see
- * ADR-0006), the storage fields can map onto those existing columns in place,
- * assembling them into an {@link ImageMetadata} / {@link FileMetadata} on read
- * and splitting a metadata value back into columns on write.
- *
- * This module is intentionally pure: no I/O, no storage-provider calls, no
- * dependency on the field builders. It is unit-tested in isolation
- * (`multi-column.test.ts`) and the read/write hooks call it.
- */
 import type { FileMetadata, ImageMetadata } from '../config/types.js'
 
 /**
@@ -64,7 +50,6 @@ export const DEFAULT_FILE_COLUMN_PARTS: readonly FileColumnPart[] = [
   'url',
 ] as const
 
-/** The scalar type each image part is stored as, folded into a contract column type in {@link imageColumnDescriptors}. */
 const IMAGE_PART_PRISMA_TYPE: Record<ImageColumnPart, 'String' | 'Int'> = {
   url: 'String',
   width: 'Int',
@@ -75,7 +60,6 @@ const IMAGE_PART_PRISMA_TYPE: Record<ImageColumnPart, 'String' | 'Int'> = {
   pathname: 'String',
 }
 
-/** The scalar type each file part is stored as, folded into a contract column type in {@link fileColumnDescriptors}. */
 const FILE_PART_PRISMA_TYPE: Record<FileColumnPart, 'String' | 'Int'> = {
   filename: 'String',
   filesize: 'Int',
@@ -156,11 +140,6 @@ export function resolveFileColumnMap(
   return { ...keystoneFileColumnMap(fieldName), ...overrides }
 }
 
-/**
- * The contract column name carrying a given image part's column. We name the
- * column after the physical column itself (i.e. `<field>_url`) so the
- * generated column and its `map` line up with the live Keystone column.
- */
 function imagePartFieldName(map: ImageColumnMap, part: ImageColumnPart): string {
   return map[part]
 }
@@ -217,14 +196,12 @@ export function fileColumnNames(
   return parts.map((part) => filePartFieldName(map, part))
 }
 
-/** Coerce an unknown column value to a string, or `null` when absent/empty. */
 function asString(value: unknown): string | null {
   if (value === null || value === undefined) return null
   if (typeof value === 'string') return value
   return String(value)
 }
 
-/** Coerce an unknown column value to a number, or `null` when absent/invalid. */
 function asNumber(value: unknown): number | null {
   if (value === null || value === undefined) return null
   if (typeof value === 'number' && Number.isFinite(value)) return value
@@ -262,8 +239,6 @@ export function assembleImageMetadata(
   const contentType = asString(row[map.contentType])
   const contentDisposition = asString(row[map.contentDisposition])
 
-  // Keystone stores the storage key in `pathname`; fall back to the URL when
-  // absent so `filename` is always populated.
   const filename = pathname ?? url
 
   const metadata: ImageMetadata = {
@@ -278,8 +253,6 @@ export function assembleImageMetadata(
     storageProvider,
   }
 
-  // Preserve the Keystone-only content disposition (no first-class metadata
-  // field) so a round-trip back to columns does not lose it.
   if (contentDisposition !== null) {
     metadata.metadata = { contentDisposition }
   }
@@ -319,7 +292,6 @@ export function splitImageMetadata(
     [map.filesize]: metadata.size ?? null,
     [map.contentType]: metadata.mimeType ?? null,
     [map.contentDisposition]: contentDisposition,
-    // Keystone's pathname holds the storage key (our `filename`).
     [map.pathname]: metadata.filename ?? null,
   }
 }
@@ -345,7 +317,6 @@ export function assembleFileMetadata(
   const url = asString(row[map.url])
   const filename = asString(row[map.filename])
 
-  // Either a URL or a filename signals a present file.
   if ((url === null || url === '') && (filename === null || filename === '')) {
     return null
   }
@@ -401,7 +372,5 @@ export function splitFileMetadata(
     contentType: typeof extra?.contentType === 'string' ? extra.contentType : null,
   }
 
-  // Only the opted-in parts have columns; writing a part outside `parts` would
-  // name a column the generated schema does not carry.
   return Object.fromEntries(parts.map((part) => [map[part], values[part]]))
 }

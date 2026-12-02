@@ -10,7 +10,6 @@ export interface PackageJsonLike {
   name?: string
   dependencies?: Record<string, string>
   devDependencies?: Record<string, string>
-  // Other fields are preserved untouched.
   [key: string]: unknown
 }
 

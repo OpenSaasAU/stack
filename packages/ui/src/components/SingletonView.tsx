@@ -24,7 +24,6 @@ export interface SingletonViewProps {
   config: OpenSaasConfig
   listKey: string
   basePath?: string
-  // See AdminUIProps.serverAction for why this is Promise<unknown>.
   serverAction: (input: ServerActionInput) => Promise<unknown>
 }
 
@@ -139,9 +138,6 @@ export async function SingletonView({
       )
     }
 
-    // Core assigns the singleton `id` (always `1`) and enforces the
-    // single-record constraint on create, so the form sends only the
-    // user-entered field data.
     const {
       serializableFields: createFields,
       initialData: createInitialData,
@@ -150,7 +146,6 @@ export async function SingletonView({
 
     return (
       <div className="max-w-4xl p-4 md:p-8">
-        {/* A singleton has no list view, so link back to the dashboard. */}
         <PageHeader
           backHref={basePath}
           backLabel="Back to dashboard"
@@ -175,8 +170,6 @@ export async function SingletonView({
     )
   }
 
-  // Reuse the shared field-serialization + relationship-data logic so the
-  // singleton editor stays in lockstep with the regular item form.
   const { serializableFields, initialData, relationshipData } = await prepareItemForm(
     context,
     config,

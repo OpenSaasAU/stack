@@ -258,13 +258,9 @@ describe('Upload Utilities', () => {
       })
 
       it('refuses an active type declared as something else once the client name resolves to it', () => {
-        // A field with acceptedMimeTypes restricted to a non-active type must
-        // still refuse an x.html declared under that same allowed type — the
-        // accept-list check catches this case directly (mismatch), independent
-        // of the active-type default.
         const file = { size: 10, name: 'x.html', type: 'application/pdf' }
         const result = validateFile(file, { acceptedMimeTypes: ['application/pdf'] })
-        expect(result.valid).toBe(true) // declared type wins as the effective type for file()
+        expect(result.valid).toBe(true)
       })
 
       it('an active type not in the accept-list is rejected by the accept-list check, not silently allowed', () => {
@@ -360,10 +356,6 @@ describe('Upload Utilities', () => {
   })
 
   describe('isFileValidationOptions', () => {
-    // The guard must narrow only what it has actually checked: passing zero
-    // of these caused `{ maxFileSize: 'one megabyte', acceptedMimeTypes: 42 }`
-    // to be accepted as real `FileValidationOptions` and silently disable
-    // both checks in `validateFile`.
     it.each([
       [
         'a fully-populated valid config',
@@ -384,16 +376,12 @@ describe('Upload Utilities', () => {
       ['null', null],
       ['a string', 'one megabyte'],
       ['a number', 42],
-      // The exact shape the issue measured: both members wrong-typed.
       [
         'maxFileSize as a string, acceptedMimeTypes as a number',
         { maxFileSize: 'one megabyte', acceptedMimeTypes: 42 },
       ],
       ['maxFileSize as a string', { maxFileSize: 'one megabyte' }],
       ['maxFileSize as null', { maxFileSize: null }],
-      // NaN passes a bare `typeof x === 'number'` check, and `validateFile`'s
-      // `options.maxFileSize && …` then treats it as falsy and skips the
-      // check — the same silent-disable failure the string case above hits.
       ['maxFileSize as NaN', { maxFileSize: NaN }],
       ['maxFileSize as Infinity', { maxFileSize: Infinity }],
       ['acceptedMimeTypes as a number', { acceptedMimeTypes: 42 }],
@@ -402,9 +390,6 @@ describe('Upload Utilities', () => {
       ['acceptedExtensions as a number', { acceptedExtensions: 42 }],
       ['acceptedExtensions with a non-string entry', { acceptedExtensions: ['.jpg', null] }],
       ['an array', ['image/png']],
-      // Every clause is `key === undefined || …`, vacuously true when a key
-      // is simply absent — so a typo'd key must be refused explicitly, or it
-      // reaches downstream code as "validated" options that enforce nothing.
       ['a misspelled key', { maxFilesize: 5000 }],
       ['an unrecognised key alongside a valid one', { maxFileSize: 2000, extra: true }],
     ])('rejects %s', (_label, value) => {
@@ -464,8 +449,6 @@ describe('Upload Utilities', () => {
     })
 
     it('should return default MIME type for unknown extensions', () => {
-      // Note: .xyz is recognized by mime-types as 'chemical/x-xyz'
-      // Using a truly unknown extension instead
       expect(getMimeType('test.unknownext')).toBe('application/octet-stream')
       expect(getMimeType('noextension')).toBe('application/octet-stream')
     })
@@ -513,8 +496,6 @@ describe('Upload Utilities', () => {
 
   describe('withEffectiveExtension', () => {
     it('renames the stored name to the extension of the effective type, not the client name', () => {
-      // The exact case from issue #1625: an .html upload declared as
-      // application/pdf must be stored under .pdf, not .html.
       expect(withEffectiveExtension('x.html', 'application/pdf')).toBe('x.pdf')
     })
 
@@ -552,7 +533,6 @@ describe('Upload Utilities', () => {
 
   describe('fileToBuffer', () => {
     it('should convert File to Buffer', async () => {
-      // Create a mock File object
       const content = 'test file content'
       const blob = new Blob([content], { type: 'text/plain' })
       const file = new File([blob], 'test.txt', { type: 'text/plain' })
@@ -574,7 +554,7 @@ describe('Upload Utilities', () => {
     })
 
     it('should handle binary data', async () => {
-      const binaryData = new Uint8Array([0x48, 0x65, 0x6c, 0x6c, 0x6f]) // "Hello"
+      const binaryData = new Uint8Array([0x48, 0x65, 0x6c, 0x6c, 0x6f])
       const blob = new Blob([binaryData])
 
       const buffer = await fileToBuffer(blob)

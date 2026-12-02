@@ -30,9 +30,6 @@ function sourceFiles(dir: string): string[] {
   })
 }
 
-// `context.db` is keyed by the PascalCase list name (#1146). Code the CLI emits
-// into a user's project is not covered by this repo's own type-checking, so a
-// camelCase key there is only found at the user's first render.
 const CAMEL_DB_KEY = /context\.db\.[a-z][A-Za-z0-9]*/g
 
 describe('emitted context.db keys', () => {

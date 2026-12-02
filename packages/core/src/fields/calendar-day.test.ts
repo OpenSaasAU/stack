@@ -5,11 +5,6 @@ import { getContext } from '../context/index.js'
 import type { FieldConfig, TypeDescriptor } from '../config/types.js'
 import type { OpenSaasConfig } from '../config/types.js'
 
-/**
- * calendarDay is a YYYY-MM-DD string end-to-end (Keystone's CalendarDay
- * scalar). Type, validation, and runtime read value must all agree on `string`.
- * See issue #571.
- */
 describe('calendarDay field (YYYY-MM-DD string end-to-end)', () => {
   describe('the TypeScript face', () => {
     it('reads and writes as string (not Date), driving the row and input types', () => {
@@ -26,10 +21,6 @@ describe('calendarDay field (YYYY-MM-DD string end-to-end)', () => {
 
     it('type-level: the declared face is a plain type string, never a Date', () => {
       const field = calendarDay()
-      // The remainder's `output`/`input` entries are rendered from these, so
-      // pinning them to 'string' pins the emitted row and input types. (At the
-      // context.db write path a Date is rejected at runtime by validation, not
-      // at compile time — tracked in #599.)
       expectTypeOf(field.outputType).toEqualTypeOf<TypeDescriptor | undefined>()
       expect(field.outputType).toBe('string')
       // @ts-expect-error - the declared face is 'string', never 'Date'
@@ -129,13 +120,10 @@ describe('calendarDay field (YYYY-MM-DD string end-to-end)', () => {
   })
 
   describe('read transform (resolveOutput returns a YYYY-MM-DD string)', () => {
-    // The read pipeline calls fieldConfig.hooks.resolveOutput({ value, ... }).
-    // We exercise that hook directly with the value shapes Prisma can return.
     function readValue(value: unknown): unknown {
       const field = calendarDay()
       const hook = field.hooks?.resolveOutput
       if (!hook) throw new Error('calendarDay must define a resolveOutput hook')
-      // Cast to the runtime call shape used by field-visibility.ts.
       return (hook as unknown as (args: { value: unknown }) => unknown)({ value })
     }
 
@@ -144,7 +132,6 @@ describe('calendarDay field (YYYY-MM-DD string end-to-end)', () => {
     })
 
     it('is timezone-safe — a late-UTC Date does not drift a day', () => {
-      // 23:59:59Z is the same UTC calendar day; UTC-based formatting keeps it.
       expect(readValue(new Date('2025-01-15T23:59:59.999Z'))).toBe('2025-01-15')
     })
 
@@ -176,9 +163,6 @@ describe('calendarDay field (YYYY-MM-DD string end-to-end)', () => {
   })
 
   describe('end-to-end via context.db.*.create/update (mocked ORM, #1437)', () => {
-    // The column's codec is a string pass-through (see the real-database test
-    // in calendar-day-column.test.ts). Assert the value forwarded to the ORM
-    // is the same YYYY-MM-DD string the caller passed in, not a Date.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- mock Prisma client
     let mockPrisma: any
 

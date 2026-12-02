@@ -7,22 +7,6 @@ import {
   type TypeFixture,
 } from '../../tests/emit-type-fixture.js'
 
-/**
- * `context.unsafe.sql`/`.raw` typed through the app's own emitted contract
- * (#1206), against a real emitted contract.
- *
- * Before this fix, `Context`'s `unsafe` field was `UnsafeSurface` at its
- * generic default — `UnsafeCapableClient`, whose `sql`/`raw`/`orm` lanes are
- * declared `object` — so `context.unsafe.sql.public.User` was a compile
- * error ("Property 'public' does not exist on type 'object'") rather than
- * Prisma's own typed builder. `Context` now names the app's own
- * `PostgresClient<Contract>` as `StackContext`'s `TClient`, so the lanes
- * carry the real contract-keyed types with no cast and no `any`.
- *
- * The `@ts-expect-error` marker makes a zero-diagnostic compile the proof:
- * it must catch an error, and every other line must type-check.
- */
-
 const config: OpenSaasConfig = {
   db: { provider: 'postgresql' },
   lists: {

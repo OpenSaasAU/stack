@@ -46,14 +46,6 @@ const config: OpenSaasConfig = {
 
 const anonymous: Session | null = null
 
-/**
- * Two independent extensions of the context — the row lock's lane (ADR-0047,
- * ADR-0062) and junction edge creation (ADR-0050) — landed on the same build
- * from different branches. `getContext` rebuilds itself on `sudo()`,
- * `withSession()` and the transaction rebind, and the rebind names the members
- * it carries by hand (#1345), so a silent drop is a real failure mode that a
- * clean textual merge does not rule out.
- */
 describe('the row lock and junction edge creation share a context', () => {
   let database: TestDatabase
 

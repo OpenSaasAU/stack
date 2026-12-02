@@ -1,18 +1,8 @@
-// Lowering a resolved Where plan onto Prisma's predicate lambda — the one
-// place the vocabulary meets the ORM (ADR-0055).
-
 import type { AnyExpression, OrderByItem } from '@prisma/orm-postgres/relational-core'
 import type { VectorDistanceFunction } from '../config/types.js'
 import type { NearestPlan, OrderPlan, ScalarStep, WherePlan } from './vocabulary.js'
 import { unsupportedOperator, unqueryableKey } from './vocabulary.js'
 
-/**
- * The comparison methods a column carries on Prisma's model accessor. Each is
- * optional because the ORM gates them by the column's codec traits: `ilike`
- * reaches a textual column only, and the ordering comparisons an orderable
- * one, so an absent member is the ORM saying this operator does not apply to
- * this column.
- */
 interface ComparisonMember {
   eq(value: unknown): AnyExpression
   neq(value: unknown): AnyExpression
@@ -55,14 +45,6 @@ export interface WhereCombinators {
   all(): AnyExpression
 }
 
-/**
- * Cache an async loader's result, including across retries after a
- * rejection. Caching the promise itself (rather than its resolved value)
- * is what collapses concurrent callers onto a single in-flight import; the
- * `.catch` clears that cache before rethrowing so a rejected load is never
- * pinned in place — the next call re-runs `load` instead of re-awaiting a
- * promise that can only ever reject again.
- */
 function lazyImport<T>(load: () => Promise<T>): () => Promise<T> {
   let pending: Promise<T> | undefined
   return () => {
@@ -85,8 +67,6 @@ export const whereCombinators = lazyImport(async (): Promise<WhereCombinators> =
   return { and, or, all }
 })
 
-// Prisma's string timestamp codecs refuse a `Date` from 8.0.0-rc.21 on; every
-// stack date column is `timestamptz`, so UTC ISO text is the exact encoding.
 export function toColumnValue<T>(value: T): T | string {
   return value instanceof Date ? value.toISOString() : value
 }
@@ -101,7 +81,6 @@ function memberOf(accessor: PredicateAccessor, listName: string, name: string): 
     if (member === undefined) throw unqueryableKey(listName, name)
     return member
   } catch (error) {
-    // The accessor is a Proxy that throws for a name the model has no field for.
     if (isUnknownFieldError(error)) throw unqueryableKey(listName, name)
     throw error
   }
@@ -197,11 +176,6 @@ export function lowerWhere(
   }
 }
 
-/**
- * pgvector's distance operator for each function. The query vector is bound
- * through the column's own codec rather than rendered into the template, so
- * the only thing these strings contribute is the operator.
- */
 const DISTANCE_TEMPLATES: Record<VectorDistanceFunction, string> = {
   cosine: '{{self}} <=> {{arg0}}',
   l2: '{{self}} <-> {{arg0}}',

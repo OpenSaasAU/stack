@@ -16,14 +16,6 @@ export type StorageProviderFactory<TConfig extends BaseStorageConfig = BaseStora
   config: TConfig,
 ) => StorageProvider
 
-/**
- * Internal registry mapping a provider `type` to its factory.
- *
- * Factories are stored against {@link BaseStorageConfig} because every provider
- * config extends it. `registerStorageProvider` narrows the public input to the
- * concrete config type, then widens it for storage — this conversion happens
- * once, internally, so the public API stays free of `any`/casts.
- */
 const registry = new Map<string, StorageProviderFactory>()
 
 /**
@@ -56,10 +48,6 @@ export function registerStorageProvider<TConfig extends BaseStorageConfig>(
   type: string,
   factory: StorageProviderFactory<TConfig>,
 ): void {
-  // `factory` accepts a narrower `TConfig`; the registry stores it against the
-  // wider `BaseStorageConfig`. This widening wrapper is safe because
-  // `createStorageProvider` only ever invokes a factory with the config whose
-  // `type` selected it, so the runtime config always matches `TConfig`.
   const widened: StorageProviderFactory = (config) => factory(config as TConfig)
   registry.set(type, widened)
 }
@@ -90,17 +78,8 @@ export function resetStorageProviderRegistry(): void {
   registerBuiltinProviders()
 }
 
-/**
- * Registers the providers that ship with `@opensaas/stack-storage` itself.
- *
- * Currently only `'local'`, which keeps existing behaviour unchanged: hosts get
- * local filesystem storage with no registration step. Optional providers
- * (`s3`, `vercel-blob`) are NOT registered here — the host opts into those to
- * avoid forcing the AWS/Vercel SDKs onto every storage user.
- */
 function registerBuiltinProviders(): void {
   registerStorageProvider<LocalStorageConfig>('local', (config) => new LocalStorageProvider(config))
 }
 
-// Register built-in providers on module load so `'local'` works by default.
 registerBuiltinProviders()

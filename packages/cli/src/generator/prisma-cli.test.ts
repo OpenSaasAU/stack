@@ -37,9 +37,6 @@ describe('runPrismaCli', () => {
 
     const [result] = await Promise.all([run, timer])
 
-    // A `spawnSync` here would block the event loop the Dev database's socket
-    // server is served on, and deadlock the loop's first `db update`
-    // (ADR-0063) — a timer that never got to run is what that looks like.
     expect(order).toEqual(['timer', 'prisma'])
     expect(result.exitCode).toBe(0)
     expect(result.output).toContain('8.0.0-rc')

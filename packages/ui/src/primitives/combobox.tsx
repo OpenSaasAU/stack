@@ -11,9 +11,7 @@ interface ComboboxNavigationValue {
   listRef: React.RefObject<HTMLDivElement | null>
   inputRef: React.RefObject<HTMLInputElement | null>
   activeId: string | null
-  /** Bring `activeId` back in line with the options now rendered. */
   syncActive: () => void
-  /** The next `syncActive` chooses again, even if the active option survived. */
   retarget: () => void
   move: (pick: (options: HTMLElement[], current: number) => HTMLElement | undefined) => void
   commit: () => void
@@ -32,11 +30,6 @@ function assignRef<T>(ref: React.ForwardedRef<T>, node: T | null) {
   else if (ref) ref.current = node
 }
 
-/**
- * The option Enter takes when the user has not moved. A server search unions the
- * current value into its results, so a typed query starts at the top of the
- * results rather than on the value.
- */
 function defaultOption(options: HTMLElement[], query: string): HTMLElement | undefined {
   const choices = options.filter((option) => option.dataset.auxiliary === undefined)
   const selected =
@@ -44,11 +37,6 @@ function defaultOption(options: HTMLElement[], query: string): HTMLElement | und
   return selected ?? choices[0]
 }
 
-/**
- * Mounted inside the popover content, so each opening starts over. DOM focus
- * stays on the search input: `aria-activedescendant` names the active option,
- * and Enter clicks it, so a keyboard selection runs the option's own `onClick`.
- */
 function ComboboxNavigation({ children }: { children: React.ReactNode }) {
   const listId = React.useId()
   const listRef = React.useRef<HTMLDivElement>(null)
@@ -213,7 +201,6 @@ const ComboboxSearch = React.forwardRef<
         move((options, current) => options[(current < 1 ? options.length : current) - 1])
         break
       case 'Home':
-        // With text in the box these keys belong to the caret, as the ARIA combobox pattern has it.
         if (event.currentTarget.value !== '') break
         event.preventDefault()
         move((options) => options.find((option) => option.dataset.auxiliary === undefined))
@@ -225,11 +212,9 @@ const ComboboxSearch = React.forwardRef<
         break
       case 'Enter':
         event.preventDefault()
-        // The press that opened the picker can still be held down when focus lands here.
         if (!event.repeat) commit()
         break
       case 'Tab':
-        // The popover loops focus, and this input is its only tab stop.
         event.preventDefault()
         close?.()
         break

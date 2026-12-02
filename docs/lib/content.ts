@@ -9,9 +9,6 @@ export interface DocPage {
   title?: string
 }
 
-/**
- * Get all markdown files from the content directory
- */
 export function getAllDocSlugs(): string[][] {
   const slugs: string[][] = []
 
@@ -38,14 +35,10 @@ export function getAllDocSlugs(): string[][] {
   return slugs
 }
 
-/**
- * Get markdown content for a specific slug
- */
 export function getDocBySlug(slug: string[]): DocPage | null {
   try {
     const filePath = path.join(contentDirectory, ...slug) + '.md'
 
-    // Try .md first, then .mdoc
     let content: string
     if (fs.existsSync(filePath)) {
       content = fs.readFileSync(filePath, 'utf8')
@@ -58,7 +51,6 @@ export function getDocBySlug(slug: string[]): DocPage | null {
       }
     }
 
-    // Extract title from frontmatter or first heading
     const titleMatch = content.match(/^#\s+(.+)$/m)
     const title = titleMatch ? titleMatch[1] : slug[slug.length - 1]
 
@@ -73,9 +65,6 @@ export function getDocBySlug(slug: string[]): DocPage | null {
   }
 }
 
-/**
- * Get raw markdown content (for copy button)
- */
 export function getRawMarkdown(slug: string[]): string | null {
   const doc = getDocBySlug(slug)
   return doc ? doc.content : null

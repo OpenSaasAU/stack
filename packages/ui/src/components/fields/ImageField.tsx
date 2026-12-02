@@ -60,7 +60,6 @@ export function ImageField({
   const [isDragOver, setIsDragOver] = useState(false)
   const [clientError, setClientError] = useState<string | null>(null)
   const shownError = clientError ?? error
-  // Choosing or removing an image swaps the focused input for another.
   const [focusInput, setFocusInput] = useState(false)
   const [preview, setPreview] = useState<{ file: File; url: string } | null>(null)
   const pendingFile = isPendingFile(value) ? value : null

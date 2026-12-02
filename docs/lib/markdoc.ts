@@ -60,9 +60,6 @@ export function collectHeadings(ast: Node): HeadingEntry[] {
   return entries.map(({ entry }) => entry)
 }
 
-/**
- * Markdoc configuration with custom nodes and tags
- */
 export const markdocConfig = {
   nodes: {
     document: {
@@ -121,18 +118,12 @@ export const markdocConfig = {
   },
 }
 
-/**
- * Parse markdown content with Markdoc
- */
 export function parseMarkdoc(content: string) {
   const ast = Markdoc.parse(content)
   const transformed = Markdoc.transform(ast, markdocConfig)
   return transformed
 }
 
-/**
- * Render Markdoc AST to React
- */
 export function renderMarkdoc(
   content: string,
   components?: Record<string, React.ComponentType<unknown>>,
@@ -141,9 +132,6 @@ export function renderMarkdoc(
   return Markdoc.renderers.react(transformed, React, { components })
 }
 
-/**
- * Highlight code with Shiki
- */
 export async function highlightCode(
   code: string,
   language: string = 'typescript',
@@ -166,9 +154,6 @@ export async function highlightCode(
   }
 }
 
-/**
- * Extract headings from markdown for table of contents
- */
 export function extractHeadings(content: string) {
   return collectHeadings(Markdoc.parse(content))
     .filter((h) => h.level === 2 || h.level === 3)

@@ -25,12 +25,6 @@ import {
   type LoadedExtensionPacks,
 } from './extensions.js'
 
-/**
- * Every pack this harness knows how to make available on the in-process
- * database, keyed by the binding name `db.extensions` spells. PGlite loads its
- * extensions at construction, so a pack the map does not name reaches
- * `CREATE EXTENSION` with nothing to install.
- */
 const DEV_DATABASE_EXTENSIONS: Record<string, 'vector'> = { pgvector: 'vector' }
 
 /**
@@ -126,11 +120,6 @@ function isReachable(value: unknown): boolean {
   return value !== null && (typeof value === 'object' || typeof value === 'function')
 }
 
-/**
- * `client.orm` and its namespaces are Proxies with a `get` trap and no `has`
- * trap, so `key in container` reports false for a collection that is right
- * there. Reads go through `Reflect.get` and the result is checked instead.
- */
 function reach(container: unknown, key: string): unknown {
   if (container === null || (typeof container !== 'object' && typeof container !== 'function')) {
     return undefined
@@ -215,23 +204,10 @@ async function onClient(url: string, statement: string): Promise<void> {
   }
 }
 
-/**
- * A `TemplateStringsArray` for a fully-formed SQL string with no interpolated
- * values, so a statement assembled entirely from server-derived identifiers
- * (never caller input — {@link qualified}'s table names) can be handed to the
- * contract-bound raw tag without it being treated as a bind parameter.
- */
 function rawTemplate(sql: string): TemplateStringsArray {
   return Object.assign([sql], { raw: [sql] })
 }
 
-/**
- * Runs a statement-only raw plan through the client's own runtime — the same
- * pool the client was constructed with, entering the unsafe origin the
- * tripwire requires. This is how {@link TestDatabase.truncate} empties tables
- * without opening a second connection to the target database (see the
- * `Known limits` note on {@link createTestDatabase}).
- */
 async function executeRaw(
   client: PostgresClient<PrismaContract>,
   statement: string,
@@ -303,7 +279,6 @@ async function applySchema(
   }
 }
 
-/** The optional peers the in-process database needs, in the order it needs them. */
 const DEV_DATABASE_PEERS = [
   '@electric-sql/pglite',
   '@electric-sql/pglite-socket',
@@ -329,11 +304,6 @@ export class DevDatabaseUnavailableError extends Error {
   }
 }
 
-/**
- * A module-resolution failure, wherever it sits in the chain: a loader — and
- * Vitest's module mocker — reports the original as the `cause` of its own
- * error rather than re-throwing it.
- */
 function isModuleNotFound(error: unknown): boolean {
   for (let step: unknown = error; step instanceof Error; step = step.cause) {
     if (
@@ -489,11 +459,6 @@ export async function createTestDatabase<
     await applySchema(instance.url, migrationsDir, contract, control)
 
     const pg = await pgModule()
-    // `max: 1` matches the dev database's single connection, which a write's
-    // transaction now holds for its whole duration: anything reaching the
-    // database beside that transaction waits on a connection it can never get.
-    // `connectionTimeoutMillis` turns that into `timeout exceeded when trying
-    // to connect` rather than a test that hangs until the runner kills it.
     pool = new pg.Pool({
       connectionString: instance.url,
       max: 1,
@@ -510,12 +475,6 @@ export async function createTestDatabase<
     const tables = qualified(data)
 
     let closed = false
-    // The engine's own `getContext` always returns `StackContext<AccessControlledDB>`
-    // — it has no way to know the app's generated `DB` shape. This cast is the
-    // same one the generated `.opensaas/context.ts` performs on its own
-    // `getContext()`, layering the caller-named `TContext` on top of the
-    // identical runtime object. Scoped to `context` alone, so every other
-    // member here still gets checked structurally against `TestDatabase<TContext>`.
     const context = (session: Session | null = null) =>
       getContext(config, orm, session, options.storage, false, undefined, undefined, client)
     return {
@@ -585,9 +544,6 @@ export async function createTestContext<
   try {
     return { ...database, context: database.context(session) }
   } catch (error) {
-    // `database.context` can now throw (`InvalidSessionError`), after the
-    // database is already up — close it rather than leaking the instance.
-    // A failure in `close()` itself must not mask the original error.
     await database.close().catch(() => {})
     throw error
   }

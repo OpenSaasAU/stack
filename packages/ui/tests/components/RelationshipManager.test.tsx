@@ -42,7 +42,6 @@ describe('RelationshipManager', () => {
 
     await user.click(screen.getByText('Connect Existing'))
     expect(screen.getByText('design')).toBeInTheDocument()
-    // "engineering" appears once, in the connected table — not in the candidate list.
     expect(screen.getAllByText('engineering')).toHaveLength(1)
   })
 
@@ -118,7 +117,6 @@ describe('RelationshipManager', () => {
     await user.click(screen.getByText('security'))
     expect(onChange).toHaveBeenCalledWith(['t1', 't9'])
 
-    // Still labelled after the connect-dropdown closes and the query resets.
     expect(screen.getByText('security')).toBeInTheDocument()
     expect(screen.getByText('engineering')).toBeInTheDocument()
   })

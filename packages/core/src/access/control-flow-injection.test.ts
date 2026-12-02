@@ -12,12 +12,6 @@ import { mcpListReachable } from '../mcp/reachability.js'
 import { createTestDatabase, ormClientFor, type TestDatabase } from '../testing/context.js'
 import { withOwnSessionVocabulary } from './session-vocabulary.js'
 
-/**
- * An injected `isFrameworkControlFlow` reaches every place an access question
- * is advertised: the Session vocabulary on every kind of context, MCP's
- * vocabulary and the admin's nav counts (#2421).
- */
-
 const BOOT = 120_000
 
 class SignedOut extends Error {}

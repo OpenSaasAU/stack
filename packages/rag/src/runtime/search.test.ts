@@ -1,10 +1,3 @@
-// `semanticSearch()` and `findSimilar()` against a real vector column: what the
-// helpers add over `nearest()` is embedding the query and locating the source
-// item, so both are driven end to end rather than against a double.
-//
-// Rows are seeded by writing their source text through `context.db`, so every
-// vector ranked here is one the plugin's own generation hook produced.
-
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import pg from 'pg'
 import { config as defineConfig } from '@opensaas/stack-core'
@@ -24,18 +17,12 @@ import { findSimilar, semanticSearch } from './search.js'
 
 const BOOT = 120_000
 
-/** A provider whose output is a pure function of its text (see `embedding-write.test.ts`). */
 const VECTORS: Record<string, number[]> = {
   red: [1, 0, 0],
   reddish: [0.8, 0.6, 0],
   blue: [0, 1, 0],
 }
 
-/**
- * Vectors along the query axis, for the `l2` and `inner_product` columns.
- * Every component is exactly representable in `float4`, so the scores are
- * `1`, `0.5` and `-1` exactly rather than values that land near them.
- */
 const AXIS: Record<string, number[]> = {
   strong: [1, 0, 0],
   weak: [0.5, 0, 0],
@@ -96,7 +83,6 @@ const source: OpenSaasConfig = {
 
 let database: TestDatabase
 
-/** Writes the source text and lets the plugin's hook produce the vector. */
 async function seedPalette(published = true): Promise<void> {
   for (const content of Object.keys(VECTORS)) {
     await database.context(null).db.Article.create({ data: { content, published } })
@@ -122,7 +108,6 @@ async function idOf(content: string): Promise<string> {
   return id
 }
 
-/** See `embedding-write.test.ts`: PGlite bundles pgvector; an escape server may not. */
 const escape = readDatabaseEscape()
 const available =
   escape.kind !== 'postgres' ||
@@ -167,8 +152,6 @@ describe.skipIf(!available)(
           provider: searchProvider,
         })
 
-        // cos([1,0,0], [0.8,0.6,0]) = 0.8 / (1 × 1) = 0.8; blue is orthogonal.
-        // Compared with a tolerance because pgvector stores float4.
         expect(results.map((result) => result.item.content)).toEqual(['red', 'reddish', 'blue'])
         expect(results[0].score).toBeCloseTo(1, 5)
         expect(results[1].score).toBeCloseTo(0.8, 5)
@@ -196,12 +179,6 @@ describe.skipIf(!available)(
       test('bounds the result set by minScore, on the raw cosine', async () => {
         await seedPalette()
 
-        // 0.4 keeps red (1) and reddish (0.8) and drops blue (0), each 0.4 clear
-        // of the bound. pgvector stores float4 and its builds accumulate the
-        // cosine differently — PGlite scores reddish at 0.80000001, pg17 at
-        // 0.79999999 — so a minScore within ~1e-7 of a row's cosine decides
-        // nothing. On the deleted (cos + 1) / 2 scoring the three would have
-        // been 1, 0.9 and 0.5, and blue would be in this result.
         const results = await semanticSearch({
           list: list(),
           fieldName: 'contentEmbedding',
@@ -216,10 +193,6 @@ describe.skipIf(!available)(
       test('admits a row whose score is exactly minScore', async () => {
         await seedPalette()
 
-        // The bound is inclusive, asserted on the one cosine float4 carries
-        // exactly: red against itself is 1 in every build, so this pins
-        // inclusivity rather than landing near it. An exclusive bound returns
-        // nothing here.
         const results = await semanticSearch({
           list: list(),
           fieldName: 'contentEmbedding',
@@ -231,11 +204,6 @@ describe.skipIf(!available)(
         expect(results.map((result) => result.item.content)).toEqual(['red'])
       })
 
-      /**
-       * `0` is not one bound but three. Only omitting `minScore` means the
-       * same thing on every distance function, which is why the MCP tool
-       * declares no default rather than the `0` it used to.
-       */
       describe('the meaning of no minScore, per distance function', () => {
         test('an inner_product column ranks an opposed row when none is given', async () => {
           await seedAxis('Signal')
@@ -247,7 +215,6 @@ describe.skipIf(!available)(
             provider: searchProvider,
           })
 
-          // Dot products against [1,0,0] are 1, 0.5 and -1 exactly.
           expect(results.map((result) => result.item.content)).toEqual([
             'strong',
             'weak',
@@ -267,7 +234,6 @@ describe.skipIf(!available)(
             minScore: 0,
           })
 
-          // 1 clear of the bound, so nothing here turns on float4 accumulation.
           expect(results.map((result) => result.item.content)).toEqual(['strong', 'weak'])
         })
 
@@ -288,8 +254,6 @@ describe.skipIf(!available)(
             minScore: 0,
           })
 
-          // Distances 0, 0.5 and 2 score 1, 2/3 and 1/3 — all above 0, so a
-          // bound at 0 is no predicate here however it is lowered.
           expect(unbounded.map((result) => result.item.content)).toEqual([
             'strong',
             'weak',
@@ -326,7 +290,6 @@ describe.skipIf(!available)(
           itemId: await idOf('reddish'),
         })
 
-        // From [0.8, 0.6, 0]: cos to red is 0.8, cos to blue is 0.6.
         expect(results.map((result) => result.item.content)).toEqual(['red', 'blue'])
         expect(results[0].score).toBeCloseTo(0.8, 5)
         expect(results[1].score).toBeCloseTo(0.6, 5)
@@ -375,14 +338,10 @@ describe.skipIf(!available)(
           where: { id: { in: [redId, blueId] } },
         })
 
-        // Without combining the two id constraints, the caller's own `in`
-        // restriction is clobbered and "reddish" (outside it) leaks back in.
         expect(results.map((result) => result.item.content)).toEqual(['blue'])
       })
 
       test('refuses an item with no embedding', async () => {
-        // An empty source returns the generation hook early, so this is the row
-        // an application gets when there was nothing to embed.
         await database.context(null).db.Article.create({ data: { content: '', published: true } })
 
         await expect(

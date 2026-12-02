@@ -4,14 +4,6 @@ import * as path from 'path'
 import { fileURLToPath } from 'url'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
-/**
- * `generateCommand()` itself throws `GenerationFailedError` rather than
- * exiting (#1223, so a caller like the dev loop can catch it and clean up) —
- * the `process.exit(1)` on a refusal is wiring in `src/index.ts`'s CLI
- * action, verified nowhere but by reading it. This drives the real `opensaas
- * generate` binary over a scratch project whose config fails field
- * validation, so the exit code the CLI actually reports is the subject.
- */
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const cliEntry = path.join(packageRoot, 'bin', 'opensaas.js')
 const scratchRoot = fs.mkdtempSync(path.join(packageRoot, 'tests', 'tmp-exitcode-'))

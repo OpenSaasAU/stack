@@ -6,12 +6,6 @@ import {
   type DefaultColumnFieldLike,
 } from '../../src/lib/defaultColumns.js'
 
-/**
- * A bare `{ type: 'text' }` literal has no property in common with
- * `DefaultColumnFieldLike` (every one of its members is optional), which
- * TypeScript's weak-type check refuses outright. Adding a required `type`
- * gives every literal below a genuine overlapping property.
- */
 type Field = DefaultColumnFieldLike & { type: string }
 
 describe('isDefaultColumnField', () => {
@@ -77,7 +71,6 @@ describe('withStructuralTimestampDefaults', () => {
     )
 
     expect(computeDefaultColumns(result)).toEqual(['title'])
-    // Original map is not mutated.
     expect(fields.createdAt.ui).toBeUndefined()
   })
 
@@ -96,8 +89,6 @@ describe('withStructuralTimestampDefaults', () => {
   })
 
   it("does not exclude a field literally named createdAt when the list's timestamps are off", () => {
-    // An application field that just happens to be named createdAt/updatedAt,
-    // unrelated to the list's own auto-timestamp column.
     const fields: Record<string, Field> = { createdAt: { type: 'text' }, title: { type: 'text' } }
     const result = withStructuralTimestampDefaults(fields, { db: undefined }, undefined)
 

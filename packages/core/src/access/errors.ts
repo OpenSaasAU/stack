@@ -1,16 +1,6 @@
 import { RELATION_QUANTIFIER_SET } from '../secured/operators.js'
 import { READ_INCLUDE_MAX_DEPTH } from './depth-limits.js'
 
-/**
- * Renders a sample fix for an access filter's `undefined` condition at
- * `path`, reconstructing the actual nesting rather than assuming the
- * condition sits at the top level. A numeric segment means that level of
- * `findUndefinedCondition`'s walk descended into an array (`AND`/`OR`), so it
- * wraps in `[...]`; anything else is an object key, so it wraps in
- * `{ key: ... }`. A path ending in a relation quantifier (`some`/`every`/
- * `none`) gets an extra `{ id: ... }` layer, since the Where vocabulary
- * requires a nested filter object there, never a bare value.
- */
 function renderConditionSample(path: readonly string[]): string {
   if (path.length === 0) return '{ ownerId: session.userId }'
   const leaf = path[path.length - 1]

@@ -140,11 +140,6 @@ function hasMethod(value: Record<string | symbol, unknown>, key: string | symbol
   return typeof value[key] === 'function'
 }
 
-/**
- * Prisma's `AsyncIterableResult`, recognised structurally. A `Promise` shares
- * only `then`, so all five members are required before the value is treated as
- * a lazy result rather than as something already awaited.
- */
 function isLazyResult(value: unknown): value is LazyQueryResult<unknown> {
   return (
     isRecord(value) &&
@@ -160,13 +155,6 @@ function isThenable(value: unknown): boolean {
   return isRecord(value) && hasMethod(value, 'then')
 }
 
-/**
- * A property the proxy must hand back untouched: a proxy whose `get` returns
- * anything other than the target's own value for a non-writable,
- * non-configurable data property is a `TypeError`. Consulted only where the
- * trap would otherwise substitute, so an ordinary read never pays for a
- * descriptor lookup.
- */
 function isInvariantProperty(target: object, key: string | symbol): boolean {
   const descriptor = Object.getOwnPropertyDescriptor(target, key)
   return (
@@ -177,12 +165,6 @@ function isInvariantProperty(target: object, key: string | symbol): boolean {
   )
 }
 
-/**
- * Wrap one application so it runs in the unsafe origin and its result is
- * marked the same way. Takes the application rather than the function so the
- * receiver stays the caller's business — the `get` trap applies against the
- * target, a returned callable against nothing.
- */
 function markApply(apply: (args: unknown[]) => unknown): (...args: unknown[]) => unknown {
   return (...args: unknown[]): unknown => markResult(originStore.run('unsafe', () => apply(args)))
 }
@@ -197,29 +179,6 @@ function markResult(value: unknown): unknown {
   return value
 }
 
-/**
- * Wrap `target` so every method call it exposes runs in the unsafe origin,
- * every object it returns is wrapped the same way, and every lazy result it
- * returns is scope-preserved.
- *
- * A proxy rather than a mirrored method list: the ORM lane's surface is
- * Prisma's, and chasing it would be the "mirror the full DSL" ADR-0041
- * rejected. The proxy's type is the target's, so nothing about the caller's
- * view changes (ADR-0059).
- *
- * Reads go through `Reflect.get(target, key)` with the target as receiver, not
- * the proxy: Prisma's collections are class instances with private fields, and
- * a private read against the proxy would throw.
- *
- * Known limits:
- * - A collection exposed as a non-writable, non-configurable OWN property is
- *   handed back unwrapped: returning anything else from a `get` trap for such
- *   a property is a `TypeError`, so the Proxy invariant wins over marking. If
- *   a future ORM release freezes its namespaces (`Object.freeze({ Post })`),
- *   calls reached through them carry no origin and the tripwire refuses them.
- *   rc.8's namespaces are Proxies with a `get` trap and no own properties, so
- *   nothing on the lane hits this today.
- */
 function markCalls<T extends object>(target: T): T {
   return new Proxy(target, {
     get(receiverTarget: T, key: string | symbol): unknown {

@@ -9,28 +9,13 @@ import {
   type TypeFixture,
 } from '../../tests/emit-type-fixture.js'
 
-/**
- * `db.keystoneCompat` on both faces of the same four fields.
- *
- * A column default drops the column from the required half of `CreateInput`
- * (`RequiredCreateColumn`, `core/src/types/inputs.ts`), while the runtime goes
- * on validating through the field's own `getZodSchema`. Asserting the emitted
- * column alone leaves those two free to disagree — a compat default carried
- * where the validator refuses an omission type-checks a `create` that then
- * throws, and one carried where the validator refuses `''` stores a row the
- * config forbids. This file pins the column, the validator and the generated
- * input together.
- */
 const keystoneCompatConfig: OpenSaasConfig = {
   db: { provider: 'postgresql', keystoneCompat: true },
   lists: {
     User: {
       fields: {
-        // Non-null through validation: its create schema refuses an omission.
         name: text({ validation: { isRequired: true } }),
-        // Non-null at the database only: its create schema permits an omission.
         phone: text({ db: { isNullable: false } }),
-        // Non-null, and its create schema refuses the `''` a default inserts.
         code: text({ db: { isNullable: false }, validation: { length: { min: 2 } } }),
         bio: text(),
       },
@@ -42,7 +27,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-/** One table's `columns` map out of the emitted contract's storage section. */
 function emittedColumns(json: string, table: string): Record<string, unknown> {
   let node: unknown = JSON.parse(json)
   for (const key of ['storage', 'namespaces', 'public', 'entries', 'table', table, 'columns']) {
@@ -59,7 +43,6 @@ function columnDefault(columns: Record<string, unknown>, column: string): unknow
   return entry.default
 }
 
-/** What the field's create validator does with a value a compat default reaches. */
 function createAccepts(fieldKey: string, value: undefined | string): boolean {
   const field = keystoneCompatConfig.lists.User?.fields[fieldKey]
   if (field?.getZodSchema === undefined) throw new Error(`"${fieldKey}" declares no getZodSchema`)

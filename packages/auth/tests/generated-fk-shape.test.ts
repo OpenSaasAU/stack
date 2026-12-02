@@ -12,14 +12,6 @@ import { mcp } from '@better-auth/mcp'
 import { authPlugin } from '../src/config/plugin.js'
 import { adoptBetterAuthTables } from '../src/config/adopt-better-auth-tables.js'
 
-/**
- * Resolve a config through plugin `init` (via `config()`) and each plugin's
- * `beforeGenerate` hook — the same sequence the CLI generate pipeline runs —
- * then derive the contract. Unlike the config-level assertions in
- * `derive-auth-lists.test.ts` and `plugin-schema-placement.test.ts`, this
- * exercises the *derived contract* so the auth FK shape is locked end-to-end
- * (issue #753) against the artifact the runtime actually executes.
- */
 async function deriveAuthContract(userConfig: OpenSaasConfig): Promise<ContractData> {
   let current = await config(userConfig)
   const plugins: Plugin[] = current.plugins ?? []
@@ -62,17 +54,13 @@ describe('derived auth contract — Session/Account/Verification mirror better-a
     })
 
     for (const modelName of ['Session', 'Account']) {
-      // (a) A real foreign key with the cascade, not a bare relation.
       expect(model(data, modelName).foreignKeys).toEqual([
         { column: 'userId', references: { model: 'User', column: 'id' }, onDelete: 'cascade' },
       ])
 
-      // (b) The column is better-auth's own `userId`, not the generator's
-      // Keystone-parity default of the field name (`user`) — see issue #935.
       expect(column(data, modelName, 'userId').name).toBe('userId')
       expect(column(data, modelName, 'userId').map).toBeUndefined()
 
-      // (c) The FK column is indexed, matching better-auth's own schema.
       expect(column(data, modelName, 'userId').index).toBe(true)
 
       expect(relation(data, modelName, 'user')).toMatchObject({
@@ -107,13 +95,6 @@ describe('derived auth contract — Session/Account/Verification mirror better-a
 })
 
 describe('derived auth contract — account.issuer (better-auth 1.7, issue #986/#1596)', () => {
-  // better-auth 1.7.0/1.7.1 added a required `account.issuer` column (#986);
-  // 1.7.4 reverted it (better-auth/better-auth#11153) and committed to
-  // keeping the core schema unchanged for the rest of v1. Since the derived
-  // `Account` list is read from `getAuthTables()` at derive time rather than
-  // hand-transcribed (ADR-0033), it tracked the revert with no code change —
-  // this asserts that tracking rather than pinning a column that no longer
-  // exists. See #1596.
   it('carries no issuer column on Account', async () => {
     const data = await deriveAuthContract({
       db: { provider: 'postgresql' },
@@ -263,7 +244,6 @@ describe('derived MCP plugin OAuth contract gets real foreign keys and cascades 
       expect.arrayContaining(['oauthRefreshTokens', 'oauthAccessTokens']),
     )
 
-    // Account and Verification are untouched by the MCP plugin.
     expect(model(data, 'Account').relations.map((each) => each.name)).toEqual(['user'])
     expect(model(data, 'Verification').relations).toEqual([])
   })
@@ -271,7 +251,6 @@ describe('derived MCP plugin OAuth contract gets real foreign keys and cascades 
   it('honours each OAuth table’s own nullability for the user foreign key', async () => {
     const data = await deriveAuthContract(withMcp)
 
-    // Required upstream on the refresh token; optional on the client.
     expect(column(data, 'OauthRefreshToken', 'userId').nullable).toBe(false)
     expect(column(data, 'OauthClient', 'userId').nullable).toBe(true)
   })
@@ -368,8 +347,6 @@ describe('app-supplied db.indexes on derived auth lists (issue #985)', () => {
     expect(model(data, 'Verification').indexes).toEqual([
       { columns: ['identifier', 'value'], unique: false },
     ])
-    // The derived single-column index on identifier is suppressed — only the
-    // composite survives (ADR-0035).
     expect(column(data, 'Verification', 'identifier').index).toBeFalsy()
   })
 
@@ -403,17 +380,11 @@ describe('app-supplied db.indexes on derived auth lists (issue #985)', () => {
       lists: {},
     })
 
-    // Session/Account's derived FK index on the User relation is untouched —
-    // suppression only ever applies to the column(s) an app entry names.
     expect(column(data, 'Session', 'userId').index).toBe(true)
     expect(column(data, 'Account', 'userId').index).toBe(true)
   })
 
   it('suppresses the derived FK index on a relationship field, not just scalars', async () => {
-    // A relationship field's own generator defaults its FK index to indexed
-    // whenever isIndexed is *omitted* (unlike a scalar field) — suppression
-    // must set isIndexed: false explicitly, or the derived index survives and
-    // collides with the app's own named entry.
     const data = await deriveAuthContract({
       db: { provider: 'postgresql' },
       plugins: [
@@ -446,7 +417,6 @@ describe('app-supplied db.indexes on derived auth lists (issue #985)', () => {
       lists: {},
     })
 
-    // db.indexes names the OpenSaaS field key; the column carries its own map.
     expect(column(data, 'Verification', 'identifier').map).toBe('ident_col')
     expect(model(data, 'Verification').indexes).toEqual([
       { columns: ['identifier'], unique: false },

@@ -1,8 +1,3 @@
-// The vector vocabulary (ADR-0045): the arithmetic that turns a distance into
-// a score, the inversion that turns a `minScore` into a distance bound, and
-// the distance itself. Nothing here imports the ORM — the same rule the Where
-// vocabulary is held to.
-
 import type { VectorDistanceFunction } from '../config/types.js'
 
 export type { VectorColumnDescriptor, VectorDistanceFunction } from '../config/types.js'

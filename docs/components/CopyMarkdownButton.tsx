@@ -15,7 +15,6 @@ export function CopyMarkdownButton({ slug }: CopyMarkdownButtonProps) {
   const handleCopy = async () => {
     setLoading(true)
     try {
-      // Fetch raw markdown from API
       const response = await fetch(`/api/markdown?slug=${slug.join('/')}`)
       if (!response.ok) throw new Error('Failed to fetch markdown')
 

@@ -4,16 +4,6 @@ import { FullConfig } from '@playwright/test'
 import { setupDatabase } from './utils/db.js'
 import { REQUIRED_ENV } from './utils/required-env.js'
 
-/**
- * Adds the variables the app needs to serve, without touching anything already
- * in the file — a contributor's `.env` can hold real OAuth secrets.
- *
- * No `DATABASE_URL` is added: setting one is the Database escape, and the app
- * would then take the `'env'` branch of the lookup rather than finding the Dev
- * database this run starts (ADR-0063). One a contributor put there themselves
- * is left alone, because that escape is theirs to take. In CI the variable is
- * on the job, which is exactly how the container is chosen.
- */
 function writeEnvFile(exampleDir: string): void {
   const envPath = path.join(exampleDir, '.env')
   const existing = fs.existsSync(envPath) ? fs.readFileSync(envPath, 'utf8') : ''
@@ -30,11 +20,6 @@ function writeEnvFile(exampleDir: string): void {
 async function globalSetup(_config: FullConfig) {
   console.log('=== Global Setup for E2E Tests ===')
 
-  // Only starter-auth's database is reconciled here: `webServer` fully builds,
-  // starts its own `opensaas dev` (which generates and reconciles) and passes
-  // its readiness probe for every entry before Playwright runs global setup
-  // at all, so a second reconcile for json-demo/tiptap-demo would just repeat
-  // work their own webServer entry already did.
   const exampleDir = path.join(process.cwd(), 'examples/starter-auth')
   writeEnvFile(exampleDir)
 

@@ -45,12 +45,6 @@ type EmbeddingSource = {
 
 const ABSENT: EmbeddingSource = { isSet: false, dimensions: null, vector: null, metadata: null }
 
-/**
- * Read either shape an embedding value arrives in: the stored
- * `{ vector, metadata }`, or a {@link SerializedEmbedding} that has already
- * been through {@link redactEmbeddingForClient} — a form re-serialising its own
- * initial data hands back the latter.
- */
 function readSource(value: unknown): EmbeddingSource {
   if (typeof value !== 'object' || value === null) return ABSENT
 

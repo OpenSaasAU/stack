@@ -6,7 +6,6 @@ import { getServerContext } from '@/lib/server'
 import { signOutAction } from '@/lib/actions/auth'
 import { redirect } from 'next/navigation'
 
-// User-defined wrapper function for server actions
 async function serverAction(props: ServerActionInput) {
   'use server'
   const context = await getServerContext()
@@ -18,10 +17,6 @@ interface AdminPageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }
 
-/**
- * Main admin interface using catch-all route
- * Handles all admin routes: /admin, /admin/Post, /admin/Post/create, /admin/Post/[id]
- */
 export default async function AdminPage({ params, searchParams }: AdminPageProps) {
   const resolvedParams = await params
   const resolvedSearchParams = await searchParams

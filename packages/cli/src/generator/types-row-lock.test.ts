@@ -7,17 +7,6 @@ import {
   type TypeFixture,
 } from '../../tests/emit-type-fixture.js'
 
-/**
- * The row lock on the surface a generated project actually gets (ADR-0047).
- *
- * `forUpdate()` outside a transaction has to be a compile error rather than a
- * throw — a lock taken outside one is released at the end of the statement
- * that took it, so it would compile, run, return rows and guard nothing. That
- * is a claim about the emitted bundle, not about core's internals, so it is
- * checked here: `.opensaas/types.ts` names two faces per list and the
- * transaction context is the one over the locking face.
- */
-
 const config: OpenSaasConfig = {
   db: { provider: 'postgresql', timestamps: true },
   lists: {

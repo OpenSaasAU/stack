@@ -51,7 +51,6 @@ function createProps(fields: Record<string, SerializableFieldConfig>): ItemFormC
 
 const submit = (name = 'Create') => userEvent.click(screen.getByRole('button', { name }))
 
-/** The control with focus must be the one announcing the error, and be a real one. */
 async function expectFocusOnError(name: RegExp, message: string | RegExp) {
   const control = await waitFor(() => {
     const active = document.activeElement

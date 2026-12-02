@@ -4,7 +4,6 @@ import type { QueryRunnerContext, RelationshipOptionsQuery } from './relationshi
 import type { OrderBy, Where } from '../secured/vocabulary.js'
 import type { OpenSaasConfig } from '../config/types.js'
 
-/** One composed read, as the primitive built it, recorded when its terminal ran. */
 interface RecordedRead {
   where: Where[]
   orderBy: OrderBy | undefined
@@ -12,12 +11,6 @@ interface RecordedRead {
   limit: number | undefined
 }
 
-/**
- * A composed-read double. The projection is the point of these assertions —
- * a read that names no `select` computes every field of every row it returns
- * (#1249 review) — so the double records what each chain composed rather than
- * only that it ran.
- */
 function makeDelegate(rows: Array<Record<string, unknown>>) {
   const calls: RecordedRead[] = []
   const queue: Array<Array<Record<string, unknown>>> = []
@@ -98,9 +91,6 @@ describe('getRelationshipOptions', () => {
       { id: 'a3', label: 'Grace Hopper' },
     ])
 
-    // The projection is what keeps every other field's `resolveOutput` from
-    // running over the window, and what keeps a `needs` on this list from
-    // widening the read into a relation.
     expect(delegate.calls[0].select).toEqual(['id', 'name'])
   })
 
@@ -176,8 +166,6 @@ describe('getRelationshipOptions', () => {
 
     const result = await getRelationshipOptions(context, config, 'VirtualLabel', { search: 'One' })
 
-    // Virtual label fields have no backing column, so ordering by them would
-    // 500 in Prisma — order by id instead, and skip the text `contains` filter.
     expect(delegate.calls[0].orderBy).toEqual({ id: 'asc' })
     expect(delegate.calls[0].where).toEqual([])
     expect(result).toEqual([{ id: 'v1', label: 'Computed One' }])
@@ -185,8 +173,6 @@ describe('getRelationshipOptions', () => {
 
   it('treats a field flagged virtual via type alone as non-orderable (orders by id)', async () => {
     const config = makeConfig()
-    // Only `type: 'virtual'` is set here (no `virtual: true`) to lock in the
-    // discriminator against future refactors.
     ;(config.lists.VirtualLabel.fields.displayName as { virtual?: boolean }).virtual = undefined
     const delegate = makeDelegate([{ id: 'v1', displayName: 'Computed One' }])
     const context = makeContext({ VirtualLabel: delegate })
@@ -212,13 +198,10 @@ describe('getRelationshipOptions', () => {
   })
 
   it('unions currently-selected ids even when beyond take / not matching search', async () => {
-    // The bounded/search-scoped query only returns a1 (mimicking take:1 + search).
     const primaryDelegate = makeDelegate([authors[0]])
     const context = makeContext({ Author: primaryDelegate })
     const config = makeConfig()
 
-    // The selected-ids read (a second composed read) resolves a3, which fell
-    // outside the primary window.
     primaryDelegate.queue.push([authors[0]], [authors[2]])
 
     const result = await getRelationshipOptions(context, config, 'Author', {
@@ -233,7 +216,6 @@ describe('getRelationshipOptions', () => {
 
     const selectedCall = primaryDelegate.calls[1]
     expect(selectedCall.where).toEqual([{ id: { in: ['a3'] } }])
-    // …and it is projected exactly as the primary window is.
     expect(selectedCall.select).toEqual(['id', 'name'])
   })
 

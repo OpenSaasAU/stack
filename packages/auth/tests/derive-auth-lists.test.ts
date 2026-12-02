@@ -84,18 +84,11 @@ describe('deriveAuthLists - default behaviour (no overrides)', () => {
 
     expect(lists.User.fields.name.db?.map).toBeUndefined()
     expect(lists.Session.fields.token.db?.map).toBeUndefined()
-    // FK column not overridden -> still defaults to better-auth's own
-    // `userId` column name, not the generator's Keystone-parity default
-    // (issue #935)
     expect(lists.Session.fields.user.db?.foreignKey).toEqual({ map: 'userId' })
     expect(lists.Account.fields.user.db?.foreignKey).toEqual({ map: 'userId' })
   })
 
   it('opts every auth list into auto-timestamps', () => {
-    // Auto-timestamps are OFF by default (ADR-0004), but better-auth's adapter
-    // writes createdAt/updatedAt on every auth row and the schema converter
-    // returns null for those columns assuming the generator injects them. Each
-    // derived auth list must therefore re-enable them via db.timestamps.
     const { lists } = deriveAuthLists(defaultModels)
 
     expect(lists.User.db?.timestamps).toBe(true)
@@ -120,7 +113,6 @@ describe('deriveAuthLists - user FK shape mirrors better-auth (issue #679/#937)'
   })
 
   it('does not touch isIndexed on the email/token unique fields', () => {
-    // Existing @@unique mirroring must be unaffected by the FK shape change.
     const { lists } = deriveAuthLists(defaultModels)
 
     expect(lists.User.fields.email.isIndexed).toBe('unique')
@@ -160,11 +152,6 @@ describe('deriveAuthLists - user FK shape mirrors better-auth (issue #679/#937)'
 })
 
 describe('deriveAuthLists - custom modelName overrides', () => {
-  // `deriveAuthLists` is the pure derivation step: it consumes an already-
-  // resolved `tableName` rather than re-deriving one from `modelName`. That
-  // default derivation (tableName follows modelName when it differs from the
-  // better-auth default) lives in `normalizeModelConfig` (config/index.ts) —
-  // mirror its output here since these fixtures bypass normalization.
   const customModels: NormalizedAuthModels = {
     user: { modelName: 'AuthUser', tableName: 'AuthUser', fields: {} },
     session: { modelName: 'AuthSession', tableName: 'AuthSession', fields: {} },
@@ -187,7 +174,6 @@ describe('deriveAuthLists - custom modelName overrides', () => {
       'AuthUser',
       'AuthVerification',
     ])
-    // The app's own `User` key must NOT be produced by the plugin
     expect(lists).not.toHaveProperty('User')
   })
 
@@ -229,15 +215,11 @@ describe('deriveAuthLists - tableName independent of modelName (issue #862)', ()
 
     const { keys, lists } = deriveAuthLists(models)
 
-    // The list key follows modelName, unaffected by tableName.
     expect(keys.user).toBe('User')
     expect(lists.User.db?.map).toBe('users')
   })
 
   it('adopts a better-auth default lowercase table under a prefixed list key', () => {
-    // The shape issue #862 exists for: a prefixed list key (to avoid
-    // colliding with the app's own domain User) whose live table is still
-    // better-auth's own default lowercase name.
     const models: NormalizedAuthModels = {
       user: { modelName: 'AuthUser', tableName: 'user', fields: {} },
       session: { modelName: 'AuthSession', tableName: 'session', fields: {} },
@@ -298,7 +280,6 @@ describe('deriveAuthLists - custom field column maps', () => {
 
   it('only maps fields that have an override, leaving others unmapped', () => {
     const { lists } = deriveAuthLists(models)
-    // name is mapped, email is not
     expect(lists.AuthUser.fields.name.db?.map).toBe('full_name')
     expect(lists.AuthUser.fields.email.db?.map).toBeUndefined()
   })
@@ -331,8 +312,6 @@ describe('deriveAuthLists - schema placement', () => {
 
     const { lists } = deriveAuthLists(models)
 
-    // Auth lists always opt into auto-timestamps (ADR-0004) alongside the
-    // table @@map and @@schema placement.
     expect(lists.AuthUser.db).toEqual({ timestamps: true, map: 'AuthUser', schema: 'auth' })
   })
 
@@ -341,7 +320,6 @@ describe('deriveAuthLists - schema placement', () => {
       user: { modelName: 'AuthUser', fields: {}, schema: 'auth' },
       session: { modelName: 'AuthSession', fields: {}, schema: 'auth' },
       account: { modelName: 'AuthAccount', fields: {}, schema: 'auth' },
-      // One list targets a different schema than the rest
       verification: { modelName: 'AuthVerification', fields: {}, schema: 'auth_internal' },
     }
 
@@ -354,8 +332,6 @@ describe('deriveAuthLists - schema placement', () => {
   it('emits no @@schema for the default (no-schema) configuration', () => {
     const { lists } = deriveAuthLists(defaultModels)
 
-    // Auth lists still opt into auto-timestamps (ADR-0004); the greenfield
-    // default just carries no schema/map placement.
     expect(lists.User.db).toEqual({ timestamps: true })
     expect(lists.User.db?.schema).toBeUndefined()
     expect(lists.Session.db?.schema).toBeUndefined()
@@ -415,7 +391,6 @@ describe('deriveAuthLists - RateLimit list (rateLimit.storage === "database")', 
     expect(rateLimit.fields.lastRequest.db?.isNullable).toBe(false)
     expect(rateLimit.fields.lastRequest.defaultValue).toBeUndefined()
 
-    // Exactly these three fields — no createdAt/updatedAt columns on this list.
     expect(Object.keys(rateLimit.fields).sort()).toEqual(['count', 'key', 'lastRequest'])
   })
 
@@ -470,12 +445,6 @@ describe('deriveAuthLists - RateLimit list (rateLimit.storage === "database")', 
 
 describe("deriveAuthLists - fields remap collision with another field's own key (issue #1545)", () => {
   it("refuses a remap that sends a bigint field's column onto another field's own key", () => {
-    // The issue's own example: lastRequest (bigint) is remapped onto "count",
-    // which is also the rateLimit model's own (separately remapped) `count`
-    // field key. better-auth's `getDefaultFieldName` would resolve column
-    // "count" straight back to the `count` field's attributes — not bigint —
-    // so incrementOne would silently skip the BigInt widening `lastRequest`'s
-    // int8 column needs.
     const models: NormalizedAuthModels = {
       ...defaultModels,
       rateLimit: {
@@ -519,8 +488,6 @@ describe("deriveAuthLists - fields remap collision with another field's own key 
   it('also refuses the collision on the base models (not just rateLimit)', () => {
     const models: NormalizedAuthModels = {
       ...defaultModels,
-      // "name" is remapped onto "email", which is also the user model's own
-      // (unmapped) `email` field key.
       user: { modelName: 'User', fields: { name: 'email' } },
     }
 
@@ -528,8 +495,6 @@ describe("deriveAuthLists - fields remap collision with another field's own key 
   })
 
   it('leaves the #1236 self-collision refusal (a relation field colliding with its own FK column) unaffected', () => {
-    // A non-colliding `fields` remap on a base model still generates cleanly
-    // alongside the unrelated self-collision check this fix must not disturb.
     const models: NormalizedAuthModels = {
       ...defaultModels,
       session: { modelName: 'Session', fields: { userId: 'user_id' } },
@@ -579,7 +544,6 @@ describe('deriveAuthLists - credential fields ship read-denied (ADR-0036, issue 
       expect(field.ui?.listView?.defaultColumn).toBe(false)
     }
 
-    // A non-credential field is left with no ui.listView declaration at all.
     expect(lists.Session.fields.ipAddress.ui?.listView).toBeUndefined()
   })
 
@@ -623,7 +587,6 @@ describe('deriveAuthLists - credential fields ship read-denied (ADR-0036, issue 
   it('does not add access to fields that already have none, beyond the credential set', () => {
     const { lists } = deriveAuthLists(defaultModels)
 
-    // Every other scalar/relationship field across the four base lists stays access-less.
     const nonCredentialFields = [
       ...Object.entries(lists.Session.fields).filter(([k]) => k !== 'token' && k !== 'user'),
       ...Object.entries(lists.Account.fields).filter(
@@ -711,8 +674,6 @@ describe('deriveAuthLists - credential fields on plugin tables (issue #1014)', (
     expect(await verified.access!.create!({} as any)).toBe(false)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- minimal field-access call fixture
     expect(await verified.access!.update!({} as any)).toBe(false)
-    // userId is a relationship field (references user.id), not a scalar —
-    // it's never routed through the credential-deny or write-deny paths at all.
     expect(lists.TwoFactor.fields.user.access).toBeUndefined()
   })
 
@@ -759,8 +720,6 @@ describe('deriveAuthLists - credential fields on plugin tables (issue #1014)', (
   })
 
   it('cannot unmark a stack-seeded credential field', async () => {
-    // An empty (or omitted) field list for a seeded model must not remove its
-    // seeded deny — credentialFields is additive-only.
     const { lists } = deriveAuthLists(defaultModels, {}, {}, [], { session: [] })
 
     expect(await lists.Session.fields.token.access!.read!({} as never)).toBe(false)
@@ -780,17 +739,12 @@ describe('deriveAuthLists - credential fields on plugin tables (issue #1014)', (
   })
 
   it('is a silent no-op when credentialFields names a model that is not derived at all', () => {
-    // No plugin registers `passkey` here, so `tables` never contains it.
     expect(() =>
       deriveAuthLists(defaultModels, {}, {}, [], { passkey: ['publicKey'] }),
     ).not.toThrow()
   })
 
   it('throws, naming the model and field, when credentialFields names an id-referencing relationship field', () => {
-    // An id-referencing field (references.field === 'id') derives to a
-    // relationship(), never a scalar — withCredentialAccess only ever runs on
-    // the scalar-field path, so a deny registered against one would silently
-    // never apply. Reject the config instead of accepting a no-op.
     const plugin = {
       id: 'test-fk-credential',
       schema: {
@@ -808,9 +762,6 @@ describe('deriveAuthLists - credential fields on plugin tables (issue #1014)', (
   })
 
   it('accepts and applies credentialFields on an id-referencing field whose name does not end in "Id"', async () => {
-    // Unlike `ownerId` above, `owner` derives to a scalar column (#1222) —
-    // stripping `Id` would be a no-op, so it never reaches the
-    // relationship() path withCredentialAccess can't apply to.
     const plugin = {
       id: 'test-fk-credential-no-id-suffix',
       schema: {
@@ -843,7 +794,6 @@ describe('deriveAuthLists - input:false fields ship write-denied (issue #1618)',
     expect(await field.access!.create!({} as any)).toBe(false)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- minimal field-access call fixture
     expect(await field.access!.update!({} as any)).toBe(false)
-    // Reads are unaffected — emailVerified is not a credential.
     expect(field.access?.read).toBeUndefined()
   })
 
@@ -988,11 +938,6 @@ describe('deriveAuthLists - fieldAccess override (issue #1618)', () => {
   })
 
   it('throws even when the credential override explicitly sets `read: undefined` (ADR-0036 cannot be reopened by omission either)', () => {
-    // `{ read: undefined }` is a shape TypeScript's optional-property syntax
-    // accepts, and a naive `access.read !== undefined` check would let it
-    // through — only to have `withFieldAccess`'s merge clear the seeded
-    // DENY_READ with that same `undefined`, reopening the credential (found
-    // in review of #1618/ADR-0073).
     expect(() =>
       deriveAuthLists(
         defaultModels,
@@ -1008,10 +953,6 @@ describe('deriveAuthLists - fieldAccess override (issue #1618)', () => {
   })
 
   it('never lets an override key explicitly set to `undefined` clear a seeded deny', async () => {
-    // Even if validation didn't reject it, the merge itself must not treat
-    // an own `undefined` value as "clear this rule" — otherwise
-    // `fieldAccess: { user: { role: { update: undefined } } }` would silently
-    // reopen the seeded input:false write-deny on a non-credential field too.
     const { lists } = deriveAuthLists(
       defaultModels,
       {},
@@ -1113,7 +1054,6 @@ describe('deriveAuthLists - extendUserList', () => {
     )
 
     expect(lists.AuthUser.fields).toHaveProperty('role')
-    // Base fields still present
     expect(lists.AuthUser.fields).toHaveProperty('email')
   })
 })

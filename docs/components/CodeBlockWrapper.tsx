@@ -21,7 +21,6 @@ export function CodeBlockWrapper({ html, code, language }: CodeBlockWrapperProps
 
   return (
     <div className="my-6 relative group">
-      {/* Copy button */}
       <div className="absolute right-2 top-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity">
         <button
           onClick={handleCopy}
@@ -32,14 +31,12 @@ export function CodeBlockWrapper({ html, code, language }: CodeBlockWrapperProps
         </button>
       </div>
 
-      {/* Language label */}
       <div className="absolute left-4 top-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity">
         <span className="text-xs px-2 py-1 bg-muted rounded text-muted-foreground font-mono border border-border">
           {language}
         </span>
       </div>
 
-      {/* Highlighted code */}
       <div
         className="shiki-wrapper [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:p-4 [&_pre]:!bg-transparent"
         dangerouslySetInnerHTML={{ __html: html }}

@@ -72,14 +72,6 @@ export class PrismaIntrospector {
   }
 
   private parseFieldLine(line: string): IntrospectedField | null {
-    // Basic field pattern: name Type modifiers attributes
-    // Examples:
-    //   id        String   @id @default(cuid())
-    //   title     String
-    //   isActive  Boolean? @default(true)
-    //   posts     Post[]
-    //   author    User     @relation(fields: [authorId], references: [id])
-
     const withoutComment = line.split('//')[0].trim()
 
     const fieldMatch = withoutComment.match(/^(\w+)\s+(\w+)(\?)?(\[\])?(.*)$/)
@@ -101,7 +93,6 @@ export class PrismaIntrospector {
       isUpdatedAt: rest.includes('@updatedAt'),
     }
 
-    // Extract default value (handle nested parentheses)
     const defaultMatch = rest.match(/@default\(/)
     if (defaultMatch) {
       const startIdx = rest.indexOf('@default(') + '@default('.length
@@ -175,13 +166,13 @@ export class PrismaIntrospector {
     const mappings: Record<string, { type: string; import: string }> = {
       String: { type: 'text', import: 'text' },
       Int: { type: 'integer', import: 'integer' },
-      Float: { type: 'decimal', import: 'decimal' }, // No native float - mapped to decimal()
+      Float: { type: 'decimal', import: 'decimal' },
       Boolean: { type: 'checkbox', import: 'checkbox' },
       DateTime: { type: 'timestamp', import: 'timestamp' },
       Json: { type: 'json', import: 'json' },
       BigInt: { type: 'bigInt', import: 'bigInt' },
       Decimal: { type: 'decimal', import: 'decimal' },
-      Bytes: { type: 'text', import: 'text' }, // No native support
+      Bytes: { type: 'text', import: 'text' },
     }
 
     return mappings[prismaType] || { type: 'text', import: 'text' }
@@ -204,8 +195,6 @@ export class PrismaIntrospector {
         }
       }
     }
-
-    // Known limit: composite IDs (@@id) are not checked for or warned about.
 
     return warnings
   }

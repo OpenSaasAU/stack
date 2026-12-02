@@ -11,34 +11,6 @@ import type { AccessControlledDB } from '../access/types.js'
 import { createTestDatabase, ormClientFor, type TestDatabase } from '../testing/context.js'
 import { ESCAPE_VARIABLES, readDatabaseEscape } from '../testing/escape.js'
 
-/**
- * The #614 capacity gate: N concurrent racers against a capacity-N slot admit
- * exactly N.
- *
- * This is the guarantee ADR-0042 handed to the row lock when it deleted
- * `isolationLevel`, and ADR-0047 is the shape it takes now — every racer takes
- * the same lock on the contended parent row before counting its children, so
- * the count cannot go stale under a concurrent booking. #1154 deleted the
- * suite that protected it, because that suite drove an API that no longer
- * exists; this one restores the guarantee against a real database.
- *
- * It is escape-only. PGlite serialises every transaction, so the barrier below
- * — which does not release until every racer's transaction is open — would
- * never release there.
- *
- * The racers are genuinely concurrent, not sequential calls dressed up as
- * concurrency, and the barrier is what makes that a structural fact rather
- * than a hope: `arrive()` resolves only once all `RACERS` transactions have
- * reached it, so a run in which any two racers did not overlap does not pass
- * with the wrong answer — it hangs and fails on the timeout.
- *
- * The gate reads BOTH of its sides after the lock. The locked row carries its
- * columns as of before the lock — the terminal reads first and locks second,
- * and each statement takes its own snapshot — so a threshold taken off it can
- * be stale. The last test here holds the window open and proves the two values
- * differ.
- */
-
 const BOOT = 120_000
 const CAPACITY = 2
 const RACERS = 5
@@ -50,9 +22,6 @@ const config: OpenSaasConfig = {
       fields: { name: text(), capacity: integer() },
       access: { operation: { query: () => true, create: () => true } },
     },
-    // The booking's slot is a plain column rather than a relationship: the
-    // gate is about the lock and the count, and a relation write is a
-    // different spec's surface.
     Booking: {
       fields: { slotId: text(), holder: text() },
       access: { operation: { query: () => true, create: () => true } },
@@ -60,7 +29,6 @@ const config: OpenSaasConfig = {
   },
 }
 
-/** A latch that releases only once `count` callers are waiting on it. */
 function barrier(count: number): () => Promise<void> {
   let arrived = 0
   let release = (): void => {}
@@ -74,7 +42,6 @@ function barrier(count: number): () => Promise<void> {
   }
 }
 
-/** One racer's own client, pool and secured context — a connection of its own. */
 interface Racer {
   readonly context: StackContext<AccessControlledDB>
   close(): Promise<void>
@@ -147,23 +114,13 @@ describe.skipIf(escape.kind !== 'postgres')(
         const outcomes = await Promise.all(
           racers.map((each, index) =>
             each.context.transaction(async (tx) => {
-              // Every racer's transaction is open before any of them locks, so
-              // the contention below is real. If it were not, this never
-              // releases.
               await arrive()
 
-              // The lock comes BEFORE both sides of the gate. Every racer takes
-              // the same token on the same parent row, so neither read can go
-              // stale under a booking committed by a racer that got there
-              // first.
               const held = await tx.db.Slot.where({ id: { equals: slotId } })
                 .forUpdate()
                 .first()
               if (held === null) return false
 
-              // The threshold is re-read in its own statement after the lock,
-              // for the reason the count is: `held`'s columns are the row as
-              // of before the lock. The suite below proves the difference.
               const parent = await tx.db.Slot.where({ id: { equals: slotId } }).first()
               const { taken } = await tx.db.Booking.where({
                 slotId: { equals: slotId },
@@ -186,9 +143,6 @@ describe.skipIf(escape.kind !== 'postgres')(
       'the same gate without the lock over-admits, which is what the lock is for',
       async () => {
         const slotId = await slot()
-        // Placed AFTER the count rather than before it: every racer reads zero
-        // before any of them inserts, which is the stale read the lock exists
-        // to close.
         const arrive = barrier(RACERS)
 
         const outcomes = await Promise.all(
@@ -216,12 +170,6 @@ describe.skipIf(escape.kind !== 'postgres')(
       async () => {
         const slotId = await slot()
 
-        // The window is opened deterministically rather than raced for: the
-        // blocker holds the slot's row lock, so the gate's scoped read (which
-        // nothing blocks) succeeds and its lock statement then waits. The
-        // capacity change commits while it waits, so the two statements
-        // straddle it — which is exactly the interval the locked row's own
-        // columns predate.
         const blocker = new pg.Client({ connectionString: database.url })
         await blocker.connect()
         try {

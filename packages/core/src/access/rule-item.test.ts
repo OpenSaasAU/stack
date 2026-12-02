@@ -80,9 +80,7 @@ describe('a rule item on a row withholding a relation', () => {
     const { item, tripped } = guarded({ id: 't1', name: 'ticket', assignee: null })
     try {
       void (item.notes as unknown[]).length
-    } catch {
-      /* the rule swallows it */
-    }
+    } catch {}
     expect(tripped()).toBe(true)
   })
 
@@ -207,9 +205,7 @@ describe('a rule item resists being written through', () => {
 
     try {
       write(item)
-    } catch {
-      /* a strict-mode write through the membrane throws */
-    }
+    } catch {}
 
     expect(row).toEqual(before)
     expect(tripped()).toBe(true)

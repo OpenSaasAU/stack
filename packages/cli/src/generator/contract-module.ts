@@ -9,11 +9,6 @@ import type {
 } from '@opensaas/stack-core'
 import { IDENTIFIER, key, quote } from './source-text.js'
 
-/**
- * The column-type helpers the rendered module imports from
- * `@prisma/orm-postgres/adapter/column-types`, in the order they are emitted.
- * Only the ones a given contract actually reaches are imported.
- */
 const COLUMN_TYPE_HELPERS = [
   'charColumn',
   'dateStringColumn',
@@ -29,21 +24,11 @@ const COLUMN_TYPE_HELPERS = [
 
 type ColumnTypeHelper = (typeof COLUMN_TYPE_HELPERS)[number]
 
-/** A rendered expression plus the module-level imports it needs. */
 type Rendered = {
   expression: string
   helpers: ColumnTypeHelper[]
 }
 
-/**
- * JSON literals are the whole vocabulary a contract carries (ADR-0040).
- *
- * An object member whose value is `undefined` is omitted, as `JSON.stringify`
- * omits it. Anything else with no JSON form — `undefined` as an array element
- * or a bare argument, a function, a symbol — is refused rather than rendered
- * as the bare identifier `undefined`: omitting it there would silently shift
- * the positions around it.
- */
 function literal(value: unknown): string {
   if (typeof value === 'string') return quote(value)
   if (Array.isArray(value)) return `[${value.map((entry) => literal(entry)).join(', ')}]`
@@ -63,7 +48,6 @@ function literal(value: unknown): string {
   return rendered
 }
 
-/** A member access on the builder's `cols`/`fields` helper record. */
 function member(record: string, name: string): string {
   return IDENTIFIER.test(name) ? `${record}.${name}` : `${record}[${quote(name)}]`
 }
@@ -77,18 +61,6 @@ function argList(args: readonly unknown[] | undefined): string {
   return (args ?? []).map((arg) => literal(arg)).join(', ')
 }
 
-/**
- * The identifiers a model and a native enum are bound to in the rendered
- * module.
- *
- * Both names come from the config surface, which enforces no casing and no
- * reserved words: a list may be called `models` or `field`, and an enum name
- * (`db.enumName`) may equal a list's. A bare `<Name>` binding would then shadow
- * the callback's own `field`/`model`/`rel`/`type` parameters or the internal
- * `models` record, and a bare `<Name>Enum` would collide with a list literally
- * called `<Name>Enum`. Prefixing puts both in their own namespace, and the
- * prefixes are injective, so two distinct names can never land on one binding.
- */
 function modelBinding(name: string): string {
   return `model_${name}`
 }
@@ -97,10 +69,6 @@ function enumBinding(name: string): string {
   return `enum_${name}`
 }
 
-/**
- * The `field.*` call for one `pg`-pack column type — the rendered twin of
- * `buildPrismaContract`'s `pgColumn`.
- */
 function pgColumnExpression(model: string, column: ContractColumn): Rendered {
   const { type } = column
   switch (type.type) {
@@ -184,11 +152,6 @@ function pgColumnExpression(model: string, column: ContractColumn): Rendered {
   }
 }
 
-/**
- * rc.8's `timestamp`/`timestamptz` descriptors are constants with no
- * precision parameter; the codec behind each takes `typeParams.precision`, so
- * a precision is spread onto the constant.
- */
 function withPrecision(helper: ColumnTypeHelper, precision: number | undefined): Rendered {
   const expression =
     precision === undefined
@@ -258,7 +221,6 @@ function relationExpression(relation: ContractModel['relations'][number]): strin
     : `rel.${relation.kind}(${target}, { by: ${literal(relation.column)} })`
 }
 
-/** The `const <Model> = model(...)` declaration, relations included. */
 function renderModelDeclaration(
   model: ContractModel,
   helpers: Set<ColumnTypeHelper>,
@@ -270,8 +232,6 @@ function renderModelDeclaration(
     for (const helper of rendered.helpers) helpers.add(helper)
     fields.push(`        ${key(column.name)}: ${rendered.expression},`)
   }
-  // Known limits: createdAt is not .onCreate(gen.now()) alone, which drops the database
-  // now() default that inserts outside the ORM rely on. See #1693 and ADR-0048.
   if (model.timestamps.createdAt) {
     const created = pgColumnExpression(model.name, {
       name: 'createdAt',
@@ -319,11 +279,6 @@ function renderModelDeclaration(
   return { source: lines.join('\n'), usesGen: id.usesGen || model.timestamps.updatedAt }
 }
 
-/**
- * The `.attributes(...).sql(...)` tail, rendered for the `models:` record the
- * `defineContract` callback returns. Both calls are always emitted so the
- * rendered module and `buildPrismaContract` reach the builder identically.
- */
 function renderModelAttributes(model: ContractModel): string {
   const uniques = model.indexes.filter(
     (index) => index.unique && index.where === undefined && !index.asIndex,
@@ -375,7 +330,6 @@ function renderModelAttributes(model: ContractModel): string {
   })
   foreignKeyEntries.push(...compositeEntries)
 
-  /** `key: []`, or the entries one per line under it. */
   function block(name: string, entries: string[]): string[] {
     if (entries.length === 0) return [`          ${name}: [],`]
     return [
@@ -404,11 +358,6 @@ function renderModelAttributes(model: ContractModel): string {
   return lines.join('\n')
 }
 
-/**
- * The pack's `/pack` subpath, re-emitted from the descriptor's `from` package
- * name (ADR-0049). The module imports the pack value; nothing is serialised
- * out of the config.
- */
 function packSubpath(extension: ExtensionDescriptor): string {
   return `${extension.from}/pack`
 }
@@ -477,12 +426,6 @@ export function renderContractModule(data: ContractData): string {
   }
   lines.push('')
 
-  // A relation target is resolved when the contract is lowered, not when the
-  // model is declared, so every target is routed through a record rather than
-  // named directly — `rel.belongsTo` reads its target eagerly, which a `const`
-  // declared later (or the model itself) cannot satisfy. This is the shape the
-  // relation builders accept; the per-model `const` keeps the precise type
-  // where a foreign key needs it.
   lines.push('type ModelToken = {')
   lines.push('  readonly stageOne: {')
   lines.push('    readonly modelName?: string')

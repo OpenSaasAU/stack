@@ -3,14 +3,6 @@ import { applyCreateDefaults } from './apply-defaults.js'
 import { json, text, integer, checkbox, timestamp, virtual, relationship } from '../fields/index.js'
 import type { FieldConfig } from '../config/types.js'
 
-/**
- * Direct unit tests for `applyCreateDefaults` (#615). These exercise every guard
- * rail of the real helper — virtual / system / relationship skips, the
- * no-`defaultValue` skip, explicit-value and explicit-`null` preservation, the
- * timestamp `{ kind: 'now' }` sentinel skip, and concrete `Date` injection — so
- * the resolve-then-validate helper is fully covered without mocking its logic.
- */
-
 function fields(config: Record<string, FieldConfig>): Record<string, FieldConfig> {
   return config
 }
@@ -67,7 +59,6 @@ describe('applyCreateDefaults', () => {
     const resolved = applyCreateDefaults(
       {},
       fields({
-        // A virtual field cannot carry a stored default; it must be skipped.
         computed: virtual({
           type: 'string',
           hooks: { resolveOutput: () => 'x' },

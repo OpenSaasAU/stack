@@ -1,13 +1,3 @@
-/**
- * Migration Config Generator
- *
- * For KeystoneJS projects: produces a targeted migration guide showing specific
- * changes needed (imports, db config, auth). Lists, fields, hooks, and access
- * control copy over unchanged.
- *
- * For Prisma/Next.js projects: generates a full opensaas.config.ts from scratch.
- */
-
 import type {
   MigrationSession,
   MigrationOutput,
@@ -37,9 +27,7 @@ export class MigrationGenerator {
       } else if (projectType === 'keystone') {
         schema = await this.keystoneIntrospector.introspect(analysis.cwd)
       }
-    } catch {
-      // Continue without schema - will generate example config
-    }
+    } catch {}
 
     if (projectType === 'keystone') {
       return this.generateKeystoneMigrationGuide(schema, answers)
@@ -116,7 +104,6 @@ export class MigrationGenerator {
       )
     }
 
-    // Build the targeted migration guide as the "config content"
     const dbAdapterExample = this.generateDatabaseAdapterExample()
     const authMigrationExample = useAuth ? this.generateAuthMigrationExample(answers) : ''
     const virtualFieldsNote = hasVirtualFields
@@ -273,7 +260,6 @@ control.
       add.push('@opensaas/stack-auth', 'better-auth')
     }
 
-    // Return as annotated strings so wizard output is readable
     return [`# Remove: ${remove.join(', ')}`, `# Add: ${add.join(', ')}`, ...add]
   }
 
@@ -453,7 +439,6 @@ control.
       options.push("isIndexed: 'unique'")
     }
 
-    // Carry a declared `@db.Decimal(precision, scale)` through to the decimal() builder
     if (
       field.type === 'Decimal' &&
       field.nativeType?.name === 'Decimal' &&
@@ -470,7 +455,6 @@ control.
       } else if (field.type === 'Boolean') {
         options.push(`defaultValue: ${field.defaultValue}`)
       }
-      // Other defaults are harder to map automatically
     }
 
     if (field.type === 'Bytes') {
@@ -479,7 +463,6 @@ control.
       )
     }
 
-    // Float maps to decimal() - flag the type change (double -> decimal.js Decimal)
     if (field.type === 'Float') {
       warnings.push(
         `Field "${field.name}" uses type "Float" - mapped to decimal() (a decimal.js Decimal, not a JS number). Review precision/rounding.`,
@@ -652,7 +635,6 @@ const isOwner: AccessControl = ({ session, item }) => {
       },`)
       }
 
-      // OAuth providers would need additional setup
       if (authMethods.includes('google')) {
         authOptions.push(`      // Uncomment and configure Google OAuth:
       // google: {

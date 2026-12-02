@@ -1,5 +1,3 @@
-// `@opensaas/stack-core/client`, kept for one minor release (issue #2432).
-
 import {
   resolveRuntimeConnection as resolveRuntimeConnectionFromDbClient,
   type RuntimeConnectionOptions as RuntimeConnectionOptionsFromDbClient,

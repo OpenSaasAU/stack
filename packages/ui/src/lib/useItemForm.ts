@@ -16,22 +16,16 @@ interface InvalidMark {
 
 const SYSTEM_FIELDS = ['id']
 
-// Value controls only. A field's first button can be its Remove, which Enter would then press.
 const VALUE_CONTROLS =
   'input:not([type="hidden"]), select, textarea, [contenteditable="true"], [role="textbox"], [role="combobox"]'
 
 function focusAndReveal(element: HTMLElement): boolean {
   element.focus({ preventScroll: true })
   if (document.activeElement !== element) return false
-  // Centred, so neither the sticky top bar nor the scroller's edge hides it or its label.
   element.scrollIntoView({ block: 'center' })
   return true
 }
 
-/**
- * What a failed submit may land on inside a field, best first: the control the
- * browser refused, invalid controls, then value controls.
- */
 function fieldFocusCandidates(field: Element, refusedControl?: Element): HTMLElement[] {
   return [
     ...(refusedControl instanceof HTMLElement ? [refusedControl] : []),
@@ -52,12 +46,6 @@ interface ConstraintError {
   control: Element
 }
 
-/**
- * The first control the browser's constraint validation refuses in each field.
- * This reads the constraints a control declares (`required`, `min`, a number
- * input's unparseable text), so a field needs no check of its own, and the
- * hidden select Radix renders counts for its trigger.
- */
 function readConstraintErrors(
   form: HTMLFormElement,
   fields: Record<string, SerializableFieldConfig>,
@@ -69,7 +57,6 @@ function readConstraintErrors(
     const fieldName = control.closest<HTMLElement>('[data-field-name]')?.dataset.fieldName
     if (!fieldName || skip.has(fieldName) || refused.has(fieldName)) continue
     const label = resolveFieldLabel(fieldName, fields[fieldName])
-    // Chrome sets `valueMissing` too when a number input holds text it can't parse.
     const isEmpty = control.validity.valueMissing && !control.validity.badInput
     const message = isEmpty
       ? `${label} is required`
@@ -108,7 +95,6 @@ export class UnwritableRelationshipError extends Error {
   }
 }
 
-/** Whether a relationship value carries a selection the user could lose. */
 function hasSelection(value: unknown): boolean {
   return Array.isArray(value)
     ? value.length > 0
@@ -149,38 +135,20 @@ export function transformItemFormData(
       continue
     }
 
-    // Virtual fields are computed and never writable. Core already strips
-    // them before they reach Prisma, so this is defence-in-depth: a virtual
-    // field's value can reach `formData` via `initialData` (the server's
-    // resolved value for the item being edited) even though no editable
-    // control ever calls `onChange` for it.
     if (fieldConfig.virtual) {
       continue
     }
 
-    // A read-only field's value in `formData` is the one the server sent — its
-    // control never calls `onChange` — so there is no user input to lose by
-    // sending nothing for it. This is what a relationship whose foreign key
-    // lives on the related row is marked as (ADR-0050).
     if (fieldConfig.readOnly) {
       continue
     }
 
-    // Skip password fields carrying an { isSet } sentinel (unchanged password).
     if (typeof value === 'object' && value !== null && 'isSet' in value) {
       continue
     }
 
     if (fieldConfig.type === 'relationship') {
-      // A to-many carrying an edge plan is written against the RELATED list,
-      // one row at a time, before this payload is built (ADR-0050) — so it
-      // belongs in neither.
       if (fieldConfig.edgeWrite) continue
-      // Unreachable from a form whose fields came through `prepareItemForm`,
-      // which marks a to-many read-only above. A caller that serialises field
-      // configs itself (the standalone forms) can still get here — and its
-      // control WAS editable, so the selection is the user's and must not
-      // vanish into a payload that reports success.
       if (fieldConfig.many) {
         if (hasSelection(value)) throw new UnwritableRelationshipError(fieldName)
         continue
@@ -216,7 +184,6 @@ function toPlainRecord(data: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(data).map(([key, entry]) => [key, toPlainValue(entry)]))
 }
 
-/** Deep equality over the JSON-shaped values a form field holds. Anything else (a `File`) is equal only to itself. */
 function isEqualValue(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true
   if (Array.isArray(a) && Array.isArray(b)) {
@@ -291,7 +258,6 @@ function emptiedRequiredNumbers(
   return errors
 }
 
-/** Drop each emptied value a create should leave to the field's own default. */
 function omitEmptiedDefaults(
   fields: Record<string, SerializableFieldConfig>,
   payload: Record<string, unknown>,
@@ -303,13 +269,6 @@ function omitEmptiedDefaults(
   )
 }
 
-/**
- * The ids a to-many control holds, as the strings the server action's id
- * boundary parses back to the list's own key type. A custom control registered
- * for the field can hand back an `int autoincrement` row's id as the number it
- * is; dropping it would diff as a deselect and silently clear a foreign key
- * the user never touched.
- */
 function selectedIds(value: unknown): string[] {
   if (!Array.isArray(value)) return []
   const ids: string[] = []
@@ -510,9 +469,6 @@ export function useItemForm({
   const [constraintErrors, setConstraintErrors] = useState<Map<string, string>>(new Map())
   const [bannerError, setBannerError] = useState<string | null>(null)
   const [unshownErrors, setUnshownErrors] = useState<string | null>(null)
-  // What the edges are diffed against. It advances to whatever the writes
-  // actually persisted, so a second submit after a partial denial retries only
-  // the edges that are still outstanding rather than the ones already stored.
   const edgeBaseline = useRef<Record<string, unknown>>(initialData)
   const scalarBaseline = useRef<Record<string, unknown> | null>(null)
   const invalidMarks = useRef(new Set<InvalidMark>())
@@ -522,7 +478,6 @@ export function useItemForm({
   const refusedControls = useRef(new Map<string, Element>())
 
   const errors = useMemo(() => {
-    // No prototype, so looking up a field named `constructor` finds only its error.
     const merged: Record<string, string> = Object.create(null)
     for (const [fieldName, message] of [...serverErrors, ...constraintErrors]) {
       merged[fieldName] = message
@@ -535,8 +490,6 @@ export function useItemForm({
     setBannerError(message)
   }
 
-  // Waits on `isPending` because the controls stay disabled, and so unfocusable,
-  // until the transition settles.
   useEffect(() => {
     if (isPending || !focusPending.current) return
     focusPending.current = false
@@ -550,7 +503,6 @@ export function useItemForm({
     if (errorBannerRef.current) focusAndReveal(errorBannerRef.current)
   }, [isPending, errors, bannerError])
 
-  // A field that ignores its `error` prop must not refuse in silence.
   useEffect(() => {
     const fieldsOnScreen = fieldElements(formRef.current)
     const unshown = [...constraintErrors].flatMap(([fieldName, message]) => {
@@ -568,7 +520,6 @@ export function useItemForm({
         const mark = { fieldName, focusTarget, onRefused }
         invalidMarks.current.add(mark)
         setHasInvalidDraft(true)
-        // The mark's own message takes over, and a parsing field may never call `onChange`.
         setServerErrors((prev) => withoutKey(prev, fieldName))
         setConstraintErrors((prev) => withoutKey(prev, fieldName))
         return () => {
@@ -581,12 +532,6 @@ export function useItemForm({
   )
 
   const handleFieldChange = (fieldName: string, value: unknown) => {
-    // A field the form rendered read-only has no input to accept: its control
-    // was handed `mode="read"`. A third-party component that ignores that and
-    // calls this anyway would otherwise put a value into `formData` that the
-    // submit transform then has to drop — a selection shown as accepted and
-    // discarded at save, which is the failure ADR-0050's marking exists to
-    // stop. Refusing it here keeps the control showing the stored value.
     const fieldConfig = fields[fieldName]
     if (fieldConfig?.readOnly || fieldConfig?.virtual) return
 
@@ -597,7 +542,6 @@ export function useItemForm({
 
   const handleSubmit = (e: ItemFormSubmitEvent) => {
     e.preventDefault()
-    // React bubbles `submit` through portals, so a form portalled out of a field reaches the form around it.
     e.stopPropagation()
 
     const marks = [...invalidMarks.current]
@@ -623,17 +567,11 @@ export function useItemForm({
     setBannerError(null)
 
     startTransition(async () => {
-      // Set once the edges have landed. They are writes against another list
-      // and nothing rolls them back, so every failure reported after this
-      // point has to say the save was partial.
       let edgesCommitted = false
       const report = (message: string) =>
         setGeneralError(edgesCommitted ? `${PARTIAL_SAVE_PREFIX} ${message}` : message)
 
       try {
-        // Edges go first, and a denial stops here: `onSubmit` navigates away
-        // on success, so a revert the user is meant to see has to happen while
-        // the form is still on screen.
         const emptied = emptiedRequiredNumbers(
           fields,
           mode === 'update'
@@ -657,9 +595,6 @@ export function useItemForm({
           edgesCommitted = true
         }
 
-        // Inside the try: the transform refuses a payload it would otherwise
-        // have to discard, and that refusal has to reach the user as the
-        // form's error rather than as an unhandled rejection.
         const full = transformItemFormData(fields, formData)
         let data = full
         if (mode === 'update') {
@@ -684,7 +619,6 @@ export function useItemForm({
           data = omitEmptiedDefaults(fields, full)
         }
         const result = await onSubmit(toPlainRecord(data), mode)
-        // void result → adapter handles its own success/navigation.
         if (result && result.success === false) {
           if (result.fieldErrors) setServerErrors(new Map(Object.entries(result.fieldErrors)))
           report(plainBannerMessage(result.error || errorFallback, result.fieldErrors))

@@ -1,7 +1,3 @@
-/**
- * OpenSaaS Stack MCP Server - Main entry point
- */
-
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import {
@@ -348,7 +344,6 @@ export async function startMCPServer() {
   console.error('OpenSaaS Stack MCP server running on stdio')
 }
 
-// Start if run directly
 if (import.meta.url === `file://${process.argv[1]}`) {
   startMCPServer().catch((error) => {
     console.error('Failed to start MCP server:', error)

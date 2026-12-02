@@ -1,14 +1,3 @@
-// A metadata-shaped `file()`/`image()` write is AUTHORITATIVE (ADR-0006's
-// no-re-upload guarantee), so it must be trusted only when it is genuinely
-// the row's own currently stored value, or the write is sudo — never
-// caller-authored as-is. Issue #1619: without this, any session with
-// create/update access could store `{ filename: '../../victim.txt', ... }`
-// verbatim, and cleanup would then delete whatever that value names, through
-// whatever provider it names — arbitrary file deletion and cross-row deletion.
-// These tests exercise the real pipeline (Test context, real LocalStorageProvider)
-// rather than calling field hooks directly, so a passing test here is a
-// passing real write, not just a passing mock.
-
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { access, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -22,7 +11,6 @@ import type { FileMetadata, ImageMetadata } from '../src/config/types.js'
 
 const BOOT = 120_000
 
-/** Narrows away the silent-denial `null` every secured read and write can return. */
 function present<T>(value: T | null, what: string): T {
   if (value === null) throw new Error(`${what} returned null — denied, or not found`)
   return value
@@ -164,7 +152,6 @@ describe('image()/file() metadata trust and cleanup provider (issue #1619)', () 
       )
 
       expect(updated.attachment).toEqual(stored)
-      // The uploaded file is still there — a resubmit is not a delete either.
       expect(await exists(join(uploadDir, stored.filename))).toBe(true)
     })
   })
@@ -268,9 +255,6 @@ describe('image()/file() metadata trust and cleanup provider (issue #1619)', () 
       const stored = present(created.attachment, 'Doc.attachment') as FileMetadata
       expect(await exists(join(uploadDir, stored.filename))).toBe(true)
 
-      // Only sudo can plant a differing storageProvider — an ordinary update
-      // with this tampered value is exactly what the previous describe block
-      // proves gets refused.
       await present(
         await harness.context.sudo().db.Doc.update({
           where: { id: idOf(created) },
@@ -282,8 +266,6 @@ describe('image()/file() metadata trust and cleanup provider (issue #1619)', () 
       const deleted = await harness.context.db.Doc.delete({ where: { id: idOf(created) } })
       expect(deleted).not.toBeNull()
 
-      // Cleanup used the FIELD's configured provider ('files'), so the real
-      // file is gone — not left orphaned by a delete issued against 'other'.
       expect(await exists(join(uploadDir, stored.filename))).toBe(false)
     })
   })

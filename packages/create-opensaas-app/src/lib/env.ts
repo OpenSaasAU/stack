@@ -15,7 +15,6 @@ export interface EnvFiles {
   envExample: string
 }
 
-/** Derive a safe Postgres database name from the project name. */
 function postgresUrl(projectName: string): string {
   const dbName = projectName.replace(/-/g, '_')
   return `postgresql://user:password@localhost:5432/${dbName}`

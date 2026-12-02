@@ -36,7 +36,6 @@ describe('IntegerField', () => {
       await user.type(input, '5')
 
       expect(onChange).toHaveBeenCalled()
-      // Verify it's called with a number, not a string
       expect(onChange).toHaveBeenCalledWith(5)
     })
 

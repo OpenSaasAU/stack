@@ -1,6 +1,3 @@
-// The pure helpers a `'use client'` module may import: nothing reachable from
-// here touches a Node builtin, the ORM or the server graph (issue #2430).
-
 export { getUrlKey, getListKeyFromUrl, resolveListKeyFromUrl } from './lib/case-utils.js'
 
 export {

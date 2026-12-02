@@ -47,9 +47,6 @@ export class KeystoneIntrospector {
     }
 
     try {
-      // Resolve tsconfig.json path aliases the same way the generate command
-      // does (#905), so an aliased value import in keystone.config.ts (or
-      // anything it imports) resolves here too.
       const { alias, warnings } = resolveTsconfigAlias(cwd)
       for (const warning of warnings) {
         console.warn(`⚠️  ${warning}`)
@@ -124,7 +121,6 @@ export class KeystoneIntrospector {
       }
     }
 
-    // Store access and hooks for reference (not used in migration but useful)
     if (listDefObj.access && typeof listDefObj.access === 'object') {
       list.access = listDefObj.access as Record<string, unknown>
     }
@@ -136,7 +132,6 @@ export class KeystoneIntrospector {
   }
 
   private parseField(name: string, fieldDef: unknown): KeystoneField {
-    // KeystoneJS fields are objects with a type property or function results
     let type = 'unknown'
     let options: Record<string, unknown> = {}
 
@@ -178,7 +173,7 @@ export class KeystoneIntrospector {
           name: field.name,
           type: field.type,
           isRequired,
-          isUnique: false, // KeystoneJS doesn't expose this easily
+          isUnique: false,
           isId: field.name === 'id',
           isList: field.options?.many === true,
         }
@@ -213,16 +208,15 @@ export class KeystoneIntrospector {
     return {
       provider: keystoneSchema.db?.provider || 'unknown',
       models,
-      enums: [], // KeystoneJS doesn't have enums in the same way
+      enums: [],
     }
   }
 
   mapKeystoneTypeToOpenSaas(keystoneType: string): { type: string; import: string } {
-    // KeystoneJS → OpenSaaS is mostly 1:1
     const mappings: Record<string, { type: string; import: string }> = {
       text: { type: 'text', import: 'text' },
       integer: { type: 'integer', import: 'integer' },
-      float: { type: 'decimal', import: 'decimal' }, // No native float - mapped to decimal()
+      float: { type: 'decimal', import: 'decimal' },
       decimal: { type: 'decimal', import: 'decimal' },
       checkbox: { type: 'checkbox', import: 'checkbox' },
       timestamp: { type: 'timestamp', import: 'timestamp' },
@@ -230,7 +224,6 @@ export class KeystoneIntrospector {
       relationship: { type: 'relationship', import: 'relationship' },
       password: { type: 'password', import: 'password' },
       json: { type: 'json', import: 'json' },
-      // Storage field types (from @opensaas/stack-storage)
       image: { type: 'image', import: 'image' },
       file: { type: 'file', import: 'file' },
       virtual: { type: 'virtual', import: 'virtual' },

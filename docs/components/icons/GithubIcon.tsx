@@ -1,9 +1,5 @@
 import type { SVGProps } from 'react'
 
-/**
- * lucide-react removed brand/logo icons (including GitHub) in its v1 major release,
- * so the GitHub mark is vendored locally instead of imported from the package.
- */
 export function GithubIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <svg

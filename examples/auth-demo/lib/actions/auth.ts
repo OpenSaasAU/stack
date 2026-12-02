@@ -12,13 +12,6 @@ import type {
   ResetPasswordInput,
 } from '@opensaas/stack-auth/ui'
 
-/**
- * App-owned auth server actions. The pre-built auth forms submit through these
- * (calling better-auth's server API directly) instead of the browser calling
- * `/api/auth/*`. `createAuth` auto-adds better-auth's `nextCookies` plugin, so
- * the session cookie set inside these actions persists. See ADR-0020.
- */
-
 function errorMessage(err: unknown, fallback: string): string {
   return err instanceof Error && err.message ? err.message : fallback
 }

@@ -2,8 +2,6 @@ import type { OpenSaasConfig, FieldConfig } from '../config/types.js'
 import type { HashedPassword } from '../utils/password.js'
 
 export type InferFieldReadType<TField extends FieldConfig, TOriginal> = TField extends {
-  // Uses `any` here so TypeScript's conditional type inference can pick up the
-  // exact return type `R` from a hook of any signature.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   hooks?: { afterOperation?: (...args: any[]) => infer R }
 }
@@ -13,8 +11,6 @@ export type InferFieldReadType<TField extends FieldConfig, TOriginal> = TField e
   : TOriginal
 
 export type TransformModelFields<
-  // Uses `any` so this constraint accepts Prisma's generated model types, which are
-  // indexed by string keys.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   TModel extends Record<string, any>,
   TFields extends Record<string, FieldConfig>,
@@ -34,7 +30,6 @@ export type TransformResult<
   TListKey extends keyof TConfig['lists'],
   TResult,
 > =
-  // Uses `any` to check whether TResult is an object type that can be transformed.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   TResult extends Record<string, any>
     ? TransformModelFields<TResult, GetListFields<TConfig, TListKey>>

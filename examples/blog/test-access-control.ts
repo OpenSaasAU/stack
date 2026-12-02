@@ -1,18 +1,3 @@
-/**
- * The blog's access-control suite: anonymous, author and non-author reads and
- * writes over every rule `opensaas.config.ts` declares, including the
- * field-level rules on `internalNotes`.
- *
- * Run with `pnpm test`, which is `opensaas dev -- tsx test-access-control.ts`:
- * the Dev database is up, generated and reconciled before the script starts,
- * and is stopped again when it exits. `DATABASE_URL` set points the whole
- * thing at a Postgres of your own instead, which is how CI runs it.
- *
- * The suite reads and writes through the same `getContext` a server action
- * uses — nothing here is a double. It clears the tables it owns before and
- * after a run, so it re-runs against a database a previous run left behind.
- */
-
 import assert from 'node:assert/strict'
 import { ValidationError } from '@opensaas/stack-core'
 import { getContext } from './.opensaas/context.ts'
@@ -26,14 +11,6 @@ async function check(label: string, assertion: () => void | Promise<void>): Prom
   console.log(`  ✓ ${label}`)
 }
 
-/**
- * Empty the tables this suite writes to, under `sudo()` — the rows belong to
- * users the suite invented, and no session it holds may delete another's.
- * Junction rows first: `PostTag` holds the foreign keys.
- *
- * `Settings` is a singleton and the engine refuses to delete one, so it is
- * restored to its declared defaults rather than removed.
- */
 async function reset(): Promise<void> {
   const context = (await getContext()).sudo()
 

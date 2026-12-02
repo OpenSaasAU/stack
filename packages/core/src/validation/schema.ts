@@ -9,7 +9,6 @@ export function generateZodSchema(
   const shape: Record<string, z.ZodTypeAny> = {}
 
   for (const [fieldName, fieldConfig] of Object.entries(fieldConfigs)) {
-    // Virtual fields don't accept input - they only compute output
     if (fieldName === 'id' || fieldConfig.type === 'relationship' || fieldConfig.virtual) {
       continue
     }
@@ -17,7 +16,6 @@ export function generateZodSchema(
     if (fieldConfig.getZodSchema) {
       shape[fieldName] = fieldConfig.getZodSchema(fieldName, operation, defaults)
     } else {
-      // Fallback for custom field types without schema generators
       shape[fieldName] = z.any().optional()
     }
   }

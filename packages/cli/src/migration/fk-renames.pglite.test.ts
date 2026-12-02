@@ -48,7 +48,7 @@ async function introspect(db: PGlite): Promise<LiveSchema> {
   return { columns: columns.rows, constraints: constraints.rows, indexes: indexes.rows }
 }
 
-describe('fk renames against Postgres', () => {
+describe('fk renames against Postgres', { timeout: 60_000 }, () => {
   it('renames the column, constraint and index, then plans nothing', async () => {
     const db = new PGlite()
     await db.exec(`

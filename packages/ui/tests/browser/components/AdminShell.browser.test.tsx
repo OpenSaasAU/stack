@@ -53,7 +53,6 @@ function expectInsideViewport(element: Element) {
   expect(right).toBeLessThanOrEqual(window.innerWidth)
 }
 
-// Only the package's prebuilt CSS is loaded, as in an app with no Tailwind of its own.
 describe('the admin under the prebuilt stylesheet', () => {
   let style: HTMLStyleElement
 
