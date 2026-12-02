@@ -4,26 +4,6 @@ import * as path from 'path'
 import { fileURLToPath } from 'url'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
-/**
- * ADR-0054 withdrew the Node build on the claim that the `.ts` bundle loads
- * natively. This runs the claim: the real `node` binary, no flags, no loader,
- * no bundler, importing `.opensaas/context.ts` for the contract fixture.
- *
- * The bundle under test is written by the real CLI rather than by the writer
- * functions, so what `opensaas generate` actually leaves on disk — including
- * what it does *not* leave — is what is asserted.
- *
- * The probe stops at the point a connection would be opened. `DATABASE_URL` is
- * set so `resolveDatabaseUrl()` resolves, but nothing dials it: `getContext`
- * is never called and `rawOpensaasContext` starts no attempt of its own until
- * something `.then()`s or `.catch()`es it, so what is asserted is that the
- * module graph — the bundle, the config, `@opensaas/stack-core` and
- * `@prisma/orm-postgres/runtime` — loads. better-auth is not exercised here;
- * ADR-0054's amendment says where that anchor went.
- *
- * The scratch tree lives inside this package so node resolution reaches its
- * `node_modules`, and outside `node_modules` itself so type stripping applies.
- */
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const fixtureRoot = path.join(packageRoot, 'tests', 'fixtures', 'contract-project')
 const cliEntry = path.join(packageRoot, 'bin', 'opensaas.js')
@@ -33,11 +13,6 @@ afterAll(() => {
   fs.rmSync(scratchRoot, { recursive: true, force: true })
 })
 
-/**
- * Imports the bundle entry and reports one sentinel line. `.mjs`, not `.ts`, so
- * a failure to strip types in the bundle is the bundle's failure and not the
- * probe's.
- */
 const PROBE = `const mod = await import('./.opensaas/context.ts')
 
 // Nothing is eager anymore, but rawOpensaasContext must still expose a
@@ -89,8 +64,6 @@ describe('the generated bundle loads under plain Node', () => {
   test('the real node binary imports it with no flags', () => {
     fs.writeFileSync(path.join(projectDir, 'probe.mjs'), PROBE, 'utf-8')
 
-    // `spawnSync` cannot be interrupted by vitest's test timeout, so a probe
-    // that never exits would hang the worker rather than fail the test.
     const result = spawnSync(process.execPath, ['probe.mjs'], {
       cwd: projectDir,
       encoding: 'utf-8',

@@ -10,22 +10,6 @@ import {
 import { file, image } from '@opensaas/stack-storage/fields'
 import { richText } from '@opensaas/stack-tiptap/fields'
 
-/**
- * The project CI regenerates to prove `opensaas generate` is deterministic:
- * a second run must leave `prisma/contract.ts`, `prisma.config.ts` and the two
- * emitted artifacts byte-identical. Its lists cover the constructs whose
- * emission is easiest to make unstable — an enum, a named composite index, a
- * one-to-one, a self-reference, a list-only ref, a second namespace, and a
- * computed field whose `needs` names both a relation and a column. Its
- * declared pgvector pack puts the seeded extension contract space under
- * `migrations/` inside the same gate (ADR-0065).
- *
- * `Post`'s third-party fields put `File`, `FileMetadata`, `ImageMetadata` and
- * `JSONContent` into the generated `.opensaas/types.ts`, so `bundle-typecheck`
- * compiles those faces as a real generated project resolves them — including
- * `@opensaas/stack-tiptap`'s `JSONContent` re-export, which exists precisely so
- * a consumer need not resolve `@tiptap/react` itself (#1167 review).
- */
 export default config({
   db: {
     provider: 'postgresql',

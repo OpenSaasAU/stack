@@ -1,7 +1,3 @@
-/**
- * Tests for MigrationWizard
- */
-
 import { describe, it, expect, beforeEach } from 'vitest'
 import { MigrationWizard } from '../src/mcp/lib/wizards/migration-wizard.js'
 import type { IntrospectedSchema } from '../src/migration/types.js'
@@ -81,7 +77,6 @@ describe('MigrationWizard', () => {
       const sessionIdMatch = startResult.content[0].text.match(/sessionId.*?:\s*"([^"]+)"/)
       const sessionId = sessionIdMatch![1]
 
-      // Answer first question (boolean: preserve_database)
       const answerResult = await wizard.answerQuestion(sessionId, true)
 
       expect(answerResult.content[0].text).toContain('Recorded')
@@ -94,7 +89,6 @@ describe('MigrationWizard', () => {
       const sessionIdMatch = startResult.content[0].text.match(/sessionId.*?:\s*"([^"]+)"/)
       const sessionId = sessionIdMatch![1]
 
-      // Try invalid boolean answer
       const invalidResult = await wizard.answerQuestion(sessionId, 'maybe')
 
       expect(invalidResult.content[0].text).toContain('Invalid answer')
@@ -106,7 +100,6 @@ describe('MigrationWizard', () => {
       const sessionIdMatch = startResult.content[0].text.match(/sessionId.*?:\s*"([^"]+)"/)
       const sessionId = sessionIdMatch![1]
 
-      // Answer with "yes"
       const answerResult = await wizard.answerQuestion(sessionId, 'yes')
 
       expect(answerResult.content[0].text).toContain('Recorded')
@@ -118,10 +111,8 @@ describe('MigrationWizard', () => {
       const sessionIdMatch = startResult.content[0].text.match(/sessionId.*?:\s*"([^"]+)"/)
       const sessionId = sessionIdMatch![1]
 
-      // Answer first question (boolean)
       await wizard.answerQuestion(sessionId, true)
 
-      // Try invalid select answer for db_provider
       const invalidResult = await wizard.answerQuestion(sessionId, 'mongodb')
 
       expect(invalidResult.content[0].text).toContain('Invalid')
@@ -133,10 +124,8 @@ describe('MigrationWizard', () => {
       const sessionIdMatch = startResult.content[0].text.match(/sessionId.*?:\s*"([^"]+)"/)
       const sessionId = sessionIdMatch![1]
 
-      // Answer first question
       await wizard.answerQuestion(sessionId, true)
 
-      // Answer second question with valid select
       const answerResult = await wizard.answerQuestion(sessionId, 'postgresql')
 
       expect(answerResult.content[0].text).toContain('Recorded')
@@ -148,12 +137,10 @@ describe('MigrationWizard', () => {
       const sessionIdMatch = startResult.content[0].text.match(/sessionId.*?:\s*"([^"]+)"/)
       const sessionId = sessionIdMatch![1]
 
-      // Progress to auth_methods question (multiselect)
-      await wizard.answerQuestion(sessionId, true) // preserve_database
-      await wizard.answerQuestion(sessionId, 'postgresql') // db_provider
-      await wizard.answerQuestion(sessionId, true) // enable_auth
+      await wizard.answerQuestion(sessionId, true)
+      await wizard.answerQuestion(sessionId, 'postgresql')
+      await wizard.answerQuestion(sessionId, true)
 
-      // Try invalid multiselect
       const invalidResult = await wizard.answerQuestion(sessionId, 'invalid-method')
 
       expect(invalidResult.content[0].text).toContain('Invalid')
@@ -164,12 +151,10 @@ describe('MigrationWizard', () => {
       const sessionIdMatch = startResult.content[0].text.match(/sessionId.*?:\s*"([^"]+)"/)
       const sessionId = sessionIdMatch![1]
 
-      // Progress to auth_methods question
       await wizard.answerQuestion(sessionId, true)
       await wizard.answerQuestion(sessionId, 'postgresql')
       await wizard.answerQuestion(sessionId, true)
 
-      // Answer with array
       const answerResult = await wizard.answerQuestion(sessionId, ['email-password', 'google'])
 
       expect(answerResult.content[0].text).toContain('Recorded')
@@ -181,12 +166,10 @@ describe('MigrationWizard', () => {
       const sessionIdMatch = startResult.content[0].text.match(/sessionId.*?:\s*"([^"]+)"/)
       const sessionId = sessionIdMatch![1]
 
-      // Progress to auth_methods question
       await wizard.answerQuestion(sessionId, true)
       await wizard.answerQuestion(sessionId, 'postgresql')
       await wizard.answerQuestion(sessionId, true)
 
-      // Answer with comma-separated string
       const answerResult = await wizard.answerQuestion(sessionId, 'email-password, github')
 
       expect(answerResult.content[0].text).toContain('Recorded')
@@ -199,14 +182,13 @@ describe('MigrationWizard', () => {
       const sessionIdMatch = startResult.content[0].text.match(/sessionId.*?:\s*"([^"]+)"/)
       const sessionId = sessionIdMatch![1]
 
-      // Answer all questions
-      await wizard.answerQuestion(sessionId, true) // preserve_database
-      await wizard.answerQuestion(sessionId, 'postgresql') // db_provider
-      await wizard.answerQuestion(sessionId, 'no') // enable_auth (use string instead of boolean)
-      await wizard.answerQuestion(sessionId, 'public-read-auth-write') // default_access
-      await wizard.answerQuestion(sessionId, '/admin') // admin_base_path
-      await wizard.answerQuestion(sessionId, []) // additional_features
-      const finalResult = await wizard.answerQuestion(sessionId, 'yes') // confirm (use string instead of boolean)
+      await wizard.answerQuestion(sessionId, true)
+      await wizard.answerQuestion(sessionId, 'postgresql')
+      await wizard.answerQuestion(sessionId, 'no')
+      await wizard.answerQuestion(sessionId, 'public-read-auth-write')
+      await wizard.answerQuestion(sessionId, '/admin')
+      await wizard.answerQuestion(sessionId, [])
+      const finalResult = await wizard.answerQuestion(sessionId, 'yes')
 
       expect(finalResult.content[0].text).toContain('Generated opensaas.config.ts')
       expect(finalResult.content[0].text).toContain('opensaas.config.ts')
@@ -219,10 +201,9 @@ describe('MigrationWizard', () => {
       const sessionIdMatch = startResult.content[0].text.match(/sessionId.*?:\s*"([^"]+)"/)
       const sessionId = sessionIdMatch![1]
 
-      // Answer all questions with auth enabled
       await wizard.answerQuestion(sessionId, true)
       await wizard.answerQuestion(sessionId, 'postgresql')
-      await wizard.answerQuestion(sessionId, true) // enable_auth = true
+      await wizard.answerQuestion(sessionId, true)
       await wizard.answerQuestion(sessionId, ['email-password'])
       await wizard.answerQuestion(sessionId, 'authenticated-only')
       await wizard.answerQuestion(sessionId, '/admin')
@@ -237,10 +218,8 @@ describe('MigrationWizard', () => {
       const sessionIdMatch = startResult.content[0].text.match(/sessionId.*?:\s*"([^"]+)"/)
       const sessionId = sessionIdMatch![1]
 
-      // Verify session exists
       expect(wizard.getSession(sessionId)).toBeDefined()
 
-      // Complete wizard
       await wizard.answerQuestion(sessionId, 'yes')
       await wizard.answerQuestion(sessionId, 'postgresql')
       await wizard.answerQuestion(sessionId, 'no')
@@ -249,7 +228,6 @@ describe('MigrationWizard', () => {
       await wizard.answerQuestion(sessionId, [])
       await wizard.answerQuestion(sessionId, 'yes')
 
-      // Verify session is cleaned up
       expect(wizard.getSession(sessionId)).toBeUndefined()
     })
   })
@@ -283,7 +261,6 @@ describe('MigrationWizard', () => {
 
       const result = await wizard.startMigration('prisma', analysis)
 
-      // The wizard should include questions about skipping auth models
       expect(result.content[0].text).toBeDefined()
     })
 
@@ -332,7 +309,6 @@ describe('MigrationWizard', () => {
     it('should clear completed sessions', () => {
       const wizard = new MigrationWizard()
 
-      // Create a mock completed session
       const session = wizard['sessions']
       session['test-session'] = {
         id: 'test-session',
@@ -353,7 +329,6 @@ describe('MigrationWizard', () => {
     it('should not clear incomplete sessions', () => {
       const wizard = new MigrationWizard()
 
-      // Create a mock incomplete session
       const session = wizard['sessions']
       session['test-session'] = {
         id: 'test-session',
@@ -374,7 +349,6 @@ describe('MigrationWizard', () => {
     it('should clear old sessions', () => {
       const wizard = new MigrationWizard()
 
-      // Create a mock old session (2 hours ago)
       const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000)
       const session = wizard['sessions']
       session['old-session'] = {
@@ -396,7 +370,6 @@ describe('MigrationWizard', () => {
     it('should not clear recent sessions', () => {
       const wizard = new MigrationWizard()
 
-      // Create a mock recent session (5 minutes ago)
       const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000)
       const session = wizard['sessions']
       session['recent-session'] = {

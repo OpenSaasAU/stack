@@ -29,9 +29,6 @@ import {
 import { fieldPackageConfig } from './fixtures/field-package-configs.js'
 import { renderContractModule } from '../src/generator/contract-module.js'
 
-// The rendered module imports `@prisma/orm-postgres/*` and each pack by
-// package name, so it has to be evaluated from a directory whose node
-// resolution reaches this package's `node_modules`.
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const scratchRoot = fs.mkdtempSync(path.join(packageRoot, 'tests', 'tmp-'))
 const tscBinary = path.join(packageRoot, 'node_modules', '.bin', 'tsc')
@@ -91,25 +88,11 @@ const fixtures: { name: string; config: OpenSaasConfig; packs?: PrismaContractPa
   { name: 'long-identifiers', config: longIdentifierConfig },
   { name: 'bigint-default', config: bigIntDefaultConfig },
   { name: 'composite-foreign-key', config: compositeForeignKeyConfig },
-  // `fieldPackageConfig` is typed against `@opensaas/stack-core`'s published
-  // declarations (it mixes in `@opensaas/stack-storage`/`@opensaas/stack-tiptap`
-  // fields, which are themselves built against that surface) while this file's
-  // own fixtures are typed against core's own source tree — two structurally
-  // identical but nominally distinct compilations of the same types. The cast
-  // is a type-only bridge; `deriveContract` runs the same code either way.
   { name: 'field-packages', config: fieldPackageConfig as OpenSaasConfig },
 ]
 
 describe('renderContractModule — the rendered module and the in-process derivation agree', () => {
   for (const { name, config, packs } of fixtures) {
-    // Each case transpiles and evaluates the rendered module through jiti, and
-    // the first to run pays jiti's cold start on top. That is a toolchain cost
-    // this file does not control, and it runs alongside the `tsc`-spawning
-    // compile tests in this package under a coverage-instrumented CI runner,
-    // where it has been observed to stall past vitest's 5 s default (#1291).
-    // Locally it costs ~80 ms uninstrumented and ~260 ms under coverage, so
-    // this budget is orders of magnitude of headroom for scheduling while
-    // still failing well short of the 300 s the tsc tests take.
     test(`${name}: identical contract JSON`, { timeout: 30_000 }, async () => {
       const data = deriveContract(config)
       const source = renderContractModule(data)
@@ -140,8 +123,6 @@ describe('renderContractModule — the module is standalone and literal', () => 
     for (const { config } of fixtures) {
       const source = renderContractModule(deriveContract(config))
       expect(source).not.toContain('process.env')
-      // Every import is a bare package specifier: nothing relative, so
-      // nothing from the app's own tree can reach the module.
       expect(source).not.toMatch(/from '\.\.?\//)
       for (const line of source.split('\n')) {
         if (line.startsWith('import ')) expect(line).toMatch(/from '@prisma\//)
@@ -289,8 +270,6 @@ describe('renderContractModule — the callback binds `gen` exactly when the mod
 
 describe('renderContractModule — the rendered module is valid TypeScript for the CLI to emit', () => {
   test('every fixture renders a module whose evaluation succeeds', async () => {
-    // A syntax error, an unbound identifier or a mis-ordered declaration would
-    // fail here rather than at `prisma contract emit` in a user's project.
     for (const { name, config } of fixtures) {
       const contract = await evaluateRendered(
         `${name}-syntax`,
@@ -301,14 +280,10 @@ describe('renderContractModule — the rendered module is valid TypeScript for t
   })
 
   test('the scratch evaluation directory is outside the OS temp root by design', () => {
-    // Resolution has to reach this package's node_modules, which a directory
-    // under os.tmpdir() cannot do.
     expect(scratchRoot.startsWith(os.tmpdir())).toBe(false)
   })
 
   test('every fixture type-checks under erasableSyntaxOnly and verbatimModuleSyntax', () => {
-    // ADR-0054: the emitted bundle loads natively under Node, so nothing the
-    // generator writes may need a transform beyond stripping types.
     const dir = path.join(scratchRoot, 'typecheck')
     fs.mkdirSync(dir, { recursive: true })
     for (const { name, config } of fixtures) {
@@ -347,13 +322,6 @@ describe('renderContractModule — the rendered module is valid TypeScript for t
   }, 120_000)
 })
 
-/**
- * The structural deep-equal above cannot see any of this: an identifier
- * collision throws (or silently binds the wrong value) only when the module is
- * evaluated, and a broken string literal fails to parse. The `hostile-names`
- * fixture is in the list above, so the evaluation and `tsc` passes cover it;
- * these assertions name what it is there to hold.
- */
 describe('renderContractModule — names and values the renderer has to survive', () => {
   const source = renderContractModule(deriveContract(hostileNamesConfig))
 
@@ -380,13 +348,11 @@ describe('renderContractModule — names and values the renderer has to survive'
       .split('\n')
       .find((line) => line.includes('.default(') && line.includes('a CRLF'))
 
-    // One line: an unescaped CR, LF, U+2028 or U+2029 would have split it.
     expect(rendered).toBeDefined()
     expect(rendered).toContain("it\\'s \\\\ a quote")
     expect(rendered).toContain('\\r\\n a CRLF')
     expect(rendered).toContain('\\u2028 a line separator')
     expect(rendered).toContain('\\u2029 a paragraph separator')
-    // Non-ASCII needs no escape; the file is written UTF-8.
     expect(rendered).toContain('café')
   })
 

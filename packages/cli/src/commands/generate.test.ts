@@ -31,7 +31,6 @@ import {
   GenerationFailedError,
 } from './generate.js'
 
-// Mock ora module
 vi.mock('ora', () => ({
   default: vi.fn(() => ({
     start: vi.fn().mockReturnThis(),
@@ -41,7 +40,6 @@ vi.mock('ora', () => ({
   })),
 }))
 
-// Mock chalk module
 vi.mock('chalk', () => ({
   default: {
     bold: vi.fn((str) => str),
@@ -57,12 +55,10 @@ describe('Generate Command Integration', () => {
   let tempDir: string
 
   beforeEach(() => {
-    // Create temp directory for testing
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'generate-test-'))
   })
 
   afterEach(() => {
-    // Clean up
     if (fs.existsSync(tempDir)) {
       fs.rmSync(tempDir, { recursive: true, force: true })
     }
@@ -88,7 +84,6 @@ describe('Generate Command Integration', () => {
       },
     }
 
-    /** Everything `generateCommand` writes, minus the emit shell-out. */
     function writeAll(cwd: string, forConfig: OpenSaasConfig = config) {
       const { paths, crossReferences } = resolveOutputPaths(
         cwd,
@@ -319,8 +314,6 @@ describe('Generate Command Integration', () => {
     })
 
     it('reports a non-compliant field with a friendly message instead of a stack trace', () => {
-      // Simulate a misimplemented (e.g. third-party) field that never
-      // describes its storage to the contract.
       const brokenField = text()
       delete brokenField.getContractField
 
@@ -344,11 +337,9 @@ describe('Generate Command Integration', () => {
       })
 
       const message = formatFieldValidationErrors(errors)
-      // Friendly, actionable message naming the list, field, and member...
       expect(message).toContain('Post.title')
       expect(message).toContain('getContractField()')
       expect(message).toContain('self-containment contract')
-      // ...and explicitly not a raw stack trace.
       expect(message).not.toContain('at Object.')
       expect(message).not.toContain('.js:')
     })
@@ -376,16 +367,6 @@ describe('Generate Command Integration', () => {
       expect(message).toContain('User.name')
     })
 
-    /**
-     * `getContractField` is a field's own refusal seam — `@opensaas/stack-rag`'s
-     * `embedding()` throws out of it for an impossible `dimensions` or an
-     * `opclass` that disagrees with the distance function. `generate` runs the
-     * field gate first of all, and the config-surface step after it re-reads
-     * every descriptor and turns such a throw into a `field-descriptor-error`
-     * refusal — `❌ Error: <message>` plus `GenerationFailedError`. So the gate
-     * reading a descriptor must not let one past it, and derivation is never
-     * reached.
-     */
     it('leaves a field descriptor’s refusal to the config-surface step that reports it', () => {
       const refusalMessage = 'embedding "Article.embedding": dimensions must be at most 2000'
       const refusing: FieldConfig = {
@@ -495,10 +476,6 @@ describe('Generate Command Integration', () => {
     })
 
     it('accepts a mutually recursive needs declaration, which is now one hop each way', () => {
-      // The set is one hop and non-transitive (ADR-0051), so a declaration
-      // that used to form a cycle across two lists has nothing left to cycle
-      // through. `validateNeedsClosureDepth` and its 'cycle'/'depth' refusals
-      // are deleted with the runtime fold that needed them.
       const config: OpenSaasConfig = {
         db: { provider: 'postgresql' },
         lists: {
@@ -585,10 +562,6 @@ describe('Generate Command Integration', () => {
 
     beforeEach(() => {
       originalCwd = process.cwd()
-      // A caller with something to keep alive (the dev loop) must be able to
-      // catch a refusal and clean up — `process.exit` would skip its `finally`
-      // no matter where the call happened, so the contract is that this
-      // never runs, not that its result goes unobserved.
       exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
         throw new Error('generateCommand must not call process.exit')
       })
@@ -774,9 +747,6 @@ export default {
     it('loads the project .env before reading the config, the same as `dev`', async () => {
       process.chdir(tempDir)
       fs.writeFileSync(path.join(tempDir, '.env'), 'GENERATE_ENV_LOADING_TEST=from-dotenv\n')
-      // Fails fast at field validation — no plugin hooks, contract derivation
-      // or Prisma shell-out — while still exercising the same path a config
-      // reading `process.env` at module scope would (#1403).
       fs.writeFileSync(
         path.join(tempDir, 'opensaas.config.ts'),
         "export default { db: { provider: 'postgresql' }, " +

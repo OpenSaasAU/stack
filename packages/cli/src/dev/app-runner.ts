@@ -110,10 +110,6 @@ export function createAppRunner(options: AppRunnerOptions): AppRunner {
     return spawn(file, args, { cwd: options.cwd, stdio: 'inherit', env, shell: usesShell })
   }
 
-  // `shell: true` makes the tracked child cmd.exe, not the shim it runs —
-  // `next.cmd`'s own `next-server` process is cmd.exe's child, not ours.
-  // `target.kill()` would only stop the wrapper and orphan the real app.
-  // `taskkill /t` reaches the whole tree from the wrapper's pid.
   const killChild = (target: ChildProcess, signal: 'SIGINT' | 'SIGTERM'): void => {
     if (usesShell && target.pid !== undefined) {
       spawn('taskkill', ['/pid', String(target.pid), '/t', '/f'])
@@ -129,9 +125,6 @@ export function createAppRunner(options: AppRunnerOptions): AppRunner {
     isRunning,
 
     kill(signal) {
-      // Cancels a restart the loop asked for and the child has not answered
-      // yet: without this the pending `exit` respawns the app instead of
-      // resolving `run()`, and the loop never reaches its shutdown.
       restarting = false
       if (isRunning() && child !== undefined) killChild(child, signal)
     },
