@@ -20,26 +20,10 @@ import { mcpReadableList, readableAmong } from './reachability.js'
 import { relationFieldOf, type McpRelation } from './relation-member.js'
 import { coerceWhereIds, foreignKeyVisibility, idBoundaryRefusal } from './where-id-boundary.js'
 
-/** A scalar/virtual field in a `fields` projection is selected by naming it `true` — this advertises that, not the field's own value shape (`fieldToJsonSchema`, used for `create`/`update`, is a different schema entirely). */
 function scalarSelectorSchema(fieldName: string): Record<string, unknown> {
   return { type: 'boolean', description: `Include the "${fieldName}" field` }
 }
 
-/**
- * `id` is added to every list automatically; `createdAt`/`updatedAt` are
- * added only where the list actually carries them — an auto-timestamp
- * (`db.timestamps`, ADR-0004) or a field the list declares itself. All three,
- * where present, are excluded from `listConfig.fields` handling and need
- * their own selector entries at every level a `fields` projection can name
- * fields — a scalar-only loop over `listConfig.fields` would otherwise never
- * advertise or accept them. `id` is additionally forced into every selection
- * this module composes, never left to the caller: a record projected down to
- * none of its own identifying columns cannot be the target of a follow-up
- * `update`/`delete` call.
- *
- * `systemFields` is the list's actual set — `getListDependencies(config,
- * listKey).systemFields` — never assumed present on every list.
- */
 function systemFieldProperties(systemFields: readonly string[]): Record<string, unknown> {
   const properties: Record<string, unknown> = {
     id: {
@@ -75,13 +59,6 @@ export class McpProjectionRefusedError extends Error {
   }
 }
 
-/**
- * Resolve a relation field's target list, or `null` if it should not be
- * advertised/selectable at all: its MCP tools are disabled (ADR-0033 — a list
- * with `mcp.enabled: false` is unreachable through MCP, including as a
- * relation target), or this session's operation-level `query` access on it is
- * denied outright.
- */
 async function relatedListIfVisible(
   relation: McpRelation,
   config: OpenSaasConfig,
@@ -94,10 +71,6 @@ async function relatedListIfVisible(
   return { listName: relation.relatedList, listConfig }
 }
 
-/**
- * One field of a list this session may be told about, carrying its relation
- * target already resolved so that no second caller re-decides visibility.
- */
 type AdvertisableField = {
   name: string
   relation: {
@@ -131,31 +104,6 @@ async function decideField(
   return { name: fieldName, relation: { many: relation.many, ...related } }
 }
 
-/**
- * The fields of `listConfig` this session may be told about, in declaration
- * order: a field whose `read` rule is row-independent and denies is omitted, a
- * row-dependent one stays (it may pass for rows the session owns), and a
- * relation whose target list this session cannot reach at all is omitted as
- * well — ADR-0053.
- *
- * This is the one place the read vocabulary is decided. Both the advertised
- * schema and the refusal `resolveFieldsProjection` raises for an unnamed field
- * read it, so a dropped name is indistinguishable from one that never existed;
- * deriving either from `listConfig.fields` directly would leak back what the
- * schema withheld.
- *
- * `relationsSelectable: false` additionally drops relations, which is the
- * level-2 vocabulary (a relation named there terminates).
- *
- * Every call site decides a vocabulary — the advertised `tools/list` schema,
- * or the set `resolveFieldsProjection` validates a caller's `fields` argument
- * against (#1361) — never a fetched row, so a rule that throws while deciding
- * ANY field here (not only ones a caller happens to have named) is always
- * contained via {@link decideAdvertisement}: that field is simply absent from
- * the vocabulary this call returns, and the rule itself still runs — and can
- * still throw — the moment a caller-named field's value is actually read off
- * a fetched row.
- */
 async function advertisableFields(
   listKey: string,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- ListConfig must accept any TypeInfo
@@ -302,7 +250,6 @@ export interface ResolvedFieldsProjection {
   toWire(rows: readonly OrmRow[]): OrmRow[]
 }
 
-/** The per-parent page a nested relation entry asked for, under the standing caps. */
 function nestedPage(entry: Record<string, unknown>): { limit: number; offset?: number } {
   const requested = typeof entry.take === 'number' ? entry.take : MCP_NESTED_TAKE_DEFAULT
   return {
@@ -311,19 +258,6 @@ function nestedPage(entry: Record<string, unknown>): { limit: number; offset?: n
   }
 }
 
-/**
- * The refinement one relation entry lowers to.
- *
- * A to-one is its own selection. A to-many is that selection under the entry's
- * `where`, sort and per-parent page. `count: true` becomes one `combine` with
- * the rows under `items` and the count under `count` — one include, one
- * correlated subquery, and the `{ items, count }` shape the tool already
- * returns. The count branch is composed off the unpaged refinement, so it
- * counts the relation rather than the page.
- *
- * A count asked for without `fields` takes that same shape rather than a bare
- * `count()`, and `ResolvedFieldsProjection.toWire` drops the rows afterwards.
- */
 function relationRefinement(
   entry: Record<string, unknown>,
   selection: readonly string[],
@@ -394,8 +328,6 @@ export async function resolveFieldsProjection(
   const advertisableByName = new Map(advertisable.map((field) => [field.name, field]))
   const systemFields = getListDependencies(config, listKey).systemFields
 
-  // `id` is always selected, whether or not the caller asked for it — see
-  // `systemFieldProperties`'s doc comment.
   const selection = new Set<string>(['id'])
   const relations: { name: string; refine: Refinement }[] = []
   const countOnly: string[] = []
@@ -450,18 +382,12 @@ export async function resolveFieldsProjection(
       }
     }
 
-    // Type-check each key before it reaches the engine — a malformed value
-    // here would otherwise surface as a refusal about the related list rather
-    // than about the selector shape that was expected.
     if (
       entry.where !== undefined &&
       (entry.where === null || typeof entry.where !== 'object' || Array.isArray(entry.where))
     ) {
       throw new McpProjectionRefusedError(`"${listKey}.${fieldName}.where" must be an object.`)
     }
-    // The id boundary coercion (ADR-0048, #1368) reaches this nested `where`
-    // too: it filters the RELATED list's own rows, so a malformed id here
-    // refuses the whole request exactly as one at the root does.
     if (entry.where !== undefined) {
       const nestedWhere = entry.where as Record<string, unknown>
       assertWhereWithinLimits(nestedWhere)
@@ -589,12 +515,6 @@ export async function resolveFieldsProjection(
       if (countOnly.length === 0) return [...rows]
       return rows.map((row) => {
         const wire: OrmRow = { ...row }
-        // A key Field Visibility stripped (a denied relation) is absent from
-        // `wire` entirely and must stay that way. A key that IS present but
-        // whose value `combinedCount` doesn't recognise as `{ items, count }`
-        // is the unreached case this guards: the fallback must not be the raw
-        // value, which can carry the relation's own rows — a count-only field
-        // must never put rows on the wire (issue #1369).
         for (const name of countOnly) {
           if (!Object.hasOwn(wire, name)) continue
           wire[name] = combinedCount(wire[name]) ?? 0
@@ -605,7 +525,6 @@ export async function resolveFieldsProjection(
   }
 }
 
-/** The `count` of a `{ items, count }` value, where Field Visibility left one. */
 function combinedCount(value: unknown): number | undefined {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined
   if (!('count' in value)) return undefined

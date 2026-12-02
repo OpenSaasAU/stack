@@ -1,9 +1,3 @@
-// The config-aware half of error normalisation (ADR-0042): resolving a
-// classified unique violation to the OpenSaas fields it hit, through the
-// constraint map the generator emitted. The classification itself, and the
-// error classes, live in `database-errors.ts` — a leaf the Engine stamp can
-// import.
-
 import type { OpenSaasConfig } from '../config/types.js'
 import type { ConstraintMap } from '../contract/dependencies.js'
 import { deriveConstraintMap } from '../contract/dependencies.js'
@@ -44,9 +38,6 @@ export function getConstraintMap(config: OpenSaasConfig): ConstraintMap {
   return map
 }
 
-// A camelCase field name (e.g. a relationship's `tenantId` foreign key) needs
-// its word boundary split before title-casing, or it reads as one run-together
-// word ("Tenantid") in a user-facing unique-constraint message.
 function humanizeFieldName(fieldName: string): string {
   const spaced = fieldName.replace(/([a-z0-9])([A-Z])/g, '$1 $2')
   return spaced.charAt(0).toUpperCase() + spaced.slice(1)

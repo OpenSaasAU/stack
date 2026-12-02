@@ -49,7 +49,6 @@ export interface ChainedNeedsWarning {
 
 type Needs = readonly string[] | NeedsObject
 
-/** A plain-JS config can put anything here, so nothing narrower is assumed. */
 function isNeedsObject(value: unknown): value is NeedsObject {
   if (typeof value !== 'object' || value === null) return false
   const proto: unknown = Object.getPrototypeOf(value)
@@ -60,7 +59,6 @@ function isStringArray(value: unknown): value is readonly string[] {
   return Array.isArray(value) && value.every((entry) => typeof entry === 'string')
 }
 
-/** A `needs` declaration as the author would write it. */
 function renderNeeds(needs: true | Needs): string {
   if (needs === true) return 'true'
   if (isNeedsArray(needs)) return `[${needs.map((name) => `'${name}'`).join(', ')}]`
@@ -68,7 +66,6 @@ function renderNeeds(needs: true | Needs): string {
   return entries.length === 0 ? '{}' : `{ ${entries.join(', ')} }`
 }
 
-/** The declaration holding only the entry at `path`, as the author would write it. */
 function renderPath(path: readonly string[], arrayForm: boolean): string {
   const [last] = path.slice(-1)
   return path
@@ -201,10 +198,8 @@ function isComputed(config: OpenSaasConfig, listKey: string, fieldKey: string): 
 
 type NeedsNode = Map<string, NeedsNode | true>
 
-/** How deep a suggested replacement spells a chain out. */
 const CHAIN_MAX_DEPTH = 4
 
-/** Past this many characters a suggested replacement is cut short in the message. */
 const REPLACEMENT_MAX_LENGTH = 1000
 
 /**

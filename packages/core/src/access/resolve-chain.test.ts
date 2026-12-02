@@ -8,21 +8,10 @@ import { getContext } from '../context/index.js'
 import { RESOLVE_CHAIN_MAX_LENGTH } from './depth-limits.js'
 import { ResolveOutputCycleError } from './errors.js'
 
-/**
- * The resolve chain (#844, ADR-0023): what happens when a `resolveOutput` hook
- * issues its own read, whose Field Visibility pass runs another hook.
- *
- * A cycle is refused loudly; a merely long chain is a cost limit that omits
- * the field and warns. Both are exercised through real reads on a real
- * database, so the chain is the one the engine actually threads rather than
- * one a double let through.
- */
-
 const BOOT = 120_000
 
 const OPEN = { query: () => true, create: () => true }
 
-/** Two lists with no relationship between them; only their hooks read each other. */
 function schemaConfig(): OpenSaasConfig {
   return {
     db: { provider: 'postgresql', timestamps: true },
@@ -65,7 +54,6 @@ describe('the resolve chain', () => {
     return getContext(config, orm, session, undefined, false, undefined, undefined, harness.client)
   }
 
-  /** One row per list a test reads, so a hook's own read has something to walk. */
   async function seed(lists: readonly string[]): Promise<void> {
     const sudo = harness.context.sudo()
     for (const list of lists) await sudo.db[list].create({ data: { name: list } })
@@ -178,10 +166,6 @@ describe('the resolve chain', () => {
     BOOT,
   )
 
-  /**
-   * A chain that terminates but is longer than the cap. It is a cost limit,
-   * not a denial, so the field is omitted and the read still answers.
-   */
   test(
     'an acyclic chain past the cap omits the field and warns once, without throwing',
     async () => {
@@ -225,11 +209,6 @@ describe('the resolve chain', () => {
     BOOT,
   )
 
-  /**
-   * The chain is per-invocation, not a counter shared across a read. Two
-   * sibling rows each start at length 1, so neither pushes the other over the
-   * cap and both compute.
-   */
   test(
     'sibling rows each observe their own chain rather than a shared counter',
     async () => {

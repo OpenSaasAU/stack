@@ -83,9 +83,6 @@ async function runHookPipeline(args: HookPipelineArgs): Promise<HookPipelineResu
     item,
   )
 
-  // Must run after resolveInput hooks and before validation, so a
-  // required-with-default field passes `isRequired` on an omitted input
-  // instead of failing it (see applyCreateDefaults, issue #615).
   const defaultedFields = new Set<string>()
   if (operation === 'create') {
     resolvedData = applyCreateDefaults(resolvedData, listConfig.fields, defaultedFields)
@@ -122,17 +119,12 @@ async function runHookPipeline(args: HookPipelineArgs): Promise<HookPipelineResu
     item,
   )
 
-  // Unlike an access-denied `context.db` operation, a validation failure
-  // throws rather than returning null/[] — validation is never silent.
   const validation = validateFieldRules(resolvedData, listConfig.fields, operation, defaults)
   if (validation.errors.length > 0) {
     throw new ValidationError(validation.errors, validation.fieldErrors)
   }
   Object.assign(resolvedData, validation.coerced)
 
-  // Runs only once the logical value has passed validation above (#789) — a
-  // multi-column field validated after splitting could see an unrecognised
-  // value silently become null/undefined columns instead of throwing.
   const splitData = await splitMultiColumnFields(
     inputData,
     resolvedData,

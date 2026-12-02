@@ -1,18 +1,3 @@
-// Include refinements: the caller's include tree, resolved into a plan whose
-// every key the config declares and whose every level carries the related
-// list's Access Filter as a refinement `where`. Nothing here imports the ORM —
-// the plan meets a collection in `read.ts`. See ADR-0043, ADR-0044, ADR-0051,
-// ADR-0058, ADR-0061 and ADR-0064.
-//
-// Known limits
-//
-// - The pre-query omission is observable. A relation the caller may not read
-//   comes back absent while an undeclared one is refused, so relation NAMES
-//   can be enumerated by a caller who can already read the list. Relation
-//   names are configuration rather than data, and closing it would mean either
-//   fetching every denied relation or varying the refusal by session — see
-//   {@link isDeniedBeforeQuery}.
-
 import type { FieldConfig, ListConfig, TypeInfo } from '../config/types.js'
 import { classifyRowIndependentRead } from '../access/field-access.js'
 import { resolveDeclaredDependencies, type RelationTree } from '../access/declared-dependencies.js'
@@ -313,7 +298,6 @@ const RESERVED_COMBINE_KEYS: ReadonlySet<string> = new Set([
   DECLARED_COUNT_BRANCH_KEY,
 ])
 
-/** A resolved reduction: every branch's predicates already carry the Access Filter. */
 type ReducePlan =
   | { readonly kind: 'count' }
   | { readonly kind: 'combine'; readonly branches: readonly CombineBranchPlan[] }
@@ -500,14 +484,8 @@ export function orderList(order: OrderBy | readonly OrderBy[]): readonly OrderBy
   return isOrderList(order) ? order : [order]
 }
 
-/**
- * The request behind a refinement value. A `WeakMap` rather than a property so
- * the refinement stays as opaque as the wrapper it belongs to (ADR-0041): a
- * caller holding one can reach nothing but the methods above.
- */
 const requests = new WeakMap<SecuredRefinement, IncludeRequest>()
 
-/** The request behind a reduction value, held for the same reason. */
 const reductions = new WeakMap<SecuredReduction, IncludeRequest>()
 
 function reduction(request: IncludeRequest): SecuredReduction {
@@ -578,11 +556,8 @@ interface IncludeTarget {
   relatedListName: string
   relatedListConfig: ListConfig<TypeInfo>
   arity: 'one' | 'many'
-  /** The relationship field this key names, or `undefined` for a synthetic back-relation. */
   fieldConfig: FieldConfig | undefined
-  /** The declared field whose `read` rule gates this key: the key's own field, or a synthetic's source field. */
   readGate: FieldConfig
-  /** The contract member name of the foreign key this side owns. */
   foreignKey: string | undefined
 }
 
@@ -594,17 +569,6 @@ export interface ForeignKeyOwner {
   readonly foreignKey: string
 }
 
-/**
- * Every to-one relationship field on this list that owns a foreign-key
- * column — whether or not this read included or declared it.
- *
- * The foreign key is on the row unconditionally (ADR-0043): Prisma returns it
- * regardless of `include`. `resolveInclude` only ever resolves a relation this
- * read actually named or declared, so a to-one nobody asked for has no
- * {@link IncludePlan} entry and nothing narrows its column — the gap issue
- * #1243 closes. `narrowForeignKeysAt` (`field-visibility.ts`) is what
- * actually does that narrowing; this is the enumeration it reads.
- */
 function foreignKeyOwningRelations(ctx: LevelContext): ForeignKeyOwner[] {
   const owners: ForeignKeyOwner[] = []
   for (const member of resolveListMembers(ctx.config, ctx.listName).members.values()) {
@@ -644,18 +608,6 @@ function declaredIncludeTarget(member: DeclaredFieldMember, ctx: ResolveContext)
   }
 }
 
-/**
- * Resolve an include key against the list config. A synthetic back-relation
- * (`from_<SourceList>_<field>`, what a list-only `ref` puts on the target
- * list) resolves to the declared field it stands for, so it is scoped by the
- * source list's `query` access exactly as a declared relation would be
- * (ADR-0061). Anything else — an undeclared key, a scalar, the foreign-key
- * column a to-one implies — is refused with the message an undeclared key
- * gets, so this refusal carries no more than the key's own name back: a
- * read-gated relation resolves here exactly as a readable one does, and the
- * omission that follows is the only thing that separates them (ADR-0031, and
- * the `Known limits` note above).
- */
 function resolveIncludeTarget(name: string, ctx: ResolveContext): IncludeTarget {
   const member = memberOf(name, ctx)
   switch (member.kind) {
@@ -683,19 +635,6 @@ function resolveIncludeTarget(name: string, ctx: ResolveContext): IncludeTarget 
   }
 }
 
-/**
- * Whether this session is denied this relation whatever the row, so the
- * caller's own view of it is left out of the query (ADR-0044). Only a
- * **row-independent** denial answers: a rule that reaches into `item` cannot
- * be answered without one, so the relation is fetched and Field Visibility
- * decides. Never asked of a declared branch, which a denial does not reach
- * (ADR-0051).
- *
- * It is observable — see the `Known limits` note at the top of this module.
- * ADR-0031's indistinguishable refusal covers the KEY resolution above, which
- * answers identically for a readable and a read-denied relation; it does not
- * extend to the omission, whose whole purpose is to leave the relation out.
- */
 async function isDeniedBeforeQuery(target: IncludeTarget, ctx: ResolveContext): Promise<boolean> {
   if (!ctx.checkFieldRead) return false
   if (target.readGate.access === undefined) return false
@@ -736,10 +675,6 @@ async function resolveInclude(
     listConfig: target.relatedListConfig,
   }
 
-  // Resolved before the omission is decided, so a refinement naming a key the
-  // related list does not declare is refused whether or not this session may
-  // see the relation. Deciding the omission first would make the presence of
-  // the refusal itself say which relations are readable (ADR-0031).
   const predicates: WherePlan[] = []
   for (const predicate of request.predicates) {
     assertWhereWithinLimits(predicate)
@@ -778,10 +713,6 @@ async function resolveInclude(
     ? await resolveReduce(request, target, ctx, related, access)
     : undefined
 
-  // A relation that is both reduced and a live declared dependency of a
-  // sibling computed field must satisfy both: the reduction's own value for
-  // the caller, and real rows for the declaring hook's `needs` (#1357). A
-  // `combine` rows branch is the caller's own view, so it never stands in.
   const declaredRows =
     liveDeclaredDependency && reduce !== undefined
       ? access.kind !== 'true'
@@ -830,11 +761,6 @@ async function resolveInclude(
   }
 }
 
-/**
- * A branch only the widening asked for: the related list's `query` access and
- * its full stored width, and nothing but what the declaration spelled out
- * beneath it.
- */
 async function resolveDeclared(
   name: string,
   ctx: ResolveContext,
@@ -871,11 +797,6 @@ async function resolveDeclared(
   }
 }
 
-/**
- * An unshaped caller include, carrying what the level above declared beneath
- * it. What only the level above declared is withheld from this level's own
- * rules and hooks: it is not theirs (ADR-0085).
- */
 async function withDeclaredBeneath(
   own: readonly IncludePlan[],
   ctx: ResolveContext,
@@ -910,12 +831,6 @@ async function resolveDeclaredBeneath(
   return plans
 }
 
-/**
- * The request whose `select` and nested includes decide what one relation's
- * value looks like. For a `combine` that is its rows branch: the rest of the
- * engine — the projection, the widening, Field Visibility, the foreign-key
- * pass — then sees the combined relation exactly as it sees an ordinary one.
- */
 function rowsBranchOf(request: IncludeRequest): IncludeRequest | undefined {
   if (request.reduce?.kind !== 'combine') return undefined
   return request.reduce.branches.find((branch) => branch.kind === 'rows')?.request
@@ -961,7 +876,6 @@ async function isRowDependentSyntheticRead(
   return answer === 'row-dependent'
 }
 
-/** Refuse what a count cannot honour, naming the member the caller wrote. */
 function checkReducible(request: IncludeRequest, listName: string): void {
   const member =
     request.orders.length > 0
@@ -978,14 +892,6 @@ function checkReducible(request: IncludeRequest, listName: string): void {
   if (member !== undefined) throw new UnreducibleRefinementError(listName, request.name, member)
 }
 
-/**
- * Resolve a reduction over an already-resolved relation.
- *
- * Every branch is resolved against the related list's own context and carries
- * the related list's `query` access itself, so a branch is scoped by what the
- * session may see rather than by whatever a sibling branch composed — which is
- * what makes `combine`'s subqueries independent (ADR-0041).
- */
 async function resolveReduce(
   request: IncludeRequest,
   target: IncludeTarget,

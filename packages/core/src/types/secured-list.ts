@@ -21,7 +21,6 @@ import type { RelationValue, Row, StoredRow, SystemFieldKey } from './rows.js'
  */
 export type ListIdentityWhere<C, K extends string> = { id: ListId<C, K> }
 
-// ── selection ─────────────────────────────────────────────────────────────
 
 /** Nested `select`/`include` on a relation the caller named. */
 export type SubArgs<C, R extends RemainderBase, K extends keyof R & string> = {
@@ -102,7 +101,6 @@ export type QueryResult<C, R extends RemainderBase, K extends keyof R & string, 
     : Row<C, R, K> & IncludeMembers<C, R, K, I>
   : SelectResult<C, R, K, S>
 
-// ── operation arguments ───────────────────────────────────────────────────
 
 export type CreateArgs<C, R extends RemainderBase, K extends keyof R & string> = {
   data: CreateInput<C, R, K>

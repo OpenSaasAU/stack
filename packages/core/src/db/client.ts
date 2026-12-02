@@ -3,12 +3,6 @@ import type { PostgresOptionsBase, PostgresOptions } from '@prisma/orm-postgres/
 import type { DatabaseClientConfig } from '../config/types.js'
 import { findDatabaseConnection, resolveDatabaseUrl, type DatabaseUrlLookupOptions } from './url.js'
 
-/**
- * Prisma's own pool waits 20 s for a connection; pg's default is `0` — wait
- * forever. A hand-built pool is not covered by rc.8's `poolOptions`, which
- * `toRuntimeBinding()` applies to `kind: 'url'` bindings only, so the ceiling
- * has to be set here or a stuck checkout wedges the single connection silently.
- */
 const DEV_CONNECTION_TIMEOUT_MS = 20_000
 
 type PostgresBindingOptions = PostgresOptions<never>
@@ -82,12 +76,6 @@ export function resolveRuntimeConnection(
   const { url, provenance } = resolveDatabaseUrl(options)
 
   if (provenance === 'dev-database') {
-    // `pglite-socket` multiplexes every connection onto one PGlite session, so
-    // a client spreading work across a pool corrupts its own session state,
-    // and the marker's first-use read deadlocks a request that opens a
-    // transaction. Both are properties of the Dev database, not of Postgres:
-    // do not lift either to the `url` branch, and do not drop them here
-    // (ADR-0063).
     return {
       pg: new Pool({
         connectionString: url,

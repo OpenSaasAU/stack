@@ -7,14 +7,6 @@ import type { StackContext } from '../types/context.js'
 import { ValidationError } from '../hooks/index.js'
 import { getContext } from './index.js'
 
-/**
- * `context.serverAction` — the admin UI's one write entry point — over a real
- * database (#736, #758, #761).
- *
- * The recurring property is error hygiene: whatever fails inside, the client
- * gets a stack-authored message and the operator gets the real one in the log.
- */
-
 const BOOT = 120_000
 
 const OPEN = { query: () => true, create: () => true, update: () => true, delete: () => true }
@@ -49,7 +41,6 @@ function schemaConfig(): OpenSaasConfig {
   }
 }
 
-/** The schema config carrying one bulk action, with the parts a test varies. */
 function withBulkAction(overrides?: Partial<BulkAction>): OpenSaasConfig {
   const base = schemaConfig()
   base.lists.Post.ui = {
@@ -77,7 +68,6 @@ function withBulkAction(overrides?: Partial<BulkAction>): OpenSaasConfig {
   return base
 }
 
-/** The schema config carrying one Row action, with the parts a test varies. */
 function withRowAction(overrides?: Partial<RowAction>): OpenSaasConfig {
   const base = schemaConfig()
   base.lists.Post.ui = {
@@ -102,7 +92,6 @@ function withRowAction(overrides?: Partial<RowAction>): OpenSaasConfig {
   return base
 }
 
-/** The shape a Postgres driver raises, before the stack normalises it. */
 function driverError(message: string, sqlState: string): Error {
   return Object.assign(new Error(message), { kind: 'sql_query', sqlState, constraint: undefined })
 }
@@ -557,11 +546,6 @@ describe('context.serverAction', () => {
       BOOT,
     )
 
-    /**
-     * A per-id Silent failure is absorbed into the handler's own count. The
-     * outcome must not say which id was denied — that is the leak the count
-     * exists to avoid.
-     */
     test(
       'a per-id denial is absorbed into the count and never named',
       async () => {
@@ -756,7 +740,6 @@ describe('context.serverAction', () => {
       )
     })
 
-    /** #761: an unexpected bug inside a handler must not travel to the client. */
     test(
       'a handler that throws a plain Error yields a generic message, and logs the real one',
       async () => {

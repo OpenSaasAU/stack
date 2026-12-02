@@ -6,7 +6,7 @@ import type { z } from 'zod'
 import type { PostgresOptionsBase, PostgresOptions } from '@prisma/orm-postgres/runtime'
 
 export type FieldType =
-  'text' | 'integer' | 'checkbox' | 'timestamp' | 'password' | 'select' | 'relationship' | string // Allow custom field types from third-party packages
+  'text' | 'integer' | 'checkbox' | 'timestamp' | 'password' | 'select' | 'relationship' | string
 
 /**
  * Field-level hook argument types (exported for user annotations)
@@ -1287,7 +1287,7 @@ export type RelationshipField<
   TKey extends FieldKeys<TTypeInfo['fields']> = FieldKeys<TTypeInfo['fields']>,
 > = BaseFieldConfig<TTypeInfo, TKey> & {
   type: 'relationship'
-  ref: string // Format: 'ListName.fieldName' or 'ListName'
+  ref: string
   many?: boolean
   /**
    * Controls whether the foreign key column carries a contract-level index
@@ -1520,16 +1520,6 @@ export type FieldsWithTypeInfo<TTypeInfo extends TypeInfo> =
     ? { [key: string]: WithTypeInfo<TTypeInfo> }
     : { [K in FieldKeys<TTypeInfo['fields']>]?: WithTypeInfo<TTypeInfo, K> }
 
-/**
- * Parse TypeScript type string to actual type
- * Handles: 'string', 'number', 'boolean', 'Date', unions, string literals, imports
- *
- * @example
- * ParseTypeString<'string'> => string
- * ParseTypeString<'number'> => number
- * ParseTypeString<"'draft' | 'published'"> => 'draft' | 'published'
- * ParseTypeString<"import('@opensaas/stack-core').HashedPassword"> => any (fallback for imports)
- */
 type ParseTypeString<T extends string> = T extends 'string'
   ? string
   : T extends 'number'
@@ -1541,12 +1531,12 @@ type ParseTypeString<T extends string> = T extends 'string'
         : T extends 'unknown'
           ? unknown
           : T extends `'${infer U}'`
-            ? U // String literal
+            ? U
             : T extends `${infer U} | ${infer V}`
-              ? ParseTypeString<U> | ParseTypeString<V> // Union
+              ? ParseTypeString<U> | ParseTypeString<V>
               : T extends `import(${string}).${string}`
                 ? any // eslint-disable-line @typescript-eslint/no-explicit-any -- Import types can't be resolved at compile time
-                : unknown // Fallback
+                : unknown
 
 /**
  * Extract field names as union of string literals
@@ -1569,15 +1559,8 @@ export type GetFieldConfig<
   TFieldKey extends FieldKeys<TFields>,
 > = TFields[TFieldKey]
 
-/** Whether `T` is `any`, which `keyof` would otherwise widen a lookup through. */
 type IsAny<T> = 0 extends 1 & T ? true : false
 
-/**
- * A stored field's value type: the property the generated `Lists.<List>.Item`
- * carries for it (ADR-0052 — the contract column types the field, and `item`
- * is where that lands). `unknown` only for a hand-authored `TypeInfo`, whose
- * `item` carries no per-field facts to read.
- */
 type StoredFieldValueType<TTypeInfo extends TypeInfo, TFieldKey extends PropertyKey> =
   IsAny<TTypeInfo['item']> extends true
     ? unknown
@@ -1585,11 +1568,6 @@ type StoredFieldValueType<TTypeInfo extends TypeInfo, TFieldKey extends Property
       ? TTypeInfo['item'][TFieldKey]
       : unknown
 
-/**
- * Whether `TKey` names more than one field. Every branch below is written
- * non-distributively over a single key, so a union has to be turned away
- * before it reaches them.
- */
 type IsSeveralKeys<TKey, TAll = TKey> = TKey extends unknown
   ? [TAll] extends [TKey]
     ? false
@@ -1620,12 +1598,6 @@ export type GetFieldValueType<
 > =
   IsSeveralKeys<TFieldKey> extends false ? DeclaredOrStoredValueType<TTypeInfo, TFieldKey> : unknown
 
-/**
- * The resolution for a single field key: `outputType` in either spelling,
- * falling through to the stored row. Written as tuple comparisons so nothing
- * distributes and no marker type is needed to spell "declared none" — a
- * sentinel here would surface verbatim in a consumer's error message.
- */
 type DeclaredOrStoredValueType<
   TTypeInfo extends TypeInfo,
   TFieldKey extends FieldKeys<TTypeInfo['fields']>,
@@ -1762,8 +1734,6 @@ export type FieldNeedsItem<TTypeInfo extends TypeInfo, TFieldKey extends Propert
       : TTypeInfo['item']
     : TTypeInfo['item']
 
-// Generic `any` default allows OperationAccess to work with any list item type
-// This is needed because the item type varies per list and is inferred from Prisma models
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type OperationAccess<T = any> = {
   query?: AccessControl<T>
@@ -2206,16 +2176,12 @@ export type ListForeignKey = {
   name?: string
 }
 
-// Generic `any` default allows ListConfig to work with any list item type
-// This is needed because the item type varies per list and is inferred from Prisma models
 /**
  * Internal list configuration type (after normalization by list() function)
  * Access control is always in object form internally.
  * Use list() function which accepts both function shorthand and object form.
  */
 export type ListConfig<TTypeInfo extends TypeInfo> = {
-  // Field configs are automatically transformed to inject the full TypeInfo
-  // This enables proper typing in field hooks where item, create input, and update input are all typed
   fields: FieldsWithTypeInfo<TTypeInfo>
   /**
    * Access control configuration for this list (normalized object form).
@@ -3357,8 +3323,6 @@ export type DatabaseConfig = {
 }
 
 export type SessionConfig = {
-  // Uses `any` return type because session structure is user-defined and varies per application
-  // The stack doesn't enforce a specific session shape - users can use NextAuth, Clerk, etc.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   getSession: () => Promise<any>
 }
@@ -3804,7 +3768,7 @@ export type GeneratedFiles = {
   contractModule: string
   types: string
   context: string
-  [key: string]: string // Allow plugins to add custom generated files
+  [key: string]: string
 }
 
 /**

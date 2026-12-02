@@ -81,7 +81,6 @@ describe('state-file', () => {
   test('unreadable JSON reads as undefined', () => {
     const file = devDatabaseStatePath({ cwd: projectRoot })
     writeDevDatabaseState(file, { url: 'postgres://x', pid: 4242 })
-    // Corrupt it after the fact, past writeDevDatabaseState's own validation.
     rmSync(file)
     writeFileSync(file, 'not json', 'utf8')
 
@@ -91,7 +90,7 @@ describe('state-file', () => {
   test('a shape that is not the state file schema reads as undefined', () => {
     const file = devDatabaseStatePath({ cwd: projectRoot })
     writeDevDatabaseState(file, { url: 'postgres://x', pid: 4242 })
-    writeFileSync(file, JSON.stringify({ url: 'postgres://x' }), 'utf8') // no pid
+    writeFileSync(file, JSON.stringify({ url: 'postgres://x' }), 'utf8')
     expect(readDevDatabaseState({ cwd: projectRoot })).toBeUndefined()
   })
 

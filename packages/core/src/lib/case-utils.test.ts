@@ -56,7 +56,6 @@ describe('Case Conversion Utilities', () => {
 
     it('should handle already PascalCase strings without hyphens', () => {
       expect(kebabToPascal('User')).toBe('User')
-      // Note: "AuthUser" without hyphens is treated as a single word
       expect(kebabToPascal('AuthUser')).toBe('AuthUser')
     })
   })
@@ -95,8 +94,6 @@ describe('Case Conversion Utilities', () => {
     })
 
     it('resolves a camelCase list key (e.g. a derived plugin list) from its URL segment', () => {
-      // getListKeyFromUrl('oauth-application') would reconstruct 'OauthApplication',
-      // which isn't a key in this list — that's the bug this resolver fixes.
       expect(resolveListKeyFromUrl('oauth-application', ['oauthApplication'])).toBe(
         'oauthApplication',
       )

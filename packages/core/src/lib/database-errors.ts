@@ -1,24 +1,7 @@
-// The stack-owned database errors and the driver classification that produces
-// them (ADR-0042). A leaf module on purpose: the Engine stamp imports it, so a
-// runtime import from here would put these classes behind a cycle with the
-// surfaces that raise them.
-
-/** SQLSTATE a driver reports for a unique-constraint or primary-key violation. */
 const UNIQUE_VIOLATION_SQLSTATE = '23505'
 
-/** SQLSTATEs a driver reports for a serialization failure (`40001`) and a deadlock victim (`40P01`). */
 const RETRYABLE_SQLSTATES: ReadonlySet<string> = new Set(['40001', '40P01'])
 
-/**
- * The part of a driver's query error this module reads. Prisma 8's
- * `SqlQueryError` satisfies it structurally, which is what lets the
- * classification run without importing the ORM into a leaf module.
- *
- * `kind` alone identifies the error; the fields it carries stay `unknown` and
- * are narrowed where they are read. A driver that reports one of them in an
- * unexpected shape then loses only that field, rather than disabling the whole
- * classification — including the `40001` branch, which reads neither.
- */
 interface DriverQueryError {
   readonly kind: 'sql_query'
   readonly sqlState?: unknown
@@ -134,23 +117,8 @@ export const SERIALIZATION_FAILURE_MESSAGE =
  */
 export const GENERIC_DATABASE_ERROR_MESSAGE = 'The database refused this operation'
 
-/**
- * How far down a `cause` chain the driver's own error is looked for.
- *
- * Prisma 8 reports a failure raised at `COMMIT` as
- * `RuntimeError: Transaction commit failed` whose `cause` is the
- * `SqlQueryError` — the failure a `DEFERRABLE INITIALLY DEFERRED` constraint
- * produces by design. Verified at `8.0.0-rc.8`, where the wrapping is one
- * level deep; the small budget is headroom, not a claim about deeper nesting.
- */
 const CAUSE_DEPTH = 4
 
-// The walk stops at a DatabaseError rather than descending past it: an
-// application that catches a stack error and rethrows its own with
-// `{ cause }` — the standard Node idiom — has decided what its caller sees,
-// and reaching through that decision to re-raise the driver failure would
-// replace the application's error with the stack's. Prisma's own commit
-// wrapper carries no DatabaseError, so the COMMIT case is unaffected.
 function driverErrorWithin(error: unknown): (Error & DriverQueryError) | undefined {
   let candidate = error
   for (let depth = 0; depth <= CAUSE_DEPTH; depth++) {

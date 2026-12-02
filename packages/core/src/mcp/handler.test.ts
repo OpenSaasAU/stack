@@ -16,42 +16,21 @@ import {
 import { generateFieldSchemas } from './field-schema.js'
 import { MCP_NESTED_TAKE_DEFAULT, MCP_NESTED_TAKE_MAX } from './constants.js'
 
-/**
- * The MCP surface over a real context (ADR-0037, ADR-0053, ADR-0057).
- *
- * The handler already takes `getContext` as an option, so the harness's own
- * context goes straight in — the vocabulary it advertises and the writes it
- * dispatches are decided by the real access engine rather than by a stand-in.
- */
-
 const BOOT = 120_000
 
-/**
- * The bug `tools/list` has to survive — `({ session }) => session.role === 'admin'`
- * reached by a session-less request — reduced to the TypeError it raises, since
- * that dereference does not type-check against `Session | null`.
- */
 function unguardedSessionRule(): boolean {
   throw new TypeError("Cannot read properties of null (reading 'role')")
 }
 
-/**
- * A row-dependent rule (#1361): unanswerable against `classifyRowIndependentRead`'s
- * poisoned item, so — unlike `unguardedSessionRule` — it survives advertisement
- * like any other row-dependent rule. It only throws once handed an actual
- * fetched row, the shape a rule that misbehaves on some real rows takes.
- */
 function explodesOnRealRows({ item }: { item: Record<string, unknown> }): boolean {
   if (item.title) throw new TypeError(`row explosion for ${String(item.title)}`)
   return true
 }
 
-/** The `item.<relation>.length === 0` rule shape, over a value typed `unknown`. */
 function hasNoRows(value: unknown): boolean {
   return Array.isArray(value) && value.length === 0
 }
 
-/** The schema every test in this file shares. */
 function schemaConfig(): OpenSaasConfig {
   return {
     db: { provider: 'postgresql', timestamps: true },
@@ -90,10 +69,6 @@ function schemaConfig(): OpenSaasConfig {
             many: true,
             access: { read: () => false },
           }),
-          // Row-dependent, and dependent on the relation's own rows: Field
-          // Visibility can only answer it against the value the include
-          // fetched, so a relation read as a bare count decides against the
-          // `[]` stand-in and grants (`secured/field-visibility.ts`).
           gatedComments: relationship({
             ref: 'Comment.gatedPost',
             many: true,
@@ -112,26 +87,20 @@ function schemaConfig(): OpenSaasConfig {
           },
         },
       },
-      // Denies query outright: it must vanish from tools/list AND from Post's
-      // own `fields` schema as a relation target.
       Secret: {
         fields: { value: text() },
         access: { operation: { query: () => false } },
       },
-      // MCP-disabled: the same double omission, a different cause.
       Draft: {
         fields: { title: text() },
         access: { operation: { query: () => true } },
         mcp: { enabled: false },
       },
-      // Query tool switched off: unreachable over MCP like Draft.
       Unread: {
         fields: { code: text() },
         access: { operation: { query: () => true } },
         mcp: { tools: { read: false } },
       },
-      // The field-grain fixture (ADR-0053): a constant rule beside an
-      // `isAuthor` one, and a rule keyed off the session alone.
       Memo: {
         fields: {
           title: text(),
@@ -166,8 +135,6 @@ function schemaConfig(): OpenSaasConfig {
           },
         },
       },
-      // A required field only an admin may write: everyone else loses the
-      // whole `create` tool.
       Ledger: {
         fields: {
           entry: text({
@@ -177,13 +144,6 @@ function schemaConfig(): OpenSaasConfig {
         },
         access: { operation: { query: () => true, create: () => true } },
       },
-      // A column made non-null purely at the DB level (#1355) — no
-      // `validation.isRequired` — is just as impossible to omit from a create
-      // as Ledger's field above, so a denied write drops the tool the same
-      // way. Carries a `defaultValue` too: `applyCreateDefaults` fills it in
-      // whether or not the caller supplies it, and `filterWritableFields`
-      // then denies the write regardless — so the tool must stay dropped
-      // even though a value technically exists to fall back on.
       Invoice: {
         fields: {
           total: text({
@@ -194,18 +154,10 @@ function schemaConfig(): OpenSaasConfig {
         },
         access: { operation: { query: () => true, create: () => true } },
       },
-      // Operation-level `create` denial (#1355): row-independent — it never
-      // reaches into `item` — and always refuses, so no session gets a
-      // `create` tool for it, the same defect story #1163 closed for a
-      // denied required field, one level up.
       Vault: {
         fields: { secret: text() },
         access: { operation: { query: () => true, create: () => false } },
       },
-      // The row-dependent counterpart: an operation-level `create` rule
-      // reused from `update`, which legitimately depends on the existing row
-      // there. Unanswerable ahead of a request, so it stays advertised
-      // (#1355) — the actual `create` call still enforces it.
       SharedGate: {
         fields: { title: text() },
         access: {
@@ -216,14 +168,10 @@ function schemaConfig(): OpenSaasConfig {
           },
         },
       },
-      // A unique-constraint fixture: `UniqueConstraintViolation`'s message is
-      // documented as safe to show a user (ADR-0042), so it belongs in the
-      // MCP write path's allowlist alongside the engine-refusal error types.
       UniqueThing: {
         fields: { slug: text({ isIndexed: 'unique' }) },
         access: { operation: { query: () => true, create: () => true } },
       },
-      // Reached only as a relation target, to pin the level-2 vocabulary.
       Memoed: {
         fields: {
           label: text(),
@@ -232,10 +180,6 @@ function schemaConfig(): OpenSaasConfig {
         },
         access: { operation: { query: () => true } },
       },
-      // The throwing rule lives on its own lists: `resolveFieldsProjection`
-      // evaluates every field of the list it is asked about, so a throwing
-      // rule anywhere on `Memo` would turn every refusal there into the rule's
-      // own error and make the byte-identity fixtures compare two copies of it.
       Brittle: {
         fields: {
           title: text(),
@@ -246,8 +190,6 @@ function schemaConfig(): OpenSaasConfig {
               update: unguardedSessionRule,
             },
           }),
-          // Row-dependent, so it survives advertisement — the throw only
-          // happens once a real row reaches Field Visibility (#1361).
           landmine: text({ access: { read: explodesOnRealRows } }),
           notes: relationship({ ref: 'BrittleNote.parent', many: true }),
         },
@@ -268,9 +210,6 @@ function schemaConfig(): OpenSaasConfig {
         },
         access: { operation: { query: () => true } },
       },
-      // Two lists whose `resolveOutput` hooks read each other — a
-      // `ResolveOutputCycleError` fixture, the framework-authored refusal a
-      // create/update's own Field Visibility pass can raise same as a read's.
       CycleOne: {
         fields: {
           name: text(),
@@ -301,13 +240,6 @@ function schemaConfig(): OpenSaasConfig {
         },
         access: { operation: { query: () => true, create: () => true } },
       },
-      // An `int autoincrement` key: the wire still carries a string, and the
-      // boundary coercion is what decides what the column gets (ADR-0048).
-      // The self-referencing `parent`/`children` pair is the fixture for the
-      // id boundary walk's own nested relation-entry `where`
-      // (`fields.children.where`, #1368), which needs a to-many relation
-      // whose RELATED list is int-keyed — `children`'s related list is
-      // Counter itself.
       Counter: {
         fields: {
           label: text(),
@@ -324,12 +256,6 @@ function schemaConfig(): OpenSaasConfig {
           },
         },
       },
-      // Owns a foreign key onto an int-autoincrement list — the fixture for
-      // `connect.id`'s own boundary coercion, mirroring `Counter` above for
-      // the write side rather than `where.id`. Also used as the id boundary
-      // walk's fixture for a relation quantifier's nested `where`
-      // (`where: { counter: { some: { id } } } }`, #1368), whose related
-      // list (Counter) is int-keyed.
       Tally: {
         fields: { label: text(), counter: relationship({ ref: 'Counter' }) },
         access: {
@@ -341,9 +267,6 @@ function schemaConfig(): OpenSaasConfig {
           },
         },
       },
-      // Opts out of the config-wide `db.timestamps: true` (#1316): the MCP
-      // vocabulary must not advertise or accept createdAt/updatedAt here, the
-      // way it would if it assumed every list carries them.
       NoTimestamps: {
         fields: { label: text() },
         db: { timestamps: false },
@@ -356,7 +279,6 @@ function schemaConfig(): OpenSaasConfig {
           },
         },
       },
-      // Self-referential: the advertised schema has to terminate.
       Category: {
         fields: {
           name: text(),
@@ -369,11 +291,6 @@ function schemaConfig(): OpenSaasConfig {
   }
 }
 
-/**
- * Turns on every list's generated write tools unless the list sets one itself.
- * The suites below exercise what an enabled write tool does; the opt-in itself
- * is covered by "generated write tools are opt-in per list".
- */
 function withEveryWriteTool(config: OpenSaasConfig): OpenSaasConfig {
   return {
     ...config,
@@ -783,16 +700,7 @@ describe('the MCP surface', () => {
     )
   })
 
-  /**
-   * The face an application actually hands in. Every other test in this file
-   * builds the engine's `AccessContext`, but a route wires the generated
-   * `getContext()` up, which returns the app-facing `StackContext` — a secured
-   * `db` and none of the engine's plumbing. The two are not assignable to each
-   * other, so a suite that only ever passes the engine face proves nothing
-   * about the consumer (#1171).
-   */
   describe('the context factory an application hands in', () => {
-    /** What the generated `getContext()` returns: no `ormHandle`, no `_resolveOutputChain`. */
     function appFacingContextFor(config: OpenSaasConfig) {
       const orm = ormClientFor(database.data, database.client.orm)
       return async (given?: Session) =>
@@ -880,10 +788,6 @@ describe('the MCP surface', () => {
       BOOT,
     )
 
-    /**
-     * ADR-0053: a rule the session alone decides omits the list rather than
-     * advertising a tool that can only ever refuse.
-     */
     test(
       'a list the session cannot query, and an MCP-disabled list, carry no tools at all',
       async () => {
@@ -939,19 +843,12 @@ describe('the MCP surface', () => {
 
         expect(fields.properties.title).toMatchObject({ type: 'boolean' })
         expect(fields.properties.author).toHaveProperty('properties')
-        // The relation targets that are out of reach are absent, not empty.
         expect(fields.properties.secretInfo).toBeUndefined()
         expect(fields.properties.draftRef).toBeUndefined()
       },
       BOOT,
     )
 
-    /**
-     * Story 6 (#1373): the `fields` wire shape — a scalar's boolean selector,
-     * a to-one relation's `{ fields }` (required, no paging), and a to-many
-     * relation's `{ fields, where, orderBy, take, skip, count }` (no
-     * `required`) — byte-pinned rather than left to rest on a diff.
-     */
     test(
       'the fields schema pins the exact wire shape for a scalar, a to-one and a to-many relation',
       async () => {
@@ -1019,16 +916,11 @@ describe('the MCP surface', () => {
           },
           additionalProperties: false,
         })
-        // The to-many nested selector's own key set — no `required`, unlike the to-one above.
         expect(fields.properties.comments).not.toHaveProperty('required')
       },
       BOOT,
     )
 
-    /**
-     * Story 8 (#1373): `where`'s advertised schema names the vocabulary a
-     * caller must actually write — never the ORM underneath it.
-     */
     test(
       "the where argument's description names the Where vocabulary, not Prisma",
       async () => {
@@ -1058,10 +950,6 @@ describe('the MCP surface', () => {
       BOOT,
     )
 
-    /**
-     * ADR-0050: `connect` is offered on the end that owns the foreign key and
-     * nowhere else, so a write can never be spelled as N hidden ones.
-     */
     test(
       'connect is advertised on the owning end alone, beside null',
       async () => {
@@ -1084,11 +972,6 @@ describe('the MCP surface', () => {
     )
   })
 
-  /**
-   * ADR-0053: the advertised vocabulary is filtered at field grain, per
-   * session and uncached, by the same row-independence classifier the include
-   * and the predicate check already use.
-   */
   describe('the field grain of the published vocabulary', () => {
     const anonymous: McpSessionProvider = async () => ({ userId: 'anon-1', clientId: 'client-1' })
     const author: McpSessionProvider = async () => ({
@@ -1141,14 +1024,10 @@ describe('the MCP surface', () => {
       const result = body?.result as { isError?: boolean; content: Array<{ text: string }> }
       expect(result.isError).toBe(true)
       const text = result.content[0].text
-      // Without this, any other refusal — a rule that threw, say — would
-      // satisfy the byte-identity assertions below by being equally wrong on
-      // both sides of the comparison.
       expect(text).toContain(depth === 'level-1' ? 'Available fields: ' : 'at this depth')
       return text
     }
 
-    /** The write-side counterpart of {@link refusalText}: a `create`/`update` tool call expected to error. */
     async function writeRefusalText(
       getSession: McpSessionProvider,
       toolName: string,
@@ -1175,8 +1054,6 @@ describe('the MCP surface', () => {
           expect(fields.title).toBeDefined()
           expect(fields.internal).toBeUndefined()
 
-          // A relationship is a field here too (ADR-0053): its own `read` rule
-          // drops it before the related list's `query` access is consulted.
           const posts = await fieldsSchemaFor(getSession, 'list_post_query')
           expect(posts.comments).toBeDefined()
           expect(posts.restrictedComments).toBeUndefined()
@@ -1232,7 +1109,6 @@ describe('the MCP surface', () => {
         const authorUpdate = await dataSchemaFor(author, 'list_memo_update')
         expect(authorUpdate?.internal).toBeUndefined()
         expect(authorUpdate?.adminOnly).toBeUndefined()
-        // Row-dependent on update: it may pass on rows this session owns.
         expect(authorUpdate?.ownerNotes).toBeDefined()
       },
       BOOT,
@@ -1246,13 +1122,6 @@ describe('the MCP surface', () => {
       BOOT,
     )
 
-    /**
-     * #1360: the write side used to distinguish a field withheld from the
-     * `data` schema (`field-level access denied`) from one that never
-     * existed (`it is not a field of this list`), letting a caller enumerate
-     * denied fields one probe at a time. Both now take the identical branch,
-     * the write-side counterpart of the read-side fix (#1163).
-     */
     test(
       'a create naming a field the data schema withheld is refused in the same bytes as a name that never existed',
       async () => {
@@ -1267,7 +1136,6 @@ describe('the MCP surface', () => {
         expect(unknown).not.toContain('internal')
         expect(unknown).not.toContain('adminOnly')
 
-        // `internal` denies every session, not just this one.
         const adminDropped = await writeRefusalText(admin, 'list_memo_create', {
           data: { title: 'x', internal: 'y' },
         })
@@ -1308,8 +1176,6 @@ describe('the MCP surface', () => {
     test(
       'an update naming a field the data schema withheld is refused in the same bytes as a name that never existed',
       async () => {
-        // Well-formed but nonexistent — the vocabulary check runs before the
-        // row lookup, so which UUID is named here doesn't matter.
         const placeholderId = '00000000-0000-0000-0000-000000000000'
         const dropped = await writeRefusalText(author, 'list_memo_update', {
           where: { id: placeholderId },
@@ -1325,13 +1191,6 @@ describe('the MCP surface', () => {
       BOOT,
     )
 
-    /**
-     * Acceptance criterion: masking is scoped to ROW-INDEPENDENT withholding
-     * only. `ownerNotes` is advertised on update (row-dependent — it may pass
-     * on rows this session owns), so a denial that only resolves once a real
-     * row is fetched reaches the caller as the write pipeline's own message,
-     * unmasked.
-     */
     test(
       "a row-dependent denial at write time is not masked — it reaches the caller as the write pipeline's own refusal",
       async () => {
@@ -1414,8 +1273,6 @@ describe('the MCP surface', () => {
     test(
       "a defaultValue doesn't rescue a denied db.isNullable: false field — the tool stays right to drop it",
       async () => {
-        // Omitting `total` relies entirely on `defaultValue` — proving the
-        // dropped tool wasn't merely a false positive.
         const { body: authorBody } = await rpc(
           'tools/call',
           { name: 'list_invoice_create', arguments: { data: {} } },
@@ -1424,8 +1281,6 @@ describe('the MCP surface', () => {
         )
         expect((authorBody?.result as { isError?: boolean }).isError).toBe(true)
 
-        // The same omitted-field create succeeds for a session the field
-        // access DOES allow — `applyCreateDefaults` fills it in.
         const { body: adminBody } = await rpc(
           'tools/call',
           { name: 'list_invoice_create', arguments: { data: {} } },
@@ -1464,8 +1319,6 @@ describe('the MCP surface', () => {
           expect(names).toContain('list_sharedGate_create')
         }
 
-        // The rule's real answer for a create (no row exists to evaluate
-        // against) is a plain allow.
         const { body } = await callTool('list_sharedGate_create', { data: { title: 'new' } })
         const result = body?.result as { isError?: boolean }
         expect(result.isError).toBeUndefined()
@@ -1496,7 +1349,6 @@ describe('the MCP surface', () => {
       async () => {
         const unknown = await refusalText(author, { neverExisted: true }, 'list_post_query')
 
-        // The target list denies `query` outright; this one has MCP disabled.
         expect(
           await refusalText(author, { secretInfo: { fields: { value: true } } }, 'list_post_query'),
         ).toBe(unknown.replace('neverExisted', 'secretInfo'))
@@ -1591,9 +1443,6 @@ describe('the MCP surface', () => {
           (projection as { properties: Record<string, unknown> }).properties.brittle,
         ).toBeUndefined()
 
-        // A caller that never named the brittle field is unaffected by its
-        // rule throwing while the vocabulary is decided — the whole point of
-        // containing it the same way the advertisement does.
         await expect(
           resolveFieldsProjection(
             { title: true },
@@ -1605,9 +1454,6 @@ describe('the MCP surface', () => {
           ),
         ).resolves.toBeDefined()
 
-        // Naming it explicitly still refuses — as an unadvertised field,
-        // exactly like a name that never existed (ADR-0053) — rather than
-        // raw-throwing the rule's own TypeError.
         await expect(
           resolveFieldsProjection(
             { brittle: true },
@@ -1652,9 +1498,6 @@ describe('the MCP surface', () => {
         expect(postProperties.createdAt).toBeDefined()
         expect(postProperties.updatedAt).toBeDefined()
 
-        // Asking for a column the list does not have is refused exactly like
-        // an unknown field name, never composed into a `.select()` that names
-        // a nonexistent column.
         await expect(
           resolveFieldsProjection(
             { createdAt: true },
@@ -1677,8 +1520,6 @@ describe('the MCP surface', () => {
           ),
         ).rejects.toThrow(McpProjectionRefusedError)
 
-        // The list that does carry it (via the config-wide default) is
-        // unaffected.
         await expect(
           resolveFieldsProjection(
             { title: true, createdAt: true },
@@ -2628,10 +2469,6 @@ describe('the MCP surface', () => {
       BOOT,
     )
 
-    /**
-     * A Silent failure has to reach the client as a tool error rather than as
-     * a success carrying `null` — the caller is an assistant, not a form.
-     */
     test(
       'a denied create comes back as an error result, not a null success',
       async () => {
@@ -2693,11 +2530,6 @@ describe('the MCP surface', () => {
       BOOT,
     )
 
-    /**
-     * ADR-0048: the wire carries a string, the column carries what the list's
-     * id strategy says it does, and the boundary coercion is what turns one
-     * into the other. A malformed id answers as a missing row does.
-     */
     test(
       "an integer-keyed list's update tool takes an integer id, and 404s a malformed one",
       async () => {
@@ -2749,11 +2581,6 @@ describe('the MCP surface', () => {
       BOOT,
     )
 
-    /**
-     * `connect.id`, inside a relationship field's `data` schema, is the write
-     * side of the same ADR-0048 boundary: it must name the RELATED list's own
-     * id type, not assume every list is string-keyed.
-     */
     test(
       "connect.id is advertised at the related list's own id type",
       async () => {
@@ -2800,7 +2627,6 @@ describe('the MCP surface', () => {
         }
         expect(malformedResult.isError).toBe(true)
         expect(malformedResult.content[0].text).toContain('validation failed')
-        // The malformed connect never reached the write — still exactly one row.
         expect(await context.db.Tally.all()).toMatchObject([{ label: 'first' }])
       },
       BOOT,
@@ -2825,11 +2651,6 @@ describe('the MCP surface', () => {
     )
   })
 
-  /**
-   * The `fields` argument, end to end: the wire shape is unchanged (ADR-0037),
-   * what it lowers to is the secured surface (ADR-0053), and the engine's own
-   * exact selection is the only thing deciding what comes back.
-   */
   describe('the fields the query tool returns', () => {
     async function seedBlog(): Promise<void> {
       const context = await contextFor(schemaConfig())()
@@ -2957,12 +2778,6 @@ describe('the MCP surface', () => {
       BOOT,
     )
 
-    /**
-     * `gatedComments` grants only when the relation is empty, so a bare
-     * `count()` — whose stand-in is `[]` whatever the rows are — would grant
-     * for a post that has comments and hand the count back. A count-only read
-     * is paged like every other, so the rule sees nothing and strips.
-     */
     test(
       'a count-only relation whose rule reads its rows strips, never granting on an empty stand-in',
       async () => {
@@ -2985,13 +2800,6 @@ describe('the MCP surface', () => {
       BOOT,
     )
 
-    /**
-     * The `{ items, count }` pair is one `combine` on one include. Two includes
-     * of the same relation is what the engine refuses outright
-     * (`DuplicateIncludeError`), so a translator that emitted the rows and the
-     * count as separate includes would fail here rather than quietly serve one
-     * of them.
-     */
     test(
       'the rows and the count of one relation are one include, not two',
       async () => {
@@ -3023,13 +2831,6 @@ describe('the MCP surface', () => {
       BOOT,
     )
 
-    /**
-     * `combinedCount` returning `undefined` is unreachable through a real
-     * read — `relationRefinement`'s `combine` always produces `{ items, count
-     * }` — but `toWire` is the count-only path's only defence against a
-     * shape it doesn't recognise, so it must fail toward no rows rather than
-     * pass the unrecognised value through with the relation's rows intact.
-     */
     test(
       'an unrecognised count-only shape falls back to zero, never to the rows it carried',
       async () => {
@@ -3138,12 +2939,6 @@ describe('the MCP surface', () => {
       BOOT,
     )
 
-    /**
-     * `update`/`delete` take a wire id through `parseListId` (ADR-0048), so an
-     * assistant that used `list_counter_update` with `{ id: "3" }` will reuse
-     * the string form here. Without the same coercion it reaches the driver as
-     * a string against an `int` column.
-     */
     async function counterQuery(
       args: Record<string, unknown>,
     ): Promise<{ isError?: boolean; content: Array<{ text: string }> }> {
@@ -3176,15 +2971,6 @@ describe('the MCP surface', () => {
       BOOT,
     )
 
-    /**
-     * #1368: a malformed id used to answer as a missing row does — matching
-     * nothing, a plain empty `items: []` success. That is wrong once the walk
-     * reaches every position an id can appear in, because "matches nothing"
-     * inverts under `NOT` to "matches everything" — the one direction a
-     * denial must never move in. A malformed id now refuses the WHOLE
-     * request instead, at any position, agreeing with the answer `update`
-     * and `delete` already give a malformed `where.id`.
-     */
     test(
       'a malformed id refuses the whole request at the top level, inside AND/OR, and inside nested combinators',
       async () => {
@@ -3206,14 +2992,6 @@ describe('the MCP surface', () => {
       BOOT,
     )
 
-    /**
-     * The case the whole-request-refusal decision exists to close: a
-     * per-leaf "matches nothing" reading would invert under `NOT` to
-     * "matches everything", widening the result set past every row the
-     * caller could see without the malformed branch. Refusing the whole
-     * request closes that off — a malformed id under `NOT` must never
-     * return more rows than an equivalent query without it.
-     */
     test(
       'a malformed id under NOT does not widen the result set',
       async () => {
@@ -3231,11 +3009,6 @@ describe('the MCP surface', () => {
       BOOT,
     )
 
-    /**
-     * A relation quantifier's own nested predicate filters the RELATED
-     * list's rows, so a malformed id there is coerced (and refused) against
-     * the related list's own id strategy, not the root's.
-     */
     test(
       "a malformed id inside a relation quantifier's nested where refuses against the related list",
       async () => {
@@ -3262,12 +3035,6 @@ describe('the MCP surface', () => {
       BOOT,
     )
 
-    /**
-     * A nested relation-entry `where` — `fields.<relation>.where`, used to
-     * filter an included relation's own rows — is the second uncovered
-     * position #1368 names. It filters the related list's own rows too, so
-     * it gets the same coercion and the same whole-request refusal.
-     */
     test(
       'a malformed id inside a nested relation-entry where (fields.<relation>.where) refuses the whole request',
       async () => {
@@ -3317,11 +3084,6 @@ describe('the MCP surface', () => {
       BOOT,
     )
 
-    /**
-     * String-keyed lists are unaffected by the walk: `contains` and the
-     * other string operators must keep working at every position the id
-     * boundary now reaches, not just the root.
-     */
     test(
       'a string-keyed list keeps contains working inside AND/OR and relation quantifiers',
       async () => {
@@ -3339,10 +3101,6 @@ describe('the MCP surface', () => {
       BOOT,
     )
 
-    /**
-     * `query`, `update` and `delete` all read a malformed id the same way —
-     * demonstrating the agreement #1368 asks for.
-     */
     test(
       'query, update and delete agree on the refusal for a malformed id',
       async () => {
@@ -3399,12 +3157,6 @@ describe('the MCP surface', () => {
       BOOT,
     )
 
-    /**
-     * The nested predicate names fields on the RELATED list, and the engine
-     * gates it exactly as it gates the root's own — a field-level-denied
-     * column is refused with the message an undeclared one gets (#912,
-     * ADR-0031), so this module keeps no copy of that rule.
-     */
     test(
       'a nested where or orderBy naming a field the session cannot read is refused',
       async () => {
@@ -3432,18 +3184,7 @@ describe('the MCP surface', () => {
     )
   })
 
-  /**
-   * #1361: a throwing field-level access rule must not leak its raw error
-   * text to the MCP client, and a rule on a field the caller never named
-   * must not fail the whole query.
-   */
   describe('a throwing access rule on the read path', () => {
-    // Seeded via `sudo()`: `Brittle.brittle`'s own `read` rule throws
-    // unconditionally, and a write's OWN result runs Field Visibility over
-    // the full row (no `fields` projection applies to a write) — so even a
-    // create that never names `brittle` in its data would surface that same
-    // throw on the row it hands back. Sudo bypasses field access entirely,
-    // which is the only way to seed this list's rows at all.
     async function seedBrittle(title = 'seed'): Promise<string> {
       const orm = ormClientFor(database.data, database.client.orm)
       const context = getContext(
@@ -3524,12 +3265,6 @@ describe('the MCP surface', () => {
       BOOT,
     )
 
-    /**
-     * #1456: a create/update's own returned row runs through Field Visibility
-     * exactly like a read does (no `fields`/`.select()` narrows a write's
-     * result), so the same throwing rule leaks through the write path's own
-     * catch unless it's redacted the same way.
-     */
     test(
       'create does not leak the raw error text for a field it never wrote',
       async () => {
@@ -3575,22 +3310,7 @@ describe('the MCP surface', () => {
     )
   })
 
-  /**
-   * `ResolveOutputCycleError` (#844, ADR-0023) is a loud, framework-authored
-   * refusal whose message names only lists and fields on its own resolve
-   * chain — no session or application data — so it belongs in the same
-   * allowlist as `AccessScopeDepthExceededError`
-   * rather than behind the generic "failed due to an internal error" text.
-   */
   describe('a resolveOutput cycle on query and create', () => {
-    // Seeded against a config where CycleOne/CycleTwo have no `echo` field at
-    // all — a virtual field has no column, so this doesn't change the
-    // underlying table — so `sudo()`'s own create doesn't compute `echo` and
-    // trigger the cycle while seeding (resolve-chain.test.ts's same split).
-    // A hook only fires per row it has to compute a value for: an empty
-    // `CycleTwo` means `context.db.CycleTwo.all()` returns `[]` without ever
-    // reaching CycleTwo's own `echo` hook, so the chain needs a seeded row on
-    // both sides before it can loop back into itself.
     async function seedCycle(): Promise<void> {
       const orm = ormClientFor(database.data, database.client.orm)
       const base = schemaConfig()

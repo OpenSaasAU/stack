@@ -5,14 +5,6 @@ import { createTestDatabase, type TestDatabase } from '../testing/context.js'
 
 const BOOT = 120_000
 
-/**
- * Regression coverage for issue #1243: a to-one's foreign-key column used to
- * leak the related row's id whenever the read never named the relation at
- * all — the #1235 fix only ever narrowed a column for a relation present in
- * the resolved include tree, so a bare read had nothing narrowing it.
- * `narrowForeignKeysAt` (`field-visibility.ts`) is what this file
- * exercises: every scenario below reads with NO `.include()` at all.
- */
 const config: OpenSaasConfig = {
   db: { provider: 'postgresql' },
   lists: {
@@ -184,37 +176,16 @@ describe('a bare read narrows a to-one whose foreign-key column is renamed', () 
   )
 })
 
-/**
- * Regression coverage for issue #1386, item 2: `narrowForeignKeysAt`'s
- * companion existence check cannot tell "the row is gone" from "the row is
- * denied" — both come back absent from it, and the code deliberately folds
- * them into the same `null`. PGlite serialises every statement, so a real
- * concurrent delete never lands inside the window between the main read and
- * the companion check; this forces the window instead, by giving the
- * relationship field's own `read` rule a side effect that deletes the related
- * row. That rule runs once per row, strictly before the companion query
- * (`narrowForeignKeysAt`'s own ordering — see `field-visibility.ts`), which is
- * what makes the deletion land inside the window on every run rather than
- * racing it.
- */
 describe('a related row deleted between the main read and the companion existence check', () => {
   test(
     'nulls the foreign key instead of leaking the id read before the row vanished',
     async () => {
-      // Declared before `config` and assigned after: the closure below only
-      // runs later, during the read the test issues, by which point `scratch`
-      // is assigned. An access control function's own `context` argument is
-      // `AccessContext` — it has no `sudo()` of its own — so the side effect
-      // reaches an elevated context through this fixture instead.
       let scratch: TestDatabase
       const config: OpenSaasConfig = {
         db: { provider: 'postgresql' },
         lists: {
           Org: {
             fields: { handle: text({ validation: { isRequired: true } }) },
-            // A Where-vocabulary filter, not a boolean — a boolean answer
-            // short-circuits `narrowForeignKeysAt` before it ever
-            // issues the companion existence check this test targets.
             access: { operation: { query: () => ({ handle: { contains: '' } }) } },
           },
           Item: {
@@ -222,13 +193,8 @@ describe('a related row deleted between the main read and the companion existenc
               title: text({ validation: { isRequired: true } }),
               owner: relationship({
                 ref: 'Org',
-                // `setNull` so the delete below is a plain FK-constrained
-                // write rather than one this schema refuses outright.
                 db: { onDelete: 'setNull' },
                 access: {
-                  // Runs once per row, before the companion existence check
-                  // (Field Visibility's own ordering) — deletes the related row out
-                  // from under the read this session already issued.
                   read: async ({ item }) => {
                     const ownerId = item?.ownerId
                     if (typeof ownerId === 'string') {

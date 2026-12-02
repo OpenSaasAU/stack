@@ -81,7 +81,6 @@ describe('config helpers', () => {
       }
 
       const result = list(testList)
-      // list() normalizes access control, so it creates a new object
       expect(result.fields).toEqual(testList.fields)
       expect(result.access).toBeUndefined()
     })
@@ -180,7 +179,6 @@ describe('config helpers', () => {
         access: isAdmin,
       })
 
-      // Function shorthand should be normalized to object form
       expect(testList.access?.operation).toBeDefined()
       expect(testList.access?.operation?.query).toBe(isAdmin)
       expect(testList.access?.operation?.create).toBe(isAdmin)

@@ -18,32 +18,11 @@ import { getContext } from '../context/index.js'
 import type { UnsafeCapableClient } from '../unsafe.js'
 import { ormClientFor } from '../testing/context.js'
 
-/**
- * The row lock: the statement the engine composes, the keys it binds, and the
- * subset it returns (ADR-0047, ADR-0062).
- *
- * This suite is the one place on the secured surface that asserts on rendered
- * SQL. ADR-0062 grants the exception explicitly — the spelling, the codec on
- * each bound key and the `FOR UPDATE`/`ORDER BY`/`LIMIT` clause text are what
- * the stack authors, so the statement is the subject rather than an
- * implementation detail of the answer. Everything else here asserts on rows.
- * The recorder is local for the same reason: `createPlanRecorder`'s rule
- * against pinning rendered SQL still holds everywhere else.
- *
- * Known limits: PGlite serialises transactions, so a second connection cannot
- * delete a row while a transaction is open on the default harness — a probe
- * confirmed the DELETE simply blocks. The vanished-row subset is therefore
- * exercised through the lock lane here (a key deleted before the lock runs)
- * and through the whole terminal under the Database escape.
- */
-
 const BOOT = 120_000
 
 const config: OpenSaasConfig = {
   db: { provider: 'postgresql', timestamps: true },
   lists: {
-    // Default id strategy: a `uuid` column, whose codec puts a cast on each
-    // bound key.
     Slot: {
       fields: {
         name: text(),
@@ -56,7 +35,6 @@ const config: OpenSaasConfig = {
       fields: { holder: text(), slot: relationship({ ref: 'Slot.bookings' }) },
       access: { operation: { query: () => true, create: () => true } },
     },
-    // A text id, whose codec puts no cast on a bound key.
     Ticket: {
       db: { idField: 'cuid2' },
       fields: { label: text() },
@@ -73,9 +51,6 @@ const config: OpenSaasConfig = {
         },
       },
     },
-    // A write whose hook reaches for a row lock. The Write Pipeline rebuilds
-    // the `db` a hook is handed, so this is what proves the rebuilt delegate
-    // keeps the lane its context had (ADR-0047).
     Ledger: {
       fields: { note: text() },
       access: { operation: { query: () => true, create: () => true } },
@@ -90,8 +65,6 @@ const config: OpenSaasConfig = {
         },
       },
     },
-    // The scoped and unscoped answers must never coincide: a session sees its
-    // own notes alone, and the fixture seeds notes it does not own.
     Note: {
       fields: { owner: text(), body: text() },
       access: {
@@ -104,10 +77,8 @@ const config: OpenSaasConfig = {
   },
 }
 
-/** What `Ledger`'s hook saw when it reached for a row lock, or why it could not. */
 let lockedByHook: { keys: string[] } | { error: unknown } | null = null
 
-/** One statement as the adapter rendered it, and the lane it ran on. */
 interface Statement {
   readonly sql: string
   readonly params: readonly unknown[]
@@ -133,7 +104,6 @@ const recorder = recordStatements()
 
 let database: TestDatabase
 
-/** Every raw statement recorded since the last clear — the lock's own lane. */
 function rawStatements(): Statement[] {
   return recorder.statements.filter((statement) => statement.lane === 'raw')
 }
@@ -244,8 +214,6 @@ describe('forUpdate()', () => {
       await context.transaction(async (tx) => tx.db.Slot.forUpdate().first())
       const statement = rawStatements()[0]
 
-      // EXPLAIN the engine's own statement, verbatim, on a connection of its
-      // own: the plan node is Postgres's answer to the clause the stack wrote.
       const client = new pg.Client({ connectionString: database.url })
       await client.connect()
       try {
@@ -274,8 +242,6 @@ describe('forUpdate()', () => {
       expect(locked.map((row) => row.body)).toEqual(['mine'])
       expect(rawStatements()[0].params).toEqual([mine?.id, 1])
 
-      // The unscoped answer is three rows, so the scoped one cannot coincide
-      // with it by accident.
       const everything = await context.sudo().db.Note.all()
       expect(everything).toHaveLength(3)
     })
@@ -313,9 +279,6 @@ describe('forUpdate()', () => {
       const goneId = String(gone?.id)
       await seed.db.Slot.delete({ where: { id: goneId } })
 
-      // The lane the terminal locks through, driven with the key set a read
-      // that raced a delete would hand it. PGlite serialises transactions, so
-      // the concurrent form of this is under the escape below.
       const locked = await database.client.transaction(async (tx) => {
         const lane = createRowLockLane(database.client.raw, database.client.contract, tx)
         expect(lane).toBeDefined()
@@ -385,10 +348,6 @@ describe('forUpdate()', () => {
     })
 
     test('no keys, no statement — the lane composes nothing at arity zero', async () => {
-      // `lockStatement` carries one fragment per key, so at arity 0 the tag
-      // never consumes its trailing fragment: the statement would arrive with
-      // `FOR UPDATE` dropped and `LIMIT` dangling. The terminal cannot reach
-      // this, but `lock()` is a member of the lane and is driven directly.
       const locked = await database.client.transaction(async (tx) => {
         const lane = createRowLockLane(database.client.raw, database.client.contract, tx)
         if (lane === undefined) throw new Error('unreachable')
@@ -402,8 +361,6 @@ describe('forUpdate()', () => {
     })
 
     test('inside a transaction, a client that cannot compose the statement says so', async () => {
-      // Not the same fact as "there is no transaction": there is one, and the
-      // caller told to open another would be looking in the wrong place.
       const unusable: UnsafeCapableClient = {
         sql: database.client.sql,
         raw: {},
@@ -463,9 +420,6 @@ describe('forUpdate()', () => {
       const context = database.context(anonymous)
       recorder.statements.length = 0
 
-      // Built off the client's own typed raw lane and run through
-      // `tx.unsafe`, so it executes on the transaction's connection — the one
-      // `advisoryLock()` took the lock on.
       const heldByThisBackend = database.client.raw
         .sql`SELECT count(*)::int AS held FROM pg_locks WHERE locktype = 'advisory' AND pid = pg_backend_pid()`
         .returnsRow({ held: 'pg/int4@1' })
@@ -487,9 +441,6 @@ describe('forUpdate()', () => {
     })
 
     test('a client with no raw lane and no contract yields no lane at all', () => {
-      // What makes `advisoryLock()` and `forUpdate()` refuse rather than run
-      // unscoped: a context assembled from something that is not a Prisma 8
-      // client has nothing to compose the statement through.
       expect(
         createRowLockLane({}, database.client.contract, database.client.runtime()),
       ).toBeUndefined()
@@ -497,8 +448,6 @@ describe('forUpdate()', () => {
     })
   })
 })
-
-// ── contention: escape-only, because PGlite serialises every transaction ────
 
 const escape = readDatabaseEscape()
 
@@ -565,11 +514,6 @@ describe.skipIf(escape.kind !== 'postgres')(
       const other = new pg.Client({ connectionString: contended.url })
       await other.connect()
       try {
-        // The window is opened deterministically rather than raced for: the
-        // other connection holds the doomed row's lock, so the terminal's
-        // scoped read (which nothing blocks) succeeds and its lock statement
-        // then waits. The delete commits while it waits, and Read Committed
-        // re-checks the row after the wait — so the terminal sees the vanish.
         await other.query('begin')
         await other.query('select id from "Slot" where id = $1 for update', [doomed?.id])
 

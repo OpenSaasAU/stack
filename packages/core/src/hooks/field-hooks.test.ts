@@ -31,7 +31,6 @@ describe('Field-level hook helpers', () => {
       )
 
       expect(result).toEqual({ name: 'john' })
-      // Should not mutate the passed reference
       expect(result).not.toBe(resolvedData)
     })
 

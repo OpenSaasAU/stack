@@ -1,6 +1,5 @@
 import bcrypt from 'bcryptjs'
 
-// Bcrypt cost factor: higher is slower but more resistant to brute force.
 const DEFAULT_COST_FACTOR = 10
 
 export async function hashPassword(
@@ -29,8 +28,6 @@ export async function comparePassword(
   try {
     return await bcrypt.compare(plainPassword, hashedPassword)
   } catch (error) {
-    // Fail closed on a malformed hash or other bcrypt error, rather than
-    // letting it propagate as an authentication-bypassing exception.
     console.error('Password comparison failed:', error)
     return false
   }
@@ -42,8 +39,6 @@ export function isHashedPassword(value: string): boolean {
   return /^\$2[aby]\$\d{2}\$.{53}$/.test(value)
 }
 
-// Wraps a bcrypt hash so a password field's value can still be used as a
-// plain string while also exposing compare() for authentication.
 export class HashedPassword {
   constructor(private readonly hash: string) {
     if (!hash || typeof hash !== 'string') {
@@ -59,7 +54,6 @@ export class HashedPassword {
     return this.hash
   }
 
-  // Implicit coercion (template literals, string concatenation) resolves here.
   [Symbol.toPrimitive](hint: string): string {
     if (hint === 'string' || hint === 'default') {
       return this.hash
@@ -67,9 +61,6 @@ export class HashedPassword {
     return this.hash
   }
 
-  // JSON.stringify calls this when present, so this is the serialize-for-output
-  // redaction point — never return the hash here. toString()/valueOf()/
-  // Symbol.toPrimitive stay unredacted for internal string/compare use.
   toJSON(): { isSet: boolean } {
     return { isSet: !!this.hash }
   }

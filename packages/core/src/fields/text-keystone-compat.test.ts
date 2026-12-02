@@ -3,23 +3,6 @@ import { text, integer } from './index.js'
 import { applyCreateDefaults } from '../context/apply-defaults.js'
 import type { ContractColumnDescriptor, FieldConfig, OpenSaasConfig } from '../config/types.js'
 
-/**
- * Unit coverage for Keystone-compat mode on text() (issue #475).
- *
- * Keystone 6 gives every non-null text column an implicit empty-string default.
- * `db.keystoneCompat` mirrors that: a non-null `text()` column with no explicit
- * `defaultValue` carries `''` on its contract column, so a migrating project
- * reaches schema parity without hand-setting it on dozens of columns.
- *
- * A column default also drops the column from the required half of the
- * generated create input, so the compat default is carried only where this
- * field's own create validator accepts both the omission it fills and the
- * `''` it inserts.
- * `types-keystone-compat.test.ts` in `@opensaas/stack-cli` pins that input
- * face against a real emitted contract; these tests pin the column, plus the
- * on/off/explicit-default/nullable/non-text matrix from the issue's
- * acceptance criteria.
- */
 const ON: OpenSaasConfig = { db: { provider: 'postgresql', keystoneCompat: true }, lists: {} }
 const OFF: OpenSaasConfig = { db: { provider: 'postgresql' }, lists: {} }
 const EXPLICIT_OFF: OpenSaasConfig = {
@@ -71,7 +54,6 @@ describe('text() Keystone-compat empty-string default', () => {
     })
 
     it('defaults a text field made non-null via db.isNullable: false to ""', () => {
-      // Non-null at the DB level even though validation does not mark it required.
       const column = columnOf(text({ db: { isNullable: false } }), 'phone', ON)
 
       expect(column.nullable).toBe(false)
@@ -79,7 +61,6 @@ describe('text() Keystone-compat empty-string default', () => {
     })
 
     it('gives a nullable text field no default', () => {
-      // Optional → nullable; Keystone-compat must leave it alone.
       const column = columnOf(text(), 'bio', ON)
 
       expect(column.nullable).toBe(true)
@@ -87,7 +68,6 @@ describe('text() Keystone-compat empty-string default', () => {
     })
 
     it('gives a text field made nullable via db.isNullable: true no default', () => {
-      // Required validation, but explicitly nullable at the DB level.
       const field = text({ validation: { isRequired: true }, db: { isNullable: true } })
       const column = columnOf(field, 'note', ON)
 
@@ -152,15 +132,6 @@ describe('text() Keystone-compat empty-string default', () => {
   })
 
   describe('the compat default and the create validator agree', () => {
-    /**
-     * Every column is computed by hand. `acceptsOmission` is what this field's
-     * own create schema does with an absent value — the only case a column
-     * default is reached for — `acceptsEmptyString` is what it does with the
-     * value that default inserts, and `hasDefault` is whether the compat
-     * branch may carry one. A default under a validator that refuses the
-     * omission is the create-input/runtime split; a default under one that
-     * refuses `''` writes a row the config forbids.
-     */
     const shapes: {
       name: string
       field: FieldConfig
@@ -220,15 +191,6 @@ describe('text() Keystone-compat empty-string default', () => {
     })
   })
 
-  /**
-   * Two spellings of "this column defaults to an empty string": the flag,
-   * whose `''` the database inserts on an omitted create, and
-   * `defaultValue: ''`, whose `''` `applyCreateDefaults` fills into
-   * `resolvedData` before validation runs. A non-null column may carry the
-   * implicit one only where the explicit one survives — otherwise the same
-   * declared intent stores `''` under one spelling and is refused under the
-   * other.
-   */
   describe('the implicit compat default and an explicit defaultValue: "" agree', () => {
     const shapes: { name: string; options: Parameters<typeof text>[0] }[] = [
       { name: 'name', options: { validation: { isRequired: true } } },

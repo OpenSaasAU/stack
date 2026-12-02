@@ -167,7 +167,6 @@ describe('createProcedureClient', () => {
     })
   }
 
-  /** What the browser adds to a same-origin request: the page's origin and its cookie. */
   function browser(
     cookie?: string,
     handler: (request: Request) => Promise<Response> = host(),

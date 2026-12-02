@@ -1,6 +1,3 @@
-// What a secured read is bound to, and the Prisma 8 collection it drives. Shared
-// by the read and by Field Visibility, which issues its own engine reads.
-
 import type { AnyExpression, OrderByItem } from '@prisma/orm-postgres/relational-core'
 import type { OpenSaasConfig, ListConfig, TypeInfo } from '../config/types.js'
 import type { AccessContext, AccessControlledDB, OrmClient, OrmRow } from '../access/types.js'
@@ -66,7 +63,6 @@ export interface RefinableCollection {
  */
 export type IncludeBranch = RefinableCollection | IncludeReduction
 
-/** The ORM's reduced-relation value. Opaque here; only the ORM reads it. */
 interface IncludeReduction {
   readonly reduced?: never
 }
@@ -97,14 +93,6 @@ export interface ReadableCollection extends RefinableCollection {
   ): Promise<Record<string, unknown>>
 }
 
-/**
- * Presence, not completeness — the same rule `isDelegate` states in
- * `access/orm-client.ts`, and for the same reason. A test double implements
- * only the operations its test reaches, so requiring the full set would refuse
- * a client the engine can drive, and would refuse it with advice ("re-run
- * `opensaas generate`") that does not describe what is actually wrong. A
- * member that is genuinely absent surfaces at its own call site.
- */
 function isReadableCollection(value: unknown): value is ReadableCollection {
   return typeof value === 'object' && value !== null
 }

@@ -1,7 +1,3 @@
-// The closed operator set of the Where vocabulary (ADR-0055). A leaf module so
-// both the vocabulary itself and the read-path key validation can name it
-// without importing each other.
-
 export const SCALAR_OPERATORS = [
   'equals',
   'not',

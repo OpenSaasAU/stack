@@ -1,5 +1,3 @@
-// The emitted declared-dependency sets, read per list (ADR-0025, ADR-0051).
-
 import type { OpenSaasConfig } from '../config/types.js'
 import type {
   DependencyTable,
@@ -10,7 +8,6 @@ import { deriveDependencyTable, nestedSetOf } from '../contract/dependencies.js'
 
 const derived = new WeakMap<OpenSaasConfig, DependencyTable>()
 
-/** The table `config` derives, computed once and memoised rather than per read. */
 function deriveOnce(config: OpenSaasConfig): DependencyTable {
   const cached = derived.get(config)
   if (cached) return cached

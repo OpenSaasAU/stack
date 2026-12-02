@@ -48,13 +48,6 @@ export class ExtensionPackUnavailableError extends Error {
   }
 }
 
-/**
- * Every pack descriptor Prisma publishes carries a string `kind` and a string
- * `id`; the seed phase and the control client both key on `id`. Checking those
- * two is what the CLI's own loader checks, and it is what separates "a pack
- * built against a different toolchain generation" from a `TypeError` thrown
- * from inside Prisma.
- */
 function isDescriptor(value: unknown): value is { kind: string; id: string } {
   return (
     typeof value === 'object' &&
