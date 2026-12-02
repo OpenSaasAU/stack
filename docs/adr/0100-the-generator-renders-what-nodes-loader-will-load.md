@@ -55,7 +55,7 @@ These were comments in `packages/cli/src/generator`, `packages/cli/src/mcp` and 
 
 - The Prisma introspector neither checks for nor warns about a composite `@@id`.
 - The Keystone introspector reports `isUnique: false` for every field, so unique constraints are lost.
-- The migration generator maps only `now()` and Boolean literal defaults. Other Prisma defaults are dropped without a warning.
+- Outside enum-backed `select` fields, the migration generator maps only a `DateTime` `now()` default and Boolean literal defaults. Other Prisma defaults are dropped without a warning.
 - When introspection fails for any reason, the migration generator falls back to an example config without saying so.
 
 ## Tests
