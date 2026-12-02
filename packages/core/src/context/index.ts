@@ -638,7 +638,7 @@ export function getContext<TConfig extends OpenSaasConfig>(
   async function serverAction(props: ServerActionProps): Promise<
     | { success: true; data: unknown }
     | { success: false; error: string; fieldErrors?: Record<string, string>; code?: string }
-    | { deleted: number; total: number }
+    | { deleted: number; total: number; reason?: string }
     | { removed: boolean; error?: string; code?: string }
     | {
         created: boolean
@@ -686,15 +686,22 @@ export function getContext<TConfig extends OpenSaasConfig>(
 
     if (props.action === 'bulkDelete') {
       let deleted = 0
+      let reason: string | undefined
       for (const raw of props.ids) {
         const id = parseId(props.listKey, raw)
         if (id === null) continue
         try {
           const result = await model.delete({ where: { id } })
           if (result !== null && result !== undefined) deleted++
-        } catch {}
+        } catch (error) {
+          if (props.ids.length === 1) {
+            reason = clientFailure(error, config, props.listKey, props.action).error
+          }
+        }
       }
-      return { deleted, total: props.ids.length }
+      return reason === undefined
+        ? { deleted, total: props.ids.length }
+        : { deleted, total: props.ids.length, reason }
     }
 
     if (props.action === 'bulkAction') {

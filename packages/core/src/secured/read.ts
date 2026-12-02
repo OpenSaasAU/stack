@@ -64,6 +64,7 @@ import {
   type RowLockLane,
 } from './lock.js'
 import { ValidationError } from '../hooks/index.js'
+import { normalizeDatabaseError } from '../lib/prisma-errors.js'
 
 export { SecuredCollectionMissingError } from './binding.js'
 export { AccessFilterRecursionError, ACCESS_FILTER_MAX_DEPTH } from './vocabulary.js'
@@ -904,12 +905,16 @@ function query(binding: ReadBinding, state: QueryState): SecuredQuery<VisibleRow
       query(binding, { ...state, distincts: [...state.distincts, { kind: 'on', fields }] }),
     cursor: (values: Record<string, unknown>) => query(binding, { ...state, cursor: values }),
     forUpdate: () => query(binding, { ...state, lock: true }),
-    all: () => runAll(binding, state),
-    first: () => runFirst(binding, state),
+    all: () => runAll(binding, state).catch((error: unknown) => raise(binding, error)),
+    first: () => runFirst(binding, state).catch((error: unknown) => raise(binding, error)),
     nearest: (field: string, vector: readonly number[], options: NearestOptions = {}) =>
       runNearest(binding, state, field, vector, options),
     aggregate: (build: AggregateBuild) => runAggregate(binding, state, build),
   }
+}
+
+function raise(binding: ReadBinding, error: unknown): never {
+  throw normalizeDatabaseError(error, binding.config)
 }
 
 async function canOrderBy(

@@ -487,6 +487,104 @@ describe('context.serverAction', () => {
     )
   })
 
+  describe('a single-row bulkDelete', () => {
+    function withDeleteGuard(): OpenSaasConfig {
+      const base = schemaConfig()
+      base.lists.Post.hooks = {
+        validate: async ({ operation, item, addValidationError }) => {
+          if (operation === 'delete' && item?.status === 'published') {
+            addValidationError('Cannot delete a published post')
+          }
+        },
+      }
+      return base
+    }
+
+    test(
+      'carries the ValidationError message as a reason',
+      async () => {
+        const post = await harness.context.db.Post.create({
+          data: { title: 'a', status: 'published' },
+        })
+        const result = await contextAt(withDeleteGuard()).serverAction({
+          listKey: 'Post',
+          action: 'bulkDelete',
+          ids: [String(post?.id)],
+        })
+        expect(result).toEqual({
+          deleted: 0,
+          total: 1,
+          reason: 'Validation failed: Cannot delete a published post',
+        })
+        expect(result).not.toHaveProperty('success')
+      },
+      BOOT,
+    )
+
+    test(
+      'gives no reason for a denied row or a missing row, identically',
+      async () => {
+        const post = await harness.context.db.Post.create({ data: { title: 'a' } })
+        const config = schemaConfig()
+        config.lists.Post.access = { operation: { ...OPEN, delete: () => false } }
+        const denied = await contextAt(config).serverAction({
+          listKey: 'Post',
+          action: 'bulkDelete',
+          ids: [String(post?.id)],
+        })
+        const missing = await contextAt(schemaConfig()).serverAction({
+          listKey: 'Post',
+          action: 'bulkDelete',
+          ids: ['00000000-0000-7000-8000-000000000000'],
+        })
+        expect(denied).toEqual({ deleted: 0, total: 1 })
+        expect(missing).toEqual({ deleted: 0, total: 1 })
+      },
+      BOOT,
+    )
+
+    test(
+      'redacts any other error',
+      async () => {
+        const post = await harness.context.db.Post.create({ data: { title: 'a' } })
+        const config = schemaConfig()
+        const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+        config.lists.Post.hooks = {
+          beforeOperation: () => {
+            throw new Error('secret internal detail')
+          },
+        }
+        const result = await contextAt(config).serverAction({
+          listKey: 'Post',
+          action: 'bulkDelete',
+          ids: [String(post?.id)],
+        })
+        spy.mockRestore()
+        expect(JSON.stringify(result)).not.toContain('secret internal detail')
+        expect(result).toMatchObject({ deleted: 0, total: 1, reason: expect.any(String) })
+      },
+      BOOT,
+    )
+
+    test(
+      'a multi-id bulkDelete keeps the { deleted, total } shape',
+      async () => {
+        const a = await harness.context.db.Post.create({
+          data: { title: 'a', status: 'published' },
+        })
+        const b = await harness.context.db.Post.create({ data: { title: 'b' } })
+        expect(
+          await contextAt(withDeleteGuard()).serverAction({
+            listKey: 'Post',
+            action: 'bulkDelete',
+            ids: [String(a?.id), String(b?.id)],
+          }),
+        ).toEqual({ deleted: 1, total: 2 })
+      },
+      BOOT,
+    )
+  })
+
   describe('a bulk action', () => {
     async function seedPosts(): Promise<string[]> {
       const first = await harness.context.db.Post.create({ data: { title: 'a' } })

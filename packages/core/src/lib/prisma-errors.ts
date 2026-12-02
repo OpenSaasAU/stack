@@ -3,6 +3,8 @@ import type { ConstraintMap } from '../contract/dependencies.js'
 import { deriveConstraintMap } from '../contract/dependencies.js'
 import { deriveContract } from '../contract/derive.js'
 import {
+  ColumnLimitExceeded,
+  INCLUDE_COLUMN_LIMIT,
   UniqueConstraintViolation,
   classifyDriverError,
   isUniqueConstraintViolation,
@@ -69,6 +71,23 @@ function resolveUniqueViolation(
   )
 }
 
+function namedColumnLimit(error: ColumnLimitExceeded, config: OpenSaasConfig): ColumnLimitExceeded {
+  if (error.lists.length > 0) return error
+  let wide: string[] = []
+  try {
+    wide = deriveContract(config)
+      .models.filter((model) => {
+        const stored = 1 + model.columns.length
+        const stamps = Number(model.timestamps.createdAt) + Number(model.timestamps.updatedAt)
+        return stored + stamps > INCLUDE_COLUMN_LIMIT
+      })
+      .map((model) => model.name)
+  } catch {
+    wide = []
+  }
+  return new ColumnLimitExceeded(wide, { cause: error.cause })
+}
+
 /**
  * The stack-owned error for `error`, or `error` itself when it is not a driver
  * failure (ADR-0042).
@@ -81,6 +100,7 @@ function resolveUniqueViolation(
  */
 export function normalizeDatabaseError(error: unknown, config: OpenSaasConfig): unknown {
   const classified = classifyDriverError(error) ?? error
+  if (classified instanceof ColumnLimitExceeded) return namedColumnLimit(classified, config)
   return isUniqueConstraintViolation(classified)
     ? resolveUniqueViolation(classified, config)
     : classified

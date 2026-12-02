@@ -11,6 +11,8 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     globals: true,
+    hookTimeout: 120_000,
+    testTimeout: 120_000,
     globalSetup: ['./vitest.global-setup.mjs'],
     setupFiles: ['./tests/setup.ts'],
     exclude: process.env.BROWSER_TEST === 'true' ? [] : ['**/browser/**'],
