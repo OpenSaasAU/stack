@@ -14,7 +14,7 @@ import {
   fieldHelpId,
 } from './field-shell.js'
 
-interface TextFieldBaseProps {
+export interface TextFieldBaseProps {
   name: string
   /** The control's DOM id. `FieldRenderer` supplies one unique to the form. Defaults to `name`. */
   id?: string

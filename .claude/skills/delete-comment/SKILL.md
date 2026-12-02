@@ -1,6 +1,6 @@
 ---
 name: delete-comment
-description: Remove code comments from a slice of the codebase by classifying each one as Tautology, Stale, Excuse or Decision Record and acting on it, then tighten the local/no-comments ratchet. Use when the user runs /delete-comment, asks to clean up comments, or asks to shrink eslint-suppressions.json.
+description: Remove code comments from a slice of the codebase by classifying each one as Tautology, Stale, Excuse or Decision Record and acting on it, so the slice passes local/no-comments. Use when the user runs /delete-comment, asks to clean up comments, or brings in code (a vendored module, an imported project) that carries comments.
 allowed-tools: Read, Edit, Write, Bash, Grep, Glob, Agent
 ---
 
@@ -11,16 +11,16 @@ Comments are banned by `local/no-comments` (`scripts/eslint-rules/no-comments.js
 - directives: `eslint-*`, `@ts-*`, `prettier-ignore`, triple-slash, shebang, bundler magic comments
 - `/** */` TSDoc directly on an exported declaration in `packages/*/src` (not tests), because consumers read it in their editor
 
-Every other comment that existed when the rule landed is listed in `eslint-suppressions.json`. That file is the ratchet: a file can never gain comments, and when one is removed ESLint fails until the suppression is pruned.
+The codebase has no suppressions. If a large import of commented code needs landing in stages, suppress it with `npx eslint <path> --suppress-rule local/no-comments`, which writes `eslint-suppressions.json`: a suppressed file can then never gain comments, and a removed comment fails lint until `npx eslint . --prune-suppressions` runs. Delete the file once it is empty (ADR-0088).
 
 ## 1. Pick the slice
 
-Take a path from the user (`/delete-comment packages/ui`). Without one, pick the package or directory with the most suppressed `local/no-comments` entries in `eslint-suppressions.json`, then confirm it with the user.
+Take a path from the user (`/delete-comment packages/ui`). Without one, run `pnpm lint` and take the paths it reports, then confirm the slice with the user.
 
 List the violations:
 
 ```bash
-npx eslint <path> --suppressions-location /dev/null -f json -o /tmp/comments.json
+npx eslint <path> -f json -o /tmp/comments.json
 ```
 
 Over ~400 comments, split the slice by directory and hand each part to a subagent with this skill's path and section 2. Subagents return their Excuse and Decision Record lists; they never write ADRs or file issues themselves, because ADR numbers and issues collide when written in parallel.
@@ -61,7 +61,6 @@ Write grounded prose: what was decided and why, citing the code location. No sup
 ## 4. Tighten the ratchet and verify
 
 ```bash
-npx eslint . --prune-suppressions
 pnpm lint
 pnpm format
 pnpm build
@@ -69,6 +68,6 @@ pnpm build
 
 Run the tests of every package you touched. A deletion that changes a test or build outcome was not a comment-only change: put the code back and look again.
 
-Report to the user: comments removed per class, lines removed (`git diff --shortstat`), ADRs written or extended, issues filed, and the remaining suppressed count (`grep -c '"local/no-comments"' eslint-suppressions.json` counts files; sum the `count` fields for comments).
+Report to the user: comments removed per class, lines removed (`git diff --shortstat`), ADRs written or extended, issues filed, and anything still suppressed.
 
 Changesets: comment-only deletions in `packages/*` change no behaviour, but the release pipeline still needs a changeset; use the `pr-changeset` skill with a patch bump.

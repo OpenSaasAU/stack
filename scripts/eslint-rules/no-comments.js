@@ -10,6 +10,8 @@ const DOCUMENTABLE = new Set([
   'ClassDeclaration',
   'ClassBody',
   'MethodDefinition',
+  'FunctionExpression',
+  'TSParameterProperty',
   'PropertyDefinition',
   'TSAbstractMethodDefinition',
   'TSAbstractPropertyDefinition',
@@ -39,21 +41,48 @@ const DOCUMENTABLE = new Set([
 const isDirective = (comment) =>
   DIRECTIVE.test(comment.value) || (comment.type === 'Line' && TRIPLE_SLASH.test(comment.value))
 
+function declaredNames(node) {
+  if (node.type === 'VariableDeclaration') {
+    return node.declarations.flatMap((d) => (d.id.type === 'Identifier' ? [d.id.name] : []))
+  }
+  return node.id?.type === 'Identifier' ? [node.id.name] : []
+}
+
+function exportedLocally(program) {
+  const names = new Set()
+  for (const statement of program.body) {
+    if (statement.type === 'ExportNamedDeclaration' && !statement.source) {
+      for (const specifier of statement.specifiers) names.add(specifier.local.name)
+    }
+    if (
+      statement.type === 'ExportDefaultDeclaration' &&
+      statement.declaration.type === 'Identifier'
+    ) {
+      names.add(statement.declaration.name)
+    }
+  }
+  return names
+}
+
 function documentsExport(sourceCode, comment) {
   if (comment.type !== 'Block' || !comment.value.startsWith('*')) return false
   const token = sourceCode.getTokenAfter(comment, { includeComments: false })
   if (!token) return false
   let node = sourceCode.getNodeByRangeIndex(token.range[0])
   let exported = false
+  let topLevel = null
   while (node && node.type !== 'Program') {
     if (!DOCUMENTABLE.has(node.type)) return false
     if (node.type === 'ExportNamedDeclaration' || node.type === 'ExportDefaultDeclaration') {
       exported = true
     }
     if (node.type === 'TSModuleDeclaration' && node.declare) exported = true
+    if (node.parent?.type === 'Program') topLevel = node
     node = node.parent
   }
-  return exported
+  if (exported || !topLevel || !node) return exported
+  const local = exportedLocally(node)
+  return declaredNames(topLevel).some((name) => local.has(name))
 }
 
 export default {
