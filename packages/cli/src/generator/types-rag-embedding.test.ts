@@ -13,17 +13,6 @@ import {
   type TypeFixture,
 } from '../../tests/emit-type-fixture.js'
 
-/**
- * `nearest()` over the real `embedding()`, on the surface a generated project
- * gets.
- *
- * `types-read-terminals.test.ts` declares its own single-column `kind: 'column'`
- * stub so its fixture owns no plugin. The shipped field is a two-column
- * `kind: 'columns'` descriptor contributed by `ragPlugin`, and #1253's defect
- * class — an API documented on core's untyped `SecuredQuery` that was `TS2339`
- * from a generated project — is only closed for it by compiling against
- * `./.opensaas/types.ts` emitted from that field.
- */
 const source: OpenSaasConfig = {
   db: { provider: 'postgresql', timestamps: true },
   plugins: [ragPlugin({ provider: { type: 'openai', apiKey: 'test-key' } })],
@@ -33,20 +22,10 @@ const source: OpenSaasConfig = {
         title: text({ validation: { isRequired: true } }),
         content: text(),
         contentEmbedding: embedding({ sourceField: 'content', dimensions: 1536 }),
-        // The high-level wrapper: the plugin derives a companion embedding
-        // field from it, so generation has to carry both the wrapped text
-        // column and the derived vector pair.
         summary: searchable(text(), { dimensions: 1536 }),
-        // `allowManualWrites` opens the field to an ordinary create/update,
-        // which is what exercises CreateInput/UpdateInput's logical key
-        // (#1195) — `contentEmbedding` above is plugin-written only.
         manualEmbedding: embedding({ dimensions: 1536, allowManualWrites: true }),
       },
     },
-    // No vector column at all — what closes #1303: `nearest()` on this list
-    // is core's own `never`-field refusal, and the search helpers must carry
-    // that same refusal to their own `fieldName` rather than accepting any
-    // string and failing only at runtime.
     Note: {
       fields: { title: text() },
     },
@@ -57,7 +36,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-/** The emitted contract's `Article` model, from `domain.namespaces.public.models`. */
 function emittedArticle(json: string): Record<string, unknown> {
   let node: unknown = JSON.parse(json)
   for (const key of ['domain', 'namespaces', 'public', 'models', 'Article']) {
@@ -73,8 +51,6 @@ describe('nearest() over a plugin-injected embedding column', () => {
   let fieldErrors: FieldConfigValidationError[]
 
   beforeAll(async () => {
-    // The order `pnpm generate` runs in: the plugins' beforeGenerate hooks,
-    // then core's field self-containment gate, then the contract.
     const generated = await executeBeforeGenerateHooks(await defineConfig(source))
     fieldErrors = validateConfigFields(generated)
     fixture = await emitTypeFixture('rag-embedding', generated)
@@ -153,13 +129,6 @@ void run
     expect(output).toBe('')
   })
 
-  /**
-   * The search helpers' own seam. `semanticSearch()` typed its list as core's
-   * `SecuredQuery`, which a generated `ArticleList` is not assignable to —
-   * every documented call was `TS2322` for an app author, and the rag suite
-   * missed it by passing the engine's untyped delegate. Only a generated list
-   * reaching the real parameter closes this.
-   */
   it('compiles the search helpers against a generated list', { timeout: 300_000 }, () => {
     const output = fixture.check(`${CONSUMER_PRELUDE}
 import type { Context } from './.opensaas/types.ts'
@@ -199,13 +168,6 @@ void run
     expect(output).toBe('')
   })
 
-  /**
-   * #1303: `SearchableList`'s `nearest` used method syntax's bivariance to
-   * accept both a real generated list and one with no vector column alike —
-   * `context.db.Note.nearest(...)` is already a compile error (`Note` has no
-   * vector column), and the search helpers have to refuse the same call the
-   * same way rather than accepting any string for `fieldName`.
-   */
   it(
     'refuses a list with no vector column, the same as nearest() itself',
     { timeout: 300_000 },
@@ -265,13 +227,6 @@ void run
     expect(output).toBe('')
   })
 
-  /**
-   * #1195: `embedding()` is a `kind: 'columns'` field — a vector column plus a
-   * jsonb metadata column beside it — so the metadata column used to leak onto
-   * the row type under `<field>Metadata`, alongside the assembled logical
-   * key. The runtime strips it (`assembleColumns`), so it compiled and was
-   * always `undefined`.
-   */
   it('hides the metadata column behind the assembled logical key', { timeout: 300_000 }, () => {
     const output = fixture.check(`${CONSUMER_PRELUDE}
 import type { Context } from './.opensaas/types.ts'

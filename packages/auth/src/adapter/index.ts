@@ -91,7 +91,6 @@ export class AuthModelUnregisteredError extends Error {
   }
 }
 
-/** How the adapter reaches one better-auth model on the two lanes. */
 interface ModelCoordinate {
   readonly listKey: string
   readonly table: string
@@ -121,34 +120,18 @@ export interface OpenSaasAuthAdapterOptions {
   transaction: AuthTransactionBracket
 }
 
-/**
- * better-auth types every row-returning adapter method as answering the
- * caller's own `T`, which no adapter can produce — the row comes from the
- * database, not from the caller, and `T` is a free type parameter on every one
- * of its method signatures. Its own reference adapters widen at this seam;
- * this is the one place ours does.
- */
 function asAdapterResult<T>(row: unknown): T {
   return row as T
 }
 
-/** better-auth's `update` payload, which its own signature leaves as a free `T`. */
 function isColumnValues(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-/** An id as a `where` can carry it back — every Auth list is string-keyed (ADR-0048). */
 function isIdentity(value: unknown): value is string {
   return typeof value === 'string'
 }
 
-/**
- * Rename a row's keys, passing through anything the mapping does not resolve.
- *
- * An application's own additions to a derived list (`extendUserList`) are real
- * columns and reach the row, but better-auth's schema has never heard of them,
- * so they travel under their own names rather than failing the read.
- */
 function renameKeys(
   row: Record<string, unknown>,
   rename: (key: string) => string | undefined,
@@ -243,18 +226,11 @@ export function opensaasAuthAdapter(
       config: {
         adapterId: 'opensaas-stack',
         adapterName: 'OpenSaaS Stack',
-        // The database mints every id (ADR-0048, ADR-0060), so better-auth sends
-        // none of its own; a forced id is kept only under `generateId: 'uuid'`.
         disableIdGeneration: !keepsForcedUuids,
         supportsUUIDs,
         supportsNumericIds,
-        // Prisma's `timestamptz` codec decodes to a string at 8.0.0-rc.8, so the
-        // factory's own string↔Date conversion is what keeps better-auth's
-        // contract (it hands out `Date`s) true.
         supportsDates: false,
         supportsBooleans: true,
-        // better-auth's `json` and array field types derive to `text()` columns,
-        // so the factory serialises them rather than the database.
         supportsJSON: false,
         supportsArrays: false,
         transaction: factoryTransaction,
@@ -293,12 +269,6 @@ export function opensaasAuthAdapter(
             }
           }
 
-        /**
-         * better-auth carries an `int8` column's value as a JS number, which
-         * Prisma's `pg/int8` codec refuses — it takes a `bigint` and nothing
-         * else. The attribute's own `bigint` flag is what says which columns
-         * those are.
-         */
         const isBigInt = (model: string, fieldKey: string): boolean => {
           try {
             return getFieldAttributes({ model, field: fieldKey }).bigint === true
@@ -325,12 +295,6 @@ export function opensaasAuthAdapter(
             resolveField(model),
           )
 
-        /**
-         * The mirror of {@link inward}: only a column better-auth declares as
-         * `bigint` is narrowed back to a JS number, because only those were
-         * widened on the way in. Narrowing every `bigint` would silently mangle
-         * an application's own `int8` column above `Number.MAX_SAFE_INTEGER`.
-         */
         const outward = (model: string, row: AuthRow | null): AuthRow | null => {
           if (row === null) return null
           const narrowed: AuthRow = {}
@@ -355,13 +319,6 @@ export function opensaasAuthAdapter(
           return widened
         }
 
-        /**
-         * Every column better-auth declares for a model, for a `RETURNING` list.
-         *
-         * Named the way the SQL lane addresses them — by column, not by field
-         * key — which is also the name better-auth expects a returned row to
-         * carry, so the row needs no renaming on the way back.
-         */
         const columnsOf = (model: string): string[] => {
           const fields = schema[getDefaultModelName(model)]?.fields ?? {}
           return ['id', ...Object.keys(fields).map((field) => getFieldName({ model, field }))]
@@ -376,7 +333,6 @@ export function opensaasAuthAdapter(
             ? collection
             : collection.select(...select.map(toFieldKey(model)))
 
-        /** A column's own codec, so a raw fragment carries the type the column declares. */
         const codecFor = (
           fields: AuthSqlFieldProxy,
           table: string,
@@ -455,9 +411,6 @@ export function opensaasAuthAdapter(
           async deleteMany({ model, where }) {
             if (where.length > 0) return await narrow(model, where).deleteAndCount()
 
-            // A Collection's `deleteAndCount` is checked against a prior
-            // `.where()`, so the unconditional delete better-auth's own test
-            // cleanup issues has to be the typed-SQL statement instead.
             const { namespace, table } = at(model)
             const surface = laneOf()
             const stats = await surface.execute(
@@ -468,13 +421,6 @@ export function opensaasAuthAdapter(
 
           async consumeOne({ model, where }) {
             requirePredicate('consumeOne', model, where)
-            // The ORM lane lowers a single-row delete to two statements: a SELECT
-            // that resolves the identity, then the DELETE. Unbracketed, two
-            // racing consumers both resolve the same row and both are answered
-            // it, so a magic-link or OTP token is accepted twice. The pair runs
-            // in one transaction and the row is only handed back when the DELETE
-            // itself claimed it — the shape better-auth's own reference adapter
-            // uses (ADR-0060).
             return await bracket(async (lane) => {
               const target = await narrow(model, where, lane).first()
               if (target === null) return asAdapterResult(null)
@@ -549,22 +495,9 @@ export function opensaasAuthAdapter(
     })
   }
 
-  // The lane is the only thing a transaction-bound instance varies, so it
-  // travels in an AsyncLocalStorage store rather than being closed over:
-  // concurrent transactions each read their own store, and outside one there is
-  // none, so the outer lane answers. The ROOT instance (returned below) reads
-  // the same store, not a closed-over `unsafe` — that is what closes #1252: a
-  // `databaseHooks` hook reaches the root instance via better-auth's own
-  // `AuthContext.adapter`, never the transaction-bound one `getCurrentAdapter`
-  // hands out, but both instances execute inside the same `boundLane.run` call
-  // for the duration of the transaction, so both see the same store.
   const boundLane = new AsyncLocalStorage<UnsafeSurface>()
   const laneOf = (): UnsafeSurface => boundLane.getStore() ?? unsafe
 
-  // A transaction-bound instance ships the factory option off and brackets
-  // `consumeOne` on the lane it already holds: Postgres has no nested
-  // transaction to open, and better-auth never calls `transaction` on the
-  // adapter it hands a callback (`DBTransactionAdapter` omits it).
   const bound = (keepsForcedUuids: boolean) =>
     factoryOn(keepsForcedUuids, laneOf, (body) => body(laneOf()), false)
 

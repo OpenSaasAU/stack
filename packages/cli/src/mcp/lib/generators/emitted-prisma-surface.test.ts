@@ -15,8 +15,6 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { FeatureGenerator } from './feature-generator.js'
 import { getAllFeatures } from '../features/catalog.js'
 import type { Feature, FeatureImplementation, FeatureQuestion } from '../types.js'
-// Core is reached through its source, not its package name: `@opensaas/stack-core`
-// resolves to `dist`, and this suite must run against the tree it is testing.
 import { config as defineConfig, list } from '../../../../../core/src/config/index.js'
 import * as coreFields from '../../../../../core/src/fields/index.js'
 import { deriveContract } from '../../../../../core/src/contract/index.js'
@@ -30,13 +28,6 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const mcpSrc = path.resolve(here, '../..')
 const packageRoot = path.resolve(here, '../../../..')
 
-/**
- * The Prisma 7 configuration surface the stack no longer accepts, and the
- * commands that went with it. Nothing in this repo type-checks the *strings*
- * these generators emit, so a `provider: 'sqlite'` here reaches the user as a
- * config the stack cannot load, with the framework's own tool named as the
- * author (#1423).
- */
 const DEAD_SURFACE: Array<{ pattern: RegExp; fix: string }> = [
   { pattern: /prismaClientConstructor/g, fix: 'the runtime builds its own client' },
   { pattern: /@prisma\/adapter-[a-z0-9-]+/g, fix: 'driver adapters are gone' },
@@ -48,12 +39,6 @@ const DEAD_SURFACE: Array<{ pattern: RegExp; fix: string }> = [
   },
 ]
 
-/**
- * Answer sets covering every branch the wizard can take: each `select` option
- * in turn, every `multiselect` option at once, and `true` for each boolean. A
- * generator bug that only appears once a question is answered is still a config
- * the user cannot load.
- */
 function answerSets(feature: Feature): Array<Record<string, string | boolean | string[]>> {
   const fixed: Record<string, string | boolean | string[]> = {}
   const selects: FeatureQuestion[] = []
@@ -100,12 +85,6 @@ function emittedStrings(implementation: FeatureImplementation): string[] {
   ]
 }
 
-/**
- * Some features emit a whole `opensaas.config.ts`; the rest emit the entries a
- * user pastes *inside* `config({ lists: { … } })`, which is not a module on its
- * own. Put such a fragment back in the brace it is written for, imports
- * hoisted, so both kinds can be handed to the parser.
- */
 function asModule(configUpdates: string): string {
   if (configUpdates.includes('export default config(')) return configUpdates
 
@@ -123,22 +102,10 @@ function parseErrors(name: string, source: string): string[] {
     true,
     ts.ScriptKind.TSX,
   )
-  // `parseDiagnostics` is internal but stable, and it is the only way to ask
-  // the compiler "did this text parse?" without building a Program.
   const diagnostics = (file as unknown as { parseDiagnostics: ts.Diagnostic[] }).parseDiagnostics
   return diagnostics.map((d) => ts.flattenDiagnosticMessageText(d.messageText, ' '))
 }
 
-/**
- * The body of the emitted `lists` block, as source text.
- *
- * Two shapes reach here: a whole `opensaas.config.ts`, whose `lists` property
- * holds them, and a fragment of entries the user pastes *inside*
- * `config({ lists: { … } })`, which is already that text with the imports on
- * top. `null` only when the block holds no entries at all — an entry that is
- * not a list is returned like any other, so that it can fail the check rather
- * than skip it.
- */
 function listDeclarations(configUpdates: string): string | null {
   const body = configUpdates.includes('export default config(')
     ? listsProperty(configUpdates)
@@ -182,14 +149,6 @@ function listsProperty(source: string): string | null {
   return found
 }
 
-/**
- * `@opensaas/stack-cli`'s own dependency graph, which is what the emitted
- * module can resolve when it is evaluated from inside this package. An import
- * of anything else — `@opensaas/stack-auth`, a storage provider — feeds a
- * top-level `plugins` or `storage` block, not a list field, and is dropped
- * along with the block. A binding that a dropped import did supply fails
- * evaluation, and so fails the case rather than passing quietly.
- */
 const cliManifest = JSON.parse(readFileSync(path.join(packageRoot, 'package.json'), 'utf8')) as {
   dependencies?: Record<string, string>
   devDependencies?: Record<string, string>
@@ -225,13 +184,6 @@ function boundNames(importLines: string[]): Set<string> {
   )
 }
 
-/**
- * A fragment is written to be pasted into a config that already imports `list`
- * and the core field builders, so those bindings are supplied here — minus
- * whatever the fragment imports for itself, which would otherwise redeclare
- * them. Taken from the core modules rather than a hand-written list, so a new
- * field builder needs no edit here.
- */
 function hostPrelude(importLines: string[]): string {
   const bound = boundNames(importLines)
   const missing = (names: string[]) => names.filter((name) => !bound.has(name))
@@ -251,12 +203,6 @@ afterAll(() => {
   rmSync(scratchRoot, { recursive: true, force: true })
 })
 
-/**
- * Evaluate the emitted list declarations. They import `@opensaas/stack-core`
- * and the field packages by name, so they are written into this package and
- * loaded through jiti — the same loader `loadOpenSaasConfig` runs a real
- * project's config through.
- */
 async function evaluateLists(
   name: string,
   configUpdates: string,
@@ -285,14 +231,6 @@ ${body}
   return module.lists
 }
 
-/**
- * Wire up the other side of every relationship whose target list the feature
- * does not declare itself — which is what each emitted config tells the user
- * to do in prose ("Add the other side of each relationship", "give the
- * auto-generated User list the other side via extendUserList"). Mechanical, so
- * it cannot paper over a bad shape *between two declared lists*: the Post↔Tag
- * many-to-many that #1424's review caught is exactly that case.
- */
 function withOppositeEnds(declared: Record<string, unknown>): Record<string, ListConfig<TypeInfo>> {
   const lists = { ...declared } as Record<string, ListConfig<TypeInfo>>
   const added: Record<string, ListConfig<TypeInfo>['fields']> = {}
@@ -322,7 +260,6 @@ function withOppositeEnds(declared: Record<string, unknown>): Record<string, Lis
   return lists
 }
 
-/** Every refusal the CLI collects before it writes anything, in `generate`'s order. */
 function refusals(config: OpenSaasConfig): string[] {
   const messages = [
     ...validateConfigFields(config).map((error) => error.message),
@@ -384,20 +321,6 @@ describe('the code the feature wizard emits', () => {
     expect(offenders).toEqual([])
   })
 
-  /**
-   * Parsing is not loading: the config that shipped an implicit many-to-many
-   * (#1424) parsed cleanly and named no dead token. What actually decides
-   * whether a user can use the emitted config is the chain `opensaas generate`
-   * runs before it writes anything — `validateConfigFields`,
-   * `validateNeedsDeclarations`, `validateDatabaseConfig`, `validateRelations`,
-   * then `deriveContract`. That chain runs here, over the *evaluated* list
-   * declarations, for every case that declares lists.
-   *
-   * What is NOT evaluated: a top-level `plugins` or `storage` block, whose
-   * packages (`@opensaas/stack-auth`, the storage providers) are not on this
-   * package's dependency graph. The `authentication` case declares no lists at
-   * all and so contributes only the assertion below that it declares none.
-   */
   it.each(CASES)(
     'loads — passes the CLI’s pre-write validation for $name',
     async ({ name, implementation }) => {
@@ -407,9 +330,6 @@ describe('the code the feature wizard emits', () => {
         return
       }
 
-      // A field builder where a list belongs evaluates fine and then validates
-      // clean, because every validator skips a list with no `fields`. Naming it
-      // here is what keeps that from passing as coverage.
       expect(
         Object.entries(declared)
           .filter(
@@ -434,17 +354,6 @@ describe('the code the feature wizard emits', () => {
     }
   })
 
-  /**
-   * The blog feature's listing/detail pages fall back to `post.createdAt` when
-   * `post-status` is off (no `publishedAt` to show instead) — but `post-status`
-   * is a boolean question, and `answerSets` only ever sets a boolean question
-   * to `true`, so every `blog #N` case above always has `post-status: true` and
-   * never exercises that fallback. Timestamps are opt-in (ADR-0004, #1316):
-   * without `db.timestamps`, the emitted Post list has no `createdAt` column
-   * for that fallback to read. Covered directly here rather than by widening
-   * `answerSets` to also try `false`, which would change every feature's case
-   * count for the sake of one boolean.
-   */
   it('opts the blog Post list into db.timestamps, so createdAt exists whether or not post-status is enabled (#1316)', async () => {
     const blogFeature = getAllFeatures().find((feature) => feature.id === 'blog')
     if (blogFeature === undefined) throw new Error('the blog feature is missing from the catalog')
@@ -478,11 +387,6 @@ describe('the code the feature wizard emits', () => {
   })
 })
 
-/**
- * The "before" half of the Keystone migration diff is the one legitimate
- * spelling of the old surface in this tree, so it — and only it — is cut out
- * before the sweep. The rest of the file it lives in stays covered.
- */
 function withoutKeystoneBeforeHalves(text: string): string {
   return text.replace(/^[ \t]*\/\/ Before\b[\s\S]*?(?=^[ \t]*\/\/ After\b)/gm, '')
 }

@@ -7,12 +7,6 @@ import type { RelationshipField } from '@opensaas/stack-core/fields'
 import { authPlugin } from '../src/config/plugin.js'
 import { adoptBetterAuthTables } from '../src/config/adopt-better-auth-tables.js'
 
-/**
- * Run a config through plugin `init` (via `config()`) and then the auth
- * plugin's `beforeGenerate` hook — mirroring the CLI generate pipeline — to
- * observe the final config the generator would consume. Mirrors the helper in
- * `plugin-schema-placement.test.ts`.
- */
 async function generationConfig(userConfig: OpenSaasConfig): Promise<OpenSaasConfig> {
   const resolved = await config(userConfig)
   let current = resolved
@@ -66,7 +60,6 @@ describe('adoptBetterAuthTables - recipe defaults', () => {
       modelName: 'AuthSession',
       fields: { userId: 'user_id' },
     })
-    // Models without a field map carry no `fields` key (no empty object)
     expect(fragment.account).toEqual({ modelName: 'AuthAccount' })
     expect(fragment.verification).toEqual({ modelName: 'AuthVerification' })
   })
@@ -109,7 +102,6 @@ describe('adoptBetterAuthTables - table names (issue #862)', () => {
 
     expect(fragment.user).toEqual({ modelName: 'AuthUser', tableName: 'users' })
     expect(fragment.session).toEqual({ modelName: 'AuthSession', tableName: 'user_sessions' })
-    // Models without an explicit tableName entry stay unset.
     expect(fragment.account).toEqual({ modelName: 'AuthAccount' })
   })
 
@@ -120,7 +112,6 @@ describe('adoptBetterAuthTables - table names (issue #862)', () => {
     })
 
     expect(fragment.user?.tableName).toBe('custom_user_table')
-    // Other models still fall back to the better-auth default.
     expect(fragment.session?.tableName).toBe('session')
   })
 
@@ -155,9 +146,7 @@ describe('adoptBetterAuthTables - clean-diff adoption with better-auth default t
       },
     })
 
-    // List keys stay prefixed (no collision with the app's own User)...
     expect(result.lists).toHaveProperty('AuthUser')
-    // ...but the physical table is better-auth's own default lowercase name.
     expect(result.lists.AuthUser.db).toEqual({
       timestamps: true,
       map: 'user',
@@ -183,7 +172,6 @@ describe('adoptBetterAuthTables - clean-diff adoption with better-auth default t
       idField: 'uuid7',
     })
 
-    // The app's own domain User is untouched.
     expect(result.lists.User.fields).toHaveProperty('subjectId')
     expect(result.lists.User.fields).not.toHaveProperty('email')
   })
@@ -203,16 +191,13 @@ describe('adoptBetterAuthTables - composes with authPlugin', () => {
       lists: {},
     })
 
-    // The recipe's derived Auth lists are present...
     expect(result.lists).toHaveProperty('AuthUser')
     expect(result.lists).toHaveProperty('AuthSession')
     expect(result.lists).toHaveProperty('AuthAccount')
     expect(result.lists).toHaveProperty('AuthVerification')
-    // ...keyed off the recipe's model names, not the default `User`/`Session`.
     expect(result.lists).not.toHaveProperty('User')
     expect(result.lists).not.toHaveProperty('Session')
 
-    // The rest of the auth config still applies (stored for runtime).
     const authData = result._pluginData?.auth as { emailAndPassword?: { enabled?: boolean } }
     expect(authData?.emailAndPassword?.enabled).toBe(true)
   })
@@ -228,8 +213,6 @@ describe('adoptBetterAuthTables - clean-diff adoption (Auth lists ≠ app User)'
           emailAndPassword: { enabled: true },
         }),
       ],
-      // The migrating app keeps its own domain User (public.User), keyed by
-      // its own subjectId — a DIFFERENT model from the better-auth user.
       lists: {
         User: list({
           fields: {
@@ -239,9 +222,6 @@ describe('adoptBetterAuthTables - clean-diff adoption (Auth lists ≠ app User)'
       },
     })
 
-    // Each Auth list is pinned to its live table name (@@map) and the `auth`
-    // schema (@@schema), with auto-timestamps preserved (ADR-0004) — exactly the
-    // shape that diffs CLEAN against a live separate-schema better-auth install.
     expect(result.lists.AuthUser.db).toEqual({
       timestamps: true,
       map: 'AuthUser',
@@ -267,8 +247,6 @@ describe('adoptBetterAuthTables - clean-diff adoption (Auth lists ≠ app User)'
       idField: 'uuid7',
     })
 
-    // The app's own domain User is preserved: its field shape is intact, NOT
-    // merged with auth fields, and it stays in `public` (not the auth schema).
     const appUser = result.lists.User
     expect(appUser.fields).toHaveProperty('subjectId')
     expect(appUser.fields).not.toHaveProperty('email')
@@ -276,7 +254,6 @@ describe('adoptBetterAuthTables - clean-diff adoption (Auth lists ≠ app User)'
     expect(appUser.fields).not.toHaveProperty('sessions')
     expect(appUser.db?.schema).toBe('public')
 
-    // The datasource lists both schemas so the multi-schema Prisma schema is valid.
     expect(result.db.schemas).toEqual(['public', 'auth'])
   })
 
@@ -313,8 +290,6 @@ describe('adoptBetterAuthTables - clean-diff adoption (Auth lists ≠ app User)'
       lists: {},
     })
 
-    // Renamed columns flow through to the derived field-level @map / FK @map so
-    // the lists match the live columns.
     expect(result.lists.AuthUser.fields.name.db?.map).toBe('full_name')
     const userField = result.lists.AuthSession.fields.user as RelationshipField
     expect(userField.db?.foreignKey).toEqual({ map: 'user_id' })

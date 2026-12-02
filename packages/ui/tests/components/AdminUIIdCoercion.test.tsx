@@ -28,7 +28,6 @@ const UUID = '019606b0-1f36-7000-8000-0000000000ab'
 
 const OPEN = { query: () => true, create: () => true, update: () => true, delete: () => true }
 
-/** `Post` is integer-keyed; `Author` takes the config default. */
 function config(): OpenSaasConfig {
   return {
     db: { provider: 'postgresql' },
@@ -43,7 +42,6 @@ function config(): OpenSaasConfig {
   }
 }
 
-/** Recover the routed element from AdminUI's shell, past the Suspense boundary. */
 function routedContent(tree: React.ReactNode): React.ReactElement<Record<string, unknown>> {
   const fragment = tree as React.ReactElement<{ children: React.ReactNode }>
   const shell = React.Children.toArray(fragment.props.children).find(

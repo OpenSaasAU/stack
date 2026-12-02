@@ -13,11 +13,6 @@ async function configWith(betterAuthOptions: AuthConfig['betterAuthOptions']) {
   })) as OpenSaasConfig
 }
 
-/**
- * The guard runs before the adapter is built, so a context that carries no
- * Unsafe surface is enough to reach it — and any refusal that does not fire
- * shows up as the surface's own error instead.
- */
 const contextWithoutSurface = {} as AccessContext
 
 describe('refused passthrough keys', () => {

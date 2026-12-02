@@ -11,19 +11,9 @@ import {
 } from '@opensaas/stack-core/fields'
 import { generateTypes } from './types.js'
 
-/** The renderer takes the one derived table the CLI computes, so a test derives it the same way. */
 function render(config: OpenSaasConfig): string {
   return generateTypes(config, deriveDependencyTable(config))
 }
-
-/**
- * `types.ts` authors the contract remainder and nothing else, so that is what
- * these assert. What the remainder MEANS — every scalar type, nullability,
- * relation arity, required-on-create rule and include narrowing — is core's
- * generics over the emitted contract, and is proved by compiling the bundle
- * against a real `contract.d.ts` in `types-large-schema.test.ts` and
- * `types-write-narrowing.test.ts` rather than by matching strings here.
- */
 
 const config: OpenSaasConfig = {
   db: { provider: 'postgresql' },
@@ -74,9 +64,6 @@ describe('the generated types file', () => {
   })
 
   it('names a `kind: "computed"` field in `computed` even without the `virtual` flag', () => {
-    // Core's own `virtual()` sets both the flag and the descriptor kind, so a
-    // fixture built from it can never tell the two markers apart (#1309) — this
-    // one declares only the descriptor, the shape a third-party field can reach.
     const thirdPartyComputed = render({
       db: { provider: 'postgresql' },
       lists: {
@@ -97,12 +84,6 @@ describe('the generated types file', () => {
   })
 
   it('gives the same `kind: "computed"`-without-`virtual` field a real `needs` entry and `NeedsItem`', () => {
-    // #1531: `needsEntries()` reopened the bug #1309/#1529 fixed for
-    // `computed` above — it gated on the `virtual` flag alone, so this exact
-    // field shape got `needs: Record<never, never>` and no generated
-    // `NeedsItem`, even though `deriveDependencyTable` already produces a
-    // real dependency-set row for any field with a `resolveOutput` hook,
-    // flagged `virtual` or not.
     const types = render({
       db: { provider: 'postgresql' },
       lists: {
@@ -171,7 +152,6 @@ describe('the generated types file', () => {
 
   it('marks a singleton list, which the contract cannot see', () => {
     expect(types).toContain('singleton: true')
-    // …and only the singleton.
     expect(types.match(/singleton: true/g)).toHaveLength(1)
   })
 
@@ -202,7 +182,6 @@ describe('the generated types file', () => {
       expect(types).toContain(
         `export interface ${name}List extends Stack$SecuredList<Stack$Contract, Remainder, '${name}'>`,
       )
-      // The transaction-bound face, whose reads carry `forUpdate()` (ADR-0047).
       expect(types).toContain(
         `export interface ${name}TxList extends Stack$SecuredList<Stack$Contract, Remainder, '${name}', true>`,
       )
@@ -263,8 +242,6 @@ describe('the generated types file', () => {
   })
 
   it('derives nothing the contract already carries', () => {
-    // No scalar type, nullability or relation arity is written here: the only
-    // types in the file come from the remainder's own overrides.
     expect(types).not.toContain('id: string')
     expect(types).not.toContain('title: string')
     expect(types).not.toContain('age: number | null')
@@ -272,15 +249,8 @@ describe('the generated types file', () => {
   })
 })
 
-/**
- * The `needs` type and the runtime dependency-set table are the same rows of
- * one derivation (#1136, ADR-0051). These pin the four places where rendering
- * the declaration verbatim would have said something the table does not.
- */
 describe('the needs type reads the derived dependency table', () => {
   it('adds the foreign-key column a declared relation implies', () => {
-    // The read is widened to `authorId` as well as `author`, so a type naming
-    // only the relation would hide a column the hook is actually handed.
     const types = render({
       db: { provider: 'postgresql' },
       lists: {
@@ -323,10 +293,6 @@ describe('the needs type reads the derived dependency table', () => {
   })
 
   it('drops a declaration on a field with no resolveOutput hook', () => {
-    // Nothing widens a read for it, so the table has no row and neither does
-    // the type — a `NeedsItem` for it would describe an item never built.
-    // `virtual()` refuses a hookless field, so only a third-party field
-    // setting `virtual` itself can reach this.
     const types = render({
       db: { provider: 'postgresql' },
       lists: {
@@ -343,10 +309,6 @@ describe('the needs type reads the derived dependency table', () => {
   })
 
   it('gives a stored field no needs type, whose hook sees the whole row', () => {
-    // `field-visibility.ts` hands a stored field's `resolveOutput` the whole
-    // `workingItem`, including the field's own column — which `NeedsRow`'s
-    // `Pick` does not name. The table keeps the row for the widening; the
-    // type would only reject reads that succeed.
     const types = render({
       db: { provider: 'postgresql' },
       lists: { User: { fields: { name: text(), secret: password() } } },
@@ -375,8 +337,6 @@ describe('the needs type reads the derived dependency table', () => {
   })
 
   it('gives a hook that declares nothing an empty set, not no entry', () => {
-    // `never` still resolves through `NeedsRow` to the list's system fields,
-    // which is exactly what the runtime hands such a hook.
     const types = render({
       db: { provider: 'postgresql' },
       lists: {
@@ -401,8 +361,6 @@ describe('what the generated types refuse to emit', () => {
       db: { provider: 'postgresql' },
       lists: { Post: { fields: { title: text() } } },
     })
-    // A project compiling `.opensaas/` under `noUnusedLocals` cannot edit
-    // generated code to silence an import it never uses.
     expect(withoutNeeds).not.toContain('NeedsRow')
   })
 
@@ -414,8 +372,6 @@ describe('what the generated types refuse to emit', () => {
           Post: {
             fields: {
               title: text(),
-              // A third-party field can set `virtual` without going through
-              // `virtual()`, which is the only way `outputType` goes missing.
               summary: { type: 'summary', virtual: true },
             },
           },
@@ -446,7 +402,6 @@ describe('what the generated types refuse to emit', () => {
   })
 
   it('lets a list take the name of a core generic', () => {
-    // The imports are aliased out of reach, so `Row` is the app's own list.
     const types = render({
       db: { provider: 'postgresql' },
       lists: { Row: { fields: { title: text() } } },

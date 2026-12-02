@@ -15,23 +15,6 @@ import {
   type TypeFixture,
 } from '../../tests/emit-type-fixture.js'
 
-/**
- * The generated bundle for a realistically large schema has to type-check
- * against a REAL emitted `contract.d.ts`, under the two gates ADR-0054 puts on
- * the bundle (`erasableSyntaxOnly`, `verbatimModuleSyntax`).
- *
- * Its original job (#952 / ADR-0032) was catching `TS2589: Type instantiation
- * is excessively deep` once a schema grew past a handful of lists, and it
- * keeps it: the per-list shapes are now core generics instantiated 22 times
- * over a mutually-recursive relation graph, which is exactly the shape that
- * used to blow up. What changed is that the contract is emitted rather than
- * stubbed, so the types being checked are the ones an application gets.
- *
- * It also pins the app-facing names (PRD user story 10), the include
- * narrowing (ADR-0058) and the declared-dependency item type (ADR-0051) —
- * every one of them a claim about the generics, not about generated text.
- */
-
 const LIST_COUNT = 20
 
 function buildLargeSchemaConfig(): OpenSaasConfig {
@@ -66,11 +49,6 @@ function buildLargeSchemaConfig(): OpenSaasConfig {
     Seat: {
       fields: { row: text(), placement: relationship({ ref: 'Placement' }) },
     },
-    // A computed field over a RELATION: ADR-0051 widens the read to the
-    // relation AND the foreign-key column this side owns, so the item type
-    // has to carry both. It sits on a list of its own because `list()` cannot
-    // tell which field a `virtual()` call will be bound to, so a second
-    // computed field here would widen both hooks' `item` to a union.
     Membership: {
       fields: {
         role: text(),
@@ -97,8 +75,6 @@ function buildLargeSchemaConfig(): OpenSaasConfig {
         active: checkbox({ defaultValue: false }),
         metaA: json(),
         metaB: json(),
-        // A computed field over a sibling column: `needs` widened to stored
-        // columns by ADR-0051, and the type of what its hook is handed.
         summary: virtual({
           type: 'string',
           needs: ['title'],

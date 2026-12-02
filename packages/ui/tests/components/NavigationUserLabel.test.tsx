@@ -43,8 +43,6 @@ function contextWithSession(session: Record<string, unknown>): AccessContext {
 
 describe('Navigation user label', () => {
   it('never renders the literal string "undefined" when sessionFields carries no name/email', () => {
-    // The session's shape is user-defined (`sessionFields` is configurable) —
-    // this session carries only `userId`, as a real app's might.
     render(
       <Navigation
         context={contextWithSession({ userId: 'user-1' })}

@@ -24,12 +24,6 @@ const BOOT = 120_000
 
 const OPEN = { query: () => true, create: () => true, update: () => true, delete: () => true }
 
-/**
- * `User.posts` is a to-many whose foreign key lives on `Post.author`, so every
- * edge the form writes is an update of a Post row under the Post list's own
- * access (ADR-0050). `postUpdate` is what a test denies to watch the form
- * revert.
- */
 function blogConfig(postUpdate: () => boolean = () => true): OpenSaasConfig {
   return {
     db: { provider: 'postgresql' },
@@ -135,7 +129,6 @@ describe("the item form's to-many edges are writes against the related list", ()
       relatedListKey: 'Post',
       backReferenceField: 'author',
     })
-    // The mark that stopped the control rendering is gone with it.
     expect(prepared.serializableFields.posts.readOnly).toBeUndefined()
   })
 
@@ -166,13 +159,6 @@ describe("the item form's to-many edges are writes against the related list", ()
     expect(await linkedPostTitles(allowed, seeded.userId)).toEqual([])
   })
 
-  /**
-   * The lost-update race #1358 closes: the form's baseline is what "Owned"
-   * pointed to when it rendered, and a concurrent write re-points it to a
-   * different user before this form saves. The stale deselect must not revert
-   * that write — the server refuses it and the form surfaces the conflict
-   * instead of silently either keeping or discarding the newer link.
-   */
   it('reverts the selection and shows the reason when the row was re-pointed since the form rendered', async () => {
     const config = blogConfig()
     const seeded = await seed(allowed)
@@ -210,8 +196,6 @@ describe("the item form's to-many edges are writes against the related list", ()
     await user.click(screen.getByRole('button', { name: 'Save and close' }))
 
     expect(await screen.findByText('Access denied or operation failed')).toBeInTheDocument()
-    // Reverted: the control shows what the database actually holds, and the
-    // form stayed put rather than navigating away on a write that never landed.
     await waitFor(() => {
       expect(screen.queryByRole('link', { name: 'Loose' })).not.toBeInTheDocument()
     })
@@ -221,12 +205,6 @@ describe("the item form's to-many edges are writes against the related list", ()
   })
 })
 
-/**
- * The same shape on an `int autoincrement` list (ADR-0048). A record's id
- * arrives as a number here and the form carries ids as strings, so a baseline
- * that dropped the number would leave a deselect with nothing to diff — and
- * the form would navigate away reporting a save it never made.
- */
 function intKeyedConfig(): OpenSaasConfig {
   return {
     db: { provider: 'postgresql', idField: 'int autoincrement' },

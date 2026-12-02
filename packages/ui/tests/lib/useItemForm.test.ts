@@ -13,7 +13,6 @@ import type { SerializableFieldConfig } from '../../src/lib/serializeFieldConfig
 const text = (): SerializableFieldConfig => ({ type: 'text' })
 const singleRel = (): SerializableFieldConfig => ({ type: 'relationship', many: false })
 const manyRel = (): SerializableFieldConfig => ({ type: 'relationship', many: true })
-/** A to-many as `prepareItemForm` hands it to the form: rendered read-only. */
 const readOnlyManyRel = (): SerializableFieldConfig => ({
   type: 'relationship',
   many: true,
@@ -44,18 +43,11 @@ describe('transformItemFormData', () => {
   })
 
   it('sends nothing for a relationship the form rendered read-only', () => {
-    // ADR-0050: an edge is a foreign-key assignment, and a to-many's key lives
-    // on the related list. The value here is the one the server sent — a
-    // read-only control never calls `onChange` — so nothing of the user's is
-    // lost by omitting it.
     const fields = { tags: readOnlyManyRel() }
     expect(transformItemFormData(fields, { tags: ['a', 'b'] })).toEqual({})
   })
 
   it('refuses a to-many selection rather than discarding it when no control marked it read-only', () => {
-    // The regression this guards: the field rendered as an editable, populated
-    // multi-select, the selection vanished from the payload, and the save
-    // reported success. Whatever else happens, the user must be told.
     const fields = { title: text(), tags: manyRel() }
     expect(() => transformItemFormData(fields, { title: 'Hi', tags: ['a', 'b'] })).toThrow(
       UnwritableRelationshipError,
@@ -145,22 +137,12 @@ describe('getEditableFields', () => {
   })
 
   it('keeps a read-only field in both modes, so the form can show why it is not editable', () => {
-    // Dropping it would leave the user with no field and no explanation for
-    // where it went. `FieldRenderer` renders it read-only with its reason.
     const fields = { title: text(), tags: readOnlyManyRel() }
     expect(getEditableFields(fields, 'create').map(([k]) => k)).toEqual(['title', 'tags'])
     expect(getEditableFields(fields, 'update').map(([k]) => k)).toEqual(['title', 'tags'])
   })
 })
 
-/**
- * The framework hands a read-only field's control `mode="read"`, but nothing
- * makes a third-party component honour it (`ui.component`,
- * `registerFieldComponent`). One that calls `onChange` anyway must not be able
- * to put a value into `formData` that the submit transform then drops: that is
- * a selection shown as accepted and discarded at save, reported as success —
- * the exact failure the read-only marking exists to stop.
- */
 describe('useItemForm handleFieldChange', () => {
   const submitted: Array<Record<string, unknown>> = []
   const onSubmit = async (data: Record<string, unknown>) => {
@@ -180,8 +162,6 @@ describe('useItemForm handleFieldChange', () => {
       result.current.handleFieldChange('tags', ['a', 'b'])
     })
 
-    // The control still shows what the server sent — the selection was refused
-    // on screen, not accepted and dropped later.
     expect(result.current.formData).toEqual({ title: 'Hi', tags: ['stored'] })
 
     await act(async () => {
@@ -226,9 +206,6 @@ describe('diffEdgeSelections', () => {
   }
 
   it('keeps a still-selected row a custom control hands back as a number', () => {
-    // `prepareItemForm` serialises the baseline to strings, but a control
-    // registered for the field may carry an `int autoincrement` id as the
-    // number it is.
     const changes = diffEdgeSelections(fields, { posts: ['1'] }, { posts: [1, 2] })
 
     expect(changes).toHaveLength(1)

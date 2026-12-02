@@ -124,8 +124,6 @@ export function SignInForm({
     setLoading(true)
 
     try {
-      // The action performs a server-side redirect to the provider, so on
-      // success control does not return here.
       await signInSocialAction(provider)
       onSuccess?.()
     } catch (err) {

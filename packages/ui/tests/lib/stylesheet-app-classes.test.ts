@@ -60,7 +60,6 @@ const generated = [...candidates].filter((className) =>
 
 const missing = generated.filter((className) => !defines(stylesheet, className))
 
-// Classes apps use that the stylesheet never carried.
 const knownMissing: string[] = JSON.parse(
   readFileSync(join(import.meta.dirname, 'stylesheet-known-missing.json'), 'utf8'),
 )

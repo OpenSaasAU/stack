@@ -1,20 +1,9 @@
-/**
- * Generates code, config, and docs for features. Emitted code must match the
- * current stack APIs — see examples/starter-auth, examples/file-upload-demo,
- * and examples/rag-openai-chatbot / examples/rag-ollama-demo for references.
- */
-
 import type { Feature, FeatureImplementation, GeneratedFile } from '../types.js'
 
 const DB_BLOCK = `db: {
     provider: 'postgresql',
   }`
 
-/**
- * The dev loop reconciles the database on every config edit; only a change it
- * holds back as destructive needs the second step. See examples/starter's
- * README for the contract these steps have to match.
- */
 const DB_STEPS = [
   'Run `pnpm dev` — `opensaas dev` starts the Dev database, regenerates, and reconciles it with the new schema',
   'If the change is held back as destructive, review the printed plan and apply it with `pnpm db:update`',
@@ -62,10 +51,6 @@ export class FeatureGenerator {
     const hasOAuth = hasGoogle || hasGithub
     const hasPassword = authMethods.includes('Email & Password')
 
-    // Custom User fields go through authPlugin's extendUserList — the plugin
-    // auto-generates the User/Session/Account/Verification lists. Passwords
-    // live on the Account list managed by Better-auth; never add a password
-    // field to User.
     const extendFields: string[] = []
 
     if (hasRoles && roles) {
@@ -77,8 +62,6 @@ export class FeatureGenerator {
       )
     }
     if (userFields.includes('Avatar')) {
-      // The comment goes above, not after: these entries are comma-joined, and
-      // a trailing `//` would swallow the separator and the next field.
       extendFields.push(`// An image() field works here too — see the file-upload feature
           avatar: text()`)
     }
@@ -203,11 +186,6 @@ export const POST = auth.handler`,
       content: `export { GET, POST } from '@/lib/auth'`,
     })
 
-    // Auth server actions. The forms submit through these app-owned
-    // 'use server' actions (calling auth.api.* directly) instead of the
-    // browser calling /api/auth/*. createAuth auto-adds better-auth's
-    // nextCookies plugin, so the session cookie set inside these actions
-    // persists. See ADR-0020 and the "Auth action" contract.
     const authActionTypeImports = ['AuthActionResult', 'SignInInput']
     if (hasPassword) {
       authActionTypeImports.push('SignUpInput', 'RequestPasswordResetInput', 'ResetPasswordInput')
@@ -382,7 +360,6 @@ export default function ForgotPasswordPage() {
 }`,
       })
 
-      // Target of the password-reset email link
       files.push({
         path: 'app/reset-password/page.tsx',
         language: 'tsx',
@@ -566,15 +543,10 @@ const currentUser = session
       fields.push("category: relationship({ ref: 'Category.posts' })")
     }
     if (hasTags) {
-      // The Post end of the Post↔Tag many-to-many. There is no implicit
-      // many-to-many (ADR-0048): the edge is a row of `PostTag`, so both ends
-      // point at the junction list rather than at each other.
       fields.push("tags: relationship({ ref: 'PostTag.post', many: true })")
     }
 
     if (postFields.includes('Featured image')) {
-      // The comment goes above, not after: these entries are comma-joined, and
-      // a trailing `//` would swallow the separator and the next field.
       fields.push(`// A URL — an image() field works here too, see the file-upload feature
         featuredImage: text()`)
     }
@@ -1027,9 +999,6 @@ Threaded comments on: ${targetLists.join(', ')}
           },
         })`
 
-    // Field entries grouped by the list that owns them: a file field is a
-    // field on a list, so the emitted snippet has to be list declarations the
-    // user can paste, not bare entries sitting in `lists`.
     const listFields = new Map<string, string[]>()
     const addField = (listName: string, entry: string) => {
       const entries = listFields.get(listName) ?? []

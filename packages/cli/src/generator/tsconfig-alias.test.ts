@@ -204,8 +204,6 @@ describe('resolveTsconfigAlias + jiti integration', () => {
       JSON.stringify({ compilerOptions: { paths: { '@/*': ['./src/*'] } } }),
     )
     fs.mkdirSync(path.join(tempDir, 'src', 'opensaas'), { recursive: true })
-    // A module two hops deep also uses the alias — the config imports
-    // `helpers.ts`, which itself imports `lists.ts` via the alias.
     fs.writeFileSync(
       path.join(tempDir, 'src', 'opensaas', 'lists.ts'),
       "export const lists = { hello: 'transitive' }\n",

@@ -5,12 +5,6 @@ import { fileURLToPath } from 'url'
 import { afterAll, describe, expect, it } from 'vitest'
 import { OpenSaasDocumentationProvider } from './documentation-provider.js'
 
-/**
- * The custom-field snippet the MCP server hands an agent is the canonical
- * example for the contract-shaped builder surface, so it has to compile as
- * written. `tsc` runs inside this package, where `@opensaas/stack-core` and
- * `zod` resolve the way they would in a consumer's project.
- */
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 
 const scratchRoot = fs.mkdtempSync(path.join(packageRoot, 'tests', 'tmp-doc-snippet-'))

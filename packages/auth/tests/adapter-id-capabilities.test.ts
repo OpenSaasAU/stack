@@ -1,7 +1,3 @@
-// The adapter factory config's `supportsUUIDs`/`supportsNumericIds` must
-// describe the column the generated contract actually emits (#1239) — never
-// a hardcoded assumption that can drift from an app's chosen `idField`.
-
 import { describe, expect, it } from 'vitest'
 import { config as defineConfig } from '@opensaas/stack-core'
 import { authIdCapabilities } from '../src/adapter/index.js'

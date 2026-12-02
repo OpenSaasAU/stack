@@ -340,10 +340,9 @@ ${this.renderQuestion(nextQuestion, questionNum, questions.length)}
       const isKeystoneMigration = session.projectType === 'keystone'
       const heading = isKeystoneMigration ? '# Migration Guide' : '# Generated opensaas.config.ts'
       const codeBlock = isKeystoneMigration
-        ? output.configContent // Already formatted as a markdown guide
+        ? output.configContent
         : `\`\`\`typescript\n${output.configContent}\n\`\`\``
 
-      // For Keystone, filter out annotation-only dependency lines (# Remove / # Add)
       const installDeps = output.dependencies.filter((d) => !d.startsWith('#'))
       const removeDeps = output.dependencies
         .filter((d) => d.startsWith('# Remove:'))
@@ -549,7 +548,6 @@ Please try again or create the config manually.
     return '▓'.repeat(filled) + '░'.repeat(empty)
   }
 
-  // Exposed for tests/debugging.
   getSession(sessionId: string): MigrationSession | undefined {
     return this.sessions[sessionId]
   }

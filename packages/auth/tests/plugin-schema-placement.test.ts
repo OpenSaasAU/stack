@@ -5,11 +5,6 @@ import type { OpenSaasConfig } from '@opensaas/stack-core'
 import type { Plugin } from '@opensaas/stack-core/extend'
 import { authPlugin } from '../src/config/plugin.js'
 
-/**
- * Run a config through plugin `init` (via `config()`) and then the auth
- * plugin's `beforeGenerate` hook — mirroring the CLI generate pipeline — to
- * observe the final config the generator would consume.
- */
 async function generationConfig(userConfig: OpenSaasConfig): Promise<OpenSaasConfig> {
   const resolved = await config(userConfig)
   let current = resolved
@@ -30,8 +25,6 @@ describe('authPlugin - schema placement (greenfield default)', () => {
       lists: {},
     })
 
-    // Default keys, no @@schema, no @@map. Auth lists still opt into
-    // auto-timestamps (ADR-0004), so db carries only `timestamps: true`.
     expect(result.lists.User.db).toEqual({ timestamps: true, idField: 'uuid7' })
     expect(result.lists.User.db?.schema).toBeUndefined()
     expect(result.lists.User.db?.map).toBeUndefined()
@@ -39,7 +32,6 @@ describe('authPlugin - schema placement (greenfield default)', () => {
     expect(result.lists.Account.db?.schema).toBeUndefined()
     expect(result.lists.Verification.db?.schema).toBeUndefined()
 
-    // Datasource is NOT switched to multi-schema
     expect(result.db.schemas).toBeUndefined()
   })
 })
@@ -57,7 +49,6 @@ describe('authPlugin - schema placement (adopt existing auth-schema install)', (
           verification: { modelName: 'AuthVerification' },
         }),
       ],
-      // The app keeps its own domain User in the default schema
       lists: {
         User: list({
           fields: { subjectId: text({ validation: { isRequired: true } }) },
@@ -65,8 +56,6 @@ describe('authPlugin - schema placement (adopt existing auth-schema install)', (
       },
     })
 
-    // Auth lists land in the `auth` schema, pinned to their live table names.
-    // Auto-timestamps stay enabled (ADR-0004) alongside the @@map + @@schema.
     expect(result.lists.AuthUser.db).toEqual({
       timestamps: true,
       map: 'AuthUser',
@@ -92,13 +81,10 @@ describe('authPlugin - schema placement (adopt existing auth-schema install)', (
       idField: 'uuid7',
     })
 
-    // The app's own User is left in `public` (not extended/overwritten, not in `auth`)
     expect(result.lists.User.fields).toHaveProperty('subjectId')
     expect(result.lists.User.fields).not.toHaveProperty('email')
     expect(result.lists.User.db?.schema).toBe('public')
 
-    // Datasource gains both schemas (public always included) so the multi-schema
-    // Prisma schema is valid
     expect(result.db.schemas).toEqual(['public', 'auth'])
   })
 
@@ -111,7 +97,6 @@ describe('authPlugin - schema placement (adopt existing auth-schema install)', (
           user: { modelName: 'AuthUser' },
           session: { modelName: 'AuthSession' },
           account: { modelName: 'AuthAccount' },
-          // Override: verification lives in a different schema
           verification: { modelName: 'AuthVerification', schema: 'auth_internal' },
         }),
       ],
@@ -121,7 +106,6 @@ describe('authPlugin - schema placement (adopt existing auth-schema install)', (
     expect(result.lists.AuthUser.db?.schema).toBe('auth')
     expect(result.lists.AuthVerification.db?.schema).toBe('auth_internal')
 
-    // All used schemas are listed on the datasource (order: public, then discovered)
     expect(result.db.schemas).toContain('public')
     expect(result.db.schemas).toContain('auth')
     expect(result.db.schemas).toContain('auth_internal')

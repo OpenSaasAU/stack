@@ -10,21 +10,11 @@ import { ItemCreateForm } from '../../src/components/standalone/ItemCreateForm.j
 import { ItemEditForm } from '../../src/components/standalone/ItemEditForm.js'
 import { RelationshipManager } from '../../src/components/fields/RelationshipManager.js'
 
-// Next.js navigation is used by SearchBar.
 vi.mock('next/navigation.js', () => ({
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn() }),
   usePathname: () => '/admin/posts',
 }))
-
-/**
- * Contract test suite for the composite `data-slot` + structured `classNames`
- * promise (issue #709). Each composite part must expose a stable `data-slot`
- * name AND merge a caller `classNames` slot via tailwind-merge so instance
- * overrides win. Assertions are on external behaviour only — the rendered
- * node's `data-slot` attribute and its resolved class list — never internal
- * structure.
- */
 
 const findSlot = (container: HTMLElement, slot: string): Element | null =>
   container.querySelector(`[data-slot="${slot}"]`)
@@ -105,7 +95,6 @@ describe('SearchBar classNames + data-slot contract', () => {
     expect(findSlot(container, 'search-bar-form')).toHaveClass('os-form')
     const input = findSlot(container, 'input')
     expect(input).toHaveClass('pr-2')
-    // Default `pr-10` gives way to the caller's `pr-2`.
     expect(input).not.toHaveClass('pr-10')
   })
 })
@@ -169,7 +158,6 @@ describe('Item forms classNames + data-slot contract', () => {
       />,
     )
     const actions = findSlot(withOverride.container, 'form-actions')
-    // Caller's `pt-2` wins; the default `pt-6` is dropped.
     expect(actions).toHaveClass('pt-2')
     expect(actions).not.toHaveClass('pt-6')
   })
@@ -237,7 +225,6 @@ describe('RelationshipManager classNames + data-slot contract', () => {
       />,
     )
     const overriddenCell = withOverride.container.querySelector('[data-slot="table-cell"]')
-    // Caller's `p-8` wins; the default `p-4` is dropped.
     expect(overriddenCell).toHaveClass('p-8')
     expect(overriddenCell).not.toHaveClass('p-4')
   })

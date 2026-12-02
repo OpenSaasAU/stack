@@ -76,11 +76,6 @@ export async function loadOpenSaasConfig(
 ): Promise<LoadedOpenSaasConfig> {
   const { alias, warnings } = resolveTsconfigAlias(cwd)
 
-  // Module caching is on only long enough to read the resolved import graph back
-  // off jiti's cache, which is Node's process-wide `require.cache`: that is why
-  // this deletes the config path and the entries this load added, and nothing
-  // else. jiti does not clean up after an async evaluation that rejects, so the
-  // eviction has to run on the failure path too.
   const jiti = createJiti(cwd, { interopDefault: true, alias, moduleCache: true })
   delete jiti.cache[configPath]
   const cachedBeforeLoad = new Set(Object.keys(jiti.cache))
@@ -93,17 +88,12 @@ export async function loadOpenSaasConfig(
 
   const settled = await jiti
     .import<{ default: OpenSaasConfig | Promise<OpenSaasConfig> }>(configPath)
-    // jiti's `interopDefault` doesn't unwrap an async `default` export, so the
-    // module's own default is awaited here.
     .then((module) => module.default)
     .then(
       (config) => ({ ok: true as const, config }),
       (error: unknown) => ({ ok: false as const, error }),
     )
 
-  // Cleared wherever it resolved to: a `node_modules` package still on its
-  // source form (a workspace link, a git dependency) goes through the same
-  // transform and caches exactly like a project file.
   const newlyCached = Object.keys(jiti.cache).filter(
     (modulePath) => !cachedBeforeLoad.has(modulePath),
   )

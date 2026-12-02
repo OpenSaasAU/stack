@@ -1,16 +1,3 @@
-// Sign-up writes user, account and session; a failure part-way through must
-// leave none of them (ADR-0060). better-auth brackets those writes in
-// `adapter.transaction`, so this runs a real `signUpEmail` against a real
-// better-auth instance over the Auth adapter and makes the account INSERT fail
-// at the database.
-//
-// The failure is a CHECK constraint added after the schema is applied, rather
-// than a stubbed adapter method: better-auth reaches the transaction-bound
-// adapter through its own AsyncLocalStorage, so an override on the outer
-// adapter is not what the account write would call. This pins the mechanism —
-// with the factory's transaction option off, the user row survives the
-// rejected account write and the assertion below fails.
-
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import pg from 'pg'
@@ -75,11 +62,6 @@ beforeAll(async () => {
   })
 
   const context = database.context()
-  // The literal options object below narrows `baseURL`/`secret`/etc. to
-  // concrete types, so `betterAuth()`'s return is `Auth<{ ...that literal
-  // shape... }>` — a different (invariant) instantiation from the bare
-  // `Auth` this module-scoped `auth` is declared as. Both describe the same
-  // real instance; the cast just bridges the two generic instantiations.
   auth = betterAuth({
     baseURL: 'http://localhost:3000',
     secret: 'sign-up-atomicity-test-secret',

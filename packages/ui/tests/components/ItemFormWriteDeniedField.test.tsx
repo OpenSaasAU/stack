@@ -23,12 +23,6 @@ vi.mock('next/link.js', () => ({
 
 const BOOT = 120_000
 
-/**
- * `secretScore` mirrors `embedding()`'s default (issue #1402): a field a
- * caller may never write, on create AND update alike, because it is derived
- * server-side rather than hand-entered. The operation-level access is wide
- * open — the whole list must still be editable through the admin.
- */
 function docConfig(): OpenSaasConfig {
   return {
     db: { provider: 'postgresql' },
@@ -71,9 +65,6 @@ describe('an item form omits a field its own access denies writing (#1402)', () 
     const config = docConfig()
     const context = harness.context as unknown as AccessContext
 
-    // `secretScore` is denied at the application layer on both operations, so
-    // it is seeded through `sudo()` — the same escape a derived-value hook or
-    // plugin would use in production.
     const seeded = await harness.context
       .sudo()
       .db.Doc.create({ data: { title: 'Original', secretScore: 42 } })
@@ -89,8 +80,6 @@ describe('an item form omits a field its own access denies writing (#1402)', () 
       'update',
     )
 
-    // The field is marked read-only with the write-denied reason rather than
-    // rendered as a control the save would then have to discard.
     expect(prepared.serializableFields.secretScore.readOnly).toBe(true)
     expect(prepared.serializableFields.secretScore.readOnlyReason).toBe(FIELD_WRITE_DENIED_REASON)
 
@@ -108,8 +97,6 @@ describe('an item form omits a field its own access denies writing (#1402)', () 
       />,
     )
 
-    // No editable control for the denied field — its value is a plain
-    // display, not a text box the save could resubmit.
     expect(screen.queryByRole('spinbutton', { name: 'Secret Score' })).not.toBeInTheDocument()
     expect(screen.getByText('42')).toBeInTheDocument()
 
@@ -119,14 +106,11 @@ describe('an item form omits a field its own access denies writing (#1402)', () 
     await user.type(titleInput, 'Updated')
     await user.click(screen.getByRole('button', { name: 'Save and close' }))
 
-    // Falsify-the-fix case: before the payload dropped this field, the whole
-    // update was refused ("Cannot update secretScore: field-level access
-    // denied") and the form never navigated away.
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/admin/doc'))
 
     const after = await context.db.Doc.where({ id: docId }).first()
     expect(after?.title).toBe('Updated')
-    expect(after?.secretScore).toBe(42) // untouched by the save
+    expect(after?.secretScore).toBe(42)
   })
 
   it('renders the denied field read-only and saves on create', async () => {
