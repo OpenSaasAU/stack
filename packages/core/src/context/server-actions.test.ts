@@ -567,6 +567,31 @@ describe('context.serverAction', () => {
     )
 
     test(
+      'logs every failing row of a multi-id bulkDelete without exposing a reason',
+      async () => {
+        const a = await harness.context.db.Post.create({ data: { title: 'a' } })
+        const b = await harness.context.db.Post.create({ data: { title: 'b' } })
+        const config = schemaConfig()
+        const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+        config.lists.Post.hooks = {
+          beforeOperation: () => {
+            throw new Error('secret internal detail')
+          },
+        }
+        const result = await contextAt(config).serverAction({
+          listKey: 'Post',
+          action: 'bulkDelete',
+          ids: [String(a?.id), String(b?.id)],
+        })
+        const logged = spy.mock.calls.length
+        spy.mockRestore()
+        expect(result).toEqual({ deleted: 0, total: 2 })
+        expect(logged).toBe(2)
+      },
+      BOOT,
+    )
+
+    test(
       'a multi-id bulkDelete keeps the { deleted, total } shape',
       async () => {
         const a = await harness.context.db.Post.create({

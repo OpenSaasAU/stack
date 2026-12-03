@@ -1,11 +1,30 @@
-import { describe, it, expect, expectTypeOf, vi } from 'vitest'
+import { afterAll, beforeAll, describe, it, expect, expectTypeOf, vi } from 'vitest'
 import { calendarDay } from './index.js'
 import { generateZodSchema, validateWithZod } from '../validation/schema.js'
 import { getContext } from '../context/index.js'
+import { engineContextOf } from '../context/engine-context.js'
+import { createTestContext } from '../testing/index.js'
+import type { TestContext } from '../testing/index.js'
+import type { AccessContext } from '../access/types.js'
 import type { FieldConfig, TypeDescriptor } from '../config/types.js'
 import type { OpenSaasConfig } from '../config/types.js'
 
 describe('calendarDay field (YYYY-MM-DD string end-to-end)', () => {
+  let harness: TestContext
+  let accessContext: AccessContext
+
+  beforeAll(async () => {
+    harness = await createTestContext({
+      db: { provider: 'postgresql' },
+      lists: { Event: { fields: { startsOn: calendarDay() } } },
+    })
+    accessContext = engineContextOf(harness.context)
+  })
+
+  afterAll(async () => {
+    await harness.close()
+  })
+
   describe('the TypeScript face', () => {
     it('reads and writes as string (not Date), driving the row and input types', () => {
       const field = calendarDay()
@@ -124,7 +143,14 @@ describe('calendarDay field (YYYY-MM-DD string end-to-end)', () => {
       const field = calendarDay()
       const hook = field.hooks?.resolveOutput
       if (!hook) throw new Error('calendarDay must define a resolveOutput hook')
-      return (hook as unknown as (args: { value: unknown }) => unknown)({ value })
+      return hook({
+        operation: 'query',
+        value,
+        item: {},
+        listKey: 'Event',
+        fieldName: 'startsOn',
+        context: accessContext,
+      })
     }
 
     it('formats a Date (Postgres/MySQL @db.Date) to YYYY-MM-DD', () => {
@@ -157,8 +183,18 @@ describe('calendarDay field (YYYY-MM-DD string end-to-end)', () => {
           resolveOutput: ({ value }: { value: any }) => `custom:${value}`,
         },
       })
-      const hook = field.hooks?.resolveOutput as unknown as (args: { value: unknown }) => unknown
-      expect(hook({ value: '2025-01-15' })).toBe('custom:2025-01-15')
+      const hook = field.hooks?.resolveOutput
+      if (!hook) throw new Error('calendarDay must define a resolveOutput hook')
+      expect(
+        hook({
+          operation: 'query',
+          value: '2025-01-15',
+          item: {},
+          listKey: 'Event',
+          fieldName: 'startsOn',
+          context: accessContext,
+        }),
+      ).toBe('custom:2025-01-15')
     })
   })
 
@@ -172,6 +208,9 @@ describe('calendarDay field (YYYY-MM-DD string end-to-end)', () => {
         first: vi.fn(),
         create: vi.fn(),
         update: vi.fn(),
+        delete: vi.fn(),
+        all: vi.fn(),
+        aggregate: vi.fn(),
       }
       mockPrisma = { Event: event }
       return {

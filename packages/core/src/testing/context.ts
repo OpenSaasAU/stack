@@ -497,10 +497,15 @@ export async function createTestDatabase<
       },
     }
   } catch (error) {
-    await pool?.end().catch(() => {})
-    await instance.release().catch(() => {})
+    let failure = error
+    await pool?.end().catch((closeError: unknown) => {
+      failure = withCloseFailure(failure, closeError)
+    })
+    await instance.release().catch((closeError: unknown) => {
+      failure = withCloseFailure(failure, closeError)
+    })
     rmSync(migrationsDir, { recursive: true, force: true })
-    throw error
+    throw failure
   }
 }
 
@@ -533,6 +538,16 @@ export async function createTestDatabase<
  * }
  * ```
  */
+export function withCloseFailure(error: unknown, closeError: unknown): unknown {
+  if (error instanceof Error) {
+    if (error.cause === undefined) error.cause = closeError
+    return error
+  }
+  return new Error('Test database setup failed and its cleanup failed too', {
+    cause: new AggregateError([error, closeError]),
+  })
+}
+
 export async function createTestContext<
   TContext extends { session: unknown } = StackContext<AccessControlledDB>,
 >(
@@ -544,7 +559,9 @@ export async function createTestContext<
   try {
     return { ...database, context: database.context(session) }
   } catch (error) {
-    await database.close().catch(() => {})
+    await database.close().catch((closeError: unknown) => {
+      throw withCloseFailure(error, closeError)
+    })
     throw error
   }
 }

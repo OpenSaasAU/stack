@@ -2,6 +2,7 @@ import type { AnyExpression } from '@prisma/orm-postgres/relational-core'
 import type { OrmClient, OrmRow } from '../access/types.js'
 import { ValidationError } from '../hooks/index.js'
 import { withOrigin } from '../origin.js'
+import { hasFunctionMembers } from '../access/orm-client.js'
 import {
   lowerWhere,
   toColumnValue,
@@ -43,7 +44,15 @@ export interface WriteCollection {
 }
 
 function isWriteCollection(value: unknown): value is WriteCollection {
-  return typeof value === 'object' && value !== null
+  return hasFunctionMembers(value, [
+    'where',
+    'first',
+    'all',
+    'aggregate',
+    'create',
+    'update',
+    'delete',
+  ])
 }
 
 /**

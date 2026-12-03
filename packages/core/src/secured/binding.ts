@@ -2,6 +2,7 @@ import type { AnyExpression, OrderByItem } from '@prisma/orm-postgres/relational
 import type { OpenSaasConfig, ListConfig, TypeInfo } from '../config/types.js'
 import type { AccessContext, AccessControlledDB, OrmClient, OrmRow } from '../access/types.js'
 import { withOrigin } from '../origin.js'
+import { hasFunctionMembers } from '../access/orm-client.js'
 import { unqueryableKey } from './vocabulary.js'
 import type { PredicateAccessor } from './lower.js'
 import type { RowLockKey, RowLockLane } from './lock.js'
@@ -94,7 +95,20 @@ export interface ReadableCollection extends RefinableCollection {
 }
 
 function isReadableCollection(value: unknown): value is ReadableCollection {
-  return typeof value === 'object' && value !== null
+  return hasFunctionMembers(value, [
+    'select',
+    'where',
+    'orderBy',
+    'include',
+    'limit',
+    'offset',
+    'distinct',
+    'distinctOn',
+    'cursor',
+    'all',
+    'first',
+    'aggregate',
+  ])
 }
 
 export function collectionFor(ormHandle: OrmClient, listName: string): ReadableCollection {
