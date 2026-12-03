@@ -147,7 +147,12 @@ function recordingCollections(reached: string[]): AccessContext['ormHandle'] {
         reached.push(key)
         const collection = {
           where: () => collection,
+          first: async () => null,
+          all: async () => [],
+          aggregate: async () => ({}),
+          create: async () => ({ id: 'a1' }),
           update: async () => ({ id: 'a1' }),
+          delete: async () => null,
         }
         return collection
       },
@@ -713,6 +718,11 @@ describe('ragPlugin', () => {
             contentEmbeddingMetadata: stored?.metadata ?? null,
           }
         },
+        all: async () => [],
+        aggregate: async () => ({}),
+        create: async () => ({ id: 'a1' }),
+        update: async () => ({ id: 'a1' }),
+        delete: async () => null,
       }
       const ormHandle: AccessContext['ormHandle'] = { Article: article }
 
