@@ -1,6 +1,6 @@
 {
   "name": "@opensaas/stack-tiptap",
-  "version": "0.44.0-alpha.7",
+  "version": "0.44.0-alpha.8",
   "description": "Tiptap rich text editor integration for OpenSaas Stack",
   "type": "module",
   "engines": {

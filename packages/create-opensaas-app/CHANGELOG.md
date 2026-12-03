@@ -1,5 +1,15 @@
 # create-opensaas-app
 
+## 0.4.0-alpha.6
+
+### Patch Changes
+
+- [#2582](https://github.com/OpenSaasAU/stack/pull/2582) [`ca879cc`](https://github.com/OpenSaasAU/stack/commit/ca879ccfcb19336f9f2fb377537310ffc1df6a0b) Thanks [@borisno2](https://github.com/borisno2)! - Procedure host refusals: a described `z.json()` is reported at its own path, a recursive union with an enum-keyed record is no longer mistaken for `z.json()`, and a null list in `config` is a `ProcedureHostError`.
+
+- [#2581](https://github.com/OpenSaasAU/stack/pull/2581) [`8890a28`](https://github.com/OpenSaasAU/stack/commit/8890a28578c32504c51897462cf672051076290e) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
+- [#2632](https://github.com/OpenSaasAU/stack/pull/2632) [`1156e6e`](https://github.com/OpenSaasAU/stack/commit/1156e6ea933573dcf0265281273e46e16b6c779c) Thanks [@borisno2](https://github.com/borisno2)! - Remove non-API source comments; behaviour is unchanged. Scaffolded starter templates no longer carry explanatory comments.
+
 ## 0.4.0-alpha.5
 
 ### Minor Changes
