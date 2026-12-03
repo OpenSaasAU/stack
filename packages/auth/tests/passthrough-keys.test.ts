@@ -1,54 +1,35 @@
 import { describe, expect, test } from 'vitest'
-import { config as defineConfig } from '@opensaas/stack-core'
-import type { AccessContext, OpenSaasConfig } from '@opensaas/stack-core'
-import { authPlugin } from '../src/config/plugin.js'
-import { buildBetterAuthOptions } from '../src/server/index.js'
-import type { AuthConfig } from '../src/config/types.js'
-
-async function configWith(betterAuthOptions: AuthConfig['betterAuthOptions']) {
-  return (await defineConfig({
-    plugins: [authPlugin({ emailAndPassword: { enabled: true }, betterAuthOptions })],
-    db: { provider: 'postgresql' },
-    lists: {},
-  })) as OpenSaasConfig
-}
-
-const contextWithoutSurface = {} as AccessContext
+import { assertNoUnsupportedPassthroughKeys } from '../src/server/index.js'
 
 describe('refused passthrough keys', () => {
-  test('advanced.database.generateId as a custom function throws at config time', async () => {
-    const config = await configWith({ advanced: { database: { generateId: () => 'nope' } } })
-    await expect(buildBetterAuthOptions(config, contextWithoutSurface)).rejects.toThrow(
-      /advanced\.database\.generateId` does not support/,
-    )
+  test('advanced.database.generateId as a custom function throws at config time', () => {
+    expect(() =>
+      assertNoUnsupportedPassthroughKeys({ advanced: { database: { generateId: () => 'nope' } } }),
+    ).toThrow(/advanced\.database\.generateId` does not support/)
   })
 
-  test("advanced.database.generateId: 'serial' throws at config time", async () => {
-    const config = await configWith({ advanced: { database: { generateId: 'serial' } } })
-    await expect(buildBetterAuthOptions(config, contextWithoutSurface)).rejects.toThrow(
-      /advanced\.database\.generateId` does not support/,
-    )
+  test("advanced.database.generateId: 'serial' throws at config time", () => {
+    expect(() =>
+      assertNoUnsupportedPassthroughKeys({ advanced: { database: { generateId: 'serial' } } }),
+    ).toThrow(/advanced\.database\.generateId` does not support/)
   })
 
-  test('advanced.database.joins throws at config time', async () => {
-    const config = await configWith({ advanced: { database: { joins: true } } })
-    await expect(buildBetterAuthOptions(config, contextWithoutSurface)).rejects.toThrow(
-      /advanced\.database\.joins` is not supported/,
-    )
+  test('advanced.database.joins throws at config time', () => {
+    expect(() =>
+      assertNoUnsupportedPassthroughKeys({ advanced: { database: { joins: true } } }),
+    ).toThrow(/advanced\.database\.joins` is not supported/)
   })
 
-  test('database stays refused', async () => {
-    const config = await configWith({ database: { dialect: 'unused' } })
-    await expect(buildBetterAuthOptions(config, contextWithoutSurface)).rejects.toThrow(
+  test('database stays refused', () => {
+    expect(() => assertNoUnsupportedPassthroughKeys({ database: { dialect: 'unused' } })).toThrow(
       /`betterAuthOptions\.database` is not supported/,
     )
   })
 
-  test('an unrelated advanced.database key passes through', async () => {
-    const config = await configWith({ advanced: { database: { defaultFindManyLimit: 25 } } })
-    await expect(buildBetterAuthOptions(config, contextWithoutSurface)).rejects.toThrow(
-      /carries no Unsafe surface/,
-    )
+  test('an unrelated advanced.database key passes through', () => {
+    expect(() =>
+      assertNoUnsupportedPassthroughKeys({ advanced: { database: { defaultFindManyLimit: 25 } } }),
+    ).not.toThrow()
   })
 })
 
@@ -57,10 +38,9 @@ describe('accepted advanced.database.generateId values', () => {
     ['false', false as const],
     ["'uuid'", 'uuid' as const],
     ['undefined', undefined],
-  ])('generateId: %s passes through', async (_label, generateId) => {
-    const config = await configWith({ advanced: { database: { generateId } } })
-    await expect(buildBetterAuthOptions(config, contextWithoutSurface)).rejects.toThrow(
-      /carries no Unsafe surface/,
-    )
+  ])('generateId: %s passes through', (_label, generateId) => {
+    expect(() =>
+      assertNoUnsupportedPassthroughKeys({ advanced: { database: { generateId } } }),
+    ).not.toThrow()
   })
 })

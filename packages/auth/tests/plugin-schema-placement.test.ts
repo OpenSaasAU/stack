@@ -1,21 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { config, list } from '@opensaas/stack-core'
+import { list } from '@opensaas/stack-core'
 import { text } from '@opensaas/stack-core/fields'
-import type { OpenSaasConfig } from '@opensaas/stack-core'
-import type { Plugin } from '@opensaas/stack-core/extend'
 import { authPlugin } from '../src/config/plugin.js'
-
-async function generationConfig(userConfig: OpenSaasConfig): Promise<OpenSaasConfig> {
-  const resolved = await config(userConfig)
-  let current = resolved
-  const plugins: Plugin[] = resolved.plugins ?? []
-  for (const plugin of plugins) {
-    if (plugin.beforeGenerate) {
-      current = await plugin.beforeGenerate(current)
-    }
-  }
-  return current
-}
+import { generationConfig } from './helpers/generation-config.js'
 
 describe('authPlugin - schema placement (greenfield default)', () => {
   it('places Auth lists in no schema and leaves the datasource untouched when no schema option is set', async () => {

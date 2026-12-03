@@ -114,11 +114,6 @@ describe('the Auth adapter creates a user under plain Node', () => {
       path.join(projectDir, 'node_modules', '@opensaas', 'stack-auth'),
       'dir',
     )
-    fs.symlinkSync(
-      path.join(packageRoot, '..', 'cli', 'node_modules', 'prisma'),
-      path.join(projectDir, 'node_modules', 'prisma'),
-      'dir',
-    )
     fs.copyFileSync(fixtureConfig, path.join(projectDir, 'opensaas.config.ts'))
 
     generate = await run(process.execPath, [cliEntry, 'generate'], process.env)

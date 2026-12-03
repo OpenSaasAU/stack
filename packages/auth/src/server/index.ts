@@ -129,7 +129,9 @@ const MODELS_WITH_NO_ADDITIONAL_FIELDS_PASSTHROUGH = [
   'verification',
 ] as const
 
-function assertNoUnsupportedPassthroughKeys(betterAuthOptions: Record<string, unknown>): void {
+export function assertNoUnsupportedPassthroughKeys(
+  betterAuthOptions: Record<string, unknown>,
+): void {
   if ('database' in betterAuthOptions) {
     throw new Error(
       '[@opensaas/stack-auth] `betterAuthOptions.database` is not supported — the stack ' +
