@@ -22,7 +22,7 @@ vi.mock('node:crypto', () => ({
 describe('LocalStorageProvider', () => {
   const fs = vi.mocked(nodeFs)
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks()
 
     fs.access.mockResolvedValue(undefined)
@@ -30,7 +30,10 @@ describe('LocalStorageProvider', () => {
     fs.writeFile.mockResolvedValue(undefined)
     fs.readFile.mockResolvedValue(Buffer.from('file-contents'))
     fs.unlink.mockResolvedValue(undefined)
-    fs.stat.mockResolvedValue({ size: 12345 })
+    const actual = await vi.importActual<typeof nodeFs>('node:fs/promises')
+    fs.stat.mockResolvedValue(
+      Object.assign(await actual.stat(import.meta.filename), { size: 12345 }),
+    )
   })
 
   describe('constructor', () => {
