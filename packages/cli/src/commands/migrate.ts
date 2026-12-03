@@ -275,15 +275,24 @@ async function migrateCommand(options: MigrateOptions): Promise<void> {
     cwd,
   }
 
+  let schemaFailure: string | undefined
   if (projectTypes.includes('prisma')) {
     try {
       const prismaAnalysis = await analyzePrismaSchema(cwd)
       analysis.models = prismaAnalysis.models
       analysis.provider = prismaAnalysis.provider
-    } catch {}
+    } catch (error) {
+      schemaFailure = error instanceof Error ? error.message : String(error)
+    }
   }
 
-  if (analysis.models && analysis.models.length > 0) {
+  if (schemaFailure !== undefined) {
+    analysisSpinner.warn(
+      chalk.yellow(
+        `Could not read prisma/schema.prisma, so no models were found: ${schemaFailure}`,
+      ),
+    )
+  } else if (analysis.models && analysis.models.length > 0) {
     analysisSpinner.succeed(chalk.green(`Found ${analysis.models.length} models`))
 
     const lastIndex = analysis.models.length - 1
