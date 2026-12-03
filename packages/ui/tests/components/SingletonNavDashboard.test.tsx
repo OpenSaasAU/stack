@@ -36,7 +36,12 @@ function makeContext(): AnyStackContext {
     db: {},
     session: null,
     unsafe: unavailableUnsafeSurface(),
-    storage: {},
+    storage: {
+      uploadFile: vi.fn(),
+      uploadImage: vi.fn(),
+      deleteFile: vi.fn(),
+      deleteImage: vi.fn(),
+    },
     plugins: {},
     _isSudo: false,
   }
