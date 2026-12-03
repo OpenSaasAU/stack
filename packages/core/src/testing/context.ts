@@ -538,16 +538,6 @@ export async function createTestDatabase<
  * }
  * ```
  */
-export function withCloseFailure(error: unknown, closeError: unknown): unknown {
-  if (error instanceof Error) {
-    if (error.cause === undefined) error.cause = closeError
-    return error
-  }
-  return new Error('Test database setup failed and its cleanup failed too', {
-    cause: new AggregateError([error, closeError]),
-  })
-}
-
 export async function createTestContext<
   TContext extends { session: unknown } = StackContext<AccessControlledDB>,
 >(
@@ -564,4 +554,14 @@ export async function createTestContext<
     })
     throw error
   }
+}
+
+export function withCloseFailure(error: unknown, closeError: unknown): unknown {
+  if (error instanceof Error) {
+    if (error.cause === undefined) error.cause = closeError
+    return error
+  }
+  return new Error('Test database setup failed and its cleanup failed too', {
+    cause: new AggregateError([error, closeError]),
+  })
 }
