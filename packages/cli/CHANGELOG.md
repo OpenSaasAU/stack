@@ -1,5 +1,25 @@
 # @opensaas/stack-cli
 
+## 0.44.0-alpha.8
+
+### Patch Changes
+
+- [#2613](https://github.com/OpenSaasAU/stack/pull/2613) [`38c2bf2`](https://github.com/OpenSaasAU/stack/commit/38c2bf2536700870e60145d2de6579f9e6ad0aee) Thanks [@borisno2](https://github.com/borisno2)! - A config load no longer evicts modules the host process required while it ran. An edit to a project `.cjs` or `.mjs` import still needs a restart; the limit is now stated on `loadOpenSaasConfig`.
+
+- [#2589](https://github.com/OpenSaasAU/stack/pull/2589) [`ea76b7f`](https://github.com/OpenSaasAU/stack/commit/ea76b7ff1a7ae8748b309b94f5c755e2bf70bb29) Thanks [@borisno2](https://github.com/borisno2)! - `opensaas dev` now watches modules a failed config load had already imported, so fixing a newly imported broken module reloads the config.
+
+- [#2643](https://github.com/OpenSaasAU/stack/pull/2643) [`193432f`](https://github.com/OpenSaasAU/stack/commit/193432f390bd6015b69b4e42732eda4796053fef) Thanks [@borisno2](https://github.com/borisno2)! - `opensaas migrate` no longer loses data silently: a Keystone `isIndexed: 'unique'` field stays unique, a schema that exists but cannot be read stops generation instead of producing an example config, and String, Int, BigInt and Decimal literal defaults are carried over (any other default is reported by name).
+
+- [#2598](https://github.com/OpenSaasAU/stack/pull/2598) [`3b40a78`](https://github.com/OpenSaasAU/stack/commit/3b40a7871a8fc72b2100ea674181186369a6ff0f) Thanks [@borisno2](https://github.com/borisno2)! - Fix MCP OAuth authorize flows started signed-out: `SignInForm` now forwards the signed OAuth query (`SignInInput.oauthQuery`) and follows the redirect better-auth returns.
+
+- [#2592](https://github.com/OpenSaasAU/stack/pull/2592) [`000b0ff`](https://github.com/OpenSaasAU/stack/commit/000b0ffbe0ad7518a96659bb860d3f1bf8a93ac6) Thanks [@borisno2](https://github.com/borisno2)! - The orphan extension-pack refusal and a failed dev reconcile now name the next step (delete `.opensaas/dev-db/` locally), and the migration guide documents removing an extension pack.
+
+- [#2595](https://github.com/OpenSaasAU/stack/pull/2595) [`2aac3f7`](https://github.com/OpenSaasAU/stack/commit/2aac3f74dc0d6f7d9cb86838ed072d6ce9603b8d) Thanks [@borisno2](https://github.com/borisno2)! - `opensaas dev` now refuses to boot when another loop is already running in the project under the `DATABASE_URL` escape, naming the first loop's pid.
+
+- [#2640](https://github.com/OpenSaasAU/stack/pull/2640) [`18b7a2d`](https://github.com/OpenSaasAU/stack/commit/18b7a2dd51a66b552f4f6c81ce21ba668e979b52) Thanks [@borisno2](https://github.com/borisno2)! - Remove non-API source comments; behaviour is unchanged.
+- Updated dependencies [[`fc7c981`](https://github.com/OpenSaasAU/stack/commit/fc7c981ae3f76e58bfed48095af10d402fd0dc26), [`a71b9bd`](https://github.com/OpenSaasAU/stack/commit/a71b9bd256821d5be53a805f70c247d8eb84a236), [`a3d6c85`](https://github.com/OpenSaasAU/stack/commit/a3d6c85a44d84204def2b88fc970ef3ae9bd711c), [`579717e`](https://github.com/OpenSaasAU/stack/commit/579717ed37d4c33d989e3785591bd9758cc791c9), [`8286cca`](https://github.com/OpenSaasAU/stack/commit/8286cca554eb7a1700faf9faa186dd03a2117647), [`cff9269`](https://github.com/OpenSaasAU/stack/commit/cff92692c875b088d51bc1b1043f260615aad86f), [`ca879cc`](https://github.com/OpenSaasAU/stack/commit/ca879ccfcb19336f9f2fb377537310ffc1df6a0b), [`8890a28`](https://github.com/OpenSaasAU/stack/commit/8890a28578c32504c51897462cf672051076290e), [`1156e6e`](https://github.com/OpenSaasAU/stack/commit/1156e6ea933573dcf0265281273e46e16b6c779c), [`bedc0cb`](https://github.com/OpenSaasAU/stack/commit/bedc0cbae5888e8b66399f3679f692b40c581d53), [`9d1917b`](https://github.com/OpenSaasAU/stack/commit/9d1917b05fff6601bad1e9d78d6255d0a84bc534), [`e8edc48`](https://github.com/OpenSaasAU/stack/commit/e8edc4804fbd8b149f0ac5fd8f9d0563f22103b9), [`ac4a424`](https://github.com/OpenSaasAU/stack/commit/ac4a42499e942f6f2dd69b6de38bb0be045639c8), [`72d18ec`](https://github.com/OpenSaasAU/stack/commit/72d18ec14be996153a3273298bd20a0e145a6ad8)]:
+  - @opensaas/stack-core@0.44.0-alpha.8
+
 ## 0.44.0-alpha.7
 
 ### Minor Changes

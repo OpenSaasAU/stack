@@ -1,5 +1,15 @@
 # @opensaas/stack-storage
 
+## 0.44.0-alpha.8
+
+### Patch Changes
+
+- [#2632](https://github.com/OpenSaasAU/stack/pull/2632) [`1156e6e`](https://github.com/OpenSaasAU/stack/commit/1156e6ea933573dcf0265281273e46e16b6c779c) Thanks [@borisno2](https://github.com/borisno2)! - Remove non-API source comments; behaviour is unchanged. Scaffolded starter templates no longer carry explanatory comments.
+
+- [#2597](https://github.com/OpenSaasAU/stack/pull/2597) [`8b32839`](https://github.com/OpenSaasAU/stack/commit/8b32839fc4c3dcbc659da52684f9e3bd72e6b5f4) Thanks [@borisno2](https://github.com/borisno2)! - The README now states that uploads over 1 MB need `experimental.serverActions.bodySizeLimit` set in `next.config.js`.
+
+- [#2588](https://github.com/OpenSaasAU/stack/pull/2588) [`8938ac9`](https://github.com/OpenSaasAU/stack/commit/8938ac9663a2b7dcc9834a39cd77bf7c2b880cf5) Thanks [@borisno2](https://github.com/borisno2)! - `file()` with no `acceptedMimeTypes` or `acceptedExtensions` now stores server-executable uploads (`.php`, `.sh`, `.pl`, `.jar`, `.exe` and similar, by declared type or filename) as inert `application/octet-stream` `.bin`. Naming the exact type in `acceptedMimeTypes` or the extension in `acceptedExtensions` opts in.
+
 ## 0.44.0-alpha.7
 
 No changes in this release.

@@ -1,5 +1,13 @@
 # @opensaas/stack-auth
 
+## 0.44.0-alpha.8
+
+### Patch Changes
+
+- [#2598](https://github.com/OpenSaasAU/stack/pull/2598) [`3b40a78`](https://github.com/OpenSaasAU/stack/commit/3b40a7871a8fc72b2100ea674181186369a6ff0f) Thanks [@borisno2](https://github.com/borisno2)! - Fix MCP OAuth authorize flows started signed-out: `SignInForm` now forwards the signed OAuth query (`SignInInput.oauthQuery`) and follows the redirect better-auth returns.
+
+- [#2640](https://github.com/OpenSaasAU/stack/pull/2640) [`18b7a2d`](https://github.com/OpenSaasAU/stack/commit/18b7a2dd51a66b552f4f6c81ce21ba668e979b52) Thanks [@borisno2](https://github.com/borisno2)! - Remove non-API source comments; behaviour is unchanged.
+
 ## 0.44.0-alpha.7
 
 ### Minor Changes
