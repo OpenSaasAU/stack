@@ -218,7 +218,7 @@ describe('MigrationWizard', () => {
       const sessionIdMatch = startResult.content[0].text.match(/sessionId.*?:\s*"([^"]+)"/)
       const sessionId = sessionIdMatch![1]
 
-      expect(wizard.getSession(sessionId)).toBeDefined()
+      expect(wizard['sessions'][sessionId]).toBeDefined()
 
       await wizard.answerQuestion(sessionId, 'yes')
       await wizard.answerQuestion(sessionId, 'postgresql')
@@ -228,7 +228,7 @@ describe('MigrationWizard', () => {
       await wizard.answerQuestion(sessionId, [])
       await wizard.answerQuestion(sessionId, 'yes')
 
-      expect(wizard.getSession(sessionId)).toBeUndefined()
+      expect(wizard['sessions'][sessionId]).toBeUndefined()
     })
   })
 
@@ -323,7 +323,7 @@ describe('MigrationWizard', () => {
 
       wizard.clearCompletedSessions()
 
-      expect(wizard.getSession('test-session')).toBeUndefined()
+      expect(wizard['sessions']['test-session']).toBeUndefined()
     })
 
     it('should not clear incomplete sessions', () => {
@@ -343,7 +343,7 @@ describe('MigrationWizard', () => {
 
       wizard.clearCompletedSessions()
 
-      expect(wizard.getSession('test-session')).toBeDefined()
+      expect(wizard['sessions']['test-session']).toBeDefined()
     })
 
     it('should clear old sessions', () => {
@@ -364,7 +364,7 @@ describe('MigrationWizard', () => {
 
       wizard.clearOldSessions()
 
-      expect(wizard.getSession('old-session')).toBeUndefined()
+      expect(wizard['sessions']['old-session']).toBeUndefined()
     })
 
     it('should not clear recent sessions', () => {
@@ -385,7 +385,7 @@ describe('MigrationWizard', () => {
 
       wizard.clearOldSessions()
 
-      expect(wizard.getSession('recent-session')).toBeDefined()
+      expect(wizard['sessions']['recent-session']).toBeDefined()
     })
   })
 

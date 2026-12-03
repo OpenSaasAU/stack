@@ -548,10 +548,6 @@ Please try again or create the config manually.
     return '▓'.repeat(filled) + '░'.repeat(empty)
   }
 
-  getSession(sessionId: string): MigrationSession | undefined {
-    return this.sessions[sessionId]
-  }
-
   clearCompletedSessions(): void {
     Object.keys(this.sessions).forEach((id) => {
       if (this.sessions[id].isComplete) {

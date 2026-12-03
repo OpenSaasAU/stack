@@ -67,21 +67,6 @@ function generatePluginServicesInterface(config: OpenSaasConfig): string {
   return lines.join('\n')
 }
 
-function generateModuleAugmentation(): string {
-  const lines: string[] = []
-
-  lines.push('')
-  lines.push('/**')
-  lines.push(' * Declare this module to make interfaces available globally')
-  lines.push(' * Import this file to get typed plugin access')
-  lines.push(' */')
-  lines.push('declare global {')
-  lines.push('  // Plugin types are available as PluginServices interface')
-  lines.push('}')
-
-  return lines.join('\n')
-}
-
 export function generatePluginTypes(config: OpenSaasConfig): string {
   const lines: string[] = []
 
@@ -97,8 +82,6 @@ export function generatePluginTypes(config: OpenSaasConfig): string {
 
   lines.push(generatePluginDataInterface(config))
   lines.push(generatePluginServicesInterface(config))
-
-  lines.push(generateModuleAugmentation())
 
   return lines.join('\n')
 }
