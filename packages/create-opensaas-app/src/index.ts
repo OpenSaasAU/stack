@@ -80,6 +80,7 @@ async function main() {
     console.error(chalk.red(`\n❌ ${validation.message}`))
     process.exit(1)
   }
+
   let withAuth = hasAuthFlag
   if (!hasAuthFlag && !hasNoAuthFlag) {
     const response = await prompts({
