@@ -1,16 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { LocalStorageProvider } from '../src/providers/local.js'
+import * as nodeFs from 'node:fs/promises'
 import type { LocalStorageConfig } from '../src/config/types.js'
 
 vi.mock('node:fs/promises', () => ({
-  default: {
-    access: vi.fn(),
-    mkdir: vi.fn(),
-    writeFile: vi.fn(),
-    readFile: vi.fn(),
-    unlink: vi.fn(),
-    stat: vi.fn(),
-  },
+  access: vi.fn(),
+  mkdir: vi.fn(),
+  writeFile: vi.fn(),
+  readFile: vi.fn(),
+  unlink: vi.fn(),
+  stat: vi.fn(),
+  rename: vi.fn(),
 }))
 
 vi.mock('node:crypto', () => ({
@@ -19,21 +19,11 @@ vi.mock('node:crypto', () => ({
   })),
 }))
 
-type MockedFsPromises = {
-  access: ReturnType<typeof vi.fn>
-  mkdir: ReturnType<typeof vi.fn>
-  writeFile: ReturnType<typeof vi.fn>
-  readFile: ReturnType<typeof vi.fn>
-  unlink: ReturnType<typeof vi.fn>
-  stat: ReturnType<typeof vi.fn>
-}
-
 describe('LocalStorageProvider', () => {
-  let fs: MockedFsPromises
+  const fs = vi.mocked(nodeFs)
 
-  beforeEach(async () => {
+  beforeEach(() => {
     vi.clearAllMocks()
-    fs = ((await import('node:fs/promises')) as unknown as { default: MockedFsPromises }).default
 
     fs.access.mockResolvedValue(undefined)
     fs.mkdir.mockResolvedValue(undefined)
