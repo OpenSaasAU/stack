@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'vitest'
-import { assertNoUnsupportedPassthroughKeys } from '../src/server/index.js'
+import { config as defineConfig } from '@opensaas/stack-core'
+import { createTestDatabase } from '@opensaas/stack-core/testing'
+import { authPlugin } from '../src/config/plugin.js'
+import { assertNoUnsupportedPassthroughKeys, buildBetterAuthOptions } from '../src/server/index.js'
 
 describe('refused passthrough keys', () => {
   test('advanced.database.generateId as a custom function throws at config time', () => {
@@ -26,7 +29,7 @@ describe('refused passthrough keys', () => {
     )
   })
 
-  test('an unrelated advanced.database key passes through', () => {
+  test('an unrelated advanced.database key is not refused', () => {
     expect(() =>
       assertNoUnsupportedPassthroughKeys({ advanced: { database: { defaultFindManyLimit: 25 } } }),
     ).not.toThrow()
@@ -38,9 +41,32 @@ describe('accepted advanced.database.generateId values', () => {
     ['false', false as const],
     ["'uuid'", 'uuid' as const],
     ['undefined', undefined],
-  ])('generateId: %s passes through', (_label, generateId) => {
+  ])('generateId: %s is not refused', (_label, generateId) => {
     expect(() =>
       assertNoUnsupportedPassthroughKeys({ advanced: { database: { generateId } } }),
     ).not.toThrow()
   })
+})
+
+describe('buildBetterAuthOptions', () => {
+  test('applies the passthrough guard before building', async () => {
+    const resolved = await defineConfig({
+      plugins: [
+        authPlugin({
+          emailAndPassword: { enabled: true },
+          betterAuthOptions: { database: { dialect: 'unused' } },
+        }),
+      ],
+      db: { provider: 'postgresql' },
+      lists: {},
+    })
+    const database = await createTestDatabase(resolved)
+    try {
+      await expect(buildBetterAuthOptions(resolved, database.context())).rejects.toThrow(
+        /`betterAuthOptions\.database` is not supported/,
+      )
+    } finally {
+      await database.close()
+    }
+  }, 120_000)
 })
