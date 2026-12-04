@@ -1192,7 +1192,7 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(vitest@5.1.2)
       ai:
-        specifier: ^7.0.183
+        specifier: ^7.0.184
         version: 7.0.184(zod@4.6.7)
       openai:
         specifier: ^7.53.0
