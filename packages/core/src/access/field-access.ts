@@ -1,7 +1,7 @@
 import type { Session, AccessContext, AccessControl } from './types.js'
 import type { FieldAccess, FieldAccessControl } from './types.js'
 import type { FieldConfig, OpenSaasConfig } from '../config/types.js'
-import { ValidationError } from '../hooks/index.js'
+import { ValidationError } from '../lib/validation-error.js'
 import { InvalidFieldAccessResultError } from './errors.js'
 import { checkAccess } from './engine.js'
 import { guardedRuleItem, NO_RULE_VIEWS, ruleRowOf, type RuleRow } from './rule-item.js'

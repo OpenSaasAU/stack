@@ -295,9 +295,13 @@ describe('a read rule comparing the foreign key of an unreadable relation', () =
   )
 })
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
 function postsOf(row: unknown): Record<string, unknown>[] {
-  const posts = (row as { posts?: unknown })?.posts
-  return Array.isArray(posts) ? (posts as Record<string, unknown>[]) : []
+  if (!isRecord(row) || !Array.isArray(row.posts)) return []
+  return row.posts.filter(isRecord)
 }
 
 describe('the same rule, one level deeper (#1236)', () => {

@@ -1,4 +1,4 @@
-import { describe, it, expect, expectTypeOf } from 'vitest'
+import { afterAll, beforeAll, describe, it, expect, expectTypeOf } from 'vitest'
 import {
   checkFieldAccess,
   checkRowRead,
@@ -11,16 +11,27 @@ import {
 import { NO_RULE_VIEWS, ruleRowOf } from './rule-item.js'
 import { InvalidFieldAccessResultError } from './errors.js'
 import { ValidationError } from '../hooks/index.js'
-import type { FieldAccess, FieldAccessControl } from './types.js'
+import type { AccessContext, FieldAccess, FieldAccessControl } from './types.js'
+import { engineContextOf } from '../context/engine-context.js'
+import { createTestContext } from '../testing/index.js'
+import type { TestContext } from '../testing/index.js'
 import { checkbox, relationship, text, virtual } from '../fields/index.js'
 import type { FieldConfig, OpenSaasConfig } from '../config/types.js'
 
-function nonSudoContext() {
-  return {
-    session: null,
-    _isSudo: false,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  } as any
+let harness: TestContext
+let accessContext: AccessContext
+
+beforeAll(async () => {
+  harness = await createTestContext({ db: { provider: 'postgresql' }, lists: {} })
+  accessContext = engineContextOf(harness.context)
+})
+
+afterAll(async () => {
+  await harness.close()
+})
+
+function nonSudoContext(): AccessContext {
+  return accessContext
 }
 
 function onList(

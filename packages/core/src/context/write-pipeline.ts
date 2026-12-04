@@ -123,15 +123,13 @@ function warnNoTransactionCapability(listName: string, operation: WriteOperation
   )
 }
 
-export interface WritePipelineArgs {
+export interface WritePipelineBase {
   listName: string
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- ListConfig must accept any TypeInfo
   listConfig: ListConfig<any>
   ormHandle: OrmClient
   context: AccessContext
   config: OpenSaasConfig
-  /** The original input data for the write (create/update). `undefined` for delete. */
-  inputData: Record<string, unknown> | undefined
   /** The per-operation strategy (see {@link WriteStrategy}). */
   strategy: WriteStrategy
   /**
@@ -143,6 +141,16 @@ export interface WritePipelineArgs {
   /** Called with the row as resolved under the row lock, before any in-transaction hook runs. */
   onTargetLocked?: (originalItem: OrmRow | undefined) => void
 }
+
+export interface InputWritePipelineArgs extends WritePipelineBase {
+  inputData: Record<string, unknown>
+}
+
+export interface DeleteWritePipelineArgs extends WritePipelineBase {
+  inputData: undefined
+}
+
+export type WritePipelineArgs = InputWritePipelineArgs | DeleteWritePipelineArgs
 
 /**
  * Run the canonical secured write sequence once. Phase order matches the
@@ -319,7 +327,7 @@ async function runWriteInTransaction(
   args: WritePipelineArgs,
   ops: WhereCombinators,
 ): Promise<WrittenRow | null> {
-  const { listName, listConfig, ormHandle: tx, context, config, inputData, strategy } = args
+  const { listName, listConfig, ormHandle: tx, context, config, strategy } = args
   const { operation } = strategy
   const collection = writeCollection(tx, listName)
 
@@ -332,7 +340,10 @@ async function runWriteInTransaction(
   const { originalItem, scope } = resolution
   args.onTargetLocked?.(originalItem)
 
-  if (!strategy.runInputPhases) {
+  if (args.inputData === undefined) {
+    if (originalItem === undefined) {
+      throw new Error(`Delete on "${listName}" resolved no target row`)
+    }
     return runDeletePath({
       ormHandle: tx,
       listName,
@@ -349,7 +360,7 @@ async function runWriteInTransaction(
 
   const writeOp: 'create' | 'update' = operation === 'create' ? 'create' : 'update'
 
-  const input = inputData ?? {}
+  const input = args.inputData
   const callerInput = snapshotCallerInput(input)
 
   const { resolvedData, splitData, defaultedFields } = await hookPipeline.run({
@@ -440,7 +451,7 @@ async function runWriteInTransaction(
           listKey: listName,
           operation: 'update',
           inputData: input,
-          originalItem: originalItem as Record<string, unknown>,
+          originalItem: requireOriginalItem(listName, originalItem),
           item,
           resolvedData,
           context,
@@ -470,6 +481,13 @@ async function runWriteInTransaction(
   return { visible, raw: item }
 }
 
+function requireOriginalItem(listName: string, originalItem: OrmRow | undefined): OrmRow {
+  if (originalItem === undefined) {
+    throw new Error(`Update on "${listName}" resolved no target row`)
+  }
+  return originalItem
+}
+
 async function runDeletePath(args: {
   ormHandle: OrmClient
   listName: string
@@ -477,7 +495,7 @@ async function runDeletePath(args: {
   listConfig: ListConfig<any>
   context: AccessContext
   config: OpenSaasConfig
-  originalItem: OrmRow | undefined
+  originalItem: OrmRow
   collection: WriteCollection
   ops: WhereCombinators
   scope: WriteScope
@@ -495,7 +513,7 @@ async function runDeletePath(args: {
     scope,
     strategy,
   } = args
-  const item = originalItem as Record<string, unknown>
+  const item = originalItem
   const binding = { listName, listConfig, ormHandle, context, config, rebindDb: rebindDb(config) }
 
   const lockedRead = writeReturnReadsRelations(binding)
