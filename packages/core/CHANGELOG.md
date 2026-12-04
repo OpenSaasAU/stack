@@ -1,5 +1,11 @@
 # @opensaas/stack-core
 
+## 0.44.0-alpha.9
+
+### Patch Changes
+
+- [#2654](https://github.com/OpenSaasAU/stack/pull/2654) [`d18ed78`](https://github.com/OpenSaasAU/stack/commit/d18ed789e1ae3442335ca43dbd30b061a2bbe87c) Thanks [@borisno2](https://github.com/borisno2)! - Remove shortcuts that removed comments used to excuse: bulk delete logs every failing row, the unreachable Prisma 7 transaction branch is gone, ORM collection guards check the members the engine calls, and several casts and `any` constraints are replaced by real types.
+
 ## 0.44.0-alpha.8
 
 ### Minor Changes

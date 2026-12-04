@@ -1,5 +1,19 @@
 # @opensaas/stack-rag
 
+## 0.44.0-alpha.9
+
+### Minor Changes
+
+- [#2661](https://github.com/OpenSaasAU/stack/pull/2661) [`a381d8b`](https://github.com/OpenSaasAU/stack/commit/a381d8be5880f93a3fef50b62ab7cae87f9394c3) Thanks [@borisno2](https://github.com/borisno2)! - Add a Vercel AI Gateway embedding provider
+
+  ```typescript
+  import { ragPlugin, gatewayEmbeddings } from '@opensaas/stack-rag'
+
+  ragPlugin({ provider: gatewayEmbeddings({ model: 'openai/text-embedding-3-small' }) })
+  ```
+
+  Embeds through the AI SDK (`ai`, an optional peer dependency). Auth is the AI SDK's own: the Vercel OIDC token on Vercel, `AI_GATEWAY_API_KEY` elsewhere. Dimensions are known for the common OpenAI models; any other model needs `dimensions`.
+
 ## 0.44.0-alpha.8
 
 ### Patch Changes
