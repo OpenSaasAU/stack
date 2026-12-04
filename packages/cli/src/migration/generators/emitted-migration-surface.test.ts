@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'nod
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createJiti } from 'jiti'
-import ts from 'typescript'
+import { entryCount, listsProperty, parseErrors } from '../../../tests/support/emitted-surface.js'
 import { afterAll, describe, expect, it } from 'vitest'
 import { MigrationGenerator } from './migration-generator.js'
 import type { MigrationOutput, MigrationSession } from '../types.js'
@@ -38,49 +38,6 @@ function emittedStrings(output: MigrationOutput): string[] {
     ...output.warnings,
     ...output.dependencies,
   ]
-}
-
-function parseErrors(name: string, source: string): string[] {
-  const file = ts.createSourceFile(
-    `${name}.tsx`,
-    source,
-    ts.ScriptTarget.ESNext,
-    true,
-    ts.ScriptKind.TSX,
-  )
-  const diagnostics = (file as unknown as { parseDiagnostics: ts.Diagnostic[] }).parseDiagnostics
-  return diagnostics.map((d) => ts.flattenDiagnosticMessageText(d.messageText, ' '))
-}
-
-function listsProperty(source: string): string | null {
-  const file = ts.createSourceFile('config.tsx', source, ts.ScriptTarget.ESNext, true)
-  let found: string | null = null
-
-  const visit = (node: ts.Node): void => {
-    if (
-      ts.isPropertyAssignment(node) &&
-      ts.isIdentifier(node.name) &&
-      node.name.text === 'lists' &&
-      ts.isObjectLiteralExpression(node.initializer)
-    ) {
-      found = node.initializer.getText(file).slice(1, -1)
-    }
-    ts.forEachChild(node, visit)
-  }
-  visit(file)
-
-  return found
-}
-
-function entryCount(body: string): number {
-  const file = ts.createSourceFile('lists.tsx', `({${body}})`, ts.ScriptTarget.ESNext, true)
-  let count = 0
-  const visit = (node: ts.Node): void => {
-    if (ts.isObjectLiteralExpression(node) && count === 0) count = node.properties.length
-    else ts.forEachChild(node, visit)
-  }
-  ts.forEachChild(file, visit)
-  return count
 }
 
 const cliManifest = JSON.parse(readFileSync(path.join(packageRoot, 'package.json'), 'utf8')) as {

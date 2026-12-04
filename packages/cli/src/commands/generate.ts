@@ -3,6 +3,10 @@ import * as fs from 'fs'
 import chalk from 'chalk'
 import ora from 'ora'
 import {
+  executeAfterGenerateHooks,
+  executeBeforeGenerateHooks,
+} from '@opensaas/stack-core/config/plugin-engine'
+import {
   emitContract,
   seedExtensionContractSpaces,
   verifyExtensionSubpaths,
@@ -200,8 +204,6 @@ export async function generateCommand(
       const pluginSpinner = ora('Running plugin beforeGenerate hooks...').start()
 
       try {
-        const { executeBeforeGenerateHooks } =
-          await import('@opensaas/stack-core/config/plugin-engine')
         config = await executeBeforeGenerateHooks(config)
         pluginSpinner.succeed(chalk.green('Plugin beforeGenerate hooks complete'))
       } catch (err) {
@@ -355,8 +357,6 @@ export async function generateCommand(
             context: fs.readFileSync(paths.context, 'utf-8'),
           }
 
-          const { executeAfterGenerateHooks } =
-            await import('@opensaas/stack-core/config/plugin-engine')
           const modifiedFiles = await executeAfterGenerateHooks(config, generatedFiles)
 
           if (modifiedFiles.contractModule !== generatedFiles.contractModule) {
