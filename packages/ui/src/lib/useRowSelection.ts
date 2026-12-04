@@ -91,12 +91,19 @@ function parseStored(raw: string | null): { filterKey: string; ids: string[] } |
   } catch {
     return null
   }
-  if (typeof value !== 'object' || value === null) return null
-  const record = value as Record<string, unknown>
-  const { filterKey, ids } = record
-  if (typeof filterKey !== 'string' || !Array.isArray(ids)) return null
-  if (!ids.every((id): id is string => typeof id === 'string')) return null
-  return { filterKey, ids }
+  return isStoredSelection(value) ? value : null
+}
+
+function isStoredSelection(value: unknown): value is { filterKey: string; ids: string[] } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'filterKey' in value &&
+    typeof value.filterKey === 'string' &&
+    'ids' in value &&
+    Array.isArray(value.ids) &&
+    value.ids.every((id) => typeof id === 'string')
+  )
 }
 
 function getParsed(storageKey: string): ParsedSelection {
