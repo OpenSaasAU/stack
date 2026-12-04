@@ -36,7 +36,7 @@ export interface SelectFieldProps {
   nullable?: boolean
   mode?: 'read' | 'edit'
   helpText?: string
-  /** `segmented-control` and `radio` render every option at once instead of a dropdown. */
+  /** `radio` renders every option at once instead of a dropdown. `segmented-control` still renders the dropdown. */
   displayMode?: 'select' | 'segmented-control' | 'radio'
 }
 
@@ -67,8 +67,7 @@ export function SelectField({
     )
   }
 
-  if (displayMode === 'segmented-control' || displayMode === 'radio') {
-    const segmented = displayMode === 'segmented-control'
+  if (displayMode === 'radio') {
     return (
       <FieldRoot>
         <FieldLabel id={`${id}-label`} required={required}>
@@ -79,7 +78,7 @@ export function SelectField({
           id={id}
           aria-labelledby={`${id}-label`}
           aria-required={required}
-          className={cn(segmented ? 'inline-flex rounded-md border' : 'flex flex-col gap-2')}
+          className="flex flex-col gap-2"
           {...describeField(id, { error, helpText })}
         >
           {options.map((option) => (
@@ -87,8 +86,6 @@ export function SelectField({
               key={option.value}
               className={cn(
                 'flex cursor-pointer items-center gap-2 text-sm',
-                segmented &&
-                  'px-3 py-1.5 has-[:checked]:bg-primary has-[:checked]:text-primary-foreground',
                 disabled && 'cursor-not-allowed opacity-50',
               )}
             >
@@ -98,7 +95,6 @@ export function SelectField({
                 value={option.value}
                 checked={value === option.value}
                 disabled={disabled}
-                className={cn(segmented && 'sr-only')}
                 onChange={() => onChange(option.value)}
               />
               {option.label}

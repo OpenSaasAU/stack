@@ -9,7 +9,7 @@ import { PasswordField } from '../../src/components/fields/PasswordField.js'
 import { projectFieldConfig } from '../../src/lib/serializeFieldConfig.js'
 import { plainBannerMessage } from '../../src/lib/useItemForm.js'
 
-describe('SelectField segmented-control', () => {
+describe('SelectField radio', () => {
   it('renders every option as a radio and reports the choice', async () => {
     const onChange = vi.fn()
     render(
@@ -18,7 +18,7 @@ describe('SelectField segmented-control', () => {
         value="draft"
         onChange={onChange}
         label="Status"
-        displayMode="segmented-control"
+        displayMode="radio"
         options={[
           { label: 'Draft', value: 'draft' },
           { label: 'Live', value: 'live' },
@@ -28,6 +28,23 @@ describe('SelectField segmented-control', () => {
     expect(screen.getByRole('radio', { name: 'Draft' })).toBeChecked()
     await userEvent.setup().click(screen.getByRole('radio', { name: 'Live' }))
     expect(onChange).toHaveBeenCalledWith('live')
+  })
+})
+
+describe('SelectField segmented-control', () => {
+  it('still renders the dropdown the examples and e2e suites drive', () => {
+    render(
+      <SelectField
+        name="status"
+        value={null}
+        onChange={vi.fn()}
+        label="Status"
+        displayMode="segmented-control"
+        options={[{ label: 'Draft', value: 'draft' }]}
+      />,
+    )
+    expect(screen.getByRole('combobox')).toBeInTheDocument()
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
   })
 })
 
