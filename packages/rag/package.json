@@ -78,12 +78,16 @@
     "@opensaas/stack-core": "workspace:^",
     "@opensaas/stack-ui": "workspace:^",
     "@prisma/orm-extension-pgvector": "8.0.0-rc.23",
+    "ai": "^7.0.0",
     "openai": "^6.8.0 || ^7.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "peerDependenciesMeta": {
     "@opensaas/stack-ui": {
+      "optional": true
+    },
+    "ai": {
       "optional": true
     },
     "openai": {
@@ -110,6 +114,7 @@
     "@typescript/native": "npm:typescript@^7.0.2",
     "@vitest/coverage-v8": "5.1.1",
     "@vitest/ui": "5.1.1",
+    "ai": "^7.0.183",
     "openai": "^7.53.0",
     "pg": "^8.23.1",
     "react": "^19.3.1",

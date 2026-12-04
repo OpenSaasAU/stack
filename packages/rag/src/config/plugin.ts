@@ -11,6 +11,7 @@ import type {
 import { normalizeRAGConfig } from './index.js'
 import { createEmbeddingProvider } from '../providers/index.js'
 import { OPENAI_MODEL_DIMENSIONS } from '../providers/openai.js'
+import { GATEWAY_MODEL_DIMENSIONS } from '../providers/gateway.js'
 import { embedding, embeddingMetadataColumn } from '../fields/embedding.js'
 import type { EmbeddingField } from '../fields/embedding.js'
 import type { RAGRuntimeServices } from '../runtime/types.js'
@@ -157,6 +158,11 @@ function knownDimensions(provider: EmbeddingProviderConfig): number | undefined 
     return typeof model === 'string' ? OPENAI_MODEL_DIMENSIONS.get(model) : undefined
   }
   const declared: unknown = Reflect.get(provider, 'dimensions')
+  if (provider.type === 'gateway') {
+    if (typeof declared === 'number') return declared
+    const model: unknown = Reflect.get(provider, 'model')
+    return typeof model === 'string' ? GATEWAY_MODEL_DIMENSIONS.get(model) : undefined
+  }
   return typeof declared === 'number' ? declared : undefined
 }
 

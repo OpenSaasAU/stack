@@ -1435,6 +1435,18 @@ describe('ragPlugin', () => {
       expect(() => plugin.beforeGenerate!(listsWith(3072))).not.toThrow()
     })
 
+    it('refuses a wrong dimension for a known gateway model, by name', () => {
+      const plugin = ragPlugin({
+        provider: { type: 'gateway', model: 'openai/text-embedding-3-small' },
+      })
+
+      expect(() => plugin.beforeGenerate!(listsWith(3072))).toThrow(
+        'RAG plugin: "Article.contentEmbedding" declares 3072 dimensions, but its default ' +
+          'provider "openai/text-embedding-3-small" produces 1536.',
+      )
+      expect(() => plugin.beforeGenerate!(listsWith(1536))).not.toThrow()
+    })
+
     it('refuses a dimension that disagrees with a statically known provider dimension', () => {
       const plugin = ragPlugin({
         provider: { type: 'openai', apiKey: 'k', model: 'text-embedding-3-large' },
