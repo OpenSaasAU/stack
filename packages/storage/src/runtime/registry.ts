@@ -16,7 +16,11 @@ export type StorageProviderFactory<TConfig extends BaseStorageConfig = BaseStora
   config: TConfig,
 ) => StorageProvider
 
-const registry = new Map<string, StorageProviderFactory>()
+type RegisteredFactory = {
+  create(config: BaseStorageConfig): StorageProvider
+}['create']
+
+const registry = new Map<string, RegisteredFactory>()
 
 /**
  * Registers a storage provider factory for a given provider `type`.
@@ -48,8 +52,7 @@ export function registerStorageProvider<TConfig extends BaseStorageConfig>(
   type: string,
   factory: StorageProviderFactory<TConfig>,
 ): void {
-  const widened: StorageProviderFactory = (config) => factory(config as TConfig)
-  registry.set(type, widened)
+  registry.set(type, factory)
 }
 
 /**
