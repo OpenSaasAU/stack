@@ -25,9 +25,9 @@ describe('useRelationshipSearch — loadOnOpen (#1365)', () => {
   it('stays "searching" until BOTH the open-fetch and an overlapping debounced search settle', async () => {
     const openFetch = deferred<unknown>()
     const searchFetch = deferred<unknown>()
-    const serverAction = vi.fn((input: { search?: string }) =>
-      input.search ? searchFetch.promise : openFetch.promise,
-    ) as unknown as (input: ServerActionInput) => Promise<unknown>
+    const serverAction = vi.fn((input: ServerActionInput) =>
+      'search' in input && input.search ? searchFetch.promise : openFetch.promise,
+    )
 
     const { result, rerender } = renderHook(
       (props: { loadOnOpen: boolean }) =>

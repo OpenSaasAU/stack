@@ -1,23 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { config, list } from '@opensaas/stack-core'
 import { text } from '@opensaas/stack-core/fields'
-import type { OpenSaasConfig } from '@opensaas/stack-core'
-import type { Plugin } from '@opensaas/stack-core/extend'
 import type { RelationshipField } from '@opensaas/stack-core/fields'
 import { authPlugin } from '../src/config/plugin.js'
+import { generationConfig } from './helpers/generation-config.js'
 import { adoptBetterAuthTables } from '../src/config/adopt-better-auth-tables.js'
-
-async function generationConfig(userConfig: OpenSaasConfig): Promise<OpenSaasConfig> {
-  const resolved = await config(userConfig)
-  let current = resolved
-  const plugins: Plugin[] = resolved.plugins ?? []
-  for (const plugin of plugins) {
-    if (plugin.beforeGenerate) {
-      current = await plugin.beforeGenerate(current)
-    }
-  }
-  return current
-}
 
 describe('adoptBetterAuthTables - recipe defaults', () => {
   it('produces the standard separate-schema better-auth defaults', () => {

@@ -147,7 +147,12 @@ function recordingCollections(reached: string[]): AccessContext['ormHandle'] {
         reached.push(key)
         const collection = {
           where: () => collection,
+          first: async () => null,
+          all: async () => [],
+          aggregate: async () => ({}),
+          create: async () => ({ id: 'a1' }),
           update: async () => ({ id: 'a1' }),
+          delete: async () => null,
         }
         return collection
       },
@@ -713,6 +718,11 @@ describe('ragPlugin', () => {
             contentEmbeddingMetadata: stored?.metadata ?? null,
           }
         },
+        all: async () => [],
+        aggregate: async () => ({}),
+        create: async () => ({ id: 'a1' }),
+        update: async () => ({ id: 'a1' }),
+        delete: async () => null,
       }
       const ormHandle: AccessContext['ormHandle'] = { Article: article }
 
@@ -1308,6 +1318,26 @@ describe('ragPlugin', () => {
       })
 
       expect(() => plugin.beforeGenerate!(listsWith(3072))).not.toThrow()
+    })
+
+    it('refuses a gateway model with no known or declared dimensions', () => {
+      const plugin = ragPlugin({ provider: { type: 'gateway', model: 'x/unknown' } })
+
+      expect(() => plugin.beforeGenerate!(listsWith(1536))).toThrow(
+        'gatewayEmbeddings({ dimensions }) is required',
+      )
+    })
+
+    it('refuses a wrong dimension for a known gateway model, by name', () => {
+      const plugin = ragPlugin({
+        provider: { type: 'gateway', model: 'openai/text-embedding-3-small' },
+      })
+
+      expect(() => plugin.beforeGenerate!(listsWith(3072))).toThrow(
+        'RAG plugin: "Article.contentEmbedding" declares 3072 dimensions, but its default ' +
+          'provider "openai/text-embedding-3-small" produces 1536.',
+      )
+      expect(() => plugin.beforeGenerate!(listsWith(1536))).not.toThrow()
     })
 
     it('refuses a dimension that disagrees with a statically known provider dimension', () => {

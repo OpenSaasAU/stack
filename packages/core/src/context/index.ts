@@ -220,10 +220,6 @@ function autoCreates(listConfig: ListConfig<any>): boolean {
   return typeof listConfig.isSingleton !== 'object' || listConfig.isSingleton.autoCreate !== false
 }
 
-interface TransactionCapable {
-  $transaction?: (fn: (tx: OrmClient) => Promise<unknown>) => Promise<unknown>
-}
-
 /**
  * Thrown when `context.transaction()` can neither open a transaction nor join
  * one.
@@ -694,9 +690,8 @@ export function getContext<TConfig extends OpenSaasConfig>(
           const result = await model.delete({ where: { id } })
           if (result !== null && result !== undefined) deleted++
         } catch (error) {
-          if (props.ids.length === 1) {
-            reason = clientFailure(error, config, props.listKey, props.action).error
-          }
+          const failure = clientFailure(error, config, props.listKey, props.action)
+          if (props.ids.length === 1) reason = failure.error
         }
       }
       return reason === undefined
@@ -1158,9 +1153,7 @@ export function getContext<TConfig extends OpenSaasConfig>(
     }
 
     const registry = new TransactionRegistry()
-    const ormClient = ormHandle as unknown as TransactionCapable
-
-    const settled = runTransactionBody(fn, registry, ormClient).then((result) => {
+    const settled = runTransactionBody(fn, registry).then((result) => {
       if (registry.hasWritten) context._invalidateSessionVocabulary?.()
       return result
     })
@@ -1171,7 +1164,6 @@ export function getContext<TConfig extends OpenSaasConfig>(
   function runTransactionBody<T>(
     fn: (txContext: StackTransactionContext<AccessControlledDB>) => Promise<T>,
     registry: TransactionRegistry,
-    ormClient: TransactionCapable,
   ): Promise<T> {
     const child = (
       ormHandle: OrmClient,
@@ -1193,14 +1185,6 @@ export function getContext<TConfig extends OpenSaasConfig>(
         rowLockSeat(client, unsafeTransaction),
         registry,
       )
-
-    if (typeof ormClient.$transaction === 'function') {
-      return ormClient.$transaction(async (tx) => {
-        const result = await fn(child(tx))
-        throwIfPoisoned(registry)
-        return result
-      }) as Promise<T>
-    }
 
     if (openTransaction !== undefined) {
       return openTransaction(async (opened) => {

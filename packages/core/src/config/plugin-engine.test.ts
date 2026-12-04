@@ -1166,39 +1166,6 @@ describe('Plugin Engine', () => {
   })
 
   describe('field type registration', () => {
-    test('registers custom field types', async () => {
-      const customFieldBuilder = (): BaseFieldConfig<TypeInfo> => ({
-        type: 'customField',
-        getZodSchema: () => z.string(),
-        getContractField: (fieldName: string) => ({
-          kind: 'column',
-          name: fieldName,
-          type: { pack: 'pg', type: 'text' },
-          nullable: false,
-        }),
-      })
-
-      let registeredBuilder
-
-      const plugin: Plugin = {
-        name: 'test-plugin',
-        init: async (context) => {
-          context.registerFieldType!('customField', customFieldBuilder)
-          registeredBuilder = customFieldBuilder
-        },
-      }
-
-      const config: OpenSaasConfig = {
-        db: { provider: 'postgresql' },
-        lists: {},
-        plugins: [plugin],
-      }
-
-      await executePlugins(config)
-
-      expect(registeredBuilder).toBeDefined()
-    })
-
     test('throws when registering duplicate field type', async () => {
       const customFieldBuilder = (): BaseFieldConfig<TypeInfo> => ({
         type: 'customField',

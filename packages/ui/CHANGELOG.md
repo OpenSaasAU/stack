@@ -1,5 +1,33 @@
 # @opensaas/stack-ui
 
+## 0.44.0-alpha.8
+
+### Minor Changes
+
+- [#2590](https://github.com/OpenSaasAU/stack/pull/2590) [`fc7c981`](https://github.com/OpenSaasAU/stack/commit/fc7c981ae3f76e58bfed48095af10d402fd0dc26) Thanks [@borisno2](https://github.com/borisno2)! - The Relationship table resolves inline edit and removal per row
+
+  A cell is editable only on rows the related list's row-dependent `update` rule allows, and the remove/disconnect control follows each row's `delete` (or `update`) answer. The answers come from one batched stored-row read per render, so the table and the edit form no longer disagree.
+
+### Patch Changes
+
+- [#2585](https://github.com/OpenSaasAU/stack/pull/2585) [`fa27141`](https://github.com/OpenSaasAU/stack/commit/fa271411ae0df550a1fd1a98f6977cd97ad68549) Thanks [@borisno2](https://github.com/borisno2)! - The admin's list and item reads now follow the Session vocabulary: a field whose read rule throws is left out of the read, and a relationship to a list whose `query` rule throws renders as unavailable, so a throwing rule no longer takes the list and related screens down.
+
+  A to-many count over a list the session cannot query is now unknown (empty cell) rather than `0`.
+
+- [#2599](https://github.com/OpenSaasAU/stack/pull/2599) [`5bb73d8`](https://github.com/OpenSaasAU/stack/commit/5bb73d8e7f4e36423ec475dd8473e26b73ba5179) Thanks [@borisno2](https://github.com/borisno2)! - The Filter builder keeps an open field draft and its hint when Enter is pressed on an invalid value, instead of turning it into a free-text search. "greater than", "at least", "less than" and "at most" now work as typed phrases.
+
+- [#2604](https://github.com/OpenSaasAU/stack/pull/2604) [`65813a1`](https://github.com/OpenSaasAU/stack/commit/65813a1a14e3a97b7896f1ceacf99058f63e6778) Thanks [@borisno2](https://github.com/borisno2)! - Create forms start from each field's scalar `defaultValue` (so a checkbox default and a defaulted number or select show what will be saved), and emptying a non-nullable number field reports "<Field> is required" instead of "The database refused this operation".
+
+- [#2612](https://github.com/OpenSaasAU/stack/pull/2612) [`9cf3359`](https://github.com/OpenSaasAU/stack/commit/9cf33598084e68dfeae447d822c562a22538c946) Thanks [@borisno2](https://github.com/borisno2)! - Keep table semantics for the admin list view's phone cards: explicit table roles, an accessible (clipped, not hidden) header row, and a presentational `data-label` pseudo-element.
+
+- [#2587](https://github.com/OpenSaasAU/stack/pull/2587) [`1335a35`](https://github.com/OpenSaasAU/stack/commit/1335a35e029be56522c9db1a01f4936dcb042d7c) Thanks [@borisno2](https://github.com/borisno2)! - List cells for image, file and custom-fieldType JSON columns no longer show "Unsupported value".
+
+- [#2640](https://github.com/OpenSaasAU/stack/pull/2640) [`18b7a2d`](https://github.com/OpenSaasAU/stack/commit/18b7a2dd51a66b552f4f6c81ce21ba668e979b52) Thanks [@borisno2](https://github.com/borisno2)! - Remove non-API source comments; behaviour is unchanged.
+
+- [#2611](https://github.com/OpenSaasAU/stack/pull/2611) [`9d1917b`](https://github.com/OpenSaasAU/stack/commit/9d1917b05fff6601bad1e9d78d6255d0a84bc534) Thanks [@borisno2](https://github.com/borisno2)! - A list row-menu Delete refused by a `ValidationError` now shows that message in the status line. Access denials and missing rows still report "not deleted" with no reason.
+
+- [#2597](https://github.com/OpenSaasAU/stack/pull/2597) [`8b32839`](https://github.com/OpenSaasAU/stack/commit/8b32839fc4c3dcbc659da52684f9e3bd72e6b5f4) Thanks [@borisno2](https://github.com/borisno2)! - `ImageField` and `FileField` now check the field's `maxFileSize`, `acceptedMimeTypes` and `acceptedExtensions` when a file is picked and show a field error, so an oversized file no longer uploads before failing.
+
 ## 0.44.0-alpha.7
 
 ### Minor Changes

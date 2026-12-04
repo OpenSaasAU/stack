@@ -4,19 +4,9 @@ import type { FieldConfig, ValidationDefaults } from '../config/types.js'
 import { validateWithZod } from '../validation/schema.js'
 import { checkFieldAccess, writeRuleRow } from '../access/field-access.js'
 import type { ListMembers } from '../members/list-members.js'
+import { ValidationError } from '../lib/validation-error.js'
 
-export class ValidationError extends Error {
-  public errors: string[]
-  public fieldErrors: Record<string, string>
-
-  constructor(errors: string[], fieldErrors: Record<string, string> = {}) {
-    super(`Validation failed: ${errors.join(', ')}`)
-    this.name = 'ValidationError'
-    this.errors = errors
-    this.fieldErrors = fieldErrors
-  }
-}
-
+export { ValidationError } from '../lib/validation-error.js'
 export { DatabaseError } from '../lib/database-errors.js'
 
 export async function executeResolveInput<

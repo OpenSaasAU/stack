@@ -16,8 +16,21 @@ export class OrmModelMissingError extends Error {
   }
 }
 
+export function hasFunctionMembers(value: unknown, members: readonly string[]): boolean {
+  if (typeof value !== 'object' || value === null) return false
+  return members.every((member) => typeof Reflect.get(value, member) === 'function')
+}
+
 function isDelegate(value: unknown): value is OrmModelDelegate {
-  return typeof value === 'object' && value !== null
+  return hasFunctionMembers(value, [
+    'findUnique',
+    'findFirst',
+    'findMany',
+    'create',
+    'update',
+    'delete',
+    'count',
+  ])
 }
 
 /**

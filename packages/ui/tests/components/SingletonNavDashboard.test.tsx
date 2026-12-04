@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, it, expect, vi } from 'vitest'
 import * as React from 'react'
 import { render, screen, within } from '@testing-library/react'
-import type { AccessContext, OpenSaasConfig } from '@opensaas/stack-core'
-import { list } from '@opensaas/stack-core'
+import type { AnyStackContext, OpenSaasConfig } from '@opensaas/stack-core'
+import { list, unavailableUnsafeSurface } from '@opensaas/stack-core'
 import { text } from '@opensaas/stack-core/fields'
 import { createTestContext, type TestContext } from '@opensaas/stack-core/testing'
 import { Navigation } from '../../src/components/Navigation.js'
@@ -31,21 +31,25 @@ const config: OpenSaasConfig = {
   },
 }
 
-function makeContext(delegates: Record<string, unknown>): AccessContext {
-  const context = {
-    db: delegates,
+function makeContext(): AnyStackContext {
+  return {
+    db: {},
     session: null,
-    storage: {},
+    unsafe: unavailableUnsafeSurface(),
+    storage: {
+      uploadFile: vi.fn(),
+      uploadImage: vi.fn(),
+      deleteFile: vi.fn(),
+      deleteImage: vi.fn(),
+    },
     plugins: {},
     _isSudo: false,
-    _resolveOutputChain: [],
   }
-  return context as unknown as AccessContext
 }
 
 describe('Navigation singleton grouping', () => {
   it('renders singletons under a "Settings" group and non-singletons under "Lists"', () => {
-    const context = makeContext({})
+    const context = makeContext()
 
     render(<Navigation context={context} config={config} basePath="/admin" />)
 
@@ -66,7 +70,7 @@ describe('Navigation singleton grouping', () => {
         Post: list({ fields: { title: text() } }),
       },
     }
-    const context = makeContext({})
+    const context = makeContext()
 
     render(<Navigation context={context} config={noSingletons} basePath="/admin" />)
 
@@ -81,7 +85,7 @@ describe('Navigation singleton grouping', () => {
         SiteConfig: list({ isSingleton: true, fields: { siteName: text() } }),
       },
     }
-    const context = makeContext({})
+    const context = makeContext()
 
     render(<Navigation context={context} config={onlySingletons} basePath="/admin" />)
 
@@ -119,7 +123,7 @@ describe('Dashboard singleton affordance', () => {
   })
 
   it('shows "Configure" for a singleton (no count) and a count for a non-singleton', async () => {
-    const context = harness.context as unknown as AccessContext
+    const context = harness.context
 
     const element = await Dashboard({ context, config: countedConfig, basePath: '/admin' })
     render(element)

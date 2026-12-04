@@ -1,5 +1,6 @@
 import fs from 'fs-extra'
 import path from 'path'
+import { SchemaNotFoundError } from '../types.js'
 import type { IntrospectedSchema, IntrospectedModel, IntrospectedField } from '../types.js'
 
 export class PrismaIntrospector {
@@ -10,7 +11,7 @@ export class PrismaIntrospector {
     const fullPath = path.isAbsolute(schemaPath) ? schemaPath : path.join(cwd, schemaPath)
 
     if (!(await fs.pathExists(fullPath))) {
-      throw new Error(`Schema file not found: ${fullPath}`)
+      throw new SchemaNotFoundError(`Schema file not found: ${fullPath}`, [fullPath])
     }
 
     const schema = await fs.readFile(fullPath, 'utf-8')
