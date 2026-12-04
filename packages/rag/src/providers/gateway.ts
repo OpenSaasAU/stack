@@ -37,6 +37,14 @@ export class GatewayEmbeddingProvider implements EmbeddingProvider {
     this.dimensions = dimensions
   }
 
+  private assertWidth(embedding: number[]): void {
+    if (embedding.length !== this.dimensions) {
+      throw new Error(
+        `model "${this.model}" returned ${embedding.length} dimensions, but ${this.dimensions} were declared`,
+      )
+    }
+  }
+
   async embed(text: string): Promise<number[]> {
     if (!text || text.trim().length === 0) {
       throw new Error('Cannot generate embedding for empty text')
@@ -44,6 +52,7 @@ export class GatewayEmbeddingProvider implements EmbeddingProvider {
     try {
       const ai = await getAI()
       const { embedding } = await ai.embed({ model: this.model, value: text })
+      this.assertWidth(embedding)
       return embedding
     } catch (error) {
       throw new Error(`Gateway embedding generation failed: ${(error as Error).message}`)
@@ -71,6 +80,7 @@ export class GatewayEmbeddingProvider implements EmbeddingProvider {
       const { embeddings } = await ai.embedMany({ model: this.model, values: validTexts })
       const results: number[][] = texts.map(() => new Array<number>(this.dimensions).fill(0))
       embeddings.forEach((embedding, i) => {
+        this.assertWidth(embedding)
         results[validIndices[i]] = embedding
       })
       return results

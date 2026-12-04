@@ -1435,6 +1435,14 @@ describe('ragPlugin', () => {
       expect(() => plugin.beforeGenerate!(listsWith(3072))).not.toThrow()
     })
 
+    it('refuses a gateway model with no known or declared dimensions', () => {
+      const plugin = ragPlugin({ provider: { type: 'gateway', model: 'x/unknown' } })
+
+      expect(() => plugin.beforeGenerate!(listsWith(1536))).toThrow(
+        'gatewayEmbeddings({ dimensions }) is required',
+      )
+    })
+
     it('refuses a wrong dimension for a known gateway model, by name', () => {
       const plugin = ragPlugin({
         provider: { type: 'gateway', model: 'openai/text-embedding-3-small' },

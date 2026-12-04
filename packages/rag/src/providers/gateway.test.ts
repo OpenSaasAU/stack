@@ -52,6 +52,14 @@ describe('GatewayEmbeddingProvider', () => {
     expect(embed).toHaveBeenCalledWith({ model: 'a/b', value: 'hi' })
   })
 
+  it('rejects a vector that does not match the declared dimensions', async () => {
+    embed.mockResolvedValue({ embedding: [1, 2, 3] })
+    const provider = new GatewayEmbeddingProvider(
+      gatewayEmbeddings({ model: 'a/b', dimensions: 2 }),
+    )
+    await expect(provider.embed('x')).rejects.toThrow('returned 3 dimensions, but 2 were declared')
+  })
+
   it('rejects empty text', async () => {
     const provider = new GatewayEmbeddingProvider(
       gatewayEmbeddings({ model: 'a/b', dimensions: 2 }),

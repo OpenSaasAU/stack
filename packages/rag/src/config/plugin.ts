@@ -149,7 +149,7 @@ function omit(row: Record<string, unknown>, keys: ReadonlySet<string>): Record<s
 
 /**
  * A provider's output dimension where it is known without calling anything.
- * OpenAI's models each have a fixed size; Ollama declares its own; a custom
+ * OpenAI's models and the common gateway models each have a fixed size; Ollama declares its own; a custom
  * provider that declares none is exempt from the generate-time check.
  */
 function knownDimensions(provider: EmbeddingProviderConfig): number | undefined {
@@ -603,6 +603,13 @@ export function ragPlugin(config: RAGConfig): Plugin {
         ...normalized.providers,
         ...(normalized.provider ? { default: normalized.provider } : {}),
       })) {
+        if (provider.type === 'gateway' && knownDimensions(provider) === undefined) {
+          throw new Error(
+            `RAG plugin: the ${providerLabel(name, provider)} has no statically known ` +
+              `dimensions, and generation must not depend on a network call, so ` +
+              `gatewayEmbeddings({ dimensions }) is required for this model.`,
+          )
+        }
         if (provider.type !== 'ollama') continue
         const declared: unknown = Reflect.get(provider, 'dimensions')
         if (typeof declared !== 'number' || !Number.isInteger(declared) || declared < 1) {
