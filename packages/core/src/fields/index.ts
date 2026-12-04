@@ -43,7 +43,6 @@ function quoteStringLiteral(value: string): string {
   return `'${escaped}'`
 }
 
-/** Operators shared by numeric/date fields' `getFilterSpec`. */
 const COMPARISON_OPERATORS: FilterOperator[] = ['eq', 'gt', 'gte', 'lt', 'lte']
 
 const WHOLE_NUMBER: FilterValueFormat = { pattern: '^-?\\d+$', description: 'takes a whole number' }
@@ -86,9 +85,6 @@ function prismaComparisonKey(operator: FilterOperator): string {
   return operator === 'eq' ? 'equals' : operator
 }
 
-// Field-config types live here, alongside the builders that produce them.
-// (The umbrella `FieldConfig` and authoring `BaseFieldConfig` stay on the root
-// and `/extend` entry points respectively.)
 export type {
   TextField,
   IntegerField,
@@ -410,17 +406,6 @@ export function text<
     nullable,
     getZodSchema: zodSchema,
     getContractField: (fieldName: string, listKey: string, config: OpenSaasConfig) => {
-      // Keystone 6 gives every non-null text column an implicit empty-string
-      // default; `db.keystoneCompat` mirrors that so a migrating project
-      // reaches parity without hand-setting `defaultValue: ''`.
-      //
-      // A column default makes the field optional on `CreateInput`
-      // (`RequiredCreateColumn`, `types/inputs.ts`), so the column may only
-      // carry one where the create validator both accepts the omission it
-      // fills and accepts `''` itself. Both are asked of the schema rather
-      // than restated, so the column and the validator cannot drift apart —
-      // and an implicit compat default reaches the same verdict as the
-      // explicit `defaultValue: ''` that `applyCreateDefaults` fills.
       const createSchema = zodSchema(fieldName, 'create')
       const compatDefault =
         options?.defaultValue === undefined &&
@@ -523,7 +508,6 @@ export function integer<
         default: literalDefault(options?.defaultValue, listKey, fieldName),
       })
     },
-    // A non-integer token can't be interpreted, so it degrades to free text.
     getFilterSpec: (fieldName: string): FilterSpec => ({
       operators: COMPARISON_OPERATORS,
       toCondition: (operator, value) => {
@@ -685,8 +669,6 @@ export function decimal<
         ),
       })
     },
-    // Decimals compare like integers, but the value stays a string so full
-    // precision survives the filter. A non-numeric value degrades to free text.
     getFilterSpec: (fieldName: string): FilterSpec => ({
       operators: COMPARISON_OPERATORS,
       toCondition: (operator, value) => {
@@ -806,7 +788,6 @@ export function bigInt<
         ),
       })
     },
-    // A non-integer token degrades to free text.
     getFilterSpec: (fieldName: string): FilterSpec => ({
       operators: COMPARISON_OPERATORS,
       toCondition: (operator, value) => {
@@ -860,7 +841,6 @@ export function checkbox<
         default: literalDefault(options?.defaultValue ?? false, listKey, fieldName),
       })
     },
-    // Anything other than true/false degrades to free text.
     getFilterSpec: (fieldName: string): FilterSpec => ({
       operators: ['eq'],
       toCondition: (operator, value) => {
@@ -927,7 +907,6 @@ export function timestamp<
         default: hasDefaultNow ? { kind: 'now' } : undefined,
       })
     },
-    // An unparseable date degrades to free text. `eq` and `lte` on a date-only `YYYY-MM-DD` value cover that whole UTC day.
     getFilterSpec: (fieldName: string): FilterSpec => ({
       operators: COMPARISON_OPERATORS,
       toCondition: (operator, value) => {
@@ -1063,12 +1042,6 @@ export function calendarDay<
         default: literalDefault(options?.defaultValue, listKey, fieldName),
       })
     },
-    // Calendar days compare on the `YYYY-MM-DD` value itself — the column's
-    // string codec passes it straight to the driver, so a Date built here
-    // would hit the same local-timezone drift the write path had (#1437). A
-    // malformed value, including a day the month does not have (e.g.
-    // '2025-02-31'), degrades to free text instead of
-    // reaching Postgres as an invalid date literal.
     getFilterSpec: (fieldName: string): FilterSpec => ({
       operators: COMPARISON_OPERATORS,
       toCondition: (operator, value) => {
@@ -1085,32 +1058,19 @@ export function calendarDay<
   }
 }
 
-/**
- * Format a stored calendar-day value to a `YYYY-MM-DD` string.
- *
- * Handles the value being a `Date` (Postgres/MySQL `@db.Date`), an already
- * formatted string (SQLite TEXT fallback), or null/undefined. Dates are
- * formatted from their UTC components so the result never drifts a day in
- * non-UTC timezones.
- */
 function formatCalendarDay(value: unknown): string | null | undefined {
   if (value === null || value === undefined) {
     return value as null | undefined
   }
 
   if (value instanceof Date) {
-    // toISOString() is UTC; the YYYY-MM-DD prefix is timezone-safe.
     return value.toISOString().slice(0, 10)
   }
 
   if (typeof value === 'string') {
-    // SQLite stores DateTime as TEXT. The value may already be YYYY-MM-DD or a
-    // full ISO timestamp — take the date-only prefix either way.
     return value.slice(0, 10)
   }
 
-  // Any other shape is unexpected for a @db.Date column; surface it untouched
-  // by returning undefined so callers see the field as absent rather than wrong.
   return undefined
 }
 
@@ -1180,9 +1140,6 @@ export function password<
     isFilterable: false,
     ui: {
       ...options?.ui,
-      // Excluded from default admin table columns (issue #1018) — declared
-      // via the flag rather than matched by field type/name, so an app can
-      // still opt a real password field back in with `ui.listView.defaultColumn: true`.
       listView: {
         defaultColumn: false,
         ...options?.ui?.listView,
@@ -1201,7 +1158,6 @@ export function password<
           return inputValue
         }
 
-        // Idempotent: skip re-hashing a value that's already a hash.
         if (isHashedPassword(inputValue)) {
           return inputValue
         }
@@ -1256,9 +1212,6 @@ export function password<
   }
 }
 
-/**
- * Valid Prisma enum value pattern: starts with a letter, followed by letters, digits, or underscores
- */
 const PRISMA_ENUM_VALUE_PATTERN = /^[A-Za-z][A-Za-z0-9_]*$/
 
 /**
@@ -1335,10 +1288,6 @@ export function select<
         },
       })
     },
-    // Selects filter by equality against their enumerated options. The token
-    // value is matched (case-insensitively) against option value or label and
-    // resolved to the canonical stored value; an unknown option degrades to
-    // free text.
     getFilterSpec: (fieldName: string): FilterSpec => ({
       operators: ['eq'],
       toCondition: (operator, value) => {
@@ -1361,10 +1310,6 @@ export function select<
   }
 }
 
-/**
- * Parse a relationship ref into its target list and optional target field.
- * Supports both 'ListName.fieldName' (bidirectional) and 'ListName' (list-only) formats.
- */
 function parseRelationshipRef(ref: string): { list: string; field?: string } {
   const parts = ref.split('.')
   if (parts.length === 1) {
@@ -1508,13 +1453,11 @@ export function shouldHaveForeignKey<
     return false
   }
 
-  // Default: the alphabetically "smaller" list name gets the foreign key
   const comparison = listKey.localeCompare(targetList)
   if (comparison !== 0) {
     return comparison < 0
   }
 
-  // Self-referential: use field name ordering
   return fieldName.localeCompare(targetField) < 0
 }
 
@@ -1634,17 +1577,6 @@ export function relationship<
   field.getContractField = (fieldName: string, listKey: string, config: OpenSaasConfig) =>
     getContractRelation(field, fieldName, listKey, config)
 
-  // Relationships filter differently by cardinality (issue #732, ADR-0055):
-  //  • to-one filters by the related Item's label — `author:"Ada Lovelace"`
-  //    becomes a `some` over the target list's Label field. Prisma 8 has no
-  //    to-one predicate form: every relation predicate is an EXISTS, and its
-  //    accessor is the same for both cardinalities. `author:#id` matches the
-  //    related record by its id, through the same relation predicate.
-  //  • to-many filters by PRESENCE. Prisma 8 cannot compare a relation count
-  //    in a `where`, so `orders:0` is `none`, `orders:>0`/`orders:>=1` are
-  //    `some`, and any other comparison degrades to free text.
-  // The mapper stays pure in both cases (no DB lookup); the engine ANDs the
-  // related list's own `query` access inside the EXISTS when it lowers this.
   field.getFilterSpec = (
     _fieldName: string,
     _listKey: string,
@@ -1670,12 +1602,6 @@ export function relationship<
 
     const labelField = getLabelFieldName(relatedListConfig)
     const labelFieldConfig = relatedListConfig.fields[labelField]
-    // `contains` only runs against a real text column (ADR-0055's `ilike`
-    // accessor). That rules out: a list with no `name`/`title`/`ui.labelField`,
-    // which resolves to `id` — a field absent from `fields` entirely, since
-    // it's never user-declared; a virtual label field, which has no backing
-    // column at all; and a non-text label (`ui.labelField` may point at an
-    // integer, checkbox, select, etc.). None of these is filterable (#1359).
     if (labelFieldConfig?.type !== 'text' || labelFieldConfig.virtual === true) return undefined
 
     const canBeEmpty =
@@ -1766,23 +1692,10 @@ export function json<
         })
 
       if (isRequired && operation === 'create') {
-        // Required in create mode: a value must be provided and it must be
-        // non-null (issue #604 — a required json field means non-null). A bare
-        // z.unknown() is treated as optional inside z.object(), so an omitted
-        // key would silently pass; the refinement makes the key genuinely
-        // required by rejecting undefined (which also covers an absent key) and
-        // rejecting a present null, while still accepting any other present
-        // JSON value (object, array, primitive, including falsy 0/""/false).
         return baseSchema.refine((value) => value !== undefined && value !== null, {
           message: `${formatFieldName(fieldName)} is required`,
         })
       } else if (isRequired || !nullable) {
-        // Omitted keys still pass (issue #570 — partial updates may leave the
-        // field untouched, and a NOT NULL column may carry a default), but a
-        // present null is rejected (issue #604 — required json means non-null).
-        // The `.refine()` runs before `.optional()` short-circuits on undefined:
-        // absent/undefined passes, a present null is rejected, and other present
-        // values pass.
         return baseSchema
           .refine((value) => value !== null, {
             message: `${formatFieldName(fieldName)} is required`,
@@ -1925,7 +1838,6 @@ export function virtual<
     outputType,
     ...rest,
     getContractField: () => ({ kind: 'computed' }),
-    // Virtual fields don't accept database input, so validation always fails.
     getZodSchema: () => {
       return z.never()
     },

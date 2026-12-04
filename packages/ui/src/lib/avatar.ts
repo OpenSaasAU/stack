@@ -23,7 +23,6 @@ export const AVATAR_TONES: readonly string[] = [
 export function getInitials(label: string): string {
   const words = label.trim().split(/\s+/).filter(Boolean)
   if (words.length === 0) return '?'
-  // Spread (not indexing) throughout so a multi-byte character (e.g. an emoji) isn't split mid-codepoint.
   if (words.length === 1) {
     return [...words[0]].slice(0, 2).join('').toUpperCase()
   }
@@ -41,7 +40,6 @@ export function getInitials(label: string): string {
 export function getAvatarTone(seed: string): string {
   let hash = 0
   for (let i = 0; i < seed.length; i++) {
-    // `| 0` keeps the running value a 32-bit int (avoids float drift on long seeds).
     hash = (hash * 31 + seed.charCodeAt(i)) | 0
   }
   const index = Math.abs(hash) % AVATAR_TONES.length

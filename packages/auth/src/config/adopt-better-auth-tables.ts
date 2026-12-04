@@ -1,10 +1,3 @@
-/**
- * "Adopt existing better-auth tables" recipe: produces the {@link AuthConfig}
- * adoption fragment for a pre-existing better-auth install. See
- * `packages/auth/CLAUDE.md` ("Adopting an existing better-auth install") for
- * the full rationale and examples.
- */
-
 import type { AuthConfig, AuthModelConfig } from './types.js'
 
 /**

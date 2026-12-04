@@ -13,11 +13,6 @@ type FieldConfigOf = OpenSaasConfig['lists'][string]['fields'][string]
 
 type ListDescriptors = ReadonlyMap<string, ContractFieldDescriptor | undefined>
 
-/**
- * Each stored field's contract descriptor, read once. A descriptor that
- * cannot be produced (an unresolvable `ref`, a pack error) is another
- * validator's finding, so it is `undefined` here.
- */
 function describeLists(config: OpenSaasConfig): Map<string, ListDescriptors> {
   const lists = new Map<string, ListDescriptors>()
   for (const [listKey, listConfig] of Object.entries(config.lists)) {
@@ -33,11 +28,6 @@ function describeLists(config: OpenSaasConfig): Map<string, ListDescriptors> {
   return lists
 }
 
-/**
- * The contract member names a field claims on its model: a relationship's
- * relation name, a stored field's column name(s). A field without a
- * descriptor is taken at its field key.
- */
 function memberNames(
   descriptors: ListDescriptors,
   fieldKey: string,

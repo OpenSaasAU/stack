@@ -21,10 +21,8 @@ export function isProcessAlive(pid: number): boolean {
   }
 }
 
-/** Linux reports ticks since boot at this rate on every architecture this primitive targets. */
 const LINUX_CLOCK_TICKS_PER_SECOND = 100
 
-/** Index of `starttime` among the fields following `/proc/<pid>/stat`'s `)`-terminated comm. */
 const STAT_STARTTIME_FIELD_INDEX = 19
 
 function linuxProcessStartTime(pid: number): number | undefined {
@@ -37,9 +35,6 @@ function linuxProcessStartTime(pid: number): number | undefined {
     return undefined
   }
 
-  // `comm` (the second field) is wrapped in parens and may itself contain
-  // ")" or spaces, so the fields before it are unsafe to split on — only the
-  // last ")" is guaranteed to end it.
   const afterComm = stat.slice(stat.lastIndexOf(')') + 2).split(' ')
   const startTicks = Number(afterComm[STAT_STARTTIME_FIELD_INDEX])
   const uptime = Number(uptimeSeconds)
@@ -55,10 +50,6 @@ function macosProcessStartTime(pid: number): number | undefined {
     output = execFileSync('ps', ['-o', 'lstart=', '-p', String(pid)], {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
-      // `ps` renders weekday/month names and `Date.parse` reads them back in
-      // the process's own locale; forcing C here keeps the two in the same
-      // locale regardless of the caller's — an unpinned locale would parse to
-      // `Invalid Date` under a non-English one and silently disable this.
       env: { ...process.env, LC_ALL: 'C', LANG: 'C' },
     }).trim()
   } catch {
@@ -90,12 +81,6 @@ export function describeSelf(): ProcessClaim {
   return { pid: process.pid, startedAt: processStartTime(process.pid) }
 }
 
-/**
- * Start times are compared with slack, not for exact equality: the two
- * readings come from different measurements taken seconds apart (Linux's
- * assumed clock rate, macOS's one-second `ps` resolution), so a real match
- * still drifts by up to a couple of seconds.
- */
 const START_TIME_TOLERANCE_MS = 2_000
 
 /**

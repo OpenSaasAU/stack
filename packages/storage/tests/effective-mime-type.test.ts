@@ -1,13 +1,3 @@
-// Issue #1625: `acceptedMimeTypes` used to be checked against the
-// CLIENT-DECLARED type, and every provider stored the object under the
-// client's own extension. An `.html` file declared `application/pdf` passed
-// a PDF-only field and was served same-origin as `text/html` — stored XSS.
-//
-// These tests drive the real `uploadFile`/`uploadImage` runtime functions
-// (not a field or a mocked upload surface) against a fake provider that
-// records exactly what it was asked to store, so the effective-type rule is
-// verified end to end: validation, the stored extension, and the content
-// type handed to the provider.
 import { describe, it, expect, beforeEach, afterAll, beforeAll } from 'vitest'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -72,7 +62,6 @@ beforeEach(() => {
   uploads.length = 0
 })
 
-/** A 1x1 PNG — real bytes, so sharp reports its actual detected format. */
 const PNG_BYTES = new Uint8Array([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
   0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4,
@@ -190,10 +179,6 @@ describe('uploadImage: the effective type is the bytes sharp decodes, never the 
   })
 
   it('rejects an oversized upload on size alone, before sharp ever runs (review finding)', async () => {
-    // Bytes that are NOT a decodable image: if `detectImage` ran before the
-    // size check, this would fail with "not a recognized image format"
-    // instead — the size-exceeded message proves the size check ran first
-    // and sharp was never invoked on this buffer at all.
     const file = makeFile('huge.png', 'image/png', 'not an image, and also over the limit')
     await expect(
       uploadImage(
@@ -236,9 +221,6 @@ describe('LocalStorageProvider: the file actually lands on disk under the effect
     )
 
     expect(metadata.filename.endsWith('.pdf')).toBe(true)
-    // The file that actually exists on disk carries the corrected extension —
-    // this is what closes the same-origin-serving XSS: Next resolves the
-    // response type from THIS extension, not the client's original name.
     const onDisk = join(uploadDir, metadata.filename)
     await expect(rm(onDisk)).resolves.toBeUndefined()
   })

@@ -15,17 +15,6 @@ function withConfig(listName: string, listConfig: ListConfig<any>) {
   return { listConfig, config }
 }
 
-/**
- * #615: a field's `defaultValue` is applied to an omitted input BEFORE
- * validation on create (resolve-then-validate, Keystone parity). The Prisma
- * `@default(...)` is realised at write time, which is after validation — so
- * without this a required-with-default field failed `isRequired` on an
- * omitted input.
- */
-
-/**
- * Minimal AccessContext for driving the Hook Pipeline directly.
- */
 function makeContext(): AccessContext {
   return {
     session: { userId: 'u1' },
@@ -41,11 +30,6 @@ function makeContext(): AccessContext {
   }
 }
 
-/**
- * A list whose every required field also declares a `defaultValue`, spanning the
- * field types the issue calls out (`select` plus other defaultValue-supporting
- * types).
- */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function makeListConfig(): ListConfig<any> {
   return {
@@ -61,8 +45,6 @@ function makeListConfig(): ListConfig<any> {
       label: text({ validation: { isRequired: true }, defaultValue: 'PLACEHOLDER' }),
       count: integer({ validation: { isRequired: true }, defaultValue: 7 }),
       active: checkbox({ defaultValue: true }),
-      // A required field WITHOUT a default — to prove validation still fails when
-      // there is genuinely nothing to resolve to.
       name: text({ validation: { isRequired: true } }),
     },
     access: { operation: { query: () => true, create: () => true, update: () => true } },
@@ -76,7 +58,6 @@ describe('#615 Hook Pipeline — defaultValue applied before validation (create)
       operation: 'create',
       listName: 'Thing',
       ...withConfig('Thing', makeListConfig()),
-      // `name` is provided (required, no default); everything else omitted.
       inputData: { name: 'given' },
       item: undefined,
       context: makeContext(),
@@ -107,7 +88,6 @@ describe('#615 Hook Pipeline — defaultValue applied before validation (create)
   })
 
   it('preserves an explicit null and does not overwrite it with the default', async () => {
-    // A nullable field with a default: explicit null must survive resolve.
     const listConfig = {
       fields: {
         note: text({ defaultValue: 'DEFAULT_NOTE' }),
@@ -138,7 +118,6 @@ describe('#615 Hook Pipeline — defaultValue applied before validation (create)
       context: makeContext(),
     })
 
-    // Only the provided field is present; no default was injected on update.
     expect(resolvedData).toEqual({ name: 'changed' })
   })
 
@@ -148,7 +127,7 @@ describe('#615 Hook Pipeline — defaultValue applied before validation (create)
         operation: 'create',
         listName: 'Thing',
         ...withConfig('Thing', makeListConfig()),
-        inputData: {}, // `name` is required and has no default
+        inputData: {},
         item: undefined,
         context: makeContext(),
       }),

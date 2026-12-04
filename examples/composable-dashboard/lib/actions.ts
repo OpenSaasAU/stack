@@ -11,7 +11,6 @@ export async function createPost(data: PostCreateInput) {
     const session = await demoSession()
     const context = await getContext(session)
 
-    // The author is the caller, not something the form supplies
     const { author: _author, ...postData } = data
 
     const post = await context.db.Post.create({

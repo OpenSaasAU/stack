@@ -16,11 +16,6 @@ import type {
   BaseStorageConfig,
 } from '../src/config/types.js'
 
-/**
- * A minimal custom provider config + implementation used to prove that a
- * non-`local`, host-registered provider can be constructed via the registry —
- * without `@opensaas/stack-storage` depending on `-s3`/`-vercel`.
- */
 interface FakeStorageConfig extends BaseStorageConfig {
   type: 'fake'
   baseUrl: string
@@ -53,7 +48,6 @@ class FakeStorageProvider implements StorageProvider {
   }
 }
 
-/** Builds a minimal, strongly-typed config carrying a single storage provider. */
 function configWith(name: string, providerConfig: BaseStorageConfig): OpenSaasConfig {
   return {
     db: { provider: 'postgresql' },
@@ -64,7 +58,6 @@ function configWith(name: string, providerConfig: BaseStorageConfig): OpenSaasCo
 
 describe('storage provider registry', () => {
   beforeEach(() => {
-    // Restore registry to built-in defaults so registrations don't leak.
     resetStorageProviderRegistry()
   })
 
@@ -178,7 +171,6 @@ describe('storage provider registry', () => {
 
   describe('read path is unaffected by the registry', () => {
     it('assembleImageMetadata stamps the provider name without constructing a provider', () => {
-      // No provider registered for 'remote'; the read path must not care.
       expect(hasStorageProvider('remote')).toBe(false)
 
       const map = keystoneImageColumnMap('image')

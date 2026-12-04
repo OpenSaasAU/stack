@@ -1,24 +1,13 @@
-// The stack-owned database errors and the driver classification that produces
-// them (ADR-0042). A leaf module on purpose: the Engine stamp imports it, so a
-// runtime import from here would put these classes behind a cycle with the
-// surfaces that raise them.
-
-/** SQLSTATE a driver reports for a unique-constraint or primary-key violation. */
 const UNIQUE_VIOLATION_SQLSTATE = '23505'
 
-/** SQLSTATEs a driver reports for a serialization failure (`40001`) and a deadlock victim (`40P01`). */
+/** SQLSTATE Postgres reports when a function is called with more than 100 arguments. */
+export const TOO_MANY_ARGUMENTS_SQLSTATE = '54023'
+
+/** The most columns of one list a single included read can carry before Postgres refuses it. */
+export const INCLUDE_COLUMN_LIMIT = 50
+
 const RETRYABLE_SQLSTATES: ReadonlySet<string> = new Set(['40001', '40P01'])
 
-/**
- * The part of a driver's query error this module reads. Prisma 8's
- * `SqlQueryError` satisfies it structurally, which is what lets the
- * classification run without importing the ORM into a leaf module.
- *
- * `kind` alone identifies the error; the fields it carries stay `unknown` and
- * are narrowed where they are read. A driver that reports one of them in an
- * unexpected shape then loses only that field, rather than disabling the whole
- * classification — including the `40001` branch, which reads neither.
- */
 interface DriverQueryError {
   readonly kind: 'sql_query'
   readonly sqlState?: unknown
@@ -109,6 +98,28 @@ export class UniqueConstraintViolation extends DatabaseError {
   }
 }
 
+/**
+ * A read whose generated SQL passed Postgres's 100-argument function limit,
+ * which Prisma's lowering of an include reaches at {@link INCLUDE_COLUMN_LIMIT}
+ * columns of the included list. {@link lists} names the lists wide enough to
+ * have caused it, empty when the config is not known here.
+ */
+export class ColumnLimitExceeded extends DatabaseError {
+  public readonly lists: readonly string[]
+
+  constructor(lists: readonly string[], options?: ErrorOptions) {
+    super(columnLimitMessage(lists), {}, options)
+    this.name = 'ColumnLimitExceeded'
+    this.lists = lists
+  }
+}
+
+export function columnLimitMessage(lists: readonly string[]): string {
+  const named =
+    lists.length > 0 ? ` Lists over the limit: ${lists.map((list) => `"${list}"`).join(', ')}.` : ''
+  return `A read failed because it reached a list with more than ${INCLUDE_COLUMN_LIMIT} columns, which cannot be returned through an include.${named} Read that list on its own instead`
+}
+
 /** Whether `error` is a serialization failure raised through the secured surface. */
 export function isSerializationFailure(error: unknown): error is SerializationFailure {
   return error instanceof SerializationFailure
@@ -134,23 +145,8 @@ export const SERIALIZATION_FAILURE_MESSAGE =
  */
 export const GENERIC_DATABASE_ERROR_MESSAGE = 'The database refused this operation'
 
-/**
- * How far down a `cause` chain the driver's own error is looked for.
- *
- * Prisma 8 reports a failure raised at `COMMIT` as
- * `RuntimeError: Transaction commit failed` whose `cause` is the
- * `SqlQueryError` — the failure a `DEFERRABLE INITIALLY DEFERRED` constraint
- * produces by design. Verified at `8.0.0-rc.8`, where the wrapping is one
- * level deep; the small budget is headroom, not a claim about deeper nesting.
- */
 const CAUSE_DEPTH = 4
 
-// The walk stops at a DatabaseError rather than descending past it: an
-// application that catches a stack error and rethrows its own with
-// `{ cause }` — the standard Node idiom — has decided what its caller sees,
-// and reaching through that decision to re-raise the driver failure would
-// replace the application's error with the stack's. Prisma's own commit
-// wrapper carries no DatabaseError, so the COMMIT case is unaffected.
 function driverErrorWithin(error: unknown): (Error & DriverQueryError) | undefined {
   let candidate = error
   for (let depth = 0; depth <= CAUSE_DEPTH; depth++) {
@@ -188,6 +184,10 @@ export function classifyDriverError(error: unknown): DatabaseError | undefined {
       { constraintName: asString(driver.constraint) },
       { cause: error },
     )
+  }
+
+  if (sqlState === TOO_MANY_ARGUMENTS_SQLSTATE) {
+    return new ColumnLimitExceeded([], { cause: error })
   }
 
   return new DatabaseError(GENERIC_DATABASE_ERROR_MESSAGE, {}, { cause: error })

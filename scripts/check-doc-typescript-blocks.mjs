@@ -1,123 +1,4 @@
 #!/usr/bin/env node
-// Compiles every fenced TypeScript block in the markdown files listed in
-// scripts/doc-blocks/files.txt against the built packages, reports a block that
-// leans on the prelude for an import it should make itself, and compares any
-// type a block redeclares under a shipped name against the package's own.
-//
-// Usage: pnpm build && pnpm check:doc-ts-blocks   (--json for the raw verdict,
-//        --self-test to run the fixture in scripts/doc-blocks/self-test instead)
-//
-// Known limits
-//
-//   - Coverage is the file list, not the tree. A markdown file not named in
-//     files.txt is never compiled, and nothing detects that a new one was
-//     added.
-//   - A block's fragment classification lives in an HTML comment on the
-//     nearest non-blank line above its fence — `<!-- doc-check:
-//     excuses="TSnnnn 'token'" -->` (comma-separated, with an optional
-//     `reason="…"`), or `<!-- doc-check: whole="…" -->` for a block that is
-//     not a statement list at all (an object-literal body, a `...` elision) —
-//     and the summary counts whole-block fragments separately. It travels
-//     with the block: prose inserted anywhere else in the file re-keys
-//     nothing. A backtick inside `reason`, common when it names a symbol,
-//     rules out carrying this on the fence's own info string instead — a
-//     backtick-fenced code block's info string may not itself contain a
-//     backtick (CommonMark), and a marker two non-blank lines above a fence,
-//     or on the wrong side of a heading, silently classifies nothing. An
-//     `excuses` fragment excuses only the diagnostics it names: an unresolved
-//     bare name, or a `TSnnnn 'token'` code-and-token pair. Every other
-//     diagnostic in the block still fails it, and a named excuse that matches
-//     no diagnostic in the block is reported STALE rather than silently
-//     ignored. No entry excuses a redeclared shipped name from agreeing with
-//     the package, or an unimported name. A `doc-check` comment that fails to
-//     parse fails the run by name, rather than being silently dropped.
-//   - `context.db` is the prelude's hand-written surface, not a generated one:
-//     three lists (Article, Document, DocumentChunk) whose rows carry the
-//     fields the listed prose uses. `where` and `orderBy` take the package's
-//     untyped vocabulary rather than the list's own columns, so a misspelt key
-//     in either is not a compile error; `include`, `distinct`, `distinctOn`
-//     and `cursor` are not modelled, nor are `select`/`include` on a write.
-//     `create` takes a fully partial `data`, because `CreateInput` requires a
-//     member exactly where the contract shows a non-nullable column with no
-//     default and no listed page declares one — a documented create omitting a
-//     field a reader's own stricter list requires is therefore not a compile
-//     error here. A write also takes the one relation member a listed page
-//     writes, `DocumentChunk.document`, because `connect` is a legal spelling
-//     of a foreign key the row owns; relations no listed page writes are not
-//     modelled. A wrong-cased or unknown list, a misspelt vector column, a
-//     missing null check and a misspelt row field are compile errors. The
-//     generated `SecuredList` cannot be used here because it is instantiated
-//     from the emitted Prisma contract, which nothing but the generator can
-//     write.
-//   - `@opensaas/*` resolves through each package's own `exports` map, so a
-//     subpath the package does not export fails for the checker as it fails
-//     for a reader. Shadowing compares against every `types` entry of every
-//     `packages/*/package.json`, and only at the block's own module scope: a
-//     declaration nested in a function or a namespace is reported, not
-//     compared. A `declare module '@opensaas/…'` in a block fails outright.
-//   - A redeclared name exported by more than one specifier as different types
-//     is compared against the specifiers the block imports from, or against
-//     every one of them when it imports from none, and fails only when it
-//     matches none.
-//   - The comparison is a member-by-member diff computed from the checker:
-//     member presence, optionality, `readonly` (declared, or introduced by a
-//     mapped type such as `Readonly<>`), `any` against something narrower,
-//     index signatures, call-signature arity, and each member's type —
-//     recursing into object-typed members whether required or optional
-//     (`T | undefined` and `T | null` are entered after their nullability is
-//     compared) and into non-generic signatures, and falling back to
-//     assignability in both directions at the leaves, for unions of more than
-//     one object type, and for generic signatures. An intersection therefore
-//     compares equal to its flattened spelling. What it does not see is
-//     everything the type system does not carry — a `@default` that no longer
-//     matches the code, a member whose name is right and whose meaning has
-//     changed, an option documented as accepting a range the package narrows
-//     only at runtime. Two declarations can compare equal and still document
-//     the package wrongly.
-//   - Type parameters: a parameter the block declares past the package's
-//     arity is a difference, as is a parameter that has a default on one side
-//     and none on the other; both fail. A parameter the package declares past
-//     the block's arity is not — the block documents the default
-//     instantiation — unless the package requires it, which bails. An
-//     unused parameter is filled with `never`, whatever its constraint; a used
-//     one with a fresh opaque type; a used one carrying a constraint other
-//     than `unknown`/`any` cannot be filled and bails. Defaults are compared by
-//     a second instantiation at the shared required arity when both sides
-//     have optional parameters there.
-//   - A member whose declared type does not resolve is skipped and reported,
-//     and its siblings are still compared. The comparison bails only when the
-//     type itself — a heritage clause, an intersection operand, a mapped-type
-//     body — does not resolve, because an error type agrees with everything.
-//   - A redeclaration the parser cannot fully read (a `...` elision inside its
-//     body) is compared one way, over the members the parser recovered: an
-//     invented or mistyped member still fails, a member the block elided does
-//     not. The block is reported as compared with that note.
-//   - Every bail is reported as `NOT COMPARED` with its reason and excluded
-//     from the compared tally, and none of them fails the block.
-//   - The package's side of a comparison is trusted to resolve. Every program
-//     here sets `skipLibCheck`, so a `packages/*/dist` that is present but
-//     internally broken degrades an export to an error type with no diagnostic,
-//     and a wrong block then compares clean. The guard checks that every
-//     `exports[*].types` file exists, and that no exported alias resolves to a
-//     symbol with no declarations — the signature of a missing non-entry
-//     declaration file; a build broken some other way can still compare wrong
-//     silently.
-//   - A `tsx` fence is extracted but never compiled — no `jsx` option is set
-//     and React is not resolvable from the scratch project — so neither the
-//     compile nor the import check runs on it. It is reported as `UNCHECKED`
-//     and does not fail; a fragment entry on one is stale.
-//   - A listed path that cannot be read fails by name. The one exception is
-//     `.changeset/*`, which release consumes; that path is skipped.
-//   - A doc block whose code puts a diagnostic in a prelude — `declare global`
-//     colliding with a prelude binding, say — aborts the run with exit 2.
-//   - Block extraction is textual. The closing fence must match the opening
-//     indent exactly; a block fenced with four backticks, or one whose fence
-//     carries trailing whitespace, is extracted wrongly or not at all.
-//   - A block compiles in isolation with the preludes in scope. It is not run.
-//   - The scratch directory is removed on exit and on SIGINT/SIGTERM; a run
-//     killed outright (SIGKILL) leaves one behind, which .gitignore covers.
-//   - CI runs this on PRs into prisma-8 only; the gate and the instruction for
-//     flipping it live together in .github/workflows/test.yml.
 
 import {
   existsSync,
@@ -147,9 +28,6 @@ const toPosix = (p) => p.replace(/\\/g, '/')
 const format = (d) => `TS${d.code}: ${ts.flattenDiagnosticMessageText(d.messageText, ' ')}`
 const yieldToEventLoop = () => new Promise((resolve) => setImmediate(resolve))
 
-// ---------------------------------------------------------------------------
-// Inputs: the listed files.
-
 function readListedFiles(listedPaths) {
   const sources = new Map()
   const unreadable = []
@@ -160,9 +38,6 @@ function readListedFiles(listedPaths) {
       unreadable.push(relativePath)
     }
   }
-  // Release consumes a changeset, so its disappearance is expected. The path
-  // is normalised first: a raw prefix test lets `.changeset/../docs/absent.md`
-  // inherit the exemption.
   const isChangeset = (relativePath) =>
     /^\.changeset\/[^/]+\.md$/.test(toPosix(path.normalize(relativePath)))
   return {
@@ -176,12 +51,6 @@ const EXCUSE = /^(?:TS\d+(?: '[^']+')?|[A-Za-z_$][\w$]*)$/
 const FRAGMENT_ATTRIBUTE = /(excuses|whole|reason)="([^"]*)"/g
 const FRAGMENT_SUFFIX = /^(?:\s*(?:excuses|whole|reason)="[^"]*")+$/
 
-// A `doc-check` comment's payload is wholly a run of
-// `excuses="…"`/`whole="…"`/`reason="…"` attributes — anything else is a
-// tooling failure rather than a silently ignored comment. `excuses="a, b"` is
-// `{ excuses: [a, b] }`; `whole="…"` is `{ whole: "…" }`; combining the two,
-// an empty `whole`, or an excuse that is neither a bare name nor
-// `TSnnnn 'token'` all fail by name.
 function parseFragmentAttributes(rawSuffix, origin) {
   const suffix = (rawSuffix ?? '').trim()
   if (!suffix) return null
@@ -238,10 +107,6 @@ const describeFragment = (fragment) =>
     : `excuses ${fragment.excuses.map((e) => `\`${e}\``).join(', ')}` +
       (fragment.reason ? ` — "${fragment.reason}"` : '')
 
-// ---------------------------------------------------------------------------
-// The packages: every `exports[*].types` of every @opensaas package is both a
-// module the scratch project can resolve and a shadow-comparison target.
-
 function typesEntry(value) {
   if (typeof value === 'string') return value.endsWith('.d.ts') ? value : null
   if (!value || typeof value !== 'object') return null
@@ -287,9 +152,6 @@ if (missingEntries.length > 0) {
   process.exit(2)
 }
 
-// ---------------------------------------------------------------------------
-// Block extraction.
-
 const FENCE = /^(\s*)```(typescript|ts|tsx)(?:\s+\S.*)?\s*$/
 const MARKER = /^<!--\s*expect:\s*(fail|pass compared|pass not-compared|pass|excused)\s*-->$/
 const DOC_CHECK = /^<!--\s*doc-check:(.*)-->$/
@@ -299,11 +161,6 @@ const parseMarker = (line) => {
   return marker ? { verdict: marker[1] } : null
 }
 
-// A block's fragment and the self-test fixture's own expectation are each a
-// distinct comment, so both can sit above the same fence. The scan climbs
-// past blank lines, taking at most one of each kind, and stops the moment it
-// meets a line that is neither — a heading or a paragraph of prose — so an
-// ordinary block one line under some unrelated comment picks up nothing.
 function scanMarkersAbove(lines, fenceIndex, origin) {
   let i = fenceIndex - 1
   let expectation = null
@@ -360,9 +217,6 @@ function extractBlocks(relativePath, text) {
   return blocks
 }
 
-// ---------------------------------------------------------------------------
-// Type parameters, and what a block declares.
-
 const constrains = (constraint) =>
   Boolean(constraint) &&
   constraint.kind !== ts.SyntaxKind.UnknownKeyword &&
@@ -397,11 +251,6 @@ const resolveAlias = (checker, symbol) =>
 const declarationKey = (declaration) =>
   `${toPosix(declaration.getSourceFile().fileName)}:${declaration.pos}`
 
-// Every barrel in this repo re-exports with `export type { X } from './y.js'`,
-// and those symbols carry only SymbolFlags.Alias, so the flag test is made on
-// the alias target. The map is keyed by name and holds one candidate per
-// distinct declaration, each with every specifier that exports it: a name two
-// specifiers export as different types is two candidates.
 function collectExportedTypes() {
   const entries = Object.entries(packageEntries)
   const program = ts.createProgram(
@@ -419,13 +268,6 @@ function collectExportedTypes() {
       const isAlias = Boolean(symbol.getFlags() & ts.SymbolFlags.Alias)
       const target = resolveAlias(checker, symbol)
       const declarations = target.declarations ?? []
-      // An alias that resolves to a symbol with no declarations at all — as
-      // opposed to one that resolves cleanly to something that just isn't a
-      // type, like an exported function — means the declaration it points at
-      // is missing from the build, not that the export is legitimately
-      // untyped. `skipLibCheck` below hides this as a silently empty
-      // comparison basis rather than a diagnostic, so it is checked here
-      // instead (#1350).
       if (isAlias && declarations.length === 0) {
         brokenAliases.push(`${specifier}: ${symbol.getName()}`)
         continue
@@ -457,14 +299,6 @@ function collectExportedTypes() {
   return names
 }
 
-// Which names a block declares is a question about TypeScript's grammar, so
-// the parser answers it. Only the block's module scope can collide with the
-// package's export, so those are what the probe compares; the rest of the tree
-// is walked anyway, and a declaration below module scope is reported rather
-// than passing unremarked. The colliding name is the one the module exports,
-// which is not always the one it declared, so the export clause is read too —
-// and the checker's own view of the module's exports is merged in afterwards,
-// for the spellings that route through an import.
 function findBlockDeclarations(code, scriptKind) {
   const source = ts.createSourceFile('block.ts', code, ts.ScriptTarget.ES2022, true, scriptKind)
   const declared = new Map()
@@ -576,9 +410,6 @@ function findBlockDeclarations(code, scriptKind) {
   }
 }
 
-// The checker's view of what the block exports, resolved through every alias,
-// so `import type { A as X } from '…'; export type { X as Shipped }` is seen
-// as an export of `Shipped` whose declaration is `A`'s.
 function exportedTypesOf(program, entry) {
   const checker = program.getTypeChecker()
   const source = program.getSourceFile(entry)
@@ -632,9 +463,6 @@ function findShadowedNames(code, exportedTypes, { scriptKind = ts.ScriptKind.TS,
 
 const requiredCount = (params) => params.filter((p) => !p.optional).length
 
-// The probe instantiates both declarations with the same arguments, so each
-// needs an argument list its own parameters accept. `never` satisfies any
-// constraint, which is why an unused parameter never retires the comparison.
 function planComparison(documented, shipped) {
   const differences = []
   if (documented.length > shipped.length) {
@@ -652,10 +480,6 @@ function planComparison(documented, shipped) {
     }
   }
 
-  // Positions the two sides share take the same fresh type; a side's own
-  // parameters past that either take `never` (unused), their default
-  // (optional, so omitted along with everything after them), or cannot be
-  // supplied at all.
   const argumentsFor = (params, count, fresh, pastCount) => {
     const args = []
     for (let i = 0; i < params.length; i++) {
@@ -710,14 +534,6 @@ function planComparison(documented, shipped) {
   return { differences, instantiations }
 }
 
-// ---------------------------------------------------------------------------
-// The scratch project. It lives under packages/rag so a bare import a block
-// makes — `vitest`, `zod` — resolves by walking up from there as it does for
-// the package's own sources; `@types/node` comes from the explicit
-// `typeRoots`, so the script runs from any cwd. node_modules/@opensaas holds
-// symlinks to packages/* so `@opensaas/*` resolves through each package's own
-// `exports` map.
-
 let scratchDir = null
 let preludePaths = []
 
@@ -732,9 +548,6 @@ function createScratch() {
       'dir',
     )
   }
-  // Copied in as `.ts`, not `.d.ts`: `skipLibCheck` is on — it has to be, for
-  // Prisma's generated client — and it would skip a declaration file entirely,
-  // including a prelude whose imports no longer resolve.
   for (const prelude of ['prelude', 'prelude-exports']) {
     writeFileSync(
       path.join(scratchDir, `${prelude}.ts`),
@@ -749,9 +562,6 @@ function removeScratch() {
   scratchDir = null
 }
 
-// `finally` does not run on a signal. The handler removes the scratch
-// directory and re-raises, so the exit status is still the signal's (130 for
-// SIGINT); the per-block yield in runBlocks is what lets it run mid-check.
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.once(signal, () => {
     removeScratch()
@@ -779,9 +589,6 @@ function runProgram(entryFiles, { withExports = true } = {}) {
   const preludes = withExports ? preludePaths : preludePaths.slice(0, 1)
   const program = ts.createProgram([...entryFiles, ...preludes], compilerOptions)
   const all = [...program.getSyntacticDiagnostics(), ...program.getSemanticDiagnostics()]
-  // A diagnostic with no file is about the checker's own configuration — a
-  // missing `@types/node`, a bad option — and would otherwise be filtered out
-  // with the diagnostics that belong to other files.
   const global = [
     ...program.getOptionsDiagnostics(),
     ...program.getGlobalDiagnostics(),
@@ -792,8 +599,6 @@ function runProgram(entryFiles, { withExports = true } = {}) {
       `the checker's own program is misconfigured:\n${global.map((d) => `  ${format(d)}`).join('\n')}`,
     )
   }
-  // A prelude that fails to resolve a package degrades every binding it
-  // declares to `any`, and then every block "passes". That must be loud.
   const preludeNames = new Set(preludes.map(toPosix))
   const inPrelude = all.filter((d) => preludeNames.has(toPosix(d.file.fileName)))
   if (inPrelude.length > 0) {
@@ -815,15 +620,12 @@ function diagnose(entryFiles, options) {
   }
 }
 
-// `export {}` makes the block a module, so top-level `await` is legal and a
-// local `const context` shadows the prelude's rather than colliding with it.
 function compileBlock(code, options) {
   const entry = path.join(scratchDir, 'block.ts')
   writeFileSync(entry, `${code}\nexport {}\n`)
   return { entry, ...diagnose([entry], options) }
 }
 
-// Names the exports prelude supplied that the block did not import itself.
 function findUnimportedExports(code, withPreludeErrors) {
   if (!/^\s*import\s/m.test(code)) return []
   const withPrelude = new Set(
@@ -838,9 +640,6 @@ function findUnimportedExports(code, withPreludeErrors) {
   ]
 }
 
-// ---------------------------------------------------------------------------
-// The shadow probe.
-
 const isErrorType = (type) =>
   Boolean(type.flags & ts.TypeFlags.Any) && type.intrinsicName === 'error'
 
@@ -852,11 +651,6 @@ const isMemberNode = (node) =>
   ts.isGetAccessorDeclaration(node) ||
   ts.isSetAccessorDeclaration(node)
 
-// Every type the block's declaration names is handed to the checker, which
-// resolves through aliases, so `type Broken = NotReal` then `item: Broken`
-// yields the error type at the reference. Each unresolved reference is
-// attributed to the top-level member it sits inside, or to the type itself
-// when it sits outside every member.
 function findUnresolved(checker, sourceFile, spans) {
   const roots = []
   const collect = (node) => {
@@ -899,11 +693,6 @@ function findUnresolved(checker, sourceFile, spans) {
 
 const MAX_DEPTH = 8
 
-// `readonly` lives on the declaration when written there and on the symbol's
-// check flags when a mapped type such as `Readonly<>` introduced it. The
-// check flags are not part of TypeScript's public API; when the build in use
-// does not expose them, a mapped member's readonly-ness is reported as
-// unread rather than assumed absent.
 const checkFlagsOf =
   typeof ts.getCheckFlags === 'function' && ts.CheckFlags?.Readonly ? ts.getCheckFlags : null
 
@@ -917,12 +706,6 @@ function readonlyView(symbol) {
   return Boolean(checkFlagsOf(symbol) & ts.CheckFlags.Readonly)
 }
 
-// The member-by-member diff that decides the comparison. Neither built-in
-// relation answers the question on its own: assignability in both directions
-// cannot see an optional member appear, and identity holds an intersection
-// apart from its flattened spelling. `oneWay` is for a declaration the parser
-// could not fully read: only what the block spells is held against the
-// package, never the reverse.
 function diffTypes(checker, documentedType, shippedType, location, { skip, oneWay = false }) {
   const differences = []
   const notes = []
@@ -952,7 +735,6 @@ function diffTypes(checker, documentedType, shippedType, location, { skip, oneWa
       .map(str)
       .sort()
       .join(' | ')
-  // Two aliases print as the same name; when they do, print what they name.
   const expanded = (t) =>
     checker.typeToString(
       t,
@@ -1087,9 +869,6 @@ function diffTypes(checker, documentedType, shippedType, location, { skip, oneWa
       )
       return
     }
-    // A generic signature's parameters are typed by its own type parameters,
-    // which differ by identity on the two sides; it is covered by the outer
-    // assignability assertions instead.
     if (own.typeParameters?.length) return
     own.parameters.forEach((parameter, index) =>
       compare(
@@ -1114,10 +893,6 @@ function diffTypes(checker, documentedType, shippedType, location, { skip, oneWa
 const scratchPaths = (text) =>
   text.replaceAll(toPosix(scratchDir) + '/', '').replaceAll(scratchDir + path.sep, '')
 
-// One probe function per instantiation the plan asks for. Each holds the two
-// sides as parameters — so the checker hands back their types — asserts
-// assignability both ways, and asserts identity on a line the diagnostics are
-// attributed to separately.
 function writeProbe(probe, name, specifier, plan) {
   const list = (args) => (args.length > 0 ? `<${args.join(', ')}>` : '')
   const lines = [
@@ -1243,9 +1018,6 @@ function compileShadowProbe(code, name, specifier, alreadyExported, plan) {
   return { errors, ran: true, skipped }
 }
 
-// ---------------------------------------------------------------------------
-// One block.
-
 function checkBlock(block, exportedTypes) {
   const key = `${block.file}:${block.line}`
   checking = key
@@ -1259,10 +1031,6 @@ function checkBlock(block, exportedTypes) {
   }
   const describeCandidate = (c) => `${c.specifiers.join(' and ')}`
 
-  // A tsx fence is recognised before anything compiles it: handing JSX to a
-  // program with no `jsx` option produces a cascade of parse errors that say
-  // nothing about the block. The parser still reads it, so a name it
-  // redeclares is named as one this check did not compare.
   if (block.language === 'tsx') {
     const { found, outOfScope, augmentations } = findShadowedNames(block.code, exportedTypes, {
       scriptKind: ts.ScriptKind.TSX,
@@ -1354,9 +1122,6 @@ const augmentationError = ({ specifier, declares }) =>
   `declarations, and a block cannot add to them` +
   (declares.length > 0 ? ` (it declares ${declares.join(', ')})` : '')
 
-// ---------------------------------------------------------------------------
-// Verdicts and reporting.
-
 const isCompiled = (r) => r.unchecked.length === 0
 const compiles = (r) => isCompiled(r) && r.errors.length === 0
 
@@ -1381,10 +1146,6 @@ const problems = (r) => [
   ...r.unimported.map((name) => `uses ${name} without importing it`),
 ]
 
-// A fragment entry excuses the compile diagnostics it names. It never excuses
-// a block from agreeing with the type it redeclares, or from importing what it
-// uses, and an excuse that matches nothing is stale. A block this check never
-// compiles is not one an entry can classify.
 function verdictOf(result) {
   if (!isCompiled(result)) return result.fragment ? 'stale' : 'unchecked'
   if (problems(result).length > 0) return 'fail'
@@ -1434,8 +1195,6 @@ function printReport({ verdicts, summary, ok }, { missingFiles }) {
     for (const error of problems(result)) console.error(`         ${error}`)
     for (const line of staleExcuses(result)) console.error(`         (stale) ${line}`)
   }
-  // Advisories go to stderr beside the failures: what was not compiled, what
-  // was not compared, and what was compared only in part.
   for (const result of verdicts) {
     for (const note of result.unchecked) console.error(`UNCHECKED ${result.key} — ${note}`)
     for (const note of result.uncompared) console.error(`NOT COMPARED ${result.key} — ${note}`)
@@ -1454,11 +1213,6 @@ function printReport({ verdicts, summary, ok }, { missingFiles }) {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Modes.
-
-// The checker's work is synchronous; the yield between blocks is what gives a
-// pending signal handler its turn.
 async function runBlocks(files, sources, exportedTypes) {
   const results = []
   for (const file of files) {
@@ -1492,9 +1246,6 @@ async function realRun(exportedTypes) {
   return reported.ok ? 0 : 1
 }
 
-// What each fixture marker demands of the block's result. `pass compared`
-// and `excused` insist that every shipped name the block redeclares was
-// actually compared — a bail on a known-good block is a mismatch, not a pass.
 const EXPECTATIONS = {
   fail: (r) => r.verdict === 'fail',
   pass: (r) => r.verdict === 'clean' && r.shadowed.length === 0,

@@ -11,20 +11,6 @@ import {
 } from '../secured/write.js'
 import { resolveWhere, type WherePlan } from '../secured/vocabulary.js'
 
-/**
- * The spellings ADR-0050 removes from a write payload. The nested writes among
- * them have no replacement in the payload at all: each was a second write
- * against another list hidden inside one call — N hook chains staged against
- * one atomic decision — so a caller writing several rows authors them inside
- * `context.transaction`. `disconnect` is removed with a named replacement
- * instead: assigning `null` to whichever field owns the foreign key — the same
- * field when it owns one, and a field on the target list when it does not,
- * since `null` on a non-owning field is itself refused
- * (`NonOwningRelationInputError`).
- *
- * `connect` is absent from this list by design: it lowers onto the owned
- * foreign-key column and survives ADR-0050.
- */
 const REFUSED_KINDS = [
   'create',
   'update',
@@ -187,12 +173,6 @@ function isRowId(value: unknown): value is string | number {
   return typeof value === 'string' || typeof value === 'number'
 }
 
-/**
- * The id a foreign-key column names, `null` for a cleared edge, or `undefined`
- * for a key the payload did not carry. Anything else is refused: the shape
- * check the refusal pass and the lowering pass both read the column through,
- * so a payload cannot be shaped one way for one and another way for the other.
- */
 function foreignKeyIdOf(
   listName: string,
   key: { column: string; field: string },
@@ -202,19 +182,6 @@ function foreignKeyIdOf(
   throw new MalformedForeignKeyInputError(listName, key.column, key.field)
 }
 
-/**
- * What a payload key names on this list. `owning` carries the foreign-key
- * column a `connect` or a `null` lowers onto, and the list that column
- * references; `foreignKey` is that same column named directly, which is the
- * other spelling of the same edge and owes the same two access components
- * (ADR-0050); `inverse` is a relationship the other side keys, including a
- * Synthetic back-relation. `column` is everything the field write gate
- * settles instead.
- *
- * The `owning`/`inverse` split is the whole arity rule of ADR-0050: an edge is
- * a foreign-key assignment on the row being written, and only one end of a
- * relationship holds that column.
- */
 type PayloadKey =
   | { kind: 'column' }
   | { kind: 'owning'; column: string; target: string; field: string }
@@ -261,20 +228,12 @@ function kindsIn(value: unknown, candidates: readonly string[]): string[] {
   for (const entry of entries) {
     if (!isPlainObject(entry)) continue
     for (const kind of candidates) {
-      // Presence is the value being there, not the key: an explicitly-undefined
-      // key (`{ create: cond ? x : undefined }`) requested no nested write.
       if (entry[kind] !== undefined) found.add(kind)
     }
   }
   return [...found]
 }
 
-/**
- * The row a `connect` names, or `undefined` when the value is not one. Only
- * `{ connect: { id } }` qualifies: a second key beside `connect`, or beside
- * `id`, is a spelling the engine does not lower and is refused rather than
- * silently narrowed to the part it recognises.
- */
 function connectId(value: unknown): string | number | undefined {
   if (!isPlainObject(value)) return undefined
   const keys = Object.keys(value).filter((key) => value[key] !== undefined)
@@ -307,11 +266,6 @@ export function snapshotCallerInput(inputData: Record<string, unknown>): Record<
   return copy
 }
 
-/**
- * Refuse a payload carrying both spellings of one edge. Checked over the whole
- * payload before any per-key refusal, so the answer does not turn on which of
- * the two keys the caller happened to write first.
- */
 function refuseDoubleSpelledEdge(
   listName: string,
   config: OpenSaasConfig,
@@ -351,9 +305,6 @@ export function refuseNestedRelationInput(
     const key = classifyKey(fieldKey, listName, config)
     if (key.kind === 'column') continue
 
-    // A foreign-key column holds an id rather than relation input, so only its
-    // own shape is settled here — the reachability query it owes is spent
-    // where the edge is lowered.
     if (key.kind === 'foreignKey') {
       foreignKeyIdOf(listName, key, value)
       continue
@@ -380,12 +331,6 @@ export function refuseNestedRelationInput(
 export type RelationLowering =
   { status: 'linked'; data: Record<string, unknown> } | { status: 'unreachable' }
 
-/**
- * Whether `id` names a row of `target` this caller may see: the target list's
- * `query` access ANDed with the identity criterion, evaluated in the database
- * so a rule returning a filter is applied by the same seam a read applies it
- * through. A non-existent id folds into the same answer.
- */
 async function reachable(
   target: string,
   id: string | number,

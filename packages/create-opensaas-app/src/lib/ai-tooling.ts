@@ -1,19 +1,3 @@
-/**
- * AI development-tooling bundle for scaffolded apps.
- *
- * Every template ships an "AI bundle" — a project-oriented `CLAUDE.md` plus a
- * `.claude/` directory that registers the OpenSaaS MCP server — so a freshly
- * scaffolded project is Claude-Code-ready out of the box. When the user opts
- * out of AI tooling (`--with-ai` off / "Enable AI development tools?" declined)
- * that bundle must NOT ship.
- *
- * This module keeps the opt-out logic small, pure, and testable:
- *  - `aiBundlePaths` lists the bundle entries (relative paths) and is the single
- *    source of truth for what "the AI bundle" is.
- *  - `removeAiTooling` deletes those entries from a scaffolded project. It is a
- *    no-op when AI tooling is enabled, so callers can call it unconditionally.
- */
-
 import fs from 'fs-extra'
 import path from 'path'
 

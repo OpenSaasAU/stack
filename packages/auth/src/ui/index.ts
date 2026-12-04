@@ -8,8 +8,6 @@ export type { SignUpFormProps } from './components/SignUpForm.js'
 export type { ForgotPasswordFormProps } from './components/ForgotPasswordForm.js'
 export type { ResetPasswordFormProps } from './components/ResetPasswordForm.js'
 
-// Auth action contract types — the agreement between the forms and the
-// app-owned server actions they invoke.
 export type {
   AuthActionResult,
   SignInInput,

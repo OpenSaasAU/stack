@@ -43,7 +43,6 @@ export function TaxonomyField({
   required,
   mode = 'edit',
 }: TaxonomyFieldProps) {
-  // Parse the value as an array of taxonomy items
   const items = useMemo<TaxonomyItem[]>(() => {
     if (!value) return []
     try {
@@ -62,7 +61,6 @@ export function TaxonomyField({
     }
   }, [value])
 
-  // Form state for new item
   const [newType, setNewType] = useState<'tag' | 'category'>('tag')
   const [newName, setNewName] = useState('')
   const [newValue, setNewValue] = useState('')
@@ -79,7 +77,6 @@ export function TaxonomyField({
     const updatedItems = [...items, newItem]
     onChange(updatedItems)
 
-    // Reset form
     setNewName('')
     setNewValue('')
   }
@@ -129,7 +126,6 @@ export function TaxonomyField({
         {required && <span className="text-destructive ml-1">*</span>}
       </Label>
 
-      {/* Existing items */}
       {items.length > 0 && (
         <div className="space-y-2 border rounded-md p-3 bg-muted/10">
           <div className="text-xs font-medium text-muted-foreground mb-2">
@@ -167,12 +163,10 @@ export function TaxonomyField({
         </div>
       )}
 
-      {/* Add new item form */}
       <div className="border rounded-md p-3 space-y-3 bg-muted/10">
         <div className="text-xs font-medium text-muted-foreground">Add New Item</div>
 
         <div className="grid grid-cols-3 gap-3">
-          {/* Type selector */}
           <div className="space-y-1.5">
             <Label htmlFor={`${name}-type`} className="text-xs">
               Type
@@ -192,7 +186,6 @@ export function TaxonomyField({
             </Select>
           </div>
 
-          {/* Name input */}
           <div className="space-y-1.5">
             <Label htmlFor={`${name}-name`} className="text-xs">
               Name
@@ -214,7 +207,6 @@ export function TaxonomyField({
             />
           </div>
 
-          {/* Value input */}
           <div className="space-y-1.5">
             <Label htmlFor={`${name}-value`} className="text-xs">
               Value

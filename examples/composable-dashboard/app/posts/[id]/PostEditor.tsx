@@ -10,11 +10,6 @@ import { PostStatusBadge } from '../../../components/PostStatusBadge'
 import type { Post } from '@/.opensaas/types'
 import type { SerializableFieldConfig } from '@opensaas/stack-ui/server'
 
-/**
- * What the editor is handed: the post's own columns, and the author narrowed
- * to the one column it renders. A whole `User` row would carry `password`,
- * which reads as a `HashedPassword` and cannot cross into a Client Component.
- */
 type EditablePost = Omit<Post, 'author'> & { author: { name: string } | null }
 
 export function PostEditor({
@@ -52,8 +47,6 @@ export function PostEditor({
             }}
             onCancel={() => setEditing(false)}
             onUnchanged={() => setEditing(false)}
-            // Structured per-part classNames slots (issue #709) — tune the
-            // actions footer without forking the form.
             classNames={{ actions: 'justify-end' }}
           />
         </CardContent>
@@ -63,7 +56,6 @@ export function PostEditor({
 
   return (
     <div className="space-y-6">
-      {/* Post Details */}
       <Card>
         <CardHeader>
           <div className="flex items-start justify-between">

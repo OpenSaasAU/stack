@@ -4,9 +4,6 @@ import { ragPlugin, ollamaEmbeddings } from '@opensaas/stack-rag'
 import { searchable } from '@opensaas/stack-rag/fields'
 import type { AccessControl } from '@opensaas/stack-core'
 
-// An anonymous reader sees published rows only. `nearest()` ranks inside the
-// scoped set rather than filtering a ranked one, so this bound is what makes a
-// semantic search return a different result for a signed-in reader.
 const publishedOrSignedIn: AccessControl = ({ session }) => {
   if (session) return true
   return { published: { equals: true } }
@@ -31,8 +28,6 @@ export default config({
         title: text({
           validation: { isRequired: true },
         }),
-        // Using searchable() wrapper for automatic embedding generation
-        // This automatically creates a 'contentEmbedding' field linked to 'content'
         content: searchable(
           text({
             validation: { isRequired: true },
@@ -58,14 +53,13 @@ export default config({
         title: text({
           validation: { isRequired: true },
         }),
-        // Using searchable() wrapper with custom embedding field name
         body: searchable(
           text({
             validation: { isRequired: true },
           }),
           {
             provider: 'ollama',
-            embeddingFieldName: 'bodyEmbedding', // Optional: customize the embedding field name
+            embeddingFieldName: 'bodyEmbedding',
           },
         ),
         category: text(),

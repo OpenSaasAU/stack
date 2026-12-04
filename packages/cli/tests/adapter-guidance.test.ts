@@ -3,23 +3,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-/**
- * Regression guard for the database-adapter guidance.
- *
- * The installed `@prisma/adapter-better-sqlite3` exports `PrismaBetterSqlite3`
- * and is constructed with `{ url }`. An earlier, outdated form
- * (`PrismaBetterSQLite3` imported alongside `better-sqlite3` and constructed
- * with a `new Database(...)` instance) does not match the installed package, so
- * any code an LLM copied from it would not run. This test scans the guidance
- * surfaces (docs, specs, CLAUDE.md files, the migration plugin, and the
- * generator/migration source that emits example code) and fails if the
- * outdated pattern reappears.
- */
-
 const here = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(here, '../../..')
 
-// Curated guidance surfaces — the places a user or LLM reads to learn the API.
 const SCAN_ROOTS = [
   'CLAUDE.md',
   'docs/content',
@@ -33,7 +19,6 @@ const SCAN_ROOTS = [
 
 const SCAN_EXTENSIONS = new Set(['.md', '.ts'])
 const ADAPTER_PACKAGE = '@prisma/adapter-better-sqlite3'
-// Built by concatenation so this test file does not match its own scan.
 const WRONG_CLASS_NAME = 'PrismaBetter' + 'SQLite3'
 const MANUAL_DB_INSTANCE = 'new ' + 'Database('
 
@@ -51,9 +36,9 @@ function collectFiles(absRoot: string): string[] {
   return out
 }
 
-const files = SCAN_ROOTS.flatMap((root) => collectFiles(path.join(repoRoot, root)))
-  // Exclude this guard so its needles don't flag itself.
-  .filter((file) => file !== fileURLToPath(import.meta.url))
+const files = SCAN_ROOTS.flatMap((root) => collectFiles(path.join(repoRoot, root))).filter(
+  (file) => file !== fileURLToPath(import.meta.url),
+)
 
 describe('database-adapter guidance stays current', () => {
   it('scans a non-trivial set of guidance files', () => {

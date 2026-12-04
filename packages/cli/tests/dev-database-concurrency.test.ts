@@ -4,21 +4,6 @@ import * as path from 'path'
 import { fileURLToPath } from 'url'
 import { afterAll, describe, expect, test } from 'vitest'
 
-/**
- * The Dev database under the load its design rests on: a real `opensaas dev`
- * loop, a real app driving create/edit/delete through the generated bundle's
- * own client, and a second-process `opensaas db update` against the same
- * sidecar while that load is in flight.
- *
- * `pglite-socket` multiplexes every TCP connection onto one PGlite backend —
- * one Postgres session, whose unnamed prepared statement, unnamed portal and
- * transaction are all session-global. That is why the generated runtime binds
- * the Dev database to a `pg` pool of `max: 1` (ADR-0063, 2026-09-03
- * amendment). Raise it and this test reports `portal "" does not exist`,
- * `unnamed prepared statement does not exist`, and committed rows that read
- * back as another worker's — which is the point of driving it under load
- * rather than one request at a time.
- */
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const fixtureConfig = path.join(
   packageRoot,
@@ -32,28 +17,10 @@ const scratchRoot = fs.mkdtempSync(path.join(packageRoot, 'tests', 'tmp-concurre
 
 const CONNECTION_VARIABLES = ['DATABASE_URL', 'DIRECT_DATABASE_URL'] as const
 
-/**
- * `CONCURRENCY` is the queue depth this load presents to the Dev database's
- * one connection, and that is the only thing it has to be: above 1 so cycles
- * genuinely interleave on the shared session, and low enough that the last
- * worker of a round is still inside the 20 s `connectionTimeoutMillis` the
- * runtime binds that pool with (`DEV_CONNECTION_TIMEOUT_MS`,
- * `packages/core/src/db/client.ts`), which pg-pool applies to a *queued*
- * checkout and not only to dialling. Raising it past that ceiling does not
- * test the binding harder; it converts a busy CI runner into a red build. Add
- * total load with `ROUNDS`, which costs time rather than tail latency.
- */
 const ROUNDS = 8
 const CONCURRENCY = 8
 const SECOND_PROCESS_UPDATES = 3
 
-/**
- * The lower bound on cycles that must have completed while a `db update` child
- * was alive. Without it the test passes on a run where the load and the second
- * process never met — the one arrangement it exists to rule out. One round's
- * worth is far below what an overlapping run produces and far above the zero a
- * non-overlapping one produces.
- */
 const MIN_OVERLAPPING_CYCLES = CONCURRENCY
 
 const LOAD_DEADLINE_MS = 420_000
@@ -61,17 +28,6 @@ const BATCH_TIMEOUT_MS = 120_000
 const DB_UPDATE_TIMEOUT_MS = 180_000
 const COMPLETED_TIMEOUT_MS = 30_000
 
-/**
- * The app: the generated bundle's context, and a `/` that runs `rounds`
- * rounds of `concurrency` create/edit/delete cycles. Each cycle writes both
- * sides of a relation inside `context.transaction`, joins them back with
- * `.include()`, edits, re-reads, deletes and confirms the row is gone — so a
- * corrupted session shows up as a wrong answer and not only as a thrown error.
- *
- * `/completed` reports the running count of cycles that finished clean, which
- * is what the test samples either side of a `db update` to prove the two
- * actually overlapped.
- */
 const APP = `import { createServer } from 'node:http'
 import { writeFileSync } from 'node:fs'
 
@@ -193,14 +149,9 @@ function createProject(name: string): string {
   return projectDir
 }
 
-// A signal-killed child reports `exitCode === null` and carries the signal in
-// `signalCode`, so exit code alone does not answer "already gone" — and
-// `close` will never fire again to settle the promise below.
 async function stopChild(child: ChildProcess): Promise<void> {
   if (child.exitCode !== null || child.signalCode !== null) return
   await new Promise<void>((resolve) => {
-    // Inside vitest's default 10 s hook timeout: a wedged child must not turn
-    // a reported failure into an unexplained hook timeout on top of it.
     const timer = setTimeout(() => {
       child.kill('SIGKILL')
       resolve()
@@ -234,11 +185,6 @@ function startLoop(projectDir: string): Loop {
   }
 }
 
-// Tracked so `afterAll` can stop a `db update` child left running by a path
-// that never awaits `runDbUpdate`'s own promise — `diagnose()` throwing while
-// the second process is still mid-run, for one. Without this, that child keeps
-// a connection open against a sidecar the test is tearing down, which makes
-// the *next* run's failure harder to read than the original one.
 const dbUpdateChildren = new Set<ChildProcess>()
 
 async function runDbUpdate(
@@ -288,9 +234,7 @@ async function waitForPort(projectDir: string, loop: Loop): Promise<string> {
     try {
       const port = fs.readFileSync(path.join(projectDir, 'app-port'), 'utf-8').trim()
       if (port.length > 0) return port
-    } catch {
-      // The app has not listened yet.
-    }
+    } catch {}
     await wait(500)
   }
   throw new Error(`The app never reported a port:\n\n${loop.output()}`)
@@ -320,9 +264,6 @@ async function readCompleted(port: string): Promise<number> {
 const loops: Loop[] = []
 
 afterAll(async () => {
-  // Concurrently: two sequential 5 s teardown waits can together approach
-  // Vitest's 10 s default `hookTimeout`, in exactly the failure scenario this
-  // cleanup exists for (a wedged loop alongside a leaked `db update` child).
   await Promise.all([...loops.map((loop) => loop.stop()), ...[...dbUpdateChildren].map(stopChild)])
   fs.rmSync(scratchRoot, { recursive: true, force: true })
 })
@@ -343,17 +284,10 @@ describe('the Dev database under app load and a concurrent second-process db upd
 
     const secondProcess = (async () => {
       for (let index = 0; index < SECOND_PROCESS_UPDATES; index++) {
-        // Sampled from `onSpawn`, not before calling `runDbUpdate`, so the
-        // window this measures starts at the child's own lifetime rather than
-        // one loopback round trip earlier.
         let beforePromise: Promise<number> = Promise.resolve(0)
         updates.push(
           await runDbUpdate(projectDir, () => {
             beforePromise = readCompleted(port)
-            // The `await beforePromise` below can be up to DB_UPDATE_TIMEOUT_MS
-            // away: swallow here so a rejection settling before then isn't
-            // reported as unhandled. The real value or error still comes from
-            // that later await, which attaches its own handler to this promise.
             beforePromise.catch(() => {})
           }),
         )
@@ -375,9 +309,6 @@ describe('the Dev database under app load and a concurrent second-process db upd
           `${updates.map((update) => update.output).join('\n')}\n\n${loop.output()}`,
       )
 
-    // Batches rather than one fixed run, so the load and the second process
-    // overlap whichever finishes first — a sized load that ended before the
-    // first `db update` connected would assert nothing about the two together.
     const deadline = Date.now() + LOAD_DEADLINE_MS
     while (!updatesFinished) {
       const remaining = deadline - Date.now()
@@ -415,9 +346,6 @@ describe('the Dev database under app load and a concurrent second-process db upd
         `for went unasserted (${observed.timeouts.length} cycles timed out waiting for ` +
         `the pool)\n\n${loop.output()}`,
     ).toBeGreaterThanOrEqual(MIN_OVERLAPPING_CYCLES)
-    // Otherwise the margin above `MIN_OVERLAPPING_CYCLES` is invisible unless
-    // the test fails, so a drift toward the threshold goes unnoticed until it
-    // goes red.
     console.log(
       `${overlappingCycles} cycles completed while a \`db update\` child was alive ` +
         `(threshold: ${MIN_OVERLAPPING_CYCLES})`,

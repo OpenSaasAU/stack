@@ -17,22 +17,14 @@ export type ListIdValue = string | number
  */
 export type ListIdParse = { ok: true; value: ListIdValue } | { ok: false }
 
-/** UUID at any version — `uuid7` mints v7, a row adopted from elsewhere may not be. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** cuid2 as the contract's `char(24)` column holds it. */
 const CUID2 = /^[a-z][a-z0-9]{23}$/i
 
-/** cuid v1 (25 characters, `c` prefix) or cuid2, as a `text` id column may hold either. */
 const CUID = /^(?:c[a-z0-9]{24}|[a-z][a-z0-9]{23})$/i
 
 const INTEGER = /^-?\d+$/
 
-/**
- * `int autoincrement` and `singleton` both sit in a Postgres `int` — int4 —
- * so a value outside this range is not an id the column can hold, and must
- * fail here rather than reach the driver as an out-of-range error.
- */
 const INT4_MIN = -2_147_483_648
 const INT4_MAX = 2_147_483_647
 

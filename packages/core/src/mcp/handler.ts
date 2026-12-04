@@ -48,11 +48,6 @@ import {
   type ResolvedFieldsProjection,
 } from './projection.js'
 
-/**
- * Context session type accepted by the generated getContext factory.
- * userId is always present; auth adapters may pass additional session fields
- * (email, role, ...) through for access control.
- */
 type ContextSession = { userId: string; [key: string]: unknown }
 
 const UNSAFE_SESSION_KEYS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype'])
@@ -121,10 +116,6 @@ export function mcpContextSession(session: McpSession): McpContextSession {
   return cleaned
 }
 
-/**
- * MCP tools registered globally by plugins via `registerMcpTool`
- * (stored by the plugin engine under `_pluginData.__mcpTools`).
- */
 function getPluginMcpTools(config: OpenSaasConfig): McpCustomTool[] {
   return getPluginData<McpCustomTool[]>(config, '__mcpTools') ?? []
 }
@@ -171,7 +162,6 @@ function isZodSchema(schema: any): schema is z.ZodType {
   return !!schema && typeof schema.safeParse === 'function'
 }
 
-/** Zod schemas are converted to JSON Schema (the MCP wire format); plain objects pass through as-is. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- inputSchema is user-supplied
 function toolInputSchemaToJson(inputSchema: any): McpTool['inputSchema'] {
   if (isZodSchema(inputSchema)) {
@@ -179,8 +169,6 @@ function toolInputSchemaToJson(inputSchema: any): McpTool['inputSchema'] {
       const { $schema: _$schema, ...jsonSchema } = z.toJSONSchema(inputSchema)
       return jsonSchema as McpTool['inputSchema']
     } catch {
-      // Unconvertible schema (transforms, custom types) — advertise a
-      // permissive object schema; runtime validation still applies.
       return { type: 'object', properties: {} }
     }
   }
@@ -408,7 +396,6 @@ export function createMcpHandlers(
       }
 
       if (body.method === 'notifications/initialized') {
-        // Notifications don't require a response in JSON-RPC 2.0
         return new Response(null, { status: 204 })
       }
 
@@ -502,15 +489,6 @@ function isProcedureHostContext<T extends object>(value: T): value is T & Proced
   )
 }
 
-/**
- * The context a procedure runs in, on both `tools/list` and `tools/call`: one
- * the engine built and that carries every member a procedure reaches. Any
- * other is the application's misconfiguration, which the handler answers with
- * `500` as it does an unusable session.
- *
- * @throws {EngineContextUnavailableError} for a context the engine did not build.
- * @throws {ProcedureHostError} for one procedures cannot run in.
- */
 function procedureContextOf(appContext: AnyStackContext): McpProcedureContext {
   engineContextOf(appContext)
   if (!isProcedureHostContext(appContext)) {
@@ -546,9 +524,6 @@ function isRpcEnvelope(value: unknown): value is RpcEnvelope {
   )
 }
 
-/**
- * MCP tool definition following Model Context Protocol specification
- */
 type McpTool = {
   name: string
   description: string
@@ -578,11 +553,6 @@ function handleInitialize(_params?: any, id?: number | string): Response {
   )
 }
 
-/**
- * The `where` argument's own description. The predicate is the Where
- * vocabulary — the same grammar every other producer compiles to (ADR-0055) —
- * so the schema says which operators that is rather than naming an ORM.
- */
 function whereDescription(listKey: string): string {
   return (
     `Which ${listKey} rows to return, in the Where vocabulary: a field name against a value or ` +
@@ -612,8 +582,6 @@ async function handleToolsList(
   const tools: McpTool[] = []
 
   for (const [listKey, listConfig] of Object.entries(config.lists)) {
-    // The tool name stays camelCase: it is the identifier an assistant has
-    // already bound to, and renaming it would break every registered client.
     const toolKey = pascalToCamel(listKey)
     if (!(await mcpListReachable(config, listKey, context, { requireReadTool: false }))) continue
 
@@ -652,12 +620,6 @@ async function handleToolsList(
     }
 
     if (enabledTools.create && permitted('create')) {
-      // A flat, row-independent `create` denial (`access: { operation: {
-      // create: () => false } }`) refuses every call before a row is even
-      // considered — the same defect #1163 closed for a denied required
-      // field, one level up (#1355). A row-dependent rule (most plausibly one
-      // shared with `update`/`delete`) cannot be classified ahead of a real
-      // request, so it still advertises the tool.
       const createOperationAccess = listConfig.access?.operation?.create
       const operationClassification = await decideAdvertisement<'allow' | 'deny' | 'row-dependent'>(
         `${listKey}.create`,
@@ -770,7 +732,6 @@ async function handleToolsList(
     }
   }
 
-  // Tools registered globally by plugins (e.g. the RAG plugin's semantic search)
   for (const pluginTool of getPluginMcpTools(config)) {
     if (missingScopes(session, pluginTool.scopes ?? []).length > 0) continue
     tools.push({
@@ -833,7 +794,6 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-/** `{ connect: { id } }`, and nothing beside either key — the only shape {@link coerceConnectIds} parses. Any other shape is left alone for the write pipeline's own `MalformedRelationInputError` to refuse. */
 function connectCriterion(value: unknown): Record<string, unknown> | undefined {
   if (!isPlainObject(value)) return undefined
   const keys = Object.keys(value)
@@ -845,25 +805,6 @@ function connectCriterion(value: unknown): Record<string, unknown> | undefined {
   return criterion
 }
 
-/**
- * A `data` payload's own `{ connect: { id } }` values, each at the RELATED
- * list's own id type (ADR-0048) — the write half of the same boundary
- * coercion `coerceWhereIds` applies to a `where.id`. The advertised schema
- * (`fieldToJsonSchema`) already tells a well-behaved caller which type to
- * send; this is what refuses a malformed one rather than letting it reach the
- * reachability query as a value the target column cannot hold.
- *
- * Only a field that owns its foreign key can carry `connect` at all (ADR-0050
- * refuses it everywhere else already), so every other field's value is
- * returned unchanged. `null` (clearing the edge) and a value the write
- * pipeline itself refuses (a malformed shape, a second key) both pass through
- * unchanged — this only ever narrows a well-shaped `connect.id`, never widens
- * or replaces a refusal that already exists downstream.
- *
- * Returns `null` when a `connect.id` names a value its related list's id
- * column cannot hold — the caller turns that into the same generic
- * "access denied or record not found" `where.id` already answers with.
- */
 function coerceConnectIds(
   data: Record<string, unknown>,
   listKey: string,
@@ -888,13 +829,6 @@ function coerceConnectIds(
   return coerced ?? data
 }
 
-/**
- * Framework-authored errors safe to hand an MCP client verbatim — everything
- * else is an application rule's own internal detail (#1361, #1456).
- * `DatabaseError` (and its `UniqueConstraintViolation`/`SerializationFailure`
- * subclasses) is explicitly documented as carrying a message "safe to show a
- * user" (ADR-0042) — the driver's own text stays on `cause`, never here.
- */
 function isSafeMcpError(error: unknown): error is Error {
   return (
     isClientSafeError(error) ||
@@ -904,16 +838,6 @@ function isSafeMcpError(error: unknown): error is Error {
   )
 }
 
-/**
- * Redacts an error raised while serving a CRUD tool behind a generic refusal,
- * logging the real error server-side, unless it's one of the known-safe
- * types. Shared by `query` (whose caller-named `fields` can throw while
- * resolving the projection), `create`/`update` (whose own result runs Field
- * Visibility over the full row exactly like a read does, so the same
- * throwing rule reaches the same code path there too), and `delete` (which
- * skips Field Visibility but shares this same outer catch for whatever else
- * a hook or the database raises).
- */
 function redactMcpError(
   error: unknown,
   listKey: string,
@@ -1102,12 +1026,6 @@ async function handleCrudTool(
 
           return createSuccessResponse({ items, count: items.length }, id)
         } catch (error) {
-          // A caller-named field's access rule can still throw here — a
-          // row-dependent rule cannot be classified ahead of the read
-          // (`resolveFieldsProjection` only contains rules for fields the
-          // caller did NOT ask for) — and whatever it threw is an internal
-          // detail of the application's own rule, not something to hand an
-          // external MCP client (#1361).
           return redactMcpError(error, listKey, 'Query', id)
         }
       }
@@ -1117,10 +1035,6 @@ async function handleCrudTool(
           return createErrorResultResponse('`data` must be an object of field values.', id)
         }
         await assertWritableData(args.data, listKey, config, 'create', context.session, context)
-        // A `connect.id` naming a value its related list's id column cannot
-        // hold answers exactly as a missing row does — the same boundary
-        // coercion `where.id` gets below, applied to the write's own edges
-        // (ADR-0048, Silent failure).
         const data = coerceConnectIds(args.data, listKey, config)
         if (data === null) {
           return createErrorResultResponse(
@@ -1139,9 +1053,6 @@ async function handleCrudTool(
       }
 
       case 'update': {
-        // A malformed id answers exactly as a missing row does: shape is all
-        // the boundary can check, and "no such id" and "not yours" are the
-        // same answer everywhere else (ADR-0048, Silent failure).
         const parsed = parseListId(config, listKey, args.where?.id)
         if (!parsed.ok) {
           return createErrorResultResponse(idBoundaryRefusal('update record'), id)
@@ -1180,10 +1091,6 @@ async function handleCrudTool(
         return createErrorResponse(`Unknown operation: ${operation}`, id)
     }
   } catch (error) {
-    // A create/update's own returned row runs through Field Visibility
-    // exactly like a read does (no `fields`/`.select()` narrows a write's
-    // result), so a field whose `read` rule throws reaches here the same way
-    // it reaches the query path's own catch above (#1456).
     const operationLabel = operation.charAt(0).toUpperCase() + operation.slice(1)
     return redactMcpError(error, listKey, operationLabel, id)
   }
@@ -1198,7 +1105,6 @@ async function handleCustomTool(
   getContext: (session?: ContextSession) => Promise<AccessContext>,
   id?: number | string,
 ): Promise<Response> {
-  // Find the tool: list-level custom tools first, then plugin-registered tools
   const context = await getContext(mcpContextSession(session))
   bindHeldScopes(context, session.scopes ?? [])
 
@@ -1261,14 +1167,6 @@ async function handleCustomTool(
   }
 }
 
-/**
- * `JSON.stringify` replacer rendering a `bigint` (e.g. a `bigInt()` field's
- * value) as a decimal string instead of throwing
- * (`TypeError: Do not know how to serialize a BigInt`). A decimal string is
- * the conventional JSON encoding of a 64-bit integer and is what an MCP
- * client can consume — the field's TypeScript type stays `bigint` in
- * application code (ADR-0029).
- */
 function mcpJsonReplacer(_key: string, value: unknown): unknown {
   return typeof value === 'bigint' ? value.toString() : value
 }
@@ -1292,14 +1190,6 @@ function createSuccessResponse(data: any, id?: number | string): Response {
   )
 }
 
-/**
- * A dispatched tool that failed — access denial, a thrown engine/database
- * error, or custom-tool input validation. This is a successful JSON-RPC
- * response (HTTP 200, no `error` member): the model that called the tool
- * needs to see the failure in `result` to have any chance of correcting its
- * request, whereas a JSON-RPC `error` object is a protocol-level failure a
- * host may never surface back to it.
- */
 function createErrorResultResponse(message: string, id?: number | string): Response {
   return new Response(
     JSON.stringify({
@@ -1319,7 +1209,6 @@ function createToolResultResponse(result: McpToolResult, id?: number | string): 
   })
 }
 
-/** Genuine JSON-RPC protocol failures — unknown method, malformed request, unknown tool name. */
 function createErrorResponse(message: string, id?: number | string): Response {
   return new Response(
     JSON.stringify({

@@ -64,20 +64,14 @@ export function getPageCheckboxState(
   return false
 }
 
-// Stable empty reference: `useSyncExternalStore` requires `getSnapshot` to
-// return the same reference when nothing changed.
 const EMPTY_IDS: readonly string[] = Object.freeze([])
 
 function storageKeyFor(listKey: string): string {
   return `opensaas:selection:${listKey}`
 }
 
-// Same-document change listeners per storage key. The `storage` event does not
-// fire for same-document `sessionStorage` writes, so local writes notify here.
 const listeners = new Map<string, Set<() => void>>()
 
-// Cache the parsed value per storage key so `getSnapshot` returns a stable ids
-// reference until the underlying raw string changes.
 type ParsedSelection = { raw: string | null; filterKey: string | null; ids: readonly string[] }
 const snapshotCache = new Map<string, ParsedSelection>()
 
@@ -89,7 +83,6 @@ function readRaw(storageKey: string): string | null {
   }
 }
 
-/** Parse a stored `{ filterKey, ids }` blob, tolerating anything malformed. */
 function parseStored(raw: string | null): { filterKey: string; ids: string[] } | null {
   if (!raw) return null
   let value: unknown
@@ -99,7 +92,6 @@ function parseStored(raw: string | null): { filterKey: string; ids: string[] } |
     return null
   }
   if (typeof value !== 'object' || value === null) return null
-  // Internal narrowing of a freshly-parsed JSON blob at the storage boundary.
   const record = value as Record<string, unknown>
   const { filterKey, ids } = record
   if (typeof filterKey !== 'string' || !Array.isArray(ids)) return null
@@ -107,7 +99,6 @@ function parseStored(raw: string | null): { filterKey: string; ids: string[] } |
   return { filterKey, ids }
 }
 
-/** The parsed selection for `storageKey`, cached until its raw string changes. */
 function getParsed(storageKey: string): ParsedSelection {
   const raw = readRaw(storageKey)
   const cached = snapshotCache.get(storageKey)
@@ -120,7 +111,6 @@ function getParsed(storageKey: string): ParsedSelection {
   return next
 }
 
-/** The selected ids for `filterKey` (empty when the stored set is another filter's). */
 function readIds(storageKey: string, filterKey: string): readonly string[] {
   const parsed = getParsed(storageKey)
   return parsed.filterKey === filterKey ? parsed.ids : EMPTY_IDS
@@ -129,10 +119,7 @@ function readIds(storageKey: string, filterKey: string): readonly string[] {
 function writeIds(storageKey: string, filterKey: string, ids: readonly string[]): void {
   try {
     window.sessionStorage.setItem(storageKey, JSON.stringify({ filterKey, ids }))
-  } catch {
-    // Storage may be unavailable (private mode/quota); notify anyway so the
-    // in-memory subscribers still re-read (they will just read back nothing).
-  }
+  } catch {}
   snapshotCache.delete(storageKey)
   const set = listeners.get(storageKey)
   if (set) for (const listener of set) listener()

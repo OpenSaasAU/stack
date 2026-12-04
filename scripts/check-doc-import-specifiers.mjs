@@ -1,50 +1,4 @@
 #!/usr/bin/env node
-// Resolves every `@opensaas/*` import specifier and named import inside a
-// fenced TypeScript/TSX block in the repository's documentation against each
-// package's real `exports` map and its actual exported names, read straight
-// from source — no `pnpm build` required. A subpath the package does not
-// export, or a name it does not export from that subpath, fails exactly as
-// it would for a reader who copies the sample. See issue #1301.
-//
-// This is deliberately weaker than scripts/check-doc-typescript-blocks.mjs:
-// it never compiles a block, so it carries no prelude to maintain and no
-// per-file allowlist, and it runs over every markdown file the roots below
-// find rather than a curated list. It catches an import compiling would also
-// catch, and reaches the many files compiling does not yet cover.
-//
-// Usage: pnpm check:doc-import-specifiers   (--json for the raw findings,
-//        --self-test to run the fixtures in
-//        scripts/doc-import-specifiers/self-test instead of the repository)
-//
-// Known limits
-//
-//   - Only `@opensaas/*` specifiers are checked. A third-party or app-local
-//     import (`next`, `@/lib/auth`, `../opensaas.config`) is never resolved,
-//     because unlike a package in this workspace it has no `exports` map this
-//     script can read without installing the reader's own project.
-//   - A subpath is checked against the package's own `exports` map; a named
-//     import from a subpath that exists is checked against that subpath's
-//     real exports, read from its TypeScript source (`src/`, not `dist/`) by
-//     following the same `rootDir`/`outDir` convention every package's
-//     `tsconfig.json` uses. A subpath whose export has no `.d.ts` entry (a
-//     stylesheet, say) is opaque: it has no exports to enumerate, so a bare
-//     or namespace import from it passes and a named or default import
-//     always fails.
-//   - A default import, and a named import spelled `{ default as X }`, are
-//     both checked against the subpath's default export; a namespace import
-//     (`import * as X`) and a bare side-effect import are never wrong once
-//     the subpath itself resolves.
-//   - Extraction is per fenced block (`ts`, `typescript`, `tsx`, `jsx`), and
-//     only import/export declarations and dynamic `import()` calls inside it
-//     are read — the block is parsed, never compiled, so a name that would
-//     fail to resolve for an unrelated reason (it is never used, say) is not
-//     this checker's concern.
-//   - Value and type exports are not distinguished: a name exported only as a
-//     type satisfies a plain `import { X }` here exactly as it would once the
-//     block actually compiled and TypeScript's own elision caught the misuse.
-//   - Roots are docs/content, every `CLAUDE.md`, and every `README.md` /
-//     `QUICKSTART.md` under packages/* and examples/*. A markdown file
-//     outside those roots is not scanned.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -56,9 +10,6 @@ const repoRoot = path.resolve(fileURLToPath(import.meta.url), '../..')
 const flags = new Set(process.argv.slice(2))
 const jsonMode = flags.has('--json')
 const selfTestMode = flags.has('--self-test')
-
-// ---------------------------------------------------------------------------
-// Packages: every `@opensaas/*` subpath, and its real exported names.
 
 function typesFile(value) {
   if (typeof value === 'string') return value.endsWith('.d.ts') ? value : null
@@ -73,9 +24,6 @@ function typesFile(value) {
   return null
 }
 
-// Every package here builds with plain `tsc`, `rootDir: "./src"` and
-// `outDir: "./dist"` (verified across all nine on issue #1301) — so a
-// declaration's dist-relative path names its source without needing a build.
 function sourceEntry(packageDir, distRelativeTypes) {
   const normalized = distRelativeTypes.replace(/^\.\//, '')
   if (!normalized.startsWith('dist/') || !normalized.endsWith('.d.ts')) return null
@@ -88,7 +36,7 @@ function sourceEntry(packageDir, distRelativeTypes) {
 }
 
 function discoverSubpaths() {
-  const subpaths = new Map() // specifier -> { entry: absolute source path | null }
+  const subpaths = new Map()
   for (const dir of readdirSync(path.join(repoRoot, 'packages'))) {
     const packageDir = path.join(repoRoot, 'packages', dir)
     const manifestPath = path.join(packageDir, 'package.json')
@@ -120,17 +68,14 @@ const compilerOptions = {
   types: [],
 }
 
-// One program over every subpath's entry lets `getExportsOfModule` resolve
-// re-exports (`export * from './x.js'`) transitively, the same way a real
-// import would see them.
 function collectExportedNames() {
   const entries = [...subpaths.values()].map((v) => v.entry).filter(Boolean)
   const program = ts.createProgram(entries, compilerOptions)
   const checker = program.getTypeChecker()
-  const names = new Map() // specifier -> { names: Set<string>, hasDefault: boolean }
+  const names = new Map()
   for (const [specifier, { entry }] of subpaths) {
     if (!entry) {
-      names.set(specifier, null) // opaque: no source to enumerate (e.g. a stylesheet)
+      names.set(specifier, null)
       continue
     }
     const source = program.getSourceFile(entry)
@@ -151,9 +96,6 @@ function collectExportedNames() {
 }
 
 const exportedNames = collectExportedNames()
-
-// ---------------------------------------------------------------------------
-// Markdown roots and fenced-block extraction.
 
 const ROOTS = ['docs/content']
 const EXTRA_FILES = () => {
@@ -203,10 +145,6 @@ function extractBlocks(text) {
   }
   return blocks
 }
-
-// ---------------------------------------------------------------------------
-// One block: every `@opensaas/*` specifier it names, and every binding it
-// imports from it.
 
 function parseSpecifiers(code, language) {
   const scriptKind = language === 'tsx' || language === 'jsx' ? ts.ScriptKind.TSX : ts.ScriptKind.TS
@@ -285,9 +223,6 @@ function checkBlock(file, block) {
       continue
     }
     const resolved = exportedNames.get(specifier)
-    // An opaque entry (no .d.ts to enumerate, e.g. a stylesheet) has nothing a
-    // named or default import could bind to; only a bare or namespace import
-    // survives it.
     const hasDefault = resolved ? resolved.hasDefault : false
     if (bindings.hasDefault && !hasDefault) {
       problems.push({
@@ -298,8 +233,6 @@ function checkBlock(file, block) {
       })
     }
     for (const name of bindings.named) {
-      // `import { default as X }` names the default export through the named
-      // clause, so it is checked against `hasDefault`, not the named-export set.
       const exportsIt = name === 'default' ? hasDefault : (resolved?.names.has(name) ?? false)
       if (!exportsIt) {
         problems.push({

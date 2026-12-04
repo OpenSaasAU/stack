@@ -3,7 +3,6 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ListViewClient } from '../../src/components/ListViewClient.js'
 
-// Mock Next.js navigation
 const mockPush = vi.fn()
 vi.mock('next/navigation.js', () => ({
   useRouter: () => ({
@@ -46,14 +45,14 @@ describe('ListViewClient', () => {
       const actionsCell = screen.getAllByRole('button', { name: /^Actions for/ })[0].closest('td')
       expect(actionsCell).not.toHaveClass('max-md:sticky')
       expect(actionsCell).toHaveClass('max-md:absolute')
-      expect(screen.getByRole('columnheader', { name: 'Actions' })).toHaveClass('max-md:hidden')
+      expect(screen.getByRole('columnheader', { name: 'Actions' })).toHaveClass('max-md:sr-only')
 
       const row = screen.getByRole('row', { name: /First Post/ })
       expect(row).toHaveClass('max-md:grid')
       const statusCell = within(row)
         .getAllByRole('cell')
         .find((cell) => cell.getAttribute('data-label') === 'Status')
-      expect(statusCell).toHaveClass('max-md:before:content-[attr(data-label)]')
+      expect(statusCell).toHaveClass('max-md:before:content-[attr(data-label)_/_""]')
       expect(screen.getByText('First Post').closest('td')).toHaveClass('max-md:col-span-2')
     })
 
@@ -96,7 +95,6 @@ describe('ListViewClient', () => {
     it('should show a designed empty state when no items', () => {
       const { container } = render(<ListViewClient {...defaultProps} items={[]} total={0} />)
 
-      // The empty cell now renders the designed EmptyState (data-slot contract).
       expect(container.querySelector('[data-slot="list-view-empty"]')).toBeInTheDocument()
       expect(container.querySelector('[data-slot="empty-state"]')).toBeInTheDocument()
       expect(screen.getByText('No items yet')).toBeInTheDocument()
@@ -106,7 +104,6 @@ describe('ListViewClient', () => {
       render(<ListViewClient {...defaultProps} items={[]} total={0} search="nomatch" />)
 
       expect(screen.getByText('No matches found')).toBeInTheDocument()
-      // Offers a way back out of the fruitless search.
       expect(screen.getByRole('button', { name: 'Clear filters' })).toBeInTheDocument()
     })
 
@@ -115,17 +112,14 @@ describe('ListViewClient', () => {
         <ListViewClient {...defaultProps} columns={['title', 'views']} />,
       )
 
-      // Numeric header content is right-justified.
       const headers = container.querySelectorAll('[data-slot="table-head"]')
       const viewsHeader = Array.from(headers).find((h) => h.textContent?.includes('Views'))
       expect(viewsHeader?.querySelector('button')).toHaveClass('text-right')
 
-      // Every numeric body cell is right-aligned; the text column is not.
       const bodyRows = container.querySelectorAll(
         '[data-slot="table-body"] [data-slot="table-row"]',
       )
       const firstRowCells = bodyRows[0].querySelectorAll('[data-slot="table-cell"]')
-      // Column order: title (text), views (integer), then actions.
       expect(firstRowCells[0]).not.toHaveClass('text-right')
       expect(firstRowCells[1]).toHaveClass('text-right')
     })
@@ -139,16 +133,12 @@ describe('ListViewClient', () => {
     })
 
     it('should render columns in the provided order (initialColumns)', () => {
-      // initialColumns flows through AdminUI as the `columns` prop and drives
-      // both selection AND order.
       render(<ListViewClient {...defaultProps} columns={['views', 'title']} />)
 
       const headers = screen.getAllByRole('columnheader')
-      // First two headers should follow the provided order, then Actions.
       expect(headers[0]).toHaveTextContent('Views')
       expect(headers[1]).toHaveTextContent('Title')
       expect(headers[2]).toHaveTextContent('Actions')
-      // Unlisted column is excluded.
       expect(screen.queryByText('Status')).not.toBeInTheDocument()
     })
   })
@@ -207,7 +197,6 @@ describe('ListViewClient', () => {
     })
 
     it('should preserve item order provided by server (no in-memory sort)', () => {
-      // Items arrive pre-sorted by the server; the client renders them as-is.
       const sortedItems = [
         { id: '3', title: 'Third Post', status: 'published', views: 200 },
         { id: '2', title: 'Second Post', status: 'draft', views: 50 },
@@ -230,7 +219,6 @@ describe('ListViewClient', () => {
     it('should not apply any default sort when initialSort is absent', () => {
       render(<ListViewClient {...defaultProps} />)
 
-      // No sort indicator when no initialSort.
       expect(screen.queryByText('↑')).not.toBeInTheDocument()
       expect(screen.queryByText('↓')).not.toBeInTheDocument()
     })
@@ -391,7 +379,6 @@ describe('ListViewClient', () => {
       const prevButton = screen.getByRole('button', { name: /previous/i })
       await user.click(prevButton)
 
-      // A non-default pageSize is echoed into nav URLs so it survives paging.
       expect(mockPush).toHaveBeenCalledWith('/admin/post?page=1&pageSize=10')
     })
 
@@ -435,9 +422,6 @@ describe('ListViewClient', () => {
   })
 
   describe('relationships', () => {
-    // Relationship values arrive pre-resolved to { id, label } — the server
-    // component (ListView.tsx) computes `label` via the shared label seam
-    // (getItemLabel) before crossing the server/client boundary.
     it('should render relationship as link when relationshipRefs provided', () => {
       const items = [
         {
@@ -486,7 +470,6 @@ describe('ListViewClient', () => {
 
       expect(screen.getByRole('link', { name: 'JavaScript' })).toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'TypeScript' })).toBeInTheDocument()
-      // Check for comma separator in the container
       expect(container.textContent).toContain(', ')
     })
 
@@ -543,7 +526,6 @@ describe('ListViewClient', () => {
         />,
       )
 
-      // Checkbox Cells render a mark; the boolean survives as the accessible name.
       expect(screen.getByLabelText('Yes')).toBeInTheDocument()
       expect(screen.getByLabelText('No')).toBeInTheDocument()
     })
@@ -560,7 +542,6 @@ describe('ListViewClient', () => {
         />,
       )
 
-      // Just check that it's formatted (not the exact format which depends on locale)
       const cells = screen.getAllByRole('cell')
       const dateCell = cells.find((cell) => cell.textContent?.includes('2024'))
       expect(dateCell).toBeInTheDocument()
@@ -625,9 +606,6 @@ describe('ListViewClient', () => {
           {...defaultProps}
           items={items}
           fieldTypes={{ username: 'text', views: 'integer', secret: 'password' }}
-          // `fields` covers only `secret` — `username`/`views` have no entry
-          // at all, not even an implicit `undefined`, matching a caller that
-          // only supplies richer metadata for the columns that need it.
           fields={{ secret: { type: 'password', ui: { listView: { defaultColumn: false } } } }}
         />,
       )

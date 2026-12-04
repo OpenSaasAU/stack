@@ -6,21 +6,11 @@ import { createJiti } from 'jiti'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ConfigLoadError, loadOpenSaasConfig, loadProjectEnvFile } from './config-load.js'
 
-/**
- * `loadOpenSaasConfig` through real jiti, never mocked: the module graph it
- * reports (#1414) is read off jiti's own module cache, and the dev loop's
- * freshness guarantee — a second load of the same path must see the file's
- * current bytes, not a stale copy — depends on internals no mock would catch
- * a regression in.
- */
 describe('loadOpenSaasConfig', () => {
   let tempDir: string
   let configPath: string
 
   beforeEach(() => {
-    // realpath'd: jiti reports the resolved module graph canonicalized, and on
-    // macOS os.tmpdir() is under a symlink (/var -> /private/var) — comparing
-    // against the un-resolved path would fail on every mac, never on CI's Linux.
     tempDir = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'config-load-test-'))
     configPath = path.join(tempDir, 'opensaas.config.ts')
   })
@@ -145,11 +135,6 @@ describe('loadOpenSaasConfig', () => {
   })
 
   it('sees an edit to a node_modules dependency still on raw TypeScript form between two loads — excluded from the watch list is not exempt from the freshness guarantee', async () => {
-    // Stands in for a workspace-linked package or a git dependency with no
-    // prebuilt dist: jiti has to run its own transform to load it, exactly as
-    // it does for a project file, so it ends up in the same cache — and this
-    // load's own bytes must still win over what a previous load cached, same
-    // as for a project file.
     const packageDir = path.join(tempDir, 'node_modules', 'a-dependency')
     fs.mkdirSync(packageDir, { recursive: true })
     fs.writeFileSync(
@@ -315,6 +300,39 @@ describe('loadOpenSaasConfig', () => {
       writeRevision(2)
       expect(await revisionOf()).toBe(2)
       expect(Object.keys(other.cache)).not.toContain(configPath)
+    })
+
+    it('still reports a project .cjs import, which jiti loads natively', async () => {
+      const cjsPath = path.join(tempDir, 'legacy.cjs')
+      fs.writeFileSync(cjsPath, 'module.exports = { value: 1 }\n')
+      fs.writeFileSync(
+        configPath,
+        "import legacy from './legacy.cjs'\nexport default { lists: {}, legacy }\n",
+      )
+
+      const { resolvedModules } = await loadOpenSaasConfig(tempDir, configPath)
+
+      expect(resolvedModules).toEqual([cjsPath])
+    })
+
+    it('leaves an entry the host requires while the load is in flight', async () => {
+      const hostPath = path.join(tempDir, 'host-required.cjs')
+      fs.writeFileSync(hostPath, 'module.exports = 1\n')
+      fs.writeFileSync(
+        configPath,
+        'export default new Promise((resolve) => setTimeout(() => resolve({ lists: {} }), 20))\n',
+      )
+      const nodeRequire = createRequire(import.meta.url)
+
+      try {
+        const loading = loadOpenSaasConfig(tempDir, configPath)
+        nodeRequire(hostPath)
+        await loading
+
+        expect(Object.keys(nodeRequire.cache)).toContain(hostPath)
+      } finally {
+        delete nodeRequire.cache[hostPath]
+      }
     })
 
     it('leaves entries it does not own in the process-wide cache, on success and failure', async () => {

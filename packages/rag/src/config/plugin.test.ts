@@ -47,7 +47,6 @@ const counting: EmbeddingProvider = {
 
 registerEmbeddingProvider('counting', () => counting)
 
-/** A provider that is down, the way OpenAI is down when it answers 429. */
 const flaky: EmbeddingProvider = {
   type: 'flaky',
   model: 'flaky-1',
@@ -62,11 +61,6 @@ const flaky: EmbeddingProvider = {
 
 registerEmbeddingProvider('flaky', () => flaky)
 
-/**
- * A provider that throws the way `OllamaEmbeddingProvider.embed()` does when
- * the model's real output width doesn't match the field's declared
- * `dimensions` (#1288) — a config defect, not a provider being down.
- */
 const misdeclared: EmbeddingProvider = {
   type: 'misdeclared',
   model: 'misdeclared-1',
@@ -84,11 +78,6 @@ const misdeclared: EmbeddingProvider = {
 
 registerEmbeddingProvider('misdeclared', () => misdeclared)
 
-/**
- * Two providers of different widths, so a query vector says which one embedded
- * it. `nearest()` validates the vector against the column's declared dimension,
- * so on a real database the wrong one is a hard error rather than a bad answer.
- */
 const narrow: EmbeddingProvider = {
   type: 'narrow',
   model: 'narrow-1',
@@ -131,12 +120,6 @@ function stubContext(overrides: Partial<AccessContext>): AccessContext {
   }
 }
 
-/**
- * The `sudo` argument `Plugin.runtime` is handed. It throws rather than
- * answering: the RAG runtime reaches nothing through it (ADR-0068), and a
- * stub that answered would let a regression pass by returning a context that
- * happens to work.
- */
 function unreachableSudo(onCall?: () => void): () => StackContext {
   return (): StackContext => {
     onCall?.()
@@ -144,11 +127,6 @@ function unreachableSudo(onCall?: () => void): () => StackContext {
   }
 }
 
-/**
- * A `db` surface that records which list keys were reached through it, and
- * answers every method on the delegate. It pins no call shape: the point is
- * which context a write ran on, not what it called.
- */
 function recordingDb(reached: string[]): AccessContext['db'] {
   const surface: AccessContext['db'] = {}
   return new Proxy(surface, {
@@ -160,11 +138,6 @@ function recordingDb(reached: string[]): AccessContext['db'] {
   })
 }
 
-/**
- * An `ormHandle` that records which collections were reached through it and
- * answers `where(...).update(...)` with a row, which is the shape the engine's
- * scoped update drives.
- */
 function recordingCollections(reached: string[]): AccessContext['ormHandle'] {
   return new Proxy(
     {},
@@ -189,11 +162,6 @@ type EmbeddingWriter = (
   stored: StoredEmbedding | null,
 ) => Promise<void>
 
-/**
- * The plugin's escalated write is keyed by a symbol the package does not
- * export, so this is the only way anything outside the plugin can reach it —
- * and the reason a generated project cannot.
- */
 function writeEmbeddingOf(services: unknown): { key: symbol; write: EmbeddingWriter } {
   if (typeof services !== 'object' || services === null) {
     throw new Error('the plugin runtime returned no services object')
@@ -216,7 +184,6 @@ function writeEmbeddingOf(services: unknown): { key: symbol; write: EmbeddingWri
 
 type McpTool = Parameters<NonNullable<PluginContext['registerMcpTool']>>[0]
 
-/** A `PluginContext` double that records the five verbs a plugin drives it through. */
 function pluginContext(config: Partial<OpenSaasConfig> & { lists: OpenSaasConfig['lists'] }) {
   const live: OpenSaasConfig = { db: { provider: 'postgresql' }, ...config }
   const extensions: { name: string; from: string }[] = []
@@ -252,9 +219,6 @@ function pluginContext(config: Partial<OpenSaasConfig> & { lists: OpenSaasConfig
   return { context, live, extensions, mcpTools, pluginData }
 }
 
-// vi.spyOn returns the EXISTING mock when the property is already spied, so a
-// test that fails before its own mockRestore() hands its console spy — and its
-// recorded calls — to the next test.
 afterEach(() => {
   vi.restoreAllMocks()
 })
@@ -303,7 +267,6 @@ describe('ragPlugin', () => {
     })
 
     describe('the composed read access', () => {
-      /** A minimal `AccessContext` double — `_config` is what's under test. */
       function fakeContext(config: OpenSaasConfig | undefined): AccessContext {
         return {
           session: null,
@@ -412,7 +375,6 @@ describe('ragPlugin', () => {
       expect(harness.live.lists.Article.hooks?.afterTransaction).toBeUndefined()
     })
 
-    /** The vector column the field would be lowered onto, as generation reads it. */
     function vectorColumn(
       field: FieldConfig,
       fieldName: string,
@@ -547,11 +509,6 @@ describe('ragPlugin', () => {
       expect(harness.mcpTools).toEqual([])
     })
 
-    /**
-     * The search tool over a list whose embedding field names `wide` while the
-     * plugin's default provider is `narrow`, plus a `nearest()` that records
-     * what it was handed.
-     */
     async function searchTool() {
       const harness = pluginContext({
         lists: {
@@ -599,9 +556,6 @@ describe('ragPlugin', () => {
 
       await tool.handler({ input: { query: 'anything' }, context })
 
-      // `wide` answers [0, 0, 0, 1]; the default `narrow` answers [1, 0]. The
-      // column is vector(4), so the default's vector is refused outright by a
-      // real `nearest()`.
       expect(calls).toHaveLength(1)
       expect(calls[0].field).toBe('contentEmbedding')
       expect(calls[0].vector).toEqual([0, 0, 0, 1])
@@ -612,11 +566,6 @@ describe('ragPlugin', () => {
 
       await tool.handler({ input: { query: 'anything' }, context })
 
-      // `0` is a different bound on each of the three distance functions — no
-      // predicate on `l2`, raw cosine >= 0 on `cosine`, and dot >= 0 on
-      // `inner_product`, which silently drops every opposed row. Omitting it
-      // is the only default that means the same thing on all three; see
-      // `search.test.ts`'s per-distance-function tests.
       expect(calls[0].options).toEqual({ limit: 10 })
       expect(tool.inputSchema.properties.minScore.default).toBeUndefined()
     })
@@ -664,15 +613,6 @@ describe('ragPlugin', () => {
       expect(calls).toEqual([])
     })
 
-    /**
-     * `handleCustomTool` validates an `inputSchema` only when it is a Zod
-     * schema, and this tool's is a plain JSON Schema — so the handler's own
-     * narrowing is the only check there is. Defaulting a wrongly-typed
-     * argument answers a different question than the caller asked: `field: 42`
-     * had reached the default column *past* the unknown-field refusal, and
-     * `minScore: "0.8"` had become a bound of `0` — on a cosine column a real
-     * predicate (cosine ≥ 0), the loosest one, not the tight one asked for.
-     */
     it.each([
       ['field', { query: 'anything', field: 42 }, '"field" must be a string'],
       ['minScore', { query: 'anything', minScore: '0.8' }, '"minScore" must be a finite number'],
@@ -684,11 +624,6 @@ describe('ragPlugin', () => {
       expect(calls).toEqual([])
     })
 
-    /**
-     * A search tool over a list carrying two embedding fields, whose
-     * `nearest()` double answers with a row still carrying both — the shape
-     * `nearest()` itself returns before this handler projects it (#1297).
-     */
     async function searchToolWithMatches(
       matches: { item: Record<string, unknown>; score: number }[],
     ) {
@@ -747,15 +682,6 @@ describe('ragPlugin', () => {
   })
 
   describe('the generation path', () => {
-    /**
-     * A context carrying the plugin's own escalated write, keyed by the symbol
-     * a live runtime uses — the only key the plugin's hook looks under — and an
-     * `ormHandle` double standing in for the row the hook's own privileged
-     * read (#1282) sees. `setLatestItem` is how a test's own `item` argument
-     * seeds that row: this double never exercises Field Visibility (a real
-     * database does, in `embedding-write.test.ts`) — it only stands in for the
-     * persisted row the read is scoped past.
-     */
     function writeRecorder(onWrite?: () => void) {
       const writes: {
         listKey: string
@@ -799,10 +725,6 @@ describe('ragPlugin', () => {
       }
     }
 
-    /**
-     * The `afterTransaction` hook the plugin injects, plus the writes the
-     * runtime service it calls would make.
-     */
     async function generationHook(providerName = 'counting', onWrite?: () => void) {
       const harness = pluginContext({
         lists: {
@@ -823,8 +745,6 @@ describe('ragPlugin', () => {
           counting: { type: 'counting', dimensions: 1 },
           flaky: { type: 'flaky', dimensions: 1 },
           misdeclared: { type: 'misdeclared', dimensions: 1 },
-          // Declared by ragPlugin, but no factory answers to the type — the
-          // permanent configuration defect createEmbeddingProvider refuses.
           ghost: { type: 'ghost', dimensions: 1 },
         },
       }).init!(harness.context)
@@ -832,10 +752,6 @@ describe('ragPlugin', () => {
       const recorder = writeRecorder(onWrite)
       const realHook = harness.live.lists.Article.hooks?.afterTransaction
 
-      // Seeds the `ormHandle` double with this call's own `item` before
-      // running the real hook, so its privileged read (#1282) sees what
-      // these tests intend the persisted row to hold — invisibly to every
-      // test below, which still just calls `hook!({ ..., item })`.
       const hook = realHook
         ? async (args: Parameters<NonNullable<typeof realHook>>[0]) => {
             recorder.setLatestItem(
@@ -879,7 +795,7 @@ describe('ragPlugin', () => {
 
     it('embeds a long source in one whole-text call — the field has no chunking option', async () => {
       const { hook, writes, context } = await generationHook()
-      const longSource = 'lorem ipsum '.repeat(500) // 6000 characters
+      const longSource = 'lorem ipsum '.repeat(500)
 
       await hook!({
         listKey: 'Article',
@@ -890,9 +806,6 @@ describe('ragPlugin', () => {
         context,
       })
 
-      // The `counting` provider's `embed` returns the whole input's length, so
-      // one write at that length is proof of one `embed()` call over the full
-      // source rather than several smaller calls over chunks of it.
       expect(writes).toEqual([
         expect.objectContaining({
           stored: expect.objectContaining({ vector: [longSource.length] }),
@@ -952,16 +865,11 @@ describe('ragPlugin', () => {
         expect.objectContaining({ message: '429 Too Many Requests' }),
       )
       expect(logged.mock.calls[0][0]).toContain('#1271')
-      // A provider that is down is this row, this minute — reporting it as the
-      // standing defect is the inverted misreport the split exists to prevent.
       expect(logged.mock.calls[0][0]).not.toContain('EMBEDDING GENERATION IS NOT RUNNING')
       logged.mockRestore()
     })
 
     it('reports a transient write failure as transient, not as the standing defect', async () => {
-      // A reporter that keys on the code path rather than on the error calls
-      // every write failure standing, and tells the reader no config change
-      // works around a connection that dropped.
       const { hook, context } = await generationHook('counting', () => {
         throw new Error('connection reset by peer')
       })
@@ -991,9 +899,6 @@ describe('ragPlugin', () => {
       ],
       ['an undefined value', new UndefinedPluginFieldWriteError('Article', 'x')],
       ['an ORM client with no collection', new WriteCollectionMissingError('Article')],
-      // Thrown by the privileged read (#1282), not the write below it, but
-      // the reporter classifies both by name alike — a wiring defect fails
-      // the same way whichever side of the escalated access hits it.
       [
         'a context with no ORM handle (the privileged read)',
         new HandlelessPluginFieldReadError('Article'),
@@ -1001,9 +906,6 @@ describe('ragPlugin', () => {
     ])(
       'reports a write core refused by name — %s — as a standing defect',
       async (_name, refusal) => {
-        // A refused write fails identically on every row until the wiring is
-        // fixed, so the transient arm's "retry by writing the source field
-        // again" is advice that can never work.
         const { hook, context } = await generationHook('counting', () => {
           throw refusal
         })
@@ -1026,11 +928,6 @@ describe('ragPlugin', () => {
     )
 
     it('reports a bare TypeError as transient, which is why core refuses by name', async () => {
-      // The shape an unguarded config lookup in core produced for a
-      // prototype-chain list name. Nothing here can classify it — a TypeError
-      // is what a dropped connection throws too — so a wiring defect reaching
-      // this reporter at all is already the bug. Core refusing it by name
-      // (UnknownPluginFieldWriteError) is the only thing that keeps it out.
       const { hook, context } = await generationHook('counting', () => {
         throw new TypeError("Cannot read properties of undefined (reading 'label')")
       })
@@ -1052,10 +949,6 @@ describe('ragPlugin', () => {
     })
 
     it('reports an unregistered provider type as a standing defect, not as transient', async () => {
-      // Building the provider is where a permanent configuration defect
-      // surfaces, so a reporter that keys on the code path calls this one
-      // transient — and tells the reader to retry a write that will fail
-      // identically forever.
       const { hook, writes, context } = await generationHook('ghost')
       const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
 
@@ -1077,16 +970,12 @@ describe('ragPlugin', () => {
       expect(first).toContain('EMBEDDING GENERATION IS NOT RUNNING for "Article.contentEmbedding"')
       expect(first).toContain('registerEmbeddingProvider')
       expect(first).not.toContain('retry by writing the source field again')
-      // Said in full once, then one line per row, like the other standing one.
       expect(logged.mock.calls[1][0]).not.toContain('EMBEDDING GENERATION IS NOT RUNNING')
       expect(logged.mock.calls[1][0]).toContain('Article a2')
       logged.mockRestore()
     })
 
     it('reports a declared-dimensions mismatch as a standing defect, not as transient', async () => {
-      // A dimension mismatch fails identically on every row until the
-      // declared width is corrected — retrying the source write can never
-      // clear it, so the generic transient arm's advice would be wrong here.
       const { hook, writes, context } = await generationHook('misdeclared')
       const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
 
@@ -1108,7 +997,6 @@ describe('ragPlugin', () => {
       expect(first).toContain('EMBEDDING GENERATION IS NOT RUNNING for "Article.contentEmbedding"')
       expect(first).toContain('declared dimensions')
       expect(first).not.toContain('retry by writing the source field again')
-      // Said in full once, then one line per row, like the other standing ones.
       expect(logged.mock.calls[1][0]).not.toContain('EMBEDDING GENERATION IS NOT RUNNING')
       expect(logged.mock.calls[1][0]).toContain('Article a2')
       logged.mockRestore()
@@ -1278,9 +1166,6 @@ describe('ragPlugin', () => {
     })
 
     it('reports a missing rag context as a standing defect rather than throwing', async () => {
-      // The hook runs after its write's own transaction has committed, so a
-      // throw here would surface as a failure off an already-committed write —
-      // exactly the contract this hook exists to avoid (#1342).
       const { hook } = await generationHook()
       const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
 
@@ -1309,8 +1194,6 @@ describe('ragPlugin', () => {
         throw new Error('the plugin runtime returned no services object')
       }
 
-      // String keys are the only kind a generated project, typed by
-      // RAGRuntimeServices, could name.
       expect(Object.getOwnPropertyNames(services).sort()).toEqual([
         'generateEmbedding',
         'generateEmbeddings',
@@ -1318,9 +1201,6 @@ describe('ragPlugin', () => {
     })
 
     it('refuses an undeclared provider at runtime, the way generation refuses it', async () => {
-      // Falling back to the default here embeds with a model of a different
-      // width than the column the same name fixed, so the two paths have to
-      // give the same answer.
       const services = ragPlugin({ provider: { type: 'counting', dimensions: 1 } }).runtime!(
         stubContext({}),
         unreachableSudo(),
@@ -1335,11 +1215,6 @@ describe('ragPlugin', () => {
     })
 
     it('runs the escalated write on the ORM handle, never through the db surface', async () => {
-      // ADR-0068: the write carries this field's columns alone, so running it
-      // through `db` would re-run the list's hooks over a payload naming one
-      // field. It goes to the handle instead, and `sudo()` is never reached.
-      // What lands in the columns is `embedding-write.test.ts`'s job, against
-      // a real column.
       const dbReached: string[] = []
       const handleReached: string[] = []
       let escalations = 0
@@ -1523,9 +1398,6 @@ describe('ragPlugin', () => {
         providers: { large: { type: 'openai', apiKey: 'k', model: 'text-embedding-3-large' } },
       })
 
-      // Resolving this to the default would emit vector(1536) for a provider
-      // the author never declared, and the dimension check below would agree
-      // with itself, so nothing would refuse it.
       expect(() => plugin.beforeGenerate!(listsWith(1536, 'ollama'))).toThrow(
         'RAG plugin: "Article.contentEmbedding" names the provider "ollama", which ragPlugin ' +
           "does not declare. The provider fixes the column's dimension, so resolving this to " +
@@ -1540,8 +1412,6 @@ describe('ragPlugin', () => {
         providers: { large: { type: 'openai', apiKey: 'k', model: 'text-embedding-3-large' } },
       })
 
-      // `'toString' in providers` is true of every object literal, so the
-      // lookup has to ask what this map declares, not what it inherits.
       expect(() => plugin.beforeGenerate!(listsWith(1536, 'toString'))).toThrow(
         'names the provider "toString", which ragPlugin does not declare',
       )

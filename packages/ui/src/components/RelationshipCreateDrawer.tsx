@@ -51,7 +51,6 @@ export interface RelationshipCreateDrawerProps {
   onRowCreated?: (row: Record<string, unknown>) => void
 }
 
-/** The row id a create-and-link server action's `{ created, id }` result carries. */
 function extractCreatedId(result: unknown): string | undefined {
   if (typeof result === 'object' && result !== null && 'id' in result) {
     const id = (result as { id?: unknown }).id
@@ -81,12 +80,6 @@ export function buildOptimisticRow(
   return row
 }
 
-/**
- * Read the `{ created, error?, fieldErrors? }` outcome a create-and-link server
- * action returns, mapped onto the shared item-form result shape so the drawer's
- * `useItemForm` engine renders general + per-field errors. An unrecognised shape
- * is a failure — a create must never be reported as succeeded on an odd result.
- */
 function readCreateOutcome(result: unknown): ItemFormSubmitResult {
   if (typeof result === 'object' && result !== null && 'created' in result) {
     const record = result as { created?: unknown; error?: unknown; fieldErrors?: unknown }
@@ -104,11 +97,6 @@ function readCreateOutcome(result: unknown): ItemFormSubmitResult {
   return { success: false, error: 'Access denied or create failed' }
 }
 
-/**
- * The create form hosted inside the drawer. Split out so it mounts fresh each
- * time the drawer opens (Radix unmounts portalled content on close), which
- * resets `useItemForm` state between opens without a manual reset.
- */
 function RelationshipCreateForm({
   relatedListKey,
   fields,
@@ -139,9 +127,6 @@ function RelationshipCreateForm({
     mode: 'create',
     errorFallback: 'Access denied or create failed',
     onSubmit: async (data) => {
-      // The back-reference is set on the SERVER from field/parentId (never
-      // trusted from the client payload), so the new row links to exactly this
-      // parent. The related list's create access + hooks govern the write.
       const result = await serverAction({
         listKey: relatedListKey,
         action: 'createRelated',
@@ -275,10 +260,6 @@ export function RelationshipCreateDrawer({
           basePath={basePath}
           serverAction={serverAction}
           onCreated={(row) => {
-            // In-place: close the drawer, show the row immediately (its
-            // visibility does not depend on the refresh below observing the
-            // write — see onRowCreated's doc), and refresh to reconcile
-            // hook-computed values and the footer's total.
             setOpen(false)
             onRowCreated?.(row)
             router.refresh()

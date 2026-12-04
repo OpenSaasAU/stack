@@ -19,24 +19,6 @@ import { readPluginOwnedRow, HandlelessPluginFieldReadError } from '../context/p
 import type { AccessContext, FieldAccess } from './types.js'
 import { resolveListMembers, type ListMembers } from '../members/list-members.js'
 
-/**
- * Generic core wiring for multi-column fields (the contract storage
- * image()/file() use in Keystone-parity mode — see ADR-0006). These tests are
- * field-agnostic: they assert that ANY field implementing
- * getColumnNames/assembleColumns/splitColumns is assembled on read (raw columns
- * stripped) and split on write.
- *
- * The write side is split across two phases (#789): `executeFieldResolveInputHooks`
- * (Phase 1.5) resolves the field's value under its LOGICAL key only — no split —
- * so that validation (Phase 2-3, not exercised by these field-agnostic unit
- * tests; see the Hook Pipeline / Write Pipeline test suites) runs against the
- * logical value first. `splitMultiColumnFields` (Phase 4) then replaces the
- * logical key with its physical per-part columns, AFTER validation has passed.
- */
-
-// A minimal multi-column field: two physical columns `m_url` and `m_size`
-// assembled into `{ url, size }` and split back. Optionally carries field-level
-// access so we can lock the write-access gate around the split.
 function multiColumnField(access?: FieldAccess): FieldConfig {
   const COLUMNS = ['m_url', 'm_size']
   return {
@@ -62,7 +44,6 @@ function multiColumnField(access?: FieldAccess): FieldConfig {
       const v = value as { url?: unknown; size?: unknown }
       return { m_url: v.url ?? null, m_size: v.size ?? null }
     },
-    // Field's own resolveInput is identity here (the value is authoritative).
     hooks: {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- generic test hook
       resolveInput: async ({ resolvedData, fieldKey }: any) => resolvedData?.[fieldKey],
@@ -96,16 +77,12 @@ describe('multi-column resolveInput (executeFieldResolveInputHooks) does NOT spl
       makeContext(),
       'Post',
     )
-    // Still under the logical key — no split, no per-part columns yet.
     expect(result).toEqual({ media: { url: 'https://x/y.jpg', size: 99 } })
     expect('m_url' in result).toBe(false)
     expect('m_size' in result).toBe(false)
   })
 
   it('passes an unrecognised value through unsplit, under the logical key', async () => {
-    // The field's own resolveInput fallback (see fixture: "unknown → return as
-    // is and let validation catch it") must be able to hand this value to
-    // validation BEFORE any split happens.
     const inputData = { media: 'not-a-valid-shape' }
     const result = await executeFieldResolveInputHooks(
       inputData,
@@ -201,22 +178,11 @@ describe('multi-column write split (splitMultiColumnFields, AFTER validation —
   })
 })
 
-/**
- * The same write-access gate, driven through `context.db` rather than through
- * `splitMultiColumnFields` alone — the surface an application calls. The field
- * below carries a contract, so its two columns are real ones and a granted
- * write is asserted by reading the value back rather than by inspecting what
- * the split returned.
- */
 function storedMultiColumn(access?: FieldAccess, validated = false): FieldConfig {
   const field = json()
   const columns = ['avatar_filename', 'avatar_filesize']
   field.access = access
   if (validated) {
-    // Mirrors the storage `image()`/`file()` contract: null/undefined and an
-    // already-shaped value pass through, anything else is returned as-is for
-    // validation to catch (#789). The schema is what has to see the LOGICAL
-    // value, before the split turns it into two nulls.
     field.getZodSchema = () =>
       z.object({ filename: z.string(), filesize: z.number() }).nullable().optional()
     field.hooks = {
@@ -294,9 +260,6 @@ const storedConfig: OpenSaasConfig = {
       },
       access: { operation: OPEN },
     },
-    // A list shaped like one a plugin writes into: a column denied to
-    // application code, beside a field the list's own resolveInput derives
-    // from other input, unguarded — the pattern the root CLAUDE.md documents.
     Parent: {
       fields: { children: relationship({ ref: 'Owned.parent', many: true }) },
       access: { operation: OPEN },
@@ -306,8 +269,6 @@ const storedConfig: OpenSaasConfig = {
         title: text(),
         label: text(),
         parent: relationship({ ref: 'Parent.children' }),
-        // Row-independently denied to every session, the way a plugin's own
-        // output field is a natural thing to lock down (#1282).
         secret: text({ access: { read: () => false } }),
         avatar: storedMultiColumn({ update: () => false }),
         shout: virtual({
@@ -315,11 +276,6 @@ const storedConfig: OpenSaasConfig = {
           needs: ['title'],
           hooks: { resolveOutput: ({ item }) => `${String(item.title)}!` },
         }),
-        // A virtual field whose builder never called `getContractField` —
-        // `deriveContract` skips it on the `virtual` flag alone (#1343: the
-        // guard against writing a virtual field must not depend on that
-        // method being present, since a virtual field's self-containment
-        // contract does not require it).
         whisper: { type: 'virtual', virtual: true } as unknown as FieldConfig,
       },
       hooks: {
@@ -338,7 +294,6 @@ const storedConfig: OpenSaasConfig = {
 
 const hookedEvents: { phase: string; keys: string[] }[] = []
 
-/** One entry per list-level `afterOperation` the `Owned` list fires. */
 const ownedAfterOperations: string[] = []
 
 const media = { filename: 'ada.png', filesize: 99 }
@@ -449,12 +404,6 @@ describe('multi-column write access through context.db', () => {
     BOOT,
   )
 
-  /**
-   * #789: the field's `resolveInput` hands an unrecognised value straight
-   * through for validation to catch. Validation therefore has to see the
-   * LOGICAL value — if the split ran first, the value would already be two
-   * nulls and the write would succeed, storing nothing.
-   */
   describe('validation runs before the split', () => {
     it(
       'create: an unrecognised value throws and no row lands',
@@ -521,7 +470,6 @@ describe('writePluginOwnedField (ADR-0068)', () => {
     ownedAfterOperations.length = 0
   })
 
-  /** The AccessContext core hands `Plugin.runtime`, over this database. */
   function internalContext(): AccessContext {
     const stack = database.context(null)
     const internal: AccessContext = {
@@ -576,8 +524,6 @@ describe('writePluginOwnedField (ADR-0068)', () => {
         value: media,
       })
 
-      // Re-running that resolveInput over a payload naming only `avatar` would
-      // rewrite this as `label:undefined`.
       const stored = await database.context(null).db.Owned.where({}).first()
       expect(stored?.label).toBe('label:ada')
       expect(stored?.title).toBe('ada')
@@ -793,9 +739,6 @@ describe('writePluginOwnedField (ADR-0068)', () => {
 
       await expect(write).rejects.toBeInstanceOf(NoColumnsPluginFieldWriteError)
       await expect(write).rejects.toThrow('this field is virtual and has no columns to write to')
-      // The name is what routes it to a consumer's standing-defect arm, exactly
-      // as the sibling refusals do — never the database's own unknown-column
-      // error, which a consumer would otherwise treat as transient (#1343).
       await expect(write).rejects.toHaveProperty('name', 'NoColumnsPluginFieldWriteError')
 
       const stored = await database.context(null).db.Owned.where({}).first()
@@ -851,9 +794,6 @@ describe('writePluginOwnedField (ADR-0068)', () => {
   it.each(['constructor', 'toString', '__proto__'])(
     'refuses %s, a field name the list inherits rather than declares',
     async (fieldName) => {
-      // A bare `list.fields[fieldName]` answers for every Object.prototype key,
-      // so the lookup returns a value that is not undefined, carries no
-      // splitColumns, and falls back to writing a column of that name.
       const id = await seed()
 
       const write = writePluginOwnedField({
@@ -866,7 +806,6 @@ describe('writePluginOwnedField (ADR-0068)', () => {
 
       await expect(write).rejects.toBeInstanceOf(UnknownPluginFieldWriteError)
       await expect(write).rejects.toThrow(`list "Owned" declares no field "${fieldName}"`)
-      // The name is what routes it to a consumer's standing-defect arm.
       await expect(write).rejects.toHaveProperty('name', 'UnknownPluginFieldWriteError')
 
       const stored = await database.context(null).db.Owned.where({}).first()
@@ -880,9 +819,6 @@ describe('writePluginOwnedField (ADR-0068)', () => {
   it.each(['constructor', 'toString', '__proto__'])(
     'refuses %s, a list name the config inherits rather than declares',
     async (listName) => {
-      // Unguarded this throws a bare TypeError reaching into the inherited
-      // value's `fields`, whose name is not one a consumer classifies as a
-      // refusal — so the wiring defect is reported as retryable.
       const write = writePluginOwnedField({
         context: internalContext(),
         listName,
@@ -978,7 +914,6 @@ describe('readPluginOwnedRow (#1282)', () => {
     await database.truncate()
   })
 
-  /** The AccessContext core hands `Plugin.runtime`, over this database. */
   function internalContext(): AccessContext {
     const stack = database.context(null)
     const internal: AccessContext = {
@@ -1003,7 +938,6 @@ describe('readPluginOwnedRow (#1282)', () => {
       const id = created?.id
       if (typeof id !== 'string') throw new Error('the create returned no row')
 
-      // The secured surface strips it — this is the row it strips it from.
       expect(created).not.toHaveProperty('secret')
 
       const row = await readPluginOwnedRow({ context: internalContext(), listName: 'Owned', id })
@@ -1089,7 +1023,6 @@ describe('multi-column write split respects field-level write access', () => {
   })
 
   it('denying the OTHER operation does not block the write (update field, create op)', async () => {
-    // A field that denies `update` must still be writable on `create`.
     const fields = { media: multiColumnField({ update: () => false }) }
     const inputData = { media: { url: 'https://x/y.jpg', size: 99 } }
     const result = await splitMultiColumnFields(

@@ -11,12 +11,6 @@ interface Edge {
   specifier: string
 }
 
-/**
- * `import`/`export ... from '…'` and bare `import '…'`. A `type` immediately
- * after the keyword marks an edge that is erased at build time and therefore
- * pulls nothing into the module graph; a lazy `import('…')` call is not
- * matched, which is the point — the invariant is about the STATIC graph.
- */
 const EDGE = /(?:^|\n)\s*(?:import|export)(\s+type)?\s+(?:[^'";]*?\s+from\s+)?'([^']+)'/g
 
 function edges(source: string): Edge[] {
@@ -26,7 +20,6 @@ function edges(source: string): Edge[] {
   }))
 }
 
-/** Every file reachable from `roots` by a runtime relative import. */
 function graph(roots: readonly string[]): { files: Set<string>; orm: string[] } {
   const files = new Set<string>()
   const orm: string[] = []
@@ -57,14 +50,6 @@ function sources(dir: string): string[] {
     .map((name) => path.join(dir, name))
 }
 
-/**
- * The filter engine is the pure boundary the URL grammar is unit-tested
- * through (ADR-0017), and ADR-0055 keeps it that way by making its condition
- * type a Where vocabulary value rather than an ORM fragment. The vocabulary
- * module it names is held to the same rule, so both are walked as one graph
- * rather than checked file by file — a new module added to either is covered
- * the moment something imports it.
- */
 describe('the pure boundary', () => {
   const roots = [
     ...sources(here),
@@ -79,9 +64,6 @@ describe('the pure boundary', () => {
   it('imports nothing from the ORM, anywhere in its real import graph', () => {
     const { files, orm } = graph(roots)
     expect(orm).toEqual([])
-    // Not vacuous: the walk followed the boundary's edges out of the module,
-    // so an empty result above is the invariant holding rather than a walk
-    // that visited only the roots it was handed.
     expect(files.size).toBeGreaterThan(roots.length)
   })
 

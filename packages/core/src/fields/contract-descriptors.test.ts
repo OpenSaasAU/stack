@@ -147,7 +147,6 @@ describe('getContractField — every core builder describes its contract contrib
     expect(
       checkbox({ db: { isNullable: true } }).getContractField?.('done', 'Task', config),
     ).toMatchObject({ nullable: true })
-    // checkbox() takes no native-type override, so db.nativeType never reaches the column.
     expect(
       checkbox({ db: { nativeType: 'Bit(1)' } }).getContractField?.('done', 'Task', config),
     ).toEqual({

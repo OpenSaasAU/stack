@@ -78,7 +78,6 @@ export function FileField({
   const [isDragOver, setIsDragOver] = useState(false)
   const [clientError, setClientError] = useState<string | null>(null)
   const shownError = clientError ?? error
-  // Choosing or removing a file swaps the focused input for another.
   const [focusInput, setFocusInput] = useState(false)
 
   const handleFileSelect = useCallback(
@@ -133,7 +132,6 @@ export function FileField({
     onChange(null)
   }, [onChange])
 
-  // Use duck typing instead of instanceof to support SSR
   const isFile =
     value &&
     typeof value === 'object' &&

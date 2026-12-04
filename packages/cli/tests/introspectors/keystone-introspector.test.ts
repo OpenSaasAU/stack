@@ -151,9 +151,7 @@ export default {
     const warnings = introspector.getWarnings(result)
 
     expect(warnings.length).toBeGreaterThan(0)
-    // Should warn about storage configuration (helpful reminder)
     expect(warnings.some((w) => w.includes('storage'))).toBe(true)
-    // Should remind about manual migration for virtual field hooks
     expect(warnings.some((w) => w.includes('virtual') && w.includes('manually migrate'))).toBe(true)
   })
 
@@ -205,10 +203,8 @@ export default {
   },
 }
 `
-    // Create config at alternative path
     await fs.writeFile(path.join(tempDir, 'keystone.ts'), config)
 
-    // Should find it even if we specify the default path
     const result = await introspector.introspect(tempDir)
 
     expect(result.models).toHaveLength(1)
@@ -290,5 +286,47 @@ export default {
 
     const ageField = user.fields.find((f) => f.name === 'age')
     expect(ageField!.defaultValue).toBe('0')
+  })
+
+  it("marks a field unique only when Keystone declares isIndexed: 'unique'", async () => {
+    const config = `
+export default {
+  db: { provider: 'postgresql' },
+  lists: {
+    User: {
+      fields: {
+        email: { type: 'text', isIndexed: 'unique' },
+        handle: { type: 'text', isIndexed: true },
+        name: { type: 'text' },
+      },
+    },
+  },
+}
+`
+    await fs.writeFile(path.join(tempDir, 'keystone.config.js'), config)
+
+    const result = await introspector.introspect(tempDir, 'keystone.config.js')
+    const fields = result.models[0].fields
+    const unique = (name: string) => fields.find((f) => f.name === name)!.isUnique
+
+    expect(unique('email')).toBe(true)
+    expect(unique('handle')).toBe(false)
+    expect(unique('name')).toBe(false)
+  })
+
+  it('warns that a float field maps to decimal(), which reads as a numeric string', async () => {
+    const config = `
+export default {
+  db: { provider: 'postgresql' },
+  lists: { Product: { fields: { price: { type: 'float' } } } },
+}
+`
+    await fs.writeFile(path.join(tempDir, 'keystone.config.js'), config)
+
+    const schema = await introspector.introspect(tempDir, 'keystone.config.js')
+    const warning = introspector.getWarnings(schema).find((w) => w.includes('float()'))
+
+    expect(warning).toContain('string')
+    expect(warning).not.toContain('decimal.js')
   })
 })

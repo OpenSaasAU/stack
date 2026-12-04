@@ -3,14 +3,6 @@ import { render, screen } from '@testing-library/react'
 import { FieldRenderer } from '../../src/components/fields/FieldRenderer.js'
 import type { SerializableFieldConfig } from '../../src/lib/serializeFieldConfig.js'
 
-/**
- * FieldRenderer wires the field config's help/description text through to the
- * rendered field component (issue #721). A field author sets `ui.description`
- * in their `opensaas.config.ts`; FieldRenderer surfaces it as the component's
- * `helpText`, which renders via the shared field-shell `FieldHelp`
- * (data-slot="field-help"). Assertions are on external behaviour only — the
- * rendered help text and its `data-slot` — not internal structure.
- */
 const findHelp = (container: HTMLElement): Element | null =>
   container.querySelector('[data-slot="field-help"]')
 
@@ -46,12 +38,6 @@ describe('FieldRenderer helpText wiring', () => {
   })
 })
 
-/**
- * A `virtual` field is computed and unwritable. Before issue #821 there was no
- * registry entry for `virtual`, so `FieldRenderer` fell through to the
- * "Unsupported field type" placeholder in both read and edit mode, and the
- * edit form offered an (unusable) editable control for it.
- */
 describe('FieldRenderer virtual fields', () => {
   const fieldConfig: SerializableFieldConfig = {
     type: 'virtual',
@@ -126,13 +112,6 @@ describe('FieldRenderer virtual fields', () => {
   })
 })
 
-/**
- * A relationship whose foreign key lives on the related row cannot be written
- * through this form (ADR-0050). Before this, the control still rendered as an
- * editable, populated multi-select whose contents were dropped from the submit
- * payload — the save reported success and changed nothing. The control must not
- * offer the edit, and must say why.
- */
 describe('FieldRenderer read-only fields', () => {
   const reason = 'Not editable here — the related record holds this link.'
   const tags: SerializableFieldConfig = {
@@ -166,8 +145,6 @@ describe('FieldRenderer read-only fields', () => {
   })
 
   it('renders the editable control when the same field is not marked read-only', () => {
-    // The negative half: without the flag this is a full multi-select, which is
-    // exactly the state the regression left every to-many in.
     const editable: SerializableFieldConfig = {
       ...tags,
       readOnly: undefined,

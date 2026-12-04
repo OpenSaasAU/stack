@@ -1,22 +1,3 @@
-/**
- * Deferral registry for transaction-boundary hooks on a JOINED write (ADR-0028,
- * issue #899).
- *
- * A write that joins a transaction it did not open — because the client it was
- * handed exposes no way to open one (a Prisma transaction client, or a plain
- * write issued from a hook whose context is rebound to one) — cannot itself
- * observe when the enclosing transaction settles. Instead of firing
- * `afterTransaction` optimistically at write time, it enqueues a flush here.
- * The transaction owner (`context.transaction()`, or the Write Pipeline when it
- * actually opens the transaction) drains the queue, in enqueue (write) order,
- * once it observes its own transaction settle — supplying the real
- * committed/rolled-back outcome.
- *
- * This is internal plumbing with no public surface: it is threaded through the
- * same context-rebind path ADR-0010/0012 already use for `plugins` and
- * `_resolveOutputChain` (see `AccessContext['_transactionOwner']`), never
- * exposed on the public `StackContext` type.
- */
 import type { AfterTransactionErrorReport } from '../config/types.js'
 
 /**

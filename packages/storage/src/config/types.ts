@@ -79,7 +79,6 @@ export interface BaseStorageConfig {
 /** Maps names to storage provider configs, e.g. `{ avatars: s3Config, documents: localConfig }`. */
 export type StorageConfig = Record<string, BaseStorageConfig | LocalStorageConfig>
 
-// Defined in @opensaas/stack-core, not here, to avoid circular dependencies.
 export type {
   FileMetadata,
   ImageMetadata,

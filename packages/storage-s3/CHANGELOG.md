@@ -1,5 +1,11 @@
 # @opensaas/stack-storage-s3
 
+## 0.44.0-alpha.8
+
+### Patch Changes
+
+- [#2632](https://github.com/OpenSaasAU/stack/pull/2632) [`1156e6e`](https://github.com/OpenSaasAU/stack/commit/1156e6ea933573dcf0265281273e46e16b6c779c) Thanks [@borisno2](https://github.com/borisno2)! - Remove non-API source comments; behaviour is unchanged. Scaffolded starter templates no longer carry explanatory comments.
+
 ## 0.44.0-alpha.7
 
 No changes in this release.

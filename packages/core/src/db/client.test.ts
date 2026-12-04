@@ -11,7 +11,6 @@ import { DatabaseUrlUnresolvedError } from './url.js'
 
 const CONNECTION_VARIABLES = ['DATABASE_URL', 'DIRECT_DATABASE_URL'] as const
 
-/** The bound handle, narrowed to the pool whose ceiling this decision sets. */
 function boundPool(binding: unknown): Pool {
   if (!(binding instanceof Pool)) throw new Error('the resolved connection carried no pg pool')
   return binding

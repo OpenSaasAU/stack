@@ -103,7 +103,6 @@ describe('ListTable', () => {
 
       await user.click(screen.getByText('Title'))
 
-      // Should not show sort indicator
       expect(screen.queryByText('↑')).not.toBeInTheDocument()
     })
 
@@ -124,7 +123,7 @@ describe('ListTable', () => {
       render(<ListTable {...defaultProps} onRowClick={onRowClick} />)
 
       const rows = screen.getAllByRole('row')
-      await user.click(rows[1]) // Click first data row (skip header)
+      await user.click(rows[1])
 
       expect(onRowClick).toHaveBeenCalledWith(defaultProps.items[0])
     })
@@ -258,7 +257,6 @@ describe('ListTable', () => {
 
       expect(screen.getByRole('link', { name: 'JavaScript' })).toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'TypeScript' })).toBeInTheDocument()
-      // Check for comma separator in the container
       expect(container.textContent).toContain(', ')
     })
 
@@ -361,7 +359,6 @@ describe('ListTable', () => {
         />,
       )
 
-      // Checkbox Cells render a mark; the boolean survives as the accessible name.
       expect(screen.getByLabelText('Yes')).toBeInTheDocument()
       expect(screen.getByLabelText('No')).toBeInTheDocument()
     })
@@ -424,7 +421,6 @@ describe('ListTable', () => {
       expect(publishedBadge).toHaveAttribute('data-slot', 'cell-select')
       expect(publishedBadge.className).toContain('text-success')
 
-      // No `ui.variant` on this option — falls back to the neutral badge.
       const archivedBadge = screen.getByText('Archived')
       expect(archivedBadge.className).toContain('bg-secondary')
       expect(archivedBadge.className).not.toContain('text-success')
@@ -488,7 +484,6 @@ describe('ListTable', () => {
         <ListTable
           items={items}
           fieldTypes={{ username: 'text', views: 'integer', secret: 'password' }}
-          // `fields` covers only `secret` — `username`/`views` have no entry.
           fields={{ secret: { type: 'password', ui: { listView: { defaultColumn: false } } } }}
         />,
       )

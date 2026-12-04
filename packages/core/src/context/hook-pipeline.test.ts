@@ -14,27 +14,8 @@ function withConfig(listName: string, listConfig: ListConfig<any>) {
   return { listConfig, config }
 }
 
-/**
- * Unit tests for the Hook Pipeline — the module that owns the transform+validate
- * span: list `resolveInput` → field `resolveInput` → list `validate` → field
- * `validate` → built-in field rules (`validateFieldRules`). These drive
- * `hookPipeline.run` directly (spy hooks + a list config), so the span order and
- * the resolvedData threading become the test surface.
- *
- * Asserted here:
- *   - the four hook phases + field rules run in the documented order;
- *   - a list/field `validate` hook calling `addValidationError` THROWS
- *     ValidationError (validation is never silent);
- *   - a built-in field rule failure (isRequired) THROWS ValidationError;
- *   - on success the pipeline returns the transformed `resolvedData`.
- */
-
-// Shared ordered log of phase events for order assertions.
 let events: string[]
 
-/**
- * Build a minimal AccessContext for the pipeline.
- */
 function makeContext(): AccessContext {
   return {
     session: { userId: 'u1' },
@@ -50,10 +31,6 @@ function makeContext(): AccessContext {
   }
 }
 
-/**
- * A list config with a spy on every span hook, recording its phase into
- * `events`. `title` is a required field so we can exercise built-in field rules.
- */
 function makeListConfig(opts?: {
   listValidateError?: string
   fieldValidateError?: string
@@ -66,7 +43,6 @@ function makeListConfig(opts?: {
         hooks: {
           resolveInput: async ({ resolvedData, fieldKey }) => {
             events.push('field:resolveInput')
-            // Uppercase the value so we can assert resolvedData threads through.
             const value = resolvedData[fieldKey]
             return typeof value === 'string' ? value.toUpperCase() : value
           },
@@ -121,7 +97,6 @@ describe('Hook Pipeline — span order', () => {
     expect(events.indexOf('list:resolveInput')).toBeLessThan(events.indexOf('field:resolveInput'))
     expect(events.indexOf('field:resolveInput')).toBeLessThan(events.indexOf('list:validate'))
     expect(events.indexOf('list:validate')).toBeLessThan(events.indexOf('field:validate'))
-    // resolvedData threads through the field resolveInput transform.
     expect(resolvedData).toEqual({ title: 'HI' })
   })
 
@@ -164,7 +139,6 @@ describe('Hook Pipeline — validation throws (NOT silent)', () => {
         context,
       }),
     ).rejects.toBeInstanceOf(ValidationError)
-    // field:validate and field rules never run after a list validate failure.
     expect(events).not.toContain('field:validate')
   })
 
@@ -194,12 +168,11 @@ describe('Hook Pipeline — validation throws (NOT silent)', () => {
         operation: 'create',
         listName: 'Post',
         ...withConfig('Post', listConfig),
-        inputData: {}, // title is required but absent
+        inputData: {},
         item: undefined,
         context,
       }),
     ).rejects.toBeInstanceOf(ValidationError)
-    // The validate hooks ran before the rules threw.
     expect(events).toContain('list:validate')
     expect(events).toContain('field:validate')
   })
@@ -208,7 +181,6 @@ describe('Hook Pipeline — validation throws (NOT silent)', () => {
 describe('Hook Pipeline — resolvedData threading', () => {
   it('returns the transformed resolvedData merged with list-level resolveInput changes', async () => {
     const context = makeContext()
-    // List resolveInput injects an extra field; field resolveInput uppercases title.
     const listConfig = {
       fields: {
         title: text({

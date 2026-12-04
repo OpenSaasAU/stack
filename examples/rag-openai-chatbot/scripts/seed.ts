@@ -115,15 +115,9 @@ const sampleArticles: KnowledgeBaseCreateInput[] = [
 async function seed() {
   console.log('🌱 Seeding the knowledge base...\n')
 
-  // sudo() bypasses access control and still runs every hook, which is what
-  // gets past this list's `create: () => false` while leaving the RAG plugin's
-  // embedding generation in place.
   const context = (await getContext()).sudo()
 
   try {
-    // Clear first, so the seed re-runs from empty rather than refusing on a
-    // populated database. An embedding is derived data: it is regenerated from
-    // the article text below, never carried over.
     const existing = await context.db.KnowledgeBase.all()
     for (const article of existing) {
       await context.db.KnowledgeBase.delete({ where: { id: article.id } })
@@ -141,8 +135,6 @@ async function seed() {
 
     console.log(`\n✨ Created ${sampleArticles.length} articles.`)
 
-    // The plugin embeds after each write's own transaction commits (ADR-0045),
-    // so the columns fill in behind this loop rather than during it.
     console.log('\n⏳ Waiting for embeddings...')
     const deadline = Date.now() + 180_000
     let embedded = 0

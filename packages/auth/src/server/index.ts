@@ -16,11 +16,6 @@ import {
   type SessionFillIn,
 } from './session-fill-in.js'
 
-/**
- * `BetterAuthOptions['plugins']` narrowed to the app's literal tuple plus the
- * appended `nextCookies()` — see {@link buildBetterAuthOptions}'s tuple-typing
- * doc for why this matters.
- */
 type ResolvedBetterAuthOptions<TPlugins extends readonly BetterAuthPlugin[]> = Omit<
   BetterAuthOptions,
   'plugins'
@@ -28,13 +23,6 @@ type ResolvedBetterAuthOptions<TPlugins extends readonly BetterAuthPlugin[]> = O
   plugins: [...TPlugins, ReturnType<typeof nextCookies>]
 }
 
-/**
- * Guard against the supplied plugin tuple silently drifting from the plugin
- * array actually resolved from `authPlugin({ betterAuthPlugins })` — the
- * supplied tuple exists for typing only, so if it isn't the exact same
- * instances in the exact same order, the type it produces would be a lie
- * about what `betterAuth()` is actually constructed with.
- */
 function assertPluginTupleMatchesResolved(
   supplied: readonly BetterAuthPlugin[],
   resolved: readonly BetterAuthPlugin[],
@@ -90,12 +78,6 @@ function isUnsafeSurface(value: unknown): value is UnsafeSurface {
   )
 }
 
-/**
- * The context's own interactive transaction, read structurally for the same
- * reason `unsafe` is: `AccessContext` names neither (ADR-0038), and widening
- * the public signature to reach them is what this check exists to avoid. The
- * callback's context carries the transaction-bound Unsafe surface (ADR-0056).
- */
 interface TransactionCapableContext {
   transaction<R>(body: (txContext: { readonly unsafe: unknown }) => Promise<R>): Promise<R>
 }
@@ -130,10 +112,6 @@ function getDatabaseConfig(
   })
 }
 
-/**
- * Returns `undefined` when there is nothing to override, so the running auth
- * instance keeps better-auth's own defaults untouched.
- */
 function toBetterAuthModelOptions(
   model: NormalizedAuthModelConfig,
 ): { modelName?: string; fields?: Record<string, string> } | undefined {
@@ -151,12 +129,6 @@ const MODELS_WITH_NO_ADDITIONAL_FIELDS_PASSTHROUGH = [
   'verification',
 ] as const
 
-/**
- * Reject `betterAuthOptions` keys that already have a dedicated, non-passthrough
- * seam — accepting them here would create two unranked ways to set the same
- * thing, or (for `additionalFields`) silently diverge from the generated
- * contract. See the `betterAuthOptions` doc comment on `AuthConfig`.
- */
 function assertNoUnsupportedPassthroughKeys(betterAuthOptions: Record<string, unknown>): void {
   if ('database' in betterAuthOptions) {
     throw new Error(
@@ -333,10 +305,6 @@ export async function buildBetterAuthOptions<const TPlugins extends readonly Bet
     )
   }
 
-  // `requireConfirmation` has no better-auth equivalent — it's a UI-only
-  // concern the pre-built forms already take as their own
-  // `requirePasswordConfirmation` prop. Warn rather than silently drop it,
-  // since setting it here looks like it should do something.
   if (
     authConfig.emailAndPassword.enabled &&
     authConfig.emailAndPassword.requireConfirmation !== true
@@ -348,9 +316,6 @@ export async function buildBetterAuthOptions<const TPlugins extends readonly Bet
     )
   }
 
-  // `passwordReset` is wired through better-auth's `emailAndPassword` config
-  // (there's no password to reset without a password-based account), so it
-  // silently has no effect if email/password auth itself isn't enabled.
   if (authConfig.passwordReset.enabled && !authConfig.emailAndPassword.enabled) {
     console.warn(
       '[@opensaas/stack-auth] `passwordReset.enabled` has no effect here — ' +
@@ -373,9 +338,6 @@ export async function buildBetterAuthOptions<const TPlugins extends readonly Bet
     session: {
       ...toBetterAuthModelOptions(authConfig.models.session),
       expiresIn: authConfig.session.expiresIn || 604800,
-      // better-auth treats `updateAge: 0` as "refresh on every request", not
-      // "never refresh" — disabling refresh entirely requires its separate
-      // `disableSessionRefresh` flag regardless of `updateAge`.
       ...(authConfig.session.updateAge === false
         ? { disableSessionRefresh: true }
         : { updateAge: authConfig.session.updateAge }),
@@ -397,8 +359,6 @@ export async function buildBetterAuthOptions<const TPlugins extends readonly Bet
         }
       : undefined,
 
-    // Independent of `emailAndPassword` — also covers e.g. a social-provider
-    // account whose email isn't yet verified.
     emailVerification: authConfig.emailVerification.enabled
       ? {
           sendVerificationEmail: authConfig.emailVerification.sendVerificationEmail,
@@ -424,10 +384,6 @@ export async function buildBetterAuthOptions<const TPlugins extends readonly Bet
         {} as Record<string, { clientId: string; clientSecret: string }>,
       ),
 
-    // `modelName`/`fields` are only forwarded when `models.rateLimit` was
-    // derived (rateLimit.storage === 'database') — mirroring the running
-    // instance's model options back to the table the `RateLimit` Auth list
-    // was derived from.
     rateLimit: authConfig.rateLimit
       ? {
           enabled: authConfig.rateLimit.enabled,
@@ -440,10 +396,6 @@ export async function buildBetterAuthOptions<const TPlugins extends readonly Bet
         }
       : undefined,
 
-    // nextCookies must be LAST so it can write the Set-Cookie headers
-    // produced by any auth.api.* call inside a Next.js server action into
-    // Next's cookie store — this is what makes the server-action auth forms
-    // actually persist a session.
     plugins: [...resolvedPlugins, nextCookies()],
   }
 
@@ -508,15 +460,6 @@ export function createAuth<const TPlugins extends readonly BetterAuthPlugin[]>(
   let sessionFillIn: SessionFillIn | null = null
 
   async function buildAuthInstance(): Promise<AuthInstance> {
-    // `opensaasConfig`/`context` are passed straight through on every attempt,
-    // never pre-resolved into a memoised `Promise.resolve(...)` here: doing
-    // that once would settle a retryable `context` (the generated
-    // `rawOpensaasContext`, which drops its own memo on failure so a later
-    // `await` retries construction — see its doc comment) into a plain,
-    // permanently-settled Promise the first time it's awaited, reproducing
-    // issue #1377 one layer up. `buildBetterAuthOptions` does its own
-    // `Promise.resolve()` per call, so each retry here re-awaits the original
-    // value fresh.
     const betterAuthConfig = plugins
       ? await buildBetterAuthOptions(opensaasConfig, context, plugins)
       : await buildBetterAuthOptions(opensaasConfig, context)
@@ -537,10 +480,6 @@ export function createAuth<const TPlugins extends readonly BetterAuthPlugin[]>(
     if (authInstance) return Promise.resolve(authInstance)
     if (authPromise) return authPromise
 
-    // Dropped on failure for the same reason the generated client singleton
-    // and `rawOpensaasContext` drop theirs: a boot that races the database
-    // (or any other transient construction failure) must not poison every
-    // later request for the life of the process.
     const attempt = buildAuthInstance().catch((error: unknown) => {
       if (authPromise === attempt) authPromise = null
       throw error
@@ -552,7 +491,6 @@ export function createAuth<const TPlugins extends readonly BetterAuthPlugin[]>(
   return new Proxy({} as AuthInstance, {
     get(_, prop) {
       if (prop === 'then') {
-        // Support await on the proxy itself
         return undefined
       }
 
@@ -575,7 +513,6 @@ export function createAuth<const TPlugins extends readonly BetterAuthPlugin[]>(
       return new Proxy(lazyWrapper, {
         get(target, subProp) {
           if (subProp === 'then') {
-            // Support await on nested properties
             return undefined
           }
           return async (...args: unknown[]) => {
@@ -603,10 +540,6 @@ export function createAuth<const TPlugins extends readonly BetterAuthPlugin[]>(
   })
 }
 
-/**
- * Field names already warned about failing to resolve against a session, so a
- * given field warns at most once per process rather than once per request.
- */
 const unresolvedSessionFieldWarnings = new Set<string>()
 
 function warnUnresolvedSessionField(field: string, resolvedSession: Record<string, unknown>): void {
@@ -703,10 +636,6 @@ export async function getSessionFromAuth<TResolvedSession>(
 
   for (const field of sessionFields) {
     const resolved = resolveSessionField(field, resolvedSessionRecord)
-    // `getContext` refuses a session holding `undefined` for one of its own
-    // keys (#1397) — treat a field resolved to `undefined` the same as one
-    // that wasn't found, rather than handing the factory a key it must
-    // reject, for a session that is genuinely signed in.
     if (resolved.found && resolved.value !== undefined) {
       result[field] = resolved.value
     } else if (fillIn?.userFields.has(field)) {

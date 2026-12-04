@@ -7,14 +7,6 @@ import type { StackContext } from '../types/context.js'
 import { ValidationError } from '../hooks/index.js'
 import { getContext } from './index.js'
 
-/**
- * `context.serverAction` — the admin UI's one write entry point — over a real
- * database (#736, #758, #761).
- *
- * The recurring property is error hygiene: whatever fails inside, the client
- * gets a stack-authored message and the operator gets the real one in the log.
- */
-
 const BOOT = 120_000
 
 const OPEN = { query: () => true, create: () => true, update: () => true, delete: () => true }
@@ -49,7 +41,6 @@ function schemaConfig(): OpenSaasConfig {
   }
 }
 
-/** The schema config carrying one bulk action, with the parts a test varies. */
 function withBulkAction(overrides?: Partial<BulkAction>): OpenSaasConfig {
   const base = schemaConfig()
   base.lists.Post.ui = {
@@ -77,7 +68,6 @@ function withBulkAction(overrides?: Partial<BulkAction>): OpenSaasConfig {
   return base
 }
 
-/** The schema config carrying one Row action, with the parts a test varies. */
 function withRowAction(overrides?: Partial<RowAction>): OpenSaasConfig {
   const base = schemaConfig()
   base.lists.Post.ui = {
@@ -102,7 +92,6 @@ function withRowAction(overrides?: Partial<RowAction>): OpenSaasConfig {
   return base
 }
 
-/** The shape a Postgres driver raises, before the stack normalises it. */
 function driverError(message: string, sqlState: string): Error {
   return Object.assign(new Error(message), { kind: 'sql_query', sqlState, constraint: undefined })
 }
@@ -498,6 +487,104 @@ describe('context.serverAction', () => {
     )
   })
 
+  describe('a single-row bulkDelete', () => {
+    function withDeleteGuard(): OpenSaasConfig {
+      const base = schemaConfig()
+      base.lists.Post.hooks = {
+        validate: async ({ operation, item, addValidationError }) => {
+          if (operation === 'delete' && item?.status === 'published') {
+            addValidationError('Cannot delete a published post')
+          }
+        },
+      }
+      return base
+    }
+
+    test(
+      'carries the ValidationError message as a reason',
+      async () => {
+        const post = await harness.context.db.Post.create({
+          data: { title: 'a', status: 'published' },
+        })
+        const result = await contextAt(withDeleteGuard()).serverAction({
+          listKey: 'Post',
+          action: 'bulkDelete',
+          ids: [String(post?.id)],
+        })
+        expect(result).toEqual({
+          deleted: 0,
+          total: 1,
+          reason: 'Validation failed: Cannot delete a published post',
+        })
+        expect(result).not.toHaveProperty('success')
+      },
+      BOOT,
+    )
+
+    test(
+      'gives no reason for a denied row or a missing row, identically',
+      async () => {
+        const post = await harness.context.db.Post.create({ data: { title: 'a' } })
+        const config = schemaConfig()
+        config.lists.Post.access = { operation: { ...OPEN, delete: () => false } }
+        const denied = await contextAt(config).serverAction({
+          listKey: 'Post',
+          action: 'bulkDelete',
+          ids: [String(post?.id)],
+        })
+        const missing = await contextAt(schemaConfig()).serverAction({
+          listKey: 'Post',
+          action: 'bulkDelete',
+          ids: ['00000000-0000-7000-8000-000000000000'],
+        })
+        expect(denied).toEqual({ deleted: 0, total: 1 })
+        expect(missing).toEqual({ deleted: 0, total: 1 })
+      },
+      BOOT,
+    )
+
+    test(
+      'redacts any other error',
+      async () => {
+        const post = await harness.context.db.Post.create({ data: { title: 'a' } })
+        const config = schemaConfig()
+        const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+        config.lists.Post.hooks = {
+          beforeOperation: () => {
+            throw new Error('secret internal detail')
+          },
+        }
+        const result = await contextAt(config).serverAction({
+          listKey: 'Post',
+          action: 'bulkDelete',
+          ids: [String(post?.id)],
+        })
+        spy.mockRestore()
+        expect(JSON.stringify(result)).not.toContain('secret internal detail')
+        expect(result).toMatchObject({ deleted: 0, total: 1, reason: expect.any(String) })
+      },
+      BOOT,
+    )
+
+    test(
+      'a multi-id bulkDelete keeps the { deleted, total } shape',
+      async () => {
+        const a = await harness.context.db.Post.create({
+          data: { title: 'a', status: 'published' },
+        })
+        const b = await harness.context.db.Post.create({ data: { title: 'b' } })
+        expect(
+          await contextAt(withDeleteGuard()).serverAction({
+            listKey: 'Post',
+            action: 'bulkDelete',
+            ids: [String(a?.id), String(b?.id)],
+          }),
+        ).toEqual({ deleted: 1, total: 2 })
+      },
+      BOOT,
+    )
+  })
+
   describe('a bulk action', () => {
     async function seedPosts(): Promise<string[]> {
       const first = await harness.context.db.Post.create({ data: { title: 'a' } })
@@ -557,11 +644,6 @@ describe('context.serverAction', () => {
       BOOT,
     )
 
-    /**
-     * A per-id Silent failure is absorbed into the handler's own count. The
-     * outcome must not say which id was denied — that is the leak the count
-     * exists to avoid.
-     */
     test(
       'a per-id denial is absorbed into the count and never named',
       async () => {
@@ -756,7 +838,6 @@ describe('context.serverAction', () => {
       )
     })
 
-    /** #761: an unexpected bug inside a handler must not travel to the client. */
     test(
       'a handler that throws a plain Error yields a generic message, and logs the real one',
       async () => {

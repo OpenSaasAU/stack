@@ -1,8 +1,3 @@
-// The wire decoders for the `where` and `orderBy` tool arguments: JSON in, a
-// Where vocabulary value out (ADR-0053, ADR-0055). Nothing here decides what a
-// predicate means — the vocabulary owns every key, operator and access check,
-// and this module only puts the caller's JSON into the shape it takes.
-
 import { ValidationError } from '../hooks/index.js'
 import {
   RELATION_QUANTIFIERS,
@@ -86,14 +81,6 @@ function relationCondition(path: string, entries: Record<string, unknown>): Rela
   return condition
 }
 
-/**
- * One key's condition. An object is a scalar's operators when every key it
- * carries is one, a relation's quantifiers when every key is one, and a
- * mixture of the two — or of neither — is refused here rather than reaching
- * the vocabulary as a shape it has no branch for. An empty object takes the
- * scalar branch, where the vocabulary already refuses it for naming no
- * operator.
- */
 function condition(path: string, raw: unknown): WhereCondition | RelationCondition {
   if (isWhereValue(raw)) return raw
   if (!isPlainObject(raw)) {

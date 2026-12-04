@@ -57,7 +57,7 @@ describe('Plugin Engine', () => {
       const config: OpenSaasConfig = {
         db: { provider: 'postgresql' },
         lists: {},
-        plugins: [pluginC, pluginB, pluginA], // Reverse order
+        plugins: [pluginC, pluginB, pluginA],
       }
 
       await executePlugins(config)
@@ -182,12 +182,11 @@ describe('Plugin Engine', () => {
       const config: OpenSaasConfig = {
         db: { provider: 'postgresql' },
         lists: {},
-        plugins: plugins.reverse(), // Reversed to test sorting
+        plugins: plugins.reverse(),
       }
 
       await executePlugins(config)
 
-      // Verify base runs first, auth before profile/notifications, and admin last
       expect(executionOrder.indexOf('base')).toBeLessThan(executionOrder.indexOf('auth'))
       expect(executionOrder.indexOf('auth')).toBeLessThan(executionOrder.indexOf('profile'))
       expect(executionOrder.indexOf('auth')).toBeLessThan(executionOrder.indexOf('notifications'))
@@ -590,9 +589,6 @@ describe('Plugin Engine', () => {
           },
         }
 
-        // `Object.prototype` makes every plain object's `lists[name]` truthy for
-        // these three names, so a config that never declared the list must still
-        // be refused rather than treated as "found it".
         const config: OpenSaasConfig = {
           db: { provider: 'postgresql' },
           lists: {},
@@ -688,7 +684,6 @@ describe('Plugin Engine', () => {
 
       const result = await executePlugins(config)
 
-      // Test that hooks are chained
       const resolvedData = await result.lists.Post.hooks!.resolveInput!({
         operation: 'create',
         resolvedData: { title: 'test' },
@@ -744,7 +739,6 @@ describe('Plugin Engine', () => {
 
       const result = await executePlugins(config)
 
-      // Test that both validators run
       await result.lists.Post.hooks!.validateInput!({
         operation: 'create',
         resolvedData: { title: 'test' },
@@ -795,7 +789,6 @@ describe('Plugin Engine', () => {
 
       const result = await executePlugins(config)
 
-      // Test that both hooks run
       await result.lists.Post.hooks!.beforeOperation!({
         operation: 'create',
         resolvedData: { title: 'test' },
@@ -846,7 +839,6 @@ describe('Plugin Engine', () => {
 
       const result = await executePlugins(config)
 
-      // Test that both hooks run
       await result.lists.Post.hooks!.afterOperation!({
         operation: 'create',
         item: { id: '1', title: 'test' },
@@ -964,7 +956,6 @@ describe('Plugin Engine', () => {
 
       await expect(executePlugins(config)).rejects.toThrow('Post')
 
-      // The host's access is untouched — the throw happens before any mutation.
       expect(config.lists.Post.access?.operation?.query).toBe(originalQuery)
     })
 
@@ -1193,7 +1184,6 @@ describe('Plugin Engine', () => {
         name: 'test-plugin',
         init: async (context) => {
           context.registerFieldType!('customField', customFieldBuilder)
-          // Store reference for testing
           registeredBuilder = customFieldBuilder
         },
       }
@@ -1206,8 +1196,6 @@ describe('Plugin Engine', () => {
 
       await executePlugins(config)
 
-      // Field type is registered in plugin context but not directly testable
-      // In real usage, it would be available for field creation
       expect(registeredBuilder).toBeDefined()
     })
 
@@ -1227,7 +1215,7 @@ describe('Plugin Engine', () => {
         name: 'test-plugin',
         init: async (context) => {
           context.registerFieldType!('customField', customFieldBuilder)
-          context.registerFieldType!('customField', customFieldBuilder) // Duplicate
+          context.registerFieldType!('customField', customFieldBuilder)
         },
       }
 
@@ -1454,7 +1442,6 @@ describe('Plugin Engine', () => {
 
       await executePlugins(config)
 
-      // Original config should not have NewList
       expect(Object.keys(config.lists)).toEqual(originalListsKeys)
       expect(config.lists.NewList).toBeUndefined()
     })

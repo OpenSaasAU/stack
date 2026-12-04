@@ -14,7 +14,6 @@ import { AdminUI } from '../../src/components/AdminUI.js'
 import { AdminShell, type AdminShellProps } from '../../src/components/AdminShell.js'
 import { Navigation } from '../../src/components/Navigation.js'
 
-// next/link renders an anchor; happy-dom can render it directly.
 vi.mock('next/link.js', () => ({
   default: ({
     children,
@@ -32,12 +31,6 @@ vi.mock('next/link.js', () => ({
 
 const noopServerAction = vi.fn(async () => ({ success: true }))
 
-/**
- * AdminUI returns <> {style?} <AdminShell sidebar={…}>…</AdminShell> </>. Recover
- * the shell from raw children arrays rather than `React.Children.toArray`, which
- * clones elements to assign keys and breaks `toBe` identity checks against the
- * original `navigation` node.
- */
 function shellOf(tree: React.ReactNode): React.ReactElement<AdminShellProps> {
   const fragment = tree as React.ReactElement<{ children: React.ReactNode }>
   const fragmentChildren = fragment.props.children
@@ -150,8 +143,6 @@ describe('AdminUI navigation slot (ADR-0021)', () => {
       navigation: <nav>Host chrome</nav>,
     })
 
-    // Host-owned chrome resolves its own counts, so the count query is not
-    // merely unrendered — it is never compiled.
     expect(recorder.plans).toEqual([])
   })
 
@@ -191,7 +182,6 @@ describe('AdminUI navigation slot (ADR-0021)', () => {
     expect(hostLink).toBeInTheDocument()
     expect(hostLink).toHaveAttribute('href', '/app')
 
-    // Order: Dashboard, Post (Lists), then the host entry, then the footer.
     const nav = hostLink.closest('nav')
     if (!nav) throw new Error('nav not found')
     const linkOrder = Array.from(nav.querySelectorAll('a')).map((a) => a.textContent)

@@ -1,6 +1,7 @@
 import * as fs from 'fs'
+import type { Module } from 'module'
 import * as path from 'path'
-import { createJiti } from 'jiti'
+import { createJiti, type Jiti } from 'jiti'
 import type { OpenSaasConfig } from '@opensaas/stack-core'
 import { resolveTsconfigAlias } from './tsconfig-alias.js'
 
@@ -25,6 +26,15 @@ export function loadProjectEnvFile(cwd: string): Map<string, string> {
     }
   }
   return sources
+}
+
+function isLoadedBy(loader: Jiti, entry: Module | undefined): boolean {
+  const entryRequire: unknown = entry?.require
+  return (
+    typeof entryRequire === 'function' &&
+    'options' in entryRequire &&
+    entryRequire.options === loader.options
+  )
 }
 
 /** A config load that threw, carrying the project modules it had resolved by then. */
@@ -60,10 +70,12 @@ export interface LoadedOpenSaasConfig {
  *
  * Each load evaluates the config file, and every module it reaches that an
  * earlier load of this function cached, from their current bytes, including
- * after a load that threw. Two cases are outside that: a module some other
- * loader left in the process-wide cache keeps that loader's copy, and a module
+ * after a load that threw. Three cases are outside that: a module some other
+ * loader left in the process-wide cache keeps that loader's copy, a module
  * first imported once the load has settled (from a plugin hook, or after a
- * rejected default export) stays cached.
+ * rejected default export) stays cached, and a project `.cjs` or `.mjs` file
+ * is loaded through Node's own module cache, which this cannot clear, so an
+ * edit to one is not seen until the process restarts.
  *
  * @example
  * ```typescript
@@ -76,11 +88,6 @@ export async function loadOpenSaasConfig(
 ): Promise<LoadedOpenSaasConfig> {
   const { alias, warnings } = resolveTsconfigAlias(cwd)
 
-  // Module caching is on only long enough to read the resolved import graph back
-  // off jiti's cache, which is Node's process-wide `require.cache`: that is why
-  // this deletes the config path and the entries this load added, and nothing
-  // else. jiti does not clean up after an async evaluation that rejects, so the
-  // eviction has to run on the failure path too.
   const jiti = createJiti(cwd, { interopDefault: true, alias, moduleCache: true })
   delete jiti.cache[configPath]
   const cachedBeforeLoad = new Set(Object.keys(jiti.cache))
@@ -93,21 +100,18 @@ export async function loadOpenSaasConfig(
 
   const settled = await jiti
     .import<{ default: OpenSaasConfig | Promise<OpenSaasConfig> }>(configPath)
-    // jiti's `interopDefault` doesn't unwrap an async `default` export, so the
-    // module's own default is awaited here.
     .then((module) => module.default)
     .then(
       (config) => ({ ok: true as const, config }),
       (error: unknown) => ({ ok: false as const, error }),
     )
 
-  // Cleared wherever it resolved to: a `node_modules` package still on its
-  // source form (a workspace link, a git dependency) goes through the same
-  // transform and caches exactly like a project file.
   const newlyCached = Object.keys(jiti.cache).filter(
     (modulePath) => !cachedBeforeLoad.has(modulePath),
   )
-  for (const modulePath of newlyCached) delete jiti.cache[modulePath]
+  for (const modulePath of newlyCached) {
+    if (isLoadedBy(jiti, jiti.cache[modulePath])) delete jiti.cache[modulePath]
+  }
 
   const resolvedModules = projectModules(newlyCached)
   if (!settled.ok) throw new ConfigLoadError(settled.error, resolvedModules)

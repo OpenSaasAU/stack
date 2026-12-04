@@ -9,26 +9,22 @@ import type { ImageMetadata, FileMetadata } from '@opensaas/stack-storage'
 
 const BOOT = 120_000
 
-/** Narrows away the silent-denial `null` every secured read and write can return. */
 function present<T>(value: T | null, what: string): T {
   if (value === null) throw new Error(`${what} returned null — denied, or not found`)
   return value
 }
 
-/** A stored upload always has a set of derived transformations to walk, even if empty. */
 function transformationsOf(upload: ImageMetadata): Record<string, { url: string }> {
   return upload.transformations ?? {}
 }
 
-/** A 1x1 PNG — small, and a real image, so sharp's transformations can run. */
-const PNG = Buffer.from(
+const ONE_PIXEL_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
   'base64',
 )
 
 const PDF = Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n%%EOF\n', 'utf8')
 
-/** Where the example's `localStorage()` providers write, relative to the project root. */
 const UPLOAD_ROOT = join(import.meta.dirname, '..', 'public', 'uploads')
 
 async function exists(path: string): Promise<boolean> {
@@ -40,11 +36,6 @@ async function exists(path: string): Promise<boolean> {
   }
 }
 
-/**
- * `serveUrl` is the public prefix the metadata records; the same basename lives
- * under `uploadDir`. Turning one into the other is how a test reaches the byte
- * the provider actually wrote.
- */
 function diskPathFor(url: string): string {
   const [, area, filename] = url.split('/').filter(Boolean)
   return join(UPLOAD_ROOT, area, filename)
@@ -54,7 +45,6 @@ describe('file and image uploads round-trip through the secured context', () => 
   let harness: TestContext<Context>
   const written: string[] = []
 
-  /** Remember every file an upload put on disk, derivatives included, to remove after. */
   function track(upload: ImageMetadata | FileMetadata): void {
     written.push(diskPathFor(upload.url))
     if ('transformations' in upload) {
@@ -66,8 +56,6 @@ describe('file and image uploads round-trip through the secured context', () => 
 
   beforeAll(async () => {
     const resolved = await config
-    // The generated context wires this in an app; a test on the harness passes
-    // the same surface, or a storage-backed field has nothing to write through.
     harness = await createTestContext<Context>(resolved, null, {
       storage: createStorageUtils(resolved),
     })
@@ -79,7 +67,7 @@ describe('file and image uploads round-trip through the secured context', () => 
   })
 
   it('uploads an image, stores its metadata, and writes the bytes', async () => {
-    const avatar = new File([new Uint8Array(PNG)], 'avatar.png', { type: 'image/png' })
+    const avatar = new File([new Uint8Array(ONE_PIXEL_PNG)], 'avatar.png', { type: 'image/png' })
 
     const created = present(
       await harness.context.db.User.create({
@@ -91,23 +79,21 @@ describe('file and image uploads round-trip through the secured context', () => 
     const stored = present(created.avatar, 'User.avatar')
     expect(stored.originalFilename).toBe('avatar.png')
     expect(stored.mimeType).toBe('image/png')
-    expect(stored.size).toBe(PNG.byteLength)
+    expect(stored.size).toBe(ONE_PIXEL_PNG.byteLength)
     expect(stored.url).toContain('/uploads/avatars/')
 
     const onDisk = diskPathFor(stored.url)
     track(stored)
     expect(await exists(onDisk)).toBe(true)
-    expect(await readFile(onDisk)).toEqual(PNG)
+    expect(await readFile(onDisk)).toEqual(ONE_PIXEL_PNG)
 
-    // The field declares thumbnail and profile transformations, so sharp ran
-    // and each derivative is on disk beside the original.
     const thumbnail = transformationsOf(stored).thumbnail
     if (thumbnail === undefined) throw new Error('thumbnail transformation missing')
     expect(await exists(diskPathFor(thumbnail.url))).toBe(true)
   })
 
   it('reads the stored image metadata back out of the database', async () => {
-    const avatar = new File([new Uint8Array(PNG)], 'second.png', { type: 'image/png' })
+    const avatar = new File([new Uint8Array(ONE_PIXEL_PNG)], 'second.png', { type: 'image/png' })
     const created = present(
       await harness.context.db.User.create({
         data: { name: 'Grace', email: 'grace@example.com', avatar },

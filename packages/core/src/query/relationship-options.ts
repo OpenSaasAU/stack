@@ -90,10 +90,6 @@ export async function getRelationshipOptions(
   const searchWhere = relationshipSearchWhere(config, relatedListKey, { search, labelReadable })
   const where = scope && searchWhere ? { AND: [scope, searchWhere] } : (scope ?? searchWhere)
 
-  // Virtual/computed label fields (resolved at read time via `resolveOutput`)
-  // have no backing database column, so passing them into `orderBy` fails
-  // Prisma validation and 500s the request. Fall back to ordering by `id` —
-  // always a real, orderable column — whenever the label field is virtual.
   const isVirtualLabel = labelFieldConfig?.type === 'virtual' || labelFieldConfig?.virtual === true
   const orderBy: Record<string, 'asc'> =
     isVirtualLabel || !labelReadable ? { id: 'asc' } : { [labelField]: 'asc' }

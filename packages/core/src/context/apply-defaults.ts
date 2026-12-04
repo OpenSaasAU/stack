@@ -32,18 +32,13 @@ export function applyCreateDefaults(
   for (const [fieldKey, fieldConfig] of Object.entries(fieldConfigs)) {
     if (fieldConfig.virtual) continue
     if (fieldKey === 'id') continue
-    // Relationships carry connect/create payloads, not literal defaults.
     if (fieldConfig.type === 'relationship') continue
     if (!('defaultValue' in fieldConfig) || fieldConfig.defaultValue === undefined) continue
 
-    // Only fill OMITTED (`undefined`) keys — an explicitly-provided value,
-    // including explicit `null`, must survive untouched.
     if (resolvedData[fieldKey] !== undefined) continue
 
     const defaultValue = fieldConfig.defaultValue
 
-    // `{ kind: 'now' }` requests the DB-level `@default(now())`, not a literal
-    // value — injecting the sentinel object itself would corrupt the payload.
     if (isNowSentinel(defaultValue)) continue
 
     resolvedData[fieldKey] = cloneDefault(defaultValue)

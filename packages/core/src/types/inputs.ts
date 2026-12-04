@@ -36,12 +36,6 @@ type ColumnInput<
     ? ColumnInputTypes<C, K>[F]
     : never
 
-/**
- * A column required on create: non-nullable with no default of any kind.
- * A foreign-key column is never required here — the relation member carries
- * that obligation instead, so a caller is not asked for both spellings of the
- * same value.
- */
 type RequiredCreateColumn<C, R extends RemainderBase, K extends keyof R & string> = {
   [F in Exclude<WritableColumn<C, R, K>, ForeignKeyColumn<C, K>>]: null extends ColumnInputTypes<
     C,
@@ -61,12 +55,6 @@ type ForeignKeyOf<C, K extends string, Rel> = Rel extends keyof RelationsOf<C, K
     : never
   : never
 
-/**
- * A relation required on create: its foreign-key column is non-nullable and
- * carries no default, so there is no way to insert the row without naming the
- * related record (ADR-0058's read/write asymmetry — required to write,
- * nullable to read).
- */
 type RequiredCreateRelation<C, K extends string> = {
   [Rel in OwnedRelationKey<C, K>]: null extends ColumnInputTypes<C, K>[ForeignKeyOf<C, K, Rel> &
     keyof ColumnInputTypes<C, K>]
@@ -76,12 +64,6 @@ type RequiredCreateRelation<C, K extends string> = {
       : Rel
 }[OwnedRelationKey<C, K>]
 
-/**
- * What a relation accepts on a write. `connect` is engine-owned sugar for a
- * scalar foreign-key assignment and is legal only on the side that owns the
- * column; clearing the edge is `null` on the same field, not a `disconnect`
- * (ADR-0050).
- */
 type RelationInput<C, K extends string, Rel> = null extends ColumnInputTypes<C, K>[ForeignKeyOf<
   C,
   K,

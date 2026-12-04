@@ -63,7 +63,6 @@ describe('label seam', () => {
 
     it('falls back to id when the resolved field is missing from the row', () => {
       const listConfig = makeListConfig({ name: { type: 'text' } })
-      // e.g. stripped by field-level access
       expect(getItemLabel(listConfig, { id: 'row-1' })).toBe('row-1')
     })
 

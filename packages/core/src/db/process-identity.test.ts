@@ -6,7 +6,6 @@ import {
   processStartTime,
 } from './process-identity.js'
 
-/** No pid namespace on any supported platform runs this many processes at once. */
 const UNUSED_PID = 2 ** 30
 
 describe('isProcessAlive', () => {
@@ -28,9 +27,6 @@ describe('processStartTime', () => {
     }
 
     if (observed === undefined) throw new Error('expected a start time on this platform')
-    // This process has been running since before this assertion, and started
-    // within the lifetime of this test run — a generous window either side
-    // absorbs the two platforms' different measurement error.
     expect(observed).toBeLessThanOrEqual(Date.now())
     expect(observed).toBeGreaterThan(Date.now() - 24 * 60 * 60 * 1000)
   })
@@ -62,7 +58,7 @@ describe('identifiesLiveProcess', () => {
 
   test('rejects a live pid whose recorded start time does not match', () => {
     const observed = processStartTime(process.pid)
-    if (observed === undefined) return // unsupported platform: nothing to reject on
+    if (observed === undefined) return
 
     expect(identifiesLiveProcess({ pid: process.pid, startedAt: observed - 60 * 60 * 1000 })).toBe(
       false,

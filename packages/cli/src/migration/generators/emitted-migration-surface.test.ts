@@ -6,8 +6,6 @@ import ts from 'typescript'
 import { afterAll, describe, expect, it } from 'vitest'
 import { MigrationGenerator } from './migration-generator.js'
 import type { MigrationOutput, MigrationSession } from '../types.js'
-// Core is reached through its source, not its package name: `@opensaas/stack-core`
-// resolves to `dist`, and this suite must run against the tree it is testing.
 import { config as defineConfig, list } from '../../../../core/src/config/index.js'
 import * as coreFields from '../../../../core/src/fields/index.js'
 import { deriveContract } from '../../../../core/src/contract/index.js'
@@ -20,12 +18,6 @@ import type { ListConfig, OpenSaasConfig, TypeInfo } from '../../../../core/src/
 const here = path.dirname(fileURLToPath(import.meta.url))
 const packageRoot = path.resolve(here, '../../..')
 
-/**
- * The Prisma 7 configuration surface the stack no longer accepts, and the
- * commands that went with it — the same classes `emitted-prisma-surface.test.ts`
- * sweeps for the feature wizard (#1423), reached here through the migration
- * assistant instead (#1425).
- */
 const DEAD_SURFACE: Array<{ pattern: RegExp; fix: string }> = [
   { pattern: /prismaClientConstructor/g, fix: 'the runtime builds its own client' },
   { pattern: /@prisma\/adapter-[a-z0-9-]+/g, fix: 'driver adapters are gone' },
@@ -56,13 +48,10 @@ function parseErrors(name: string, source: string): string[] {
     true,
     ts.ScriptKind.TSX,
   )
-  // `parseDiagnostics` is internal but stable, and it is the only way to ask
-  // the compiler "did this text parse?" without building a Program.
   const diagnostics = (file as unknown as { parseDiagnostics: ts.Diagnostic[] }).parseDiagnostics
   return diagnostics.map((d) => ts.flattenDiagnosticMessageText(d.messageText, ' '))
 }
 
-/** The body of the emitted `lists: { ... }` block, as source text, or `null` if it declares none. */
 function listsProperty(source: string): string | null {
   const file = ts.createSourceFile('config.tsx', source, ts.ScriptTarget.ESNext, true)
   let found: string | null = null
@@ -94,12 +83,6 @@ function entryCount(body: string): number {
   return count
 }
 
-/**
- * `@opensaas/stack-cli`'s own dependency graph, which is what the emitted
- * module can resolve when evaluated from inside this package. An import of
- * anything else (`@opensaas/stack-auth`, say, for the auth-enabled cases) feeds
- * the top-level `plugins` block, not a list field, and is dropped along with it.
- */
 const cliManifest = JSON.parse(readFileSync(path.join(packageRoot, 'package.json'), 'utf8')) as {
   dependencies?: Record<string, string>
   devDependencies?: Record<string, string>
@@ -134,12 +117,6 @@ function boundNames(importLines: string[]): Set<string> {
   )
 }
 
-/**
- * A name the emitted lists reference but no import supplies — `list` and the
- * field builders, which the module always imports for itself, so this exists
- * only for parity with the feature suite's evaluation strategy rather than
- * assuming the emitted shape forever.
- */
 function hostPrelude(importLines: string[]): string {
   const bound = boundNames(importLines)
   const missing = (names: string[]) => names.filter((name) => !bound.has(name))
@@ -153,21 +130,12 @@ function hostPrelude(importLines: string[]): string {
     .join('\n')
 }
 
-/**
- * Everything the emitted module declares before `export default config(` —
- * its imports and the `isOwner` access helper, when `models_with_owner`
- * triggers one. The `lists` block references `isOwner` by name, so it must be
- * in scope for evaluation exactly as it is in the real config file.
- */
 function prelude(configContent: string): string[] {
   const cutoff = configContent.indexOf('export default config(')
   const text = cutoff >= 0 ? configContent.slice(0, cutoff) : configContent
   return text.split('\n')
 }
 
-// Scratch files live inside the package (not os.tmpdir()) so jiti's module
-// resolution for `@opensaas/stack-core` walks up to this package's own
-// node_modules, exactly as it does for a real project's config.
 const scratchRoot = mkdtempSync(path.join(packageRoot, 'tests', 'tmp-migration-surface-'))
 
 afterAll(() => {
@@ -207,15 +175,6 @@ ${body}
   return module.lists
 }
 
-/**
- * A relationship's target list is not always declared in this output: when
- * `enable_auth` + `skip_auth_models` drop the introspected `User` list, the
- * auth plugin injects its own `User` list at real generate-time (CLAUDE.md's
- * documented pattern) — this evaluation never runs plugins, so a minimal
- * stand-in closes the same gap here. It carries no fields of its own; the
- * framework's synthetic back-relation is enough to make a list-only ref
- * resolve.
- */
 function withStandInTargets(
   declared: Record<string, unknown>,
 ): Record<string, ListConfig<TypeInfo>> {
@@ -236,7 +195,6 @@ function withStandInTargets(
   return lists
 }
 
-/** Every refusal the CLI collects before it writes anything, in `generate`'s order. */
 function refusals(config: OpenSaasConfig): string[] {
   const messages = [
     ...validateConfigFields(config).map((error) => error.message),
@@ -260,18 +218,6 @@ function projectDir(name: string): string {
   return dir
 }
 
-/**
- * A representative schema, not an exhaustive one: an enum (→ `select()`), a
- * required/optional/unique scalar, a `Decimal` carrying `@db.Decimal(p, s)`, a
- * `Float` (→ the decimal.js warning), and a many-to-one relationship declared
- * the way Prisma's own generator writes it. `author` deliberately has no
- * matching `posts Post[]` back-reference on `User` and no `authorId` scalar
- * line: the regex introspector's back-reference matching and its handling of
- * a bare `Model[]` field with no `@relation` of its own are pre-existing,
- * unrelated defects (see the Prisma back-reference limits noted in
- * `PrismaIntrospector`), not the dead Prisma 7 surface this suite exists to
- * catch — exercising them here would make failures here ambiguous.
- */
 const FULL_SCHEMA = `datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
@@ -353,9 +299,6 @@ const CASES = [
     default_access: 'public-read-auth-write',
     models_with_owner: ['Post'],
   }),
-  // `skip_auth_models` drops the introspected User/Account/Session/Verification
-  // lists so they don't collide with the auth plugin's own — the wizard's
-  // documented answer for this combination, not something this suite invents.
   prismaSession('auth-email-password', fullSchemaDir, {
     db_provider: 'postgresql',
     enable_auth: true,
@@ -373,8 +316,6 @@ const CASES = [
     enable_auth: false,
     admin_base_path: '/dashboard',
   }),
-  // A stale `db_provider` answer from before the wizard narrowed its options
-  // to Postgres-only must not resurrect a dead provider in the output.
   prismaSession('stale-non-postgres-answer', fullSchemaDir, {
     db_provider: 'sqlite',
     enable_auth: false,
@@ -426,15 +367,6 @@ describe('the config the migration assistant emits', () => {
     },`)
   })
 
-  /**
-   * Parsing is not loading: a config naming a removed field or an unloadable
-   * relation still parses cleanly. What decides whether a user can use the
-   * emitted config is the chain `opensaas generate` runs before it writes
-   * anything — the same chain `emitted-prisma-surface.test.ts` runs for the
-   * feature wizard. It runs here, over the evaluated list declarations, for
-   * every case that declares lists; the two schema-less cases contribute only
-   * the assertion that they declare none.
-   */
   it.each(CASES)('loads — passes the CLI’s pre-write validation for $name', async ({ name }) => {
     const output = await OUTPUTS.get(name)!
     const declared = await evaluateLists(name, output.configContent)
@@ -460,13 +392,6 @@ describe('the config the migration assistant emits', () => {
   })
 })
 
-/**
- * The Keystone path emits a targeted migration guide (prose plus diffs), not a
- * config module — there is no `lists` block to evaluate, so this side of the
- * suite is the dead-surface sweep plus the specific strings the guide must and
- * must not carry, mirroring the second describe block in
- * `emitted-prisma-surface.test.ts` for the MCP server's own static guidance.
- */
 const keystoneNoSchemaDir = projectDir('keystone-no-schema')
 
 function keystoneSession(
@@ -575,10 +500,6 @@ describe('the guide the migration assistant emits for a Keystone project', () =>
     expect(output.configContent).toContain('### Many-to-Many Relationships')
     expect(output.configContent).not.toContain('joinTableNaming')
 
-    // The fenced block is exactly one `PostTag: list({ ... }),` property
-    // assignment — embed it in an object literal alongside the Post/Tag
-    // lists it references, and load the whole thing exactly as the CLI's
-    // own pre-write validation would.
     const match = output.configContent.match(/```typescript\n(PostTag:[\s\S]*?)\n```/)
     expect(match).not.toBeNull()
 

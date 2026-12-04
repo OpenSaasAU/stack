@@ -1,8 +1,3 @@
-/**
- * Script to create a new user with email and password
- * Run with: pnpm seed
- */
-
 import { auth } from './lib/auth'
 
 async function createUser() {
@@ -16,7 +11,6 @@ async function createUser() {
   console.log(`Name: ${name}`)
 
   try {
-    // Create user using Better Auth
     const result = await auth.api.signUpEmail({
       body: {
         email,

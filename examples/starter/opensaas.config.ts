@@ -2,21 +2,11 @@ import { config, list } from '@opensaas/stack-core'
 import { text, relationship, select, timestamp, password } from '@opensaas/stack-core/fields'
 import type { AccessControl } from '@opensaas/stack-core'
 import type { Lists } from '@/.opensaas/lists'
-/**
- * Access control helpers
- *
- * The session shape these read is declared in `types/session.d.ts`, which
- * augments `Session` from `@opensaas/stack-core`.
- */
 
-// Typed by its parameter rather than as a whole `: AccessControl`, with an
-// explicit `boolean` return: it is reused for field-level access, which cannot
-// honour a row filter.
 const isSignedIn = ({ session }: Parameters<AccessControl>[0]): boolean => {
   return !!session
 }
 
-// Scopes rows, so it is used only at the operation level.
 const isAuthor: AccessControl = ({ session }) => {
   if (!session) return false
   return {
@@ -24,9 +14,6 @@ const isAuthor: AccessControl = ({ session }) => {
   }
 }
 
-// The per-field counterpart of `isAuthor`. The admin UI's inline-edit check
-// calls field-level `update` rules without an `item` and treats a throw as
-// "let the per-row check at commit time decide", hence the `!`.
 const isAuthorOfItem = ({ session, item }: Parameters<AccessControl>[0]): boolean => {
   return !!session && session.userId === item!.authorId
 }
@@ -35,9 +22,6 @@ const isOwner = ({ session, item }: Parameters<AccessControl>[0]): boolean => {
   return !!session && session.userId === item?.id
 }
 
-/**
- * OpenSaas Configuration
- */
 export default config({
   db: {
     provider: 'postgresql',
@@ -55,9 +39,6 @@ export default config({
         }),
         password: password({
           validation: { isRequired: true },
-          // The hash is never needed on an ordinary read path — an auth
-          // implementation calls `.compare()` through its own `context.sudo()`
-          // read instead (see ADR-0036 in the OpenSaaS Stack repo).
           access: { read: () => false },
         }),
         posts: relationship({
@@ -67,13 +48,9 @@ export default config({
       },
       access: {
         operation: {
-          // Anyone can query users (for displaying author names)
           query: () => true,
-          // Anyone can create a user (sign up)
           create: () => true,
-          // Only update your own user record
           update: isOwner,
-          // Only delete your own user record
           delete: isOwner,
         },
       },
@@ -103,8 +80,6 @@ export default config({
         }),
         internalNotes: text({
           ui: { displayMode: 'textarea' },
-          // Only the author can read/write internal notes. There is no `item`
-          // yet on create, so "signed in" is the create-time check.
           access: {
             read: isAuthorOfItem,
             create: isSignedIn,
@@ -126,36 +101,28 @@ export default config({
       },
       access: {
         operation: {
-          // Non-authenticated users can only see published posts
-          // Authenticated users can see all posts
           query: ({ session }) => {
             if (!session) {
               return { status: { equals: 'published' } }
             }
             return true
           },
-          // Must be signed in to create
           create: isSignedIn,
-          // Only author can update
           update: isAuthor,
-          // Only author can delete
           delete: isAuthor,
         },
       },
       hooks: {
-        // Auto-set publishedAt when status changes to published
         resolveInput: async ({ operation, resolvedData, item, context }) => {
           const data = { ...resolvedData }
           if (operation === 'create' && !data.author && !data.authorId && context.session?.userId) {
             data.author = { connect: { id: context.session.userId } }
           }
-          // If changing status to published and publishedAt isn't set yet
           if (data.status === 'published' && !item?.publishedAt) {
             data.publishedAt = new Date().toISOString()
           }
           return data
         },
-        // Example validation: title must not contain "spam"
         validateInput: async (args) => {
           if (args.operation === 'delete') return
           const { resolvedData, addValidationError } = args
@@ -167,7 +134,6 @@ export default config({
             addValidationError('Title cannot contain the word "spam"')
           }
         },
-        // Example beforeOperation: log the operation
         beforeOperation: async (args) => {
           if (args.operation === 'create') {
             console.log(`About to ${args.operation} post: new`)
@@ -175,7 +141,6 @@ export default config({
             console.log(`About to ${args.operation} post:`, args.item?.id)
           }
         },
-        // Example afterOperation: log the result
         afterOperation: async (args) => {
           if (args.operation === 'create' || args.operation === 'update') {
             console.log(`Successfully ${args.operation}d post:`, args.item.id)
@@ -189,19 +154,12 @@ export default config({
 
   session: {
     getSession: async () => {
-      // This is a mock for the example
-      // In a real app, this would integrate with your auth system
-      // For now, return null (not authenticated)
       return null
     },
   },
 
   ui: {
     basePath: '/admin',
-    // Demonstrates the token pipeline end-to-end: a brand color (any valid CSS
-    // color string — hex here) and a next/font family both flow through to the
-    // admin's buttons, focus rings, and text. `--font-inter` is provided by
-    // next/font in app/layout.tsx.
     theme: {
       preset: 'modern',
       colors: {

@@ -1,16 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { signUp, generateTestUser } from '../utils/auth.js'
 
-/**
- * Filter builder input UI (issue #731, part of #728; layered on the #730 filter
- * engine / ADR-0017).
- *
- * These specs drive the REAL Filter builder bar in the admin list view (#2249)
- * and assert each committed chip writes the `?search=` filter query the secured
- * server-side engine consumes, narrowing the table to the matching,
- * access-scoped rows. (05-filter.spec.ts types the query
- * straight into the URL; this exercises the UI that produces it.)
- */
 test.describe('Filter builder input UI', () => {
   let testUser: ReturnType<typeof generateTestUser>
 
@@ -19,11 +9,6 @@ test.describe('Filter builder input UI', () => {
     await signUp(page, testUser)
   })
 
-  /**
-   * Post.slug is unique across the whole database the specs share, and
-   * 05-filter.spec.ts creates the same fruit before this file runs, so every
-   * slug here is suffixed with the per-attempt user (unique across retries too).
-   */
   const slug = (base: string) => `${base}-${testUser.email.split('@')[0]}`
 
   async function createPost(
@@ -45,12 +30,6 @@ test.describe('Filter builder input UI', () => {
     await page.waitForURL(/\/admin\/post$/, { timeout: 10000 })
   }
 
-  /**
-   * The table cells whose exact text is the given title (the title column).
-   * 05-filter.spec.ts creates the same titles against the database these specs
-   * share, so a visibility assertion takes `.first()` and a count assertion
-   * expects zero.
-   */
   function titleCell(page: Page, title: string) {
     return page.getByRole('cell', { name: title, exact: true })
   }

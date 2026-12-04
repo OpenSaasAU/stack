@@ -42,10 +42,6 @@ import {
   type RowLockIdentity,
   type RowLockLane,
 } from '../secured/lock.js'
-// NOTE: `index.ts` imports from this module too — this is an intentional cyclic
-// dependency. It is safe because `buildDbDelegate` is only INVOKED at write
-// time (never during module evaluation), so by the time it runs the export is
-// fully initialised.
 import { buildDbDelegate, rebindDb } from './index.js'
 import {
   invalidatesSessionVocabularyOf,
@@ -101,21 +97,6 @@ export interface WriteStrategy {
   ): Promise<OrmRow | null>
 }
 
-/**
- * Run `fn` inside ONE transaction (ADR-0010).
- *
- * With no `opener`, `fn` runs directly against the handle it was given. Hook
- * ordering and arguments are identical either way, but only a real transaction
- * carries the rollback guarantee.
- *
- * Known limits — the absent opener does not by itself mean an enclosing
- * transaction is open. It covers two shapes and cannot tell them apart:
- * a Joined write, the Unowned join of ADR-0028, whose context was rebound to a
- * transaction someone else opened; and a context assembled without a Prisma 8
- * client at all — a hand-built ORM double — where nothing is open around the
- * write and it simply has no rollback guarantee. The signal that a write is
- * joined is `existingOwner` in {@link runWritePipeline}, not this parameter.
- */
 async function runInTransaction(
   opener: TransactionOpener | undefined,
   ormHandle: OrmClient,
@@ -125,11 +106,6 @@ async function runInTransaction(
   return opener((opened) => fn(opened.ormHandle, opened.rowLock))
 }
 
-/**
- * Thrown inside the write's transaction when the write ends as `null` after its
- * hooks already ran, so their writes roll back with it. Caught at the
- * transaction boundary and answered as `null`; never reaches the caller.
- */
 class WriteAbandonedSignal extends Error {
   constructor() {
     super('The write produced no row after its hooks ran.')
@@ -137,14 +113,6 @@ class WriteAbandonedSignal extends Error {
   }
 }
 
-/**
- * Warn once per (list, operation) when a write has neither an opener of its
- * own nor an enclosing transaction to join — a context built without
- * `getContext`'s `client` argument (#1273). `context.transaction()` refuses
- * this shape outright (`TransactionUnavailableError`); a plain `context.db`
- * write has no such terminal to refuse from, so it still runs — directly
- * against the handle, with no rollback guarantee — but no longer silently.
- */
 function warnNoTransactionCapability(listName: string, operation: WriteOperation): void {
   warnOnce(
     `no-transaction:${listName}.${operation}`,
@@ -192,13 +160,6 @@ export async function runWritePipeline(args: WritePipelineArgs): Promise<Visible
   const { ormHandle, listName, listConfig, context, config, inputData, strategy } = args
   const ops = await whereCombinators()
 
-  // ── Pre-transaction access gate (#590) ──────────────────────────────────────
-  // Resolves the top-level target + access OUTSIDE the transaction so a denied
-  // write short-circuits to `null` WITHOUT firing beforeTransaction/
-  // afterTransaction — a denied write takes no external action, so the
-  // boundary hooks must not run. The result feeds `preResolvedTarget` and is
-  // REUSED inside the transaction rather than re-resolved, keeping the target
-  // read exactly once (#569).
   let gate: TargetResolution
   try {
     gate = await strategy.resolveTarget(writeCollection(ormHandle, listName), ops, context)
@@ -206,8 +167,6 @@ export async function runWritePipeline(args: WritePipelineArgs): Promise<Visible
       return null
     }
 
-    // A payload-shape refusal, after the access gate so a denied caller learns
-    // nothing about this list's fields from it (ADR-0031).
     refuseNestedRelationInput(listName, config, inputData)
   } catch (err) {
     context._transactionOwner?.poison(err)
@@ -222,32 +181,14 @@ export async function runWritePipeline(args: WritePipelineArgs): Promise<Visible
     originalItem: gate.originalItem,
   })
 
-  // ── Transaction ownership for the transaction-boundary hooks (ADR-0028) ────
-  // A context carrying `_transactionOwner` is JOINING an enclosing transaction
-  // it did not open — defer to that owner even if this context could open one.
-  // Otherwise this write becomes the owner: the registry every joined write
-  // below it enqueues into.
   const existingOwner = context._transactionOwner
   const opener = existingOwner ? undefined : context._transactionOpener
-  // Neither joining an enclosing transaction nor able to open one of its own —
-  // the silently non-transactional shape #1273 exists to flag (see
-  // `warnNoTransactionCapability`).
   if (existingOwner === undefined && opener === undefined) {
     warnNoTransactionCapability(listName, strategy.operation)
   }
   const ownedRegistry = opener ? new TransactionRegistry() : undefined
   const transactionOwnerForBody = existingOwner ?? ownedRegistry
 
-  // ── Bracket the transaction with beforeTransaction/afterTransaction (#590) ──
-  // afterTransaction fires when the transaction settles, deferred to the owner
-  // for a joined write (ADR-0028, symmetric-bracket rule). Its context is
-  // rebound to the BASE client (ADR-0028, issue #1348): `context` itself is
-  // already transaction-bound on a joined write (it is the context the caller
-  // handed to `context.db.*`, rebound by an enclosing
-  // `bindContextToTransaction`/`context.transaction()`), and a compensating
-  // write must be reachable after that transaction closes. `beforeTransaction`
-  // keeps running through `context` as given — see `runWithTransactionBoundary`'s
-  // own param doc for why that one is deliberately left alone.
   return runWithTransactionBoundary({
     config,
     involvedLists,
@@ -263,13 +204,10 @@ export async function runWritePipeline(args: WritePipelineArgs): Promise<Visible
             {
               ...args,
               ormHandle: tx,
-              // Reuse the pre-transaction target resolution (#569 call-count semantics).
               preResolvedTarget: gate,
               onTargetLocked: (lockedItem) => {
                 for (const involved of involvedLists) involved.originalItem = lockedItem
               },
-              // Rebind context.db/ormHandle to `tx` (ADR-0010 atomicity) and carry the
-              // transaction owner (ADR-0028) — see bindContextToTransaction below.
               context: bindContextToTransaction(args, tx, transactionOwnerForBody, openedLock),
             },
             ops,
@@ -293,12 +231,6 @@ export async function runWritePipeline(args: WritePipelineArgs): Promise<Visible
   })
 }
 
-/**
- * Take the row lock on an update/delete target, then resolve the target again
- * under it so `originalItem`, item-based access rules and the Access Filter all
- * see the row as it is while no one else can change it (ADR-0078). A row that is
- * gone, or no longer in scope, resolves to `denied`.
- */
 async function lockTarget(
   args: WritePipelineArgs,
   collection: WriteCollection,
@@ -322,46 +254,12 @@ async function lockTarget(
   }
   const key = originalItem[identity.column]
   if (typeof key !== 'string' && typeof key !== 'number') return gated
-  // `forUpdate` on an update deadlocks against a child INSERT's foreign-key lock (ADR-0078).
   const strength = args.strategy.operation === 'update' ? 'forNoKeyUpdate' : 'forUpdate'
   const held = await lane.lock(args.listName, identity, [key], strength)
   if (held.length === 0) return { status: 'denied' }
   return args.strategy.resolveTarget(collection, ops, args.context)
 }
 
-/**
- * Build an {@link AccessContext} whose `db`/`ormHandle` target the transaction
- * client `tx`, so a `context.db` write a hook performs runs inside — and rolls
- * back with — this write's transaction (ADR-0010).
- *
- * Spreads the request context and overrides only what a transaction rebind
- * must change, so a member added to `AccessContext` later is carried by
- * default instead of by remembering to list it here (#1345).
- *
- * The access-controlled `db` delegates capture their Prisma client at
- * construction, so swapping `context.ormHandle` alone would not rebind `db` —
- * we rebuild the delegates against `tx` via {@link buildDbDelegate}. Plugin
- * runtimes are NOT re-executed.
- *
- * `transactionOwner` (ADR-0028) is carried onto the rebuilt context so a hook's
- * own `context.db` write defers its transaction-boundary bracket to that owner
- * instead of firing eagerly.
- *
- * `_baseContext` (issue #1348) is set explicitly rather than left to the
- * spread: `context` IS the base when it carries none of its own, so a
- * transaction rebind one level deep must record `context` itself as the
- * ancestor a further-nested joined write's `afterTransaction` resolves
- * against (see {@link resolveAfterTransactionContext}) — the spread alone
- * would just carry `undefined` forward.
- *
- * `_transactionOpener` is explicitly cleared: a context rebound to a
- * transaction runs directly against the handle it was given, never opening a
- * second one of its own.
- *
- * The lock lane (ADR-0047) is the one bound to `tx`: the lane of the transaction
- * this write opened, or — on a joined write, where `tx` is the handle the
- * context already had — the enclosing owner's.
- */
 function bindContextToTransaction(
   args: WritePipelineArgs,
   tx: OrmClient,
@@ -379,28 +277,10 @@ function bindContextToTransaction(
     _baseContext: context._baseContext ?? context,
   }
   bindSessionReadOnly(txContext)
-  // Rebuild `db` against `tx`, referencing `txContext` itself so hooks reached
-  // through it see the transactional context.
   txContext.db = buildDbDelegate(config, tx, txContext)
   return withSingletonProbe(withOwnSessionVocabulary(txContext, config))
 }
 
-/**
- * The context a write's `afterTransaction` bracket actually runs with
- * (ADR-0028, issue #1348). `context` unchanged when it already IS the base
- * (`_baseContext` unset — the top-level path, bit-for-bit as before). On a
- * joined write, rebuilds `db`/`ormHandle` against the ancestor `_baseContext`
- * names — never a transaction client, which may already be closed by flush
- * time — while otherwise spreading `context` AS GIVEN, so this write's own
- * `session`/`_isSudo`/`plugins` survive: a write issued through
- * `tx.sudo()`/`tx.withSession()` must keep that elevation for its own
- * `afterTransaction`, not fall back to the pre-elevation context the
- * enclosing transaction was originally opened with.
- *
- * Deliberately NOT used for `beforeTransaction` — see
- * {@link runWithTransactionBoundary}'s own param doc for why that one keeps
- * running through `context` as given.
- */
 function resolveAfterTransactionContext(
   context: AccessContext,
   config: OpenSaasConfig,
@@ -435,12 +315,6 @@ interface WrittenRow {
   raw: OrmRow
 }
 
-/**
- * The body of one secured write, executed against the transaction client `tx`
- * (passed in as `args.ormHandle`). Returns `null` for the silent-failure cases and
- * the Field-Visibility-filtered row otherwise. Any throw here propagates out of
- * `runInTransaction` and rolls the transaction back.
- */
 async function runWriteInTransaction(
   args: WritePipelineArgs,
   ops: WhereCombinators,
@@ -449,10 +323,6 @@ async function runWriteInTransaction(
   const { operation } = strategy
   const collection = writeCollection(tx, listName)
 
-  // ── Phase 1: resolve target + operation-level access ──────────────────────
-  // Reuses `preResolvedTarget` from the pre-transaction gate rather than
-  // reading the target twice; falls back to resolving here when invoked
-  // directly (e.g. a unit test) without that bracket.
   const gated = args.preResolvedTarget ?? (await strategy.resolveTarget(collection, ops, context))
   const resolution = await lockTarget(args, collection, ops, gated)
   if (resolution.status === 'denied') {
@@ -462,7 +332,6 @@ async function runWriteInTransaction(
   const { originalItem, scope } = resolution
   args.onTargetLocked?.(originalItem)
 
-  // ── Delete path: skip input phases, run only validate/field-validate ────────
   if (!strategy.runInputPhases) {
     return runDeletePath({
       ormHandle: tx,
@@ -478,16 +347,11 @@ async function runWriteInTransaction(
     })
   }
 
-  // Only create/update reach here (delete short-circuited above); narrow so
-  // field-hook helpers receive a 'create' | 'update' value.
   const writeOp: 'create' | 'update' = operation === 'create' ? 'create' : 'update'
 
-  // `inputData` is always present here; `?? {}` is only a defensive fallback.
   const input = inputData ?? {}
   const callerInput = snapshotCallerInput(input)
 
-  // ── Phases 2–4: transform + validate span (Hook Pipeline glossary, CONTEXT.md) ──
-  // THROWS `ValidationError` on any validation failure (never silent).
   const { resolvedData, splitData, defaultedFields } = await hookPipeline.run({
     operation: writeOp,
     listName,
@@ -499,12 +363,8 @@ async function runWriteInTransaction(
     defaults: { timestampNativeType: config.db.defaults?.timestamp?.nativeType },
   })
 
-  // The same payload-shape refusal, over what the hooks produced: a
-  // `resolveInput` that assembles a relation payload writes it into
-  // the resolved data, which the pre-transaction check could not see.
   refuseNestedRelationInput(listName, config, splitData)
 
-  // ── Phase 5: filter writable fields (field-level access, skip if sudo) ──────
   const data = await filterWritableFields(splitData, writeOp, {
     session: context.session,
     item: originalItem,
@@ -515,10 +375,6 @@ async function runWriteInTransaction(
     defaultedFields,
   })
 
-  // ── Phase 5.5: relationship resolution (ADR-0050) ──────────────────────────
-  // `connect` becomes a foreign key once the reachability query says the caller
-  // may see that row, and `null` clears the same column. An unreachable target
-  // is the silent `null` every other denial is, before `beforeOperation` runs.
   const linked = await lowerRelationInput({
     listName,
     config,
@@ -535,7 +391,6 @@ async function runWriteInTransaction(
     assertNonNullColumns(listName, listConfig, config, operation, writeData)
   }
 
-  // ── Phase 6: field-level beforeOperation (side effects only) ────────────────
   await executeFieldBeforeOperationHooks(
     input,
     resolvedData,
@@ -546,7 +401,6 @@ async function runWriteInTransaction(
     originalItem,
   )
 
-  // ── Phase 7: list-level beforeOperation ─────────────────────────────────────
   await executeBeforeOperation(
     listConfig.hooks,
     operation === 'create'
@@ -567,18 +421,10 @@ async function runWriteInTransaction(
         },
   )
 
-  // ── Phase 8: DB write ───────────────────────────────────────────────────────
   const item = await strategy.persist(collection, ops, scope, writeData)
-  // The scope matched nothing this time: the target was read under the same
-  // predicate moments earlier in this transaction, so the row is gone —
-  // dropped by a `beforeOperation` hook's own write, typically. `null` is
-  // denied-or-gone on every terminal. The hooks that already ran are rolled
-  // back with the write, and no after-hook fires for a write that did not
-  // happen.
   if (item === null) throw new WriteAbandonedSignal()
   context._invalidateSessionVocabulary?.()
 
-  // ── Phase 9: list-level afterOperation ──────────────────────────────────────
   await executeAfterOperation(
     listConfig.hooks,
     operation === 'create'
@@ -594,7 +440,6 @@ async function runWriteInTransaction(
           listKey: listName,
           operation: 'update',
           inputData: input,
-          // Non-null for update (fetched in Phase 1); cast narrows the type.
           originalItem: originalItem as Record<string, unknown>,
           item,
           resolvedData,
@@ -602,7 +447,6 @@ async function runWriteInTransaction(
         },
   )
 
-  // ── Phase 10: field-level afterOperation (side effects only) ────────────────
   await executeFieldAfterOperationHooks(
     item,
     input,
@@ -611,10 +455,9 @@ async function runWriteInTransaction(
     writeOp,
     context,
     listName,
-    originalItem, // undefined for create, original row for update
+    originalItem,
   )
 
-  // ── Phase 11: Field Visibility (filter readable fields + resolveOutput) ─────
   const binding = {
     listName,
     listConfig,
@@ -627,11 +470,6 @@ async function runWriteInTransaction(
   return { visible, raw: item }
 }
 
-/**
- * The delete tail of the pipeline: skips the input-shaping phases and runs
- * only validate/field-validate before the DB delete, then the after-hooks.
- * Returns the deleted row through the Field Visibility pass.
- */
 async function runDeletePath(args: {
   ormHandle: OrmClient
   listName: string
@@ -660,13 +498,10 @@ async function runDeletePath(args: {
   const item = originalItem as Record<string, unknown>
   const binding = { listName, listConfig, ormHandle, context, config, rebindDb: rebindDb(config) }
 
-  // Before any hook: a `beforeOperation` clearing the row's children must not
-  // change what the return computes over (ADR-0081).
   const lockedRead = writeReturnReadsRelations(binding)
     ? await readWrittenRow(binding, item.id)
     : undefined
 
-  // ── Phase 3: list-level validate (delete) ──────────────────────────────────
   await executeValidate(listConfig.hooks, {
     listKey: listName,
     operation: 'delete',
@@ -674,7 +509,6 @@ async function runDeletePath(args: {
     context,
   })
 
-  // ── Phase 3.5: field-level validate (delete) ────────────────────────────────
   await executeFieldValidateHooks(
     undefined,
     undefined,
@@ -685,7 +519,6 @@ async function runDeletePath(args: {
     item,
   )
 
-  // ── Phase 6: field-level beforeOperation (delete) ───────────────────────────
   await executeFieldBeforeOperationHooks(
     {},
     {},
@@ -696,7 +529,6 @@ async function runDeletePath(args: {
     item,
   )
 
-  // ── Phase 7: list-level beforeOperation (delete) ────────────────────────────
   await executeBeforeOperation(listConfig.hooks, {
     listKey: listName,
     operation: 'delete',
@@ -706,12 +538,10 @@ async function runDeletePath(args: {
 
   const read = lockedRead ?? (await readWrittenRow(binding, item.id))
 
-  // ── Phase 8: DB delete ──────────────────────────────────────────────────────
   const deleted = await strategy.persist(collection, ops, scope, {})
   if (deleted === null) throw new WriteAbandonedSignal()
   context._invalidateSessionVocabulary?.()
 
-  // ── Phase 9: list-level afterOperation (delete) ─────────────────────────────
   await executeAfterOperation(listConfig.hooks, {
     listKey: listName,
     operation: 'delete',
@@ -719,7 +549,6 @@ async function runDeletePath(args: {
     context,
   })
 
-  // ── Phase 10: field-level afterOperation (delete) ───────────────────────────
   await executeFieldAfterOperationHooks(
     deleted,
     undefined,
@@ -728,14 +557,12 @@ async function runDeletePath(args: {
     'delete',
     context,
     listName,
-    item, // original row before deletion
+    item,
   )
 
   const visible = await visibleWrittenRow(binding, deleted, read)
   return { visible, raw: deleted }
 }
-
-// ── Per-operation strategies ──────────────────────────────────────────────────
 
 /**
  * Create strategy for {@link WriteStrategy}.
@@ -758,7 +585,6 @@ export function createWriteStrategy(
     operation: 'create',
     runInputPhases: true,
     async resolveTarget(collection, _ops, context) {
-      // Singleton constraint is enforced even under sudo.
       if (singleton) {
         const existing = await countRows(collection, listName)
         if (existing > 0) {
@@ -782,7 +608,6 @@ export function createWriteStrategy(
       return { status: 'ok', originalItem: undefined, scope: [] }
     },
     async persist(collection, _ops, _scope, data) {
-      // Singleton lists use an integer id, always 1 (matching Keystone 6).
       return insertRow(collection, singleton ? { id: 1, ...data } : data)
     },
   }
@@ -834,7 +659,6 @@ export function deleteWriteStrategy(
     operation: 'delete',
     runInputPhases: false,
     async resolveTarget(collection, ops, context) {
-      // Singleton lists may not be deleted (enforced even under sudo).
       if (resolveListMembers(config, listName).singleton) {
         throw new ValidationError([`Cannot delete: ${listName} is a singleton list`], {})
       }

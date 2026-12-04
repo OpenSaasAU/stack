@@ -33,8 +33,6 @@ export function AdminFrame({ topBar, sidebar, children }: AdminFrameProps) {
         </header>
       )}
       <div className="hidden md:contents">{sidebar}</div>
-      {/* The margin clears the top bar and a field's label when the browser scrolls a
-          focused control into view, which it otherwise leaves under the sticky bar. */}
       <main
         id={MAIN_ID}
         tabIndex={-1}

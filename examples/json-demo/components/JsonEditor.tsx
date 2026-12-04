@@ -36,14 +36,12 @@ export function JsonEditor({
   mode = 'edit',
   rows = 12,
 }: JsonEditorProps) {
-  // Track the string being edited separately from the prop value
   const [editingValue, setEditingValue] = useState<string | null>(null)
   const [parseError, setParseError] = useState<string | undefined>()
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   useFieldValidity(name, mode === 'edit' && parseError !== undefined, textareaRef)
 
-  // Compute the display value - either what's being edited or the prop value
   const displayValue = useMemo(() => {
     if (editingValue !== null) {
       return editingValue
@@ -58,7 +56,6 @@ export function JsonEditor({
   const handleChange = (text: string) => {
     setEditingValue(text)
 
-    // Try to parse and update value
     if (text.trim() === '') {
       onChange(null)
       setParseError(undefined)
@@ -79,15 +76,12 @@ export function JsonEditor({
   }
 
   const handleBlur = () => {
-    // Clear editing state on blur, keeping text that doesn't parse so it can be corrected
     if (parseError === undefined) setEditingValue(null)
   }
 
-  // Parse current value for tree view
   const parsedValue = useMemo(() => {
     try {
       if (value !== undefined && value !== null) {
-        // Ensure we return an object or array for JsonView
         return typeof value === 'object' ? value : { value }
       }
       return null
@@ -134,7 +128,6 @@ export function JsonEditor({
       </Label>
 
       <div className="grid grid-cols-2 gap-4">
-        {/* Edit panel */}
         <div className="space-y-2">
           <div className="text-xs font-medium text-muted-foreground">Editor</div>
           <Textarea
@@ -162,7 +155,6 @@ export function JsonEditor({
           )}
         </div>
 
-        {/* Preview panel */}
         <div className="space-y-2">
           <div className="text-xs font-medium text-muted-foreground">Preview</div>
           <div

@@ -46,9 +46,7 @@ async function startAndFindChild() {
     for (const pid of pids) {
       try {
         process.kill(pid, 'SIGKILL')
-      } catch {
-        // already gone
-      }
+      } catch {}
     }
   })
   for (let i = 0; i < 100 && pids.length === 0; i++) {

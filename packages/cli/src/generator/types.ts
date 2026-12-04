@@ -13,18 +13,8 @@ import * as path from 'path'
 import { contractTypesImport, DEFAULT_CONTRACT_JSON_IMPORT } from './output-paths.js'
 import { assertFieldKeysAreIdentifiers, quote } from './source-text.js'
 
-/**
- * The empty member of a `Remainder` entry. `Record<never, never>` rather than
- * an index-signature type: `keyof` it is `never`, so an empty `output` map
- * cannot accidentally `Omit` every column off the row.
- */
 const EMPTY = 'Record<never, never>'
 
-/**
- * Resolve the TypeScript type a field reads as, when it differs from its
- * column's codec type. A virtual field's `outputType` is already a resolved
- * string; a stored field's may be a descriptor.
- */
 function readOutputType(field: FieldConfig): string | null {
   const declared: TypeDescriptor | undefined = field.outputType
   return declared === undefined ? null : typeDescriptorToTypeString(declared)
@@ -35,17 +25,6 @@ function readInputType(field: FieldConfig): string | null {
   return declared === undefined ? null : typeDescriptorToTypeString(declared)
 }
 
-/**
- * A field's contract descriptor, read once so its `kind` and (for a
- * multi-column field) its `columns` are never fetched by separate calls into
- * the same — possibly throwing — `getContractField()` (mirrors `derive.ts`'s
- * single call). `undefined` when the field declares none or throws
- * describing itself; a throw is swallowed here for the same reason
- * `validateFieldConfig`'s own reader swallows it: this renderer only runs
- * after `validateConfigFields` has already gated the config, so a field
- * reaching here that still throws fails at the step designed to name it, not
- * with an opaque stack trace out of this one.
- */
 function readDescriptor(
   field: FieldConfig,
   fieldKey: string,
@@ -59,20 +38,11 @@ function readDescriptor(
   }
 }
 
-/**
- * Render `{ a: T; b: U }`, or the empty marker when there is nothing to say.
- */
 function renderMembers(members: string[], indent: string): string {
   if (members.length === 0) return EMPTY
   return `{\n${members.map((m) => `${indent}  ${m}`).join('\n')}\n${indent}}`
 }
 
-/**
- * One list's contract remainder: the facts the emitted Contract artifacts
- * cannot carry (ADR-0052). Everything else about the list — scalar types,
- * nullability, relation arity, foreign-key ownership, column defaults — is
- * read from the contract by core's generics and is never written here.
- */
 function generateRemainderEntry(
   listName: string,
   fields: Record<string, FieldConfig>,
@@ -88,16 +58,7 @@ function generateRemainderEntry(
   for (const [fieldName, field] of Object.entries(fields)) {
     const outputType = readOutputType(field)
     const descriptor = readDescriptor(field, fieldName, listName, config)
-    // A field that stores nothing lands in `computed` by its descriptor's
-    // `kind`, not by the `virtual` flag alone: a third-party field can
-    // declare `kind: 'computed'` without also setting the flag, and the
-    // descriptor is the source of truth (mirrors `validateFieldConfig`,
-    // Field Visibility's computed-field pass, and `needsEntries` below —
-    // `isComputedField` is the one predicate all four share, issue #1531).
     if (isComputedField(field, fieldName, listName, config, { kind: descriptor?.kind })) {
-      // A computed field has no column, so the contract has no type for it. An
-      // `unknown` here would compile for every consumer and guard none of them,
-      // so the missing declaration is reported instead.
       if (outputType === null) {
         throw new Error(
           `List "${listName}", field "${fieldName}": a virtual field must declare an ` +
@@ -181,7 +142,6 @@ function union(keys: readonly string[]): string {
   return keys.length === 0 ? 'never' : keys.map((key) => quote(key)).join(' | ')
 }
 
-/** One level of an object-form `needs`, as the `NeedsBranch` core resolves against the contract. */
 function renderNeedsBranch(
   set: FieldDependencySet,
   listName: string,
@@ -201,21 +161,10 @@ function renderNeedsBranch(
   return `{ columns: ${union([...columns])}; relations: ${relations.length === 0 ? EMPTY : `{ ${relations.join('; ')} }`} }`
 }
 
-/**
- * The bindings the module imports, each renamed into a namespace of its own.
- *
- * A list name is a config value under no naming rules beyond PascalCase, so a
- * list called `Row` or `Contract` would otherwise shadow the very generic its
- * own interface is declared from, and the emitted file would not compile with
- * nothing on the generator side to say why. `$` is not a legal character in a
- * list name, so no list can reach these — the same injective-prefix discipline
- * the Contract module applies to its model and enum bindings.
- */
 function imported(name: string): string {
   return `Stack$${name}`
 }
 
-/** Every name the module declares that is not derived from a list name. */
 const MODULE_NAMES = [
   'Remainder',
   'DB',
@@ -225,18 +174,8 @@ const MODULE_NAMES = [
   'TransactionContext',
 ] as const
 
-/**
- * The suffixes a list name is decorated with. Two distinct list names can still
- * land on one binding — `Post` and `PostList` both want `PostList` — which is
- * what {@link claimNames} refuses.
- */
 const LIST_SUFFIXES = ['', 'StoredRow', 'CreateInput', 'UpdateInput', 'List', 'TxList'] as const
 
-/**
- * Refuse a config whose lists and computed fields would have the module declare
- * one name twice, naming both origins. The alternative is an emitted file that
- * does not compile, with no generator-side error to explain it.
- */
 function claimNames(config: OpenSaasConfig, needsFields: Array<[string, string]>): void {
   const claimed = new Map<string, string>()
   const claim = (name: string, origin: string): void => {
@@ -264,11 +203,6 @@ function claimNames(config: OpenSaasConfig, needsFields: Array<[string, string]>
   }
 }
 
-/**
- * The named interfaces one list contributes. Each is a `interface X extends
- * Generic<Contract, Remainder, 'X'> {}` line, so TypeScript resolves it as its
- * own lazily-checked symbol (ADR-0032).
- */
 function generateListInterfaces(listName: string): string {
   const key = `<${imported('Contract')}, Remainder, '${listName}'>`
   return [
@@ -277,8 +211,6 @@ function generateListInterfaces(listName: string): string {
     `export interface ${listName}CreateInput extends ${imported('CreateInput')}${key} {}`,
     `export interface ${listName}UpdateInput extends ${imported('UpdateInput')}${key} {}`,
     `export interface ${listName}List extends ${imported('SecuredList')}${key} {}`,
-    // The transaction-bound face of the same list: `forUpdate()` and nothing
-    // else (ADR-0047).
     `export interface ${listName}TxList extends ${imported('SecuredList')}<${imported('Contract')}, Remainder, '${listName}', true> {}`,
   ].join('\n')
 }
@@ -310,10 +242,6 @@ function generateDbType(config: OpenSaasConfig): string {
 function generateContextTypes(): string {
   const session = imported('Session')
   const services = imported('PluginServices')
-  // The app's own Prisma 8 client, keyed to its emitted contract — naming it
-  // here is what keeps `context.unsafe.sql`/`.raw` typed as Prisma's own
-  // builder and raw tag rather than degrading to `object` at the generic
-  // default (ADR-0052).
   const client = `${imported('PostgresClient')}<${imported('Contract')}>`
   return `/**
  * The context a hook, an access rule and a plugin service see: the secured
@@ -367,8 +295,6 @@ export function generateTypes(
   lines.push(' */')
   lines.push('')
 
-  // Only what is used is imported: a project compiling `.opensaas/` under
-  // `noUnusedLocals` cannot edit generated code to silence it.
   const coreImports = ['Session', 'StackBaseContext', 'StackContext', 'StackTransactionContext']
   if (listNames.length > 0) {
     coreImports.push('CreateInput', 'Row', 'SecuredList', 'StoredRow', 'UpdateInput')
@@ -378,9 +304,6 @@ export function generateTypes(
   )
   if (objectNeeds.length > 0) coreImports.push('NeedsBranchRow')
   if (objectNeeds.length < needsFields.length) coreImports.push('NeedsRow')
-  // Named unconditionally: Context/BaseContext/TransactionContext key the
-  // Unsafe surface to it (PostgresClient<Contract>) whether or not the config
-  // declares any list.
   lines.push(
     `import type { Contract as ${imported('Contract')} } from ${quote(contractTypesImport(contractJsonImport))}`,
   )
@@ -427,8 +350,6 @@ export function generateTypes(
     lines.push('')
   }
 
-  // The declared-dependency item types `lists.ts` hands each hook. Named here
-  // rather than inlined so `lists.ts` stays a namespace of references.
   const relatedOf = deriveRelatedLists(config)
   const needsInterfaces = needsFields.map(([listName, fieldName]) => {
     const name = `${listName}${capitalize(fieldName)}NeedsItem`

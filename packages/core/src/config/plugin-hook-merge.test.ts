@@ -1,6 +1,3 @@
-// What survives when a plugin extends a list that already declares hooks of
-// its own: every hook kind, both sides, the list's own first.
-
 import { describe, expect, test } from 'vitest'
 import { config as defineConfig } from '../index.js'
 import type { AccessContext } from '../index.js'
@@ -22,7 +19,6 @@ const context: AccessContext = {
   _resolveOutputChain: [],
 }
 
-/** A plugin that adds one hook of each kind to an existing list. */
 function recordingPlugin(calls: string[]): Plugin {
   return {
     name: 'recorder',

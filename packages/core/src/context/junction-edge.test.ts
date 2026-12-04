@@ -8,14 +8,6 @@ import type { StackContext } from '../types/context.js'
 import { getContext } from './index.js'
 import { resolveJunctionEdge } from './junction.js'
 
-/**
- * Adding an edge across an explicit junction (#1329) over a real database.
- *
- * The junction below is the only shape a many-to-many can take: ADR-0048
- * deleted the implicit one, so `PostTag` is an ordinary list whose two
- * relationship fields own their own columns, and an edge is one of its rows.
- */
-
 const BOOT = 120_000
 
 const OPEN = { query: () => true, create: () => true, update: () => true, delete: () => true }
@@ -44,9 +36,6 @@ function junctionConfig(gates: Gates = {}): OpenSaasConfig {
         },
         access: { operation: { ...OPEN, create: gates.junctionCreate ?? (() => true) } },
       },
-      // A to-many that is NOT an edge: the far end of `Author.books` is an
-      // ordinary child row, so adding one is an update of that row, not a
-      // create of an edge.
       Author: {
         fields: { name: text(), books: relationship({ ref: 'Book.author', many: true }) },
         access: { operation: OPEN },
@@ -55,11 +44,6 @@ function junctionConfig(gates: Gates = {}): OpenSaasConfig {
         fields: { title: text(), author: relationship({ ref: 'Author.books' }) },
         access: { operation: OPEN },
       },
-      // The shape a structural rule most easily mistakes for a junction: a
-      // child row with TWO parents. `Comment` owns both foreign keys, so the
-      // only thing separating it from `PostTag` is the column it carries — and
-      // `body` is marked required by nothing, in the application layer or the
-      // database.
       Commenter: {
         fields: { name: text(), comments: relationship({ ref: 'Comment.author', many: true }) },
         access: { operation: OPEN },
@@ -139,13 +123,8 @@ describe('adding an edge across a junction', () => {
 
   test('a to-many whose far end is an ordinary child row is not an edge', () => {
     const config = junctionConfig()
-    // `title` comes first in field order, so `Book` is refused as a row
-    // carrying a column two ids cannot fill, before the far-endpoint check is
-    // reached.
     expect(resolveJunctionEdge(config, 'Author', 'books')).toBeNull()
 
-    // Drop that column and it is refused by the other rule: `author` is its
-    // only foreign key, so there is no far endpoint to link.
     const untitled = junctionConfig()
     delete untitled.lists.Book.fields.title
     expect(resolveJunctionEdge(untitled, 'Author', 'books')).toBeNull()
@@ -153,15 +132,9 @@ describe('adding an edge across a junction', () => {
 
   test('an ordinary child row with two parents is not an edge', () => {
     const config = junctionConfig()
-    // `Comment` owns two foreign keys, so the third-foreign-key and
-    // no-foreign-key rules both pass it. Only `body` — required by nothing —
-    // separates it from a junction, and linking one would store a blank
-    // comment.
     expect(resolveJunctionEdge(config, 'Article', 'comments')).toBeNull()
     expect(resolveJunctionEdge(config, 'Commenter', 'comments')).toBeNull()
 
-    // Drop the column it carries and the same two-parent shape IS an edge, so
-    // the refusal above is the column and not the two parents.
     const bodiless = junctionConfig()
     delete bodiless.lists.Comment.fields.body
     expect(resolveJunctionEdge(bodiless, 'Article', 'comments')).toMatchObject({
@@ -171,8 +144,6 @@ describe('adding an edge across a junction', () => {
   })
 
   test('a list key naming an inherited member of Object resolves to null', () => {
-    // `config.lists.constructor` is `Object` on an object literal — truthy, so
-    // a bare truthiness guard passes it and the field lookup beneath throws.
     expect(resolveJunctionEdge(junctionConfig(), 'constructor', 'tags')).toBeNull()
     expect(resolveJunctionEdge(junctionConfig(), 'toString', 'tags')).toBeNull()
     expect(resolveJunctionEdge(junctionConfig(), 'Post', 'constructor')).toBeNull()
@@ -192,22 +163,16 @@ describe('adding an edge across a junction', () => {
       return config
     }
 
-    // Required in the application layer.
     expect(
       resolveJunctionEdge(withField(text({ validation: { isRequired: true } })), 'Post', 'tags'),
     ).toBeNull()
 
-    // Required only in the database — the spelling that used to render a
-    // control every click of which failed at the column.
     expect(
       resolveJunctionEdge(withField(text({ db: { isNullable: false } })), 'Post', 'tags'),
     ).toBeNull()
 
-    // Required by nothing at all: two ids still cannot fill it, and the same
-    // shape is indistinguishable from an ordinary two-parent child row.
     expect(resolveJunctionEdge(withField(text()), 'Post', 'tags')).toBeNull()
 
-    // A virtual field holds nothing, so it does not make the row data-carrying.
     const summarised = withField(
       virtual({ type: 'string', hooks: { resolveOutput: () => 'edge' } }),
     )
@@ -243,9 +208,6 @@ describe('adding an edge across a junction', () => {
 
   test('a back-reference that owns no foreign key is refused as generate refuses it', () => {
     const config = junctionConfig()
-    // `PostTag.post` keyed on the other side owns no column on the junction
-    // row; with `Post.tags` it is an implicit many-to-many, so no context is
-    // built over it and no edge can be added through it.
     config.lists.PostTag.fields.post = relationship({ ref: 'Post.tags', many: true })
 
     expect(() => resolveJunctionEdge(config, 'Post', 'tags')).toThrow(/implicit many-to-many/)
@@ -262,8 +224,6 @@ describe('adding an edge across a junction', () => {
 
   test('a relationship that owns no foreign key is not a candidate far endpoint', () => {
     const config = junctionConfig()
-    // An inverse to-many keyed on `Audit` sets no column on the edge row, so it
-    // is neither the far endpoint nor a third foreign key making it ambiguous.
     config.lists.PostTag.fields.audits = relationship({ ref: 'Audit.postTag', many: true })
     config.lists.Audit = {
       fields: { note: text(), postTag: relationship({ ref: 'PostTag.audits' }) },
@@ -307,8 +267,6 @@ describe('adding an edge across a junction', () => {
   })
 
   test('a field flagged virtual stores nothing, whatever its type', () => {
-    // The `virtual: true` flag rather than `type: 'virtual'` — the spelling a
-    // field type that computes its own value uses.
     const flagged = junctionConfig()
     flagged.lists.PostTag.fields.label = text({ virtual: true })
     expect(resolveJunctionEdge(flagged, 'Post', 'tags')).toMatchObject({ targetField: 'tag' })
@@ -362,8 +320,6 @@ describe('adding an edge across a junction', () => {
     'an unreadable endpoint and an absent one are the same answer',
     async () => {
       const { post, tagA } = await seed()
-      // `alpha` exists and is real; the filter hides it from THIS session, so
-      // the scoped and unscoped answers cannot coincide.
       const scoped = contextAt(junctionConfig({ tagQuery: () => ({ name: { equals: 'beta' } }) }), {
         userId: 'u1',
       })
@@ -468,9 +424,6 @@ describe('adding an edge across a junction', () => {
         targetId: 't',
       })
 
-      // Refused at the list lookup itself: `config.lists.constructor` is
-      // `Object` on an object literal, and `Object.hasOwn` is what keeps it
-      // from ever reaching the edge resolution below.
       expect(result).toMatchObject({ success: false })
       expect(String((result as { error?: string }).error)).toContain('not found in configuration')
     },
@@ -478,13 +431,6 @@ describe('adding an edge across a junction', () => {
   )
 })
 
-/**
- * The junction a real application declares: a unique pair index, so the
- * database refuses a second copy of the same edge whatever two concurrent
- * callers each saw. The generator resolves each named field to its own foreign
- * key column, and #1154's constraint map turns the violation into per-field
- * messages rather than a driver error.
- */
 describe('a junction that forbids duplicate edges', () => {
   let harness: TestContext
 

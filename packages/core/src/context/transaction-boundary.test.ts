@@ -14,15 +14,6 @@ import { createTestContext, ormClientFor, type TestContext } from '../testing/co
 import type { StackContext } from '../types/context.js'
 import { getContext, TransactionRolledBackError } from './index.js'
 
-/**
- * Transaction-boundary hooks over a real database (ADR-0028, ADR-0057).
- *
- * The property is that `afterTransaction` reports the OUTERMOST transaction a
- * write took part in, not the return of the write itself. So every deferral
- * test asserts two things a fire-at-write-time implementation gets wrong: WHEN
- * the compensator ran relative to the callback, and WHAT status it was handed.
- */
-
 const BOOT = 120_000
 
 const OPEN = { query: () => true, create: () => true, update: () => true, delete: () => true }
@@ -39,7 +30,6 @@ function schemaConfig(): OpenSaasConfig {
   }
 }
 
-/** The schema config with hooks attached to the lists a test names. */
 function withHooks(
   hooks: Partial<Record<'User' | 'Post' | 'Comment' | 'Audit', Hooks>>,
   fields?: Partial<Record<'User' | 'Post' | 'Comment' | 'Audit', ListConfig<TypeInfo>['fields']>>,
@@ -57,7 +47,6 @@ function withHooks(
   return { ...base, lists }
 }
 
-/** The `name` a create carried, off whichever bracket half is reporting it. */
 function written(args: BeforeTransactionHookArgs | AfterTransactionHookArgs): string {
   if (args.operation !== 'create') return 'not-a-create'
   return String(args.inputData.name)
@@ -423,11 +412,6 @@ describe('transaction-boundary hooks', () => {
       BOOT,
     )
 
-    /**
-     * A write's own failure is not the transaction's. `User.name` is required,
-     * so the User write throws on its own while the enclosing transaction goes
-     * on to commit the Post — and each compensator reports its own subject.
-     */
     test(
       "a write's own error outranks the transaction's outcome, and the caught failure rolls the owner back",
       async () => {
@@ -495,16 +479,6 @@ describe('transaction-boundary hooks', () => {
       BOOT,
     )
 
-    /**
-     * ADR-0028 decides that a boundary hook receives a context bound to the
-     * BASE client, so a compensating write survives the rollback it is
-     * compensating for. This used to fail on a real database: the deferred
-     * hook was handed the joined write's own transaction-bound context, and
-     * by flush time that transaction was closed, so the write was refused.
-     * The old suite could not see this — its double handed the same ORM
-     * object in and out of the transaction, so a post-settle write worked
-     * whichever context the hook was handed. Fixed by issue #1348.
-     */
     test(
       'a deferred compensator on a joined write runs its own write through the base client',
       async () => {
@@ -535,14 +509,6 @@ describe('transaction-boundary hooks', () => {
       BOOT,
     )
 
-    /**
-     * `resolveAfterTransactionContext` rebinds `afterTransaction` to the base
-     * client but must keep THIS write's own session/sudo state — not the
-     * enclosing transaction's pre-elevation one. A write issued through
-     * `tx.sudo()` stays elevated for its own compensator; the same write
-     * issued through plain `tx` does not, so this also proves the rebind
-     * isn't accidentally granting sudo it was never given.
-     */
     test(
       "a joined write's own tx.sudo() elevation survives into its afterTransaction compensator",
       async () => {
@@ -574,15 +540,11 @@ describe('transaction-boundary hooks', () => {
         await context.transaction(async (tx) => {
           await tx.db.User.create({ data: { name: 'jane' } })
         })
-        expect(await rows('Comment')).toMatchObject([{ body: 'compensated' }]) // unchanged: denied, not elevated
+        expect(await rows('Comment')).toMatchObject([{ body: 'compensated' }])
       },
       BOOT,
     )
 
-    /**
-     * The same hook on the top-level path, where the write's own context IS the
-     * base one — the case ADR-0028 says the joined path should match.
-     */
     test(
       'a top-level write’s compensator does write through the base client',
       async () => {
@@ -610,11 +572,6 @@ describe('transaction-boundary hooks', () => {
       BOOT,
     )
 
-    /**
-     * ADR-0028's precedence rule over ADR-0042's normalisation: the
-     * transaction's own failure reaches the caller ahead of any hook error,
-     * and it arrives as the stack-owned type rather than the driver's.
-     */
     test(
       'a serialization failure reaches the caller normalised, ahead of the compensators',
       async () => {
@@ -645,10 +602,6 @@ describe('transaction-boundary hooks', () => {
     )
   })
 
-  /**
-   * The other way a write joins a transaction it did not open: a hook issuing
-   * its own `context.db` write from inside an enclosing top-level write.
-   */
   describe('a hook-issued write inside a plain top-level write', () => {
     function auditingConfig(options: {
       fieldThrows: boolean
@@ -717,13 +670,6 @@ describe('transaction-boundary hooks', () => {
       BOOT,
     )
 
-    /**
-     * Same base-client guarantee as the `context.transaction()` case above
-     * (issue #1348), but reached through the OTHER joined-write shape: the
-     * Audit write here joins the User write's own transaction (opened by the
-     * Write Pipeline, not by `context.transaction()`), and its afterTransaction
-     * compensator's write must still land after that transaction has closed.
-     */
     test(
       'a deferred compensator on a hook-issued joined write runs through the base client',
       async () => {

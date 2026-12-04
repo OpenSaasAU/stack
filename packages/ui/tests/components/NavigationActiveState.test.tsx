@@ -6,7 +6,6 @@ import { list } from '@opensaas/stack-core'
 import { text } from '@opensaas/stack-core/fields'
 import { Navigation } from '../../src/components/Navigation.js'
 
-// next/link renders an anchor; forward all props so aria-current/data-active survive.
 vi.mock('next/link.js', () => ({
   default: ({
     children,
@@ -30,8 +29,6 @@ const config: OpenSaasConfig = {
   },
 }
 
-// Anonymous context: renders the bare ThemeToggle footer (no UserMenu), keeping
-// the test focused on the navigation links.
 const context = {
   db: {},
   session: null,
@@ -64,7 +61,6 @@ describe('Navigation active state', () => {
     const dashboardLink = screen.getByRole('link', { name: /Dashboard/ })
     expect(dashboardLink).toHaveAttribute('aria-current', 'page')
 
-    // A list link is not active on the dashboard route.
     const postLink = screen.getByRole('link', { name: /Post/ })
     expect(postLink).not.toHaveAttribute('aria-current')
   })
@@ -74,7 +70,6 @@ describe('Navigation active state', () => {
 
     const postLink = screen.getByRole('link', { name: /Post/ })
     expect(postLink.className).toContain('bg-primary')
-    // Gradient is reserved for signature moments — never the active nav item.
     expect(postLink.className).not.toContain('gradient')
     expect(postLink.className).not.toContain('animate-pulse')
   })

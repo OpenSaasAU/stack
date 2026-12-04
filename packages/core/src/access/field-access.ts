@@ -1,9 +1,6 @@
 import type { Session, AccessContext, AccessControl } from './types.js'
 import type { FieldAccess, FieldAccessControl } from './types.js'
 import type { FieldConfig, OpenSaasConfig } from '../config/types.js'
-// `ValidationError` is referenced only inside function bodies (call-time), never
-// at module-evaluation time, so the field-access ⇄ hooks import cycle is safe
-// under ESM live bindings.
 import { ValidationError } from '../hooks/index.js'
 import { InvalidFieldAccessResultError } from './errors.js'
 import { checkAccess } from './engine.js'
@@ -24,25 +21,8 @@ export function isHookOnlyField(field: FieldConfig): boolean {
   return isHookOnlyAccess(field.access)
 }
 
-/**
- * Marks a throw caused by touching {@link createPoisonedItem}'s `item`, as
- * opposed to some other error a field rule legitimately raises. Not exported
- * — callers only ever see its effect (a `false` from
- * `isFieldReadableForPredicate`), never the class itself.
- */
 class PredicateTimeItemAccessError extends Error {}
 
-/**
- * An `item` that throws {@link PredicateTimeItemAccessError} on ANY attempt to
- * read a property off it — including via optional chaining (`item?.x`),
- * since the Proxy itself is a truthy object and optional chaining still
- * performs the property read once its base is non-nullish. Used by
- * `isFieldReadableForPredicate` to detect a read rule that depends on the
- * fetched row: there is no row yet at predicate-evaluation time (see that
- * function's doc), so any rule that reaches into `item` at all cannot be
- * answered here. The touch is recorded as well as thrown, because a rule can
- * catch what it threw.
- */
 function createPoisonedItem(): {
   readonly item: Record<string, unknown>
   readonly touched: () => boolean
@@ -64,11 +44,6 @@ function createPoisonedItem(): {
   return { item, touched: () => touched }
 }
 
-/**
- * What a rule answers when it has no row to ask about. A rule that touched the
- * poison is row-dependent whatever it then returned or threw. A non-boolean
- * answer is a distinct, louder failure (ADR-0030) and propagates.
- */
 async function answerWithoutRow(
   ask: (poisoned: Record<string, unknown>) => Promise<boolean>,
 ): Promise<'allow' | 'deny' | 'row-dependent'> {
@@ -131,14 +106,6 @@ export async function checkFieldAccess(
     return true
   }
 
-  // `FieldAccess['read']` is narrower than `FieldAccess['create'/'update']` (it
-  // only accepts the single `operation: 'read'` call shape, see `types.ts`),
-  // so indexing by a not-yet-narrowed `operation` union produces a callable
-  // whose effective parameter type collapses to an intersection TypeScript
-  // can't satisfy generically here. Widen back to the general
-  // `FieldAccessControl` — the same shape this function has always built and
-  // passed below — since by construction the args object always matches
-  // whichever operation is actually requested.
   const accessControl = fieldAccess[operation] as FieldAccessControl | undefined
   if (!accessControl) {
     return true
@@ -169,14 +136,6 @@ export async function checkFieldAccess(
     return true
   }
 
-  // `FieldAccessControl` is typed to return `boolean` only — field access is a
-  // per-field visibility decision, not a row filter (ADR-0001, ADR-0030). A
-  // well-typed rule can never reach this line; getting here means a caller
-  // bypassed the type (most notably by returning a Prisma filter, the shape
-  // operation-level `AccessControl` accepts but this does not). Fail loudly
-  // and closed — this operation applies identically whether or not `item` is
-  // available, so `create` (which has no `item` to evaluate a filter against)
-  // needs no separate answer: neither operation ever honours a non-boolean.
   throw new InvalidFieldAccessResultError(operation, result)
 }
 
@@ -425,7 +384,6 @@ function buildWriteOwners(members: ListMembers): WriteOwners {
     switch (member.kind) {
       case 'field':
         if (member.storage.kind === 'columns') {
-          // A part named like its field resolves as the field, not as a partColumn.
           for (const part of member.storage.parts) {
             if (part.name === member.name) splitColumnOwners.set(part.name, member.name)
           }
@@ -482,11 +440,6 @@ export async function filterWritableFields<T extends Record<string, unknown>>(
     ),
   }
 
-  // A directly-written foreign-key column is the same edge `connect` lowers to
-  // (ADR-0050), gated by the owning relationship's write access (#1326); the
-  // reachability half is `lowerRelationInput`'s (#1331). A part column is
-  // produced by `splitColumns` after validation (#789), so a caller naming one
-  // is refused below.
   const { foreignKeyOwners, splitColumnOwners } = writeOwnersOf(members)
 
   for (const key of Object.keys(args.inputData ?? {})) {
@@ -538,15 +491,6 @@ export async function filterWritableFields<T extends Record<string, unknown>>(
       ])
     }
 
-    // A value `applyCreateDefaults` filled because EVERYTHING upstream (the
-    // caller, every resolveInput hook) left it omitted — not a value anyone
-    // wrote — MAY be exempted from the `create` deny, but only when the field
-    // opts in via `access.allowCreateDefault` (see its doc comment): a
-    // session-dependent `create` rule must still block the whole create for a
-    // denied session, defaultValue or not (the `total`-style case below), so
-    // this is never inferred from `defaultedFields` membership alone. A key
-    // the caller or a hook actually supplied is never in `defaultedFields`,
-    // so the deny always applies to it regardless of this flag.
     if (
       operation === 'create' &&
       args.defaultedFields?.has(fieldName) &&
@@ -556,21 +500,8 @@ export async function filterWritableFields<T extends Record<string, unknown>>(
       continue
     }
 
-    // A field storing nothing — the `virtual` flag, or a `{ kind: 'computed' }`
-    // contract descriptor a third-party field can declare without it
-    // (issue #1531) — doesn't store in the database, so it is skipped here;
-    // its resolveInput hook still runs as a separate side-effect step.
     if (declared?.storage.kind === 'computed') continue
 
-    // A directly-written foreign-key column (`authorId`) — gated by the OWNING
-    // relationship field's write access, same as `connect` (#1326). Denied
-    // (non-sudo) throws rather than being silently dropped; allowed (or sudo)
-    // passes through unchanged, so the column is not a way around the
-    // relationship field's write gate.
-    // Caller-supplied part columns were refused above, so a part column here
-    // came from a hook or `splitColumns`; the owning field's write access still
-    // applies when the caller named that field, since the `keyed` skip above
-    // ran no check.
     const columnOwner = foreignKeyOwners.get(fieldName) ?? splitColumnOwners.get(fieldName)
     if (columnOwner !== undefined) {
       const canWrite =
@@ -589,13 +520,6 @@ export async function filterWritableFields<T extends Record<string, unknown>>(
       continue
     }
 
-    // #564 — undeclared data keys must fail CLOSED.
-    // A key that is not a declared field is not a field the list config
-    // exposes. The generated Prisma model has MORE fields than the config
-    // declares (e.g. back-relations like `from_Enrolment_student`), so allowing
-    // an undeclared key to pass through lets a non-sudo caller reach a column
-    // the config never exposed. Mirror Keystone's GraphQL-schema behaviour and
-    // reject it.
     if (!fieldConfig) {
       throw new ValidationError([
         `Cannot ${operation} "${fieldName}": it is not a field of this list. ` +
@@ -603,12 +527,6 @@ export async function filterWritableFields<T extends Record<string, unknown>>(
       ])
     }
 
-    // #568 — fields denied by field-level access must THROW, not be silently
-    // dropped. Keystone threw a GraphQL access error for the same situation;
-    // silently stripping the field lets a write "succeed" while doing less than
-    // asked (and skips any hook side effects gated on that field).
-    // `checkFieldAccess` returns `true` under sudo except for a hook-only
-    // field, which it denies for every caller.
     const canWrite =
       !callerSupplied ||
       (await checkFieldAccess(fieldConfig.access, operation, {

@@ -22,8 +22,6 @@ export function UserMenu({ userName, userEmail, onSignOut }: UserMenuProps) {
   const [isSigningOut, startSignOut] = useTransition()
   const [signOutFailed, setSignOutFailed] = useState(false)
 
-  // A document the browser froze in its back-forward cache still shows this user
-  // after they sign out, so a restored page has to ask the server again.
   useEffect(() => {
     const reloadIfRestored = (event: PageTransitionEvent) => {
       if (event.persisted) window.location.reload()
@@ -35,8 +33,6 @@ export function UserMenu({ userName, userEmail, onSignOut }: UserMenuProps) {
   return (
     <div className="border-t border-border p-4">
       <div className="mb-3 flex items-center space-x-3">
-        {/* Avatar fallback uses the signature gradient pair (an allowed
-            signature moment per the spec) — the rest of the menu is restrained. */}
         <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-gradient-from to-gradient-to shadow-sm">
           <span className="text-sm font-bold text-primary-foreground">
             {userName?.[0]?.toUpperCase() || '?'}
@@ -62,8 +58,6 @@ export function UserMenu({ userName, userEmail, onSignOut }: UserMenuProps) {
                   setSignOutFailed(true)
                   return
                 }
-                // Not router.push: Next's client cache would hand the signed-in admin
-                // back on Back. Not a path either: it would skip Next's basePath.
                 window.location.reload()
               })
             }

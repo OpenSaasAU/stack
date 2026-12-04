@@ -9,15 +9,6 @@ import {
 } from '../../src/components/ItemForm.js'
 import { deriveItemViewLayout, DEFAULT_ITEM_VIEW_TAKE } from '../../src/lib/deriveItemView.js'
 
-/**
- * The item view's bounded fetch and its access-scoped footer (issue #752), on
- * the read the component actually issues.
- *
- * `Post` is readable only when published and `Secret` is closed outright, so a
- * total that counted past either would be visible here as a number larger than
- * the rows the same read returned.
- */
-
 const BOOT = 120_000
 
 function makeConfig(): OpenSaasConfig {
@@ -117,8 +108,6 @@ describe('the item view read', () => {
       const row = await readUser()
 
       expect(sectionRows(row.posts)).toHaveLength(DEFAULT_ITEM_VIEW_TAKE)
-      // Every published post, and not the draft: the bound shapes the page, the
-      // access rule shapes the total.
       expect(readAccessScopedTotal(row.posts, sectionRows(row.posts).length)).toBe(
         DEFAULT_ITEM_VIEW_TAKE + 3,
       )
@@ -153,9 +142,6 @@ describe('the item view read', () => {
     async () => {
       const row = await readUser()
 
-      // A real zero off the count branch, not the fallback standing in for a
-      // missing key: were the true size to reach here, the fallback would be
-      // unable to hide it. That is the leak the footer exists to avoid.
       expect(readAccessScopedTotal(row.secrets, -1)).toBe(0)
       expect(sectionRows(row.secrets)).toEqual([])
     },

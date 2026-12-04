@@ -58,11 +58,6 @@ function firstNumber(args: ContractLiteral[] | undefined, index: number): number
   return typeof value === 'number' ? value : undefined
 }
 
-/**
- * The rc.8 `timestamp`/`timestamptz` descriptors are constants with no
- * precision parameter; the codec behind each accepts a `precision` type
- * param, which the DDL renders as `timestamp(n)`.
- */
 function withPrecision(column: PrismaColumnType, precision: number | undefined): PrismaColumnType {
   return precision === undefined ? column : { ...column, typeParams: { precision } }
 }
@@ -76,12 +71,6 @@ function isColumnType(value: unknown): value is PrismaColumnType {
   )
 }
 
-/**
- * Resolve `type.<pack>.<type>(...args)` off the authoring helpers for an
- * extension-typed column. The helpers are typed by the packs the contract
- * was scaffolded with, which a data-driven build cannot name statically, so
- * the lookup narrows structurally.
- */
 function extensionColumnType(
   helpers: AuthoringHelpers,
   model: string,
@@ -238,8 +227,6 @@ function modelFields(
   for (const column of model.columns) {
     fields[column.name] = scalarField(helpers, model.name, column, enums)
   }
-  // Known limits: createdAt is not .onCreate(gen.now()) alone, which drops the database
-  // now() default that inserts outside the ORM rely on. See #1693 and ADR-0048.
   if (model.timestamps.createdAt) {
     const column =
       model.timestampType?.type === 'timestamp'

@@ -1,7 +1,3 @@
-// A multi-column field without assembleColumns: its part columns reach a caller
-// only where the owning field's own read rule allows it, on every read path and
-// every write return (#2473).
-
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import type { FieldConfig, OpenSaasConfig } from '../config/types.js'
 import type { FieldAccess, Session } from '../access/types.js'

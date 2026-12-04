@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { LocalStorageProvider } from '../src/providers/local.js'
 import type { LocalStorageConfig } from '../src/config/types.js'
 
-// Mock Node.js filesystem modules
 vi.mock('node:fs/promises', () => ({
   default: {
     access: vi.fn(),
@@ -16,15 +15,10 @@ vi.mock('node:fs/promises', () => ({
 
 vi.mock('node:crypto', () => ({
   randomBytes: vi.fn((size: number) => ({
-    toString: () => 'a'.repeat(size * 2), // Hex string is 2x the byte length
+    toString: () => 'a'.repeat(size * 2),
   })),
 }))
 
-// The mock ships these six functions under a `default` key, matching the
-// module's CJS/ESM interop shape at runtime — a shape `@types/node`'s own
-// declarations don't model, since `node:fs/promises` has no `default` export
-// there. `fs.access.mockResolvedValue(...)` needs vitest's own mock type,
-// not the real (non-mocked) function signatures.
 type MockedFsPromises = {
   access: ReturnType<typeof vi.fn>
   mkdir: ReturnType<typeof vi.fn>
@@ -41,7 +35,6 @@ describe('LocalStorageProvider', () => {
     vi.clearAllMocks()
     fs = ((await import('node:fs/promises')) as unknown as { default: MockedFsPromises }).default
 
-    // Default mock implementations
     fs.access.mockResolvedValue(undefined)
     fs.mkdir.mockResolvedValue(undefined)
     fs.writeFile.mockResolvedValue(undefined)
@@ -387,9 +380,6 @@ describe('LocalStorageProvider', () => {
     })
   })
 
-  // Issue #1619: a caller- or database-supplied name must never resolve
-  // outside `uploadDir`, whether it arrives as a traversal-shaped upload
-  // filename or as a stored value handed straight to download/delete.
   describe('path containment', () => {
     const TRAVERSAL_NAMES = ['../x', '..\\x', '/etc/x', 'a/../../x']
 

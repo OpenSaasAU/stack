@@ -46,7 +46,6 @@ describe('multi-column mapper', () => {
       const map = resolveImageColumnMap('avatar', { url: 'avatar_link', width: 'avatar_w' })
       expect(map.url).toBe('avatar_link')
       expect(map.width).toBe('avatar_w')
-      // Un-overridden parts keep the Keystone default.
       expect(map.height).toBe('avatar_height')
       expect(map.pathname).toBe('avatar_pathname')
     })
@@ -72,7 +71,6 @@ describe('multi-column mapper', () => {
         'image_contentDisposition',
         'image_pathname',
       ])
-      // width/height/filesize are Int, the rest String.
       const byName = Object.fromEntries(descriptors.map((d) => [d.map, d.type]))
       expect(byName.image_width).toBe('Int')
       expect(byName.image_height).toBe('Int')
@@ -169,13 +167,10 @@ describe('multi-column mapper', () => {
       )
       expect(meta).not.toBeNull()
       expect(meta?.url).toBe('https://cdn.example.com/only.png')
-      // Missing pathname falls back to the URL for filename.
       expect(meta?.filename).toBe('https://cdn.example.com/only.png')
-      // Missing scalar parts default to 0.
       expect(meta?.width).toBe(0)
       expect(meta?.height).toBe(0)
       expect(meta?.size).toBe(0)
-      // Missing contentType defaults to octet-stream; no contentDisposition metadata.
       expect(meta?.mimeType).toBe('application/octet-stream')
       expect(meta?.metadata).toBeUndefined()
     })
@@ -428,7 +423,6 @@ describe('multi-column mapper', () => {
       expect(back?.height).toBe(uploaded.height)
       expect(back?.size).toBe(uploaded.size)
       expect(back?.mimeType).toBe(uploaded.mimeType)
-      // pathname stores the storage key (our filename).
       expect(back?.filename).toBe(uploaded.filename)
     })
 

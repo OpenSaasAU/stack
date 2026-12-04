@@ -14,16 +14,6 @@ function deriveAuthLists(...args: Parameters<typeof deriveAuthListsImpl>): TestD
   return deriveAuthListsImpl(...args) as unknown as TestDerivedAuthLists
 }
 
-/**
- * Coverage for the consolidated plugin-table derivation (issue #992):
- * `deriveAuthLists` now covers better-auth plugin tables (e.g. the MCP
- * plugin's OAuth tables) through the same registry and field-derivation pass
- * as the four base models, instead of a separate converter that dropped
- * references to bare columns. See `auth-lists-drift.test.ts` for a
- * field-by-field comparison against better-auth's own table definitions, and
- * `generated-fk-shape.test.ts` for the generated-schema-text assertions.
- */
-
 const defaultModels: NormalizedAuthModels = {
   user: { modelName: 'User', fields: {} },
   session: { modelName: 'Session', fields: {} },
@@ -64,7 +54,6 @@ describe('deriveAuthLists — better-auth plugin tables (issue #992)', () => {
     expect(userField.type).toBe('relationship')
     expect(userField.ref).toBe('User.oauthClients')
     expect(userField.db?.foreignKey).toEqual({ map: 'userId' })
-    // oauthClient.userId is optional upstream (required: false).
     expect(userField.db?.isNullable).toBe(true)
   })
 
@@ -103,7 +92,6 @@ describe('deriveAuthLists — better-auth plugin tables (issue #992)', () => {
 
     expect(clientId.type).toBe('text')
     expect(clientId).not.toHaveProperty('ref')
-    // Still indexed, since better-auth declares `index: true` on this column.
     expect(clientId.isIndexed).toBe(true)
     expect(clientId.validation?.isRequired).toBe(true)
   })

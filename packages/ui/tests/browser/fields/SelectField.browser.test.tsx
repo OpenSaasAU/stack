@@ -177,7 +177,6 @@ describe('SelectField (Browser)', () => {
       trigger.focus()
       expect(document.activeElement).toBe(trigger)
 
-      // Open with Space key (more reliable than Enter for Radix Select)
       await act(async () => {
         await userEvent.keyboard(' ')
       })

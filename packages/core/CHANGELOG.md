@@ -1,5 +1,41 @@
 # @opensaas/stack-core
 
+## 0.44.0-alpha.8
+
+### Minor Changes
+
+- [#2590](https://github.com/OpenSaasAU/stack/pull/2590) [`fc7c981`](https://github.com/OpenSaasAU/stack/commit/fc7c981ae3f76e58bfed48095af10d402fd0dc26) Thanks [@borisno2](https://github.com/borisno2)! - The Session vocabulary can answer its row-dependent write questions for many stored rows in one read
+
+  The engine context gains `_sessionVocabularyForItems(listKey, ids)`, which reads every stored row in a single identity query and resolves each row's vocabulary exactly as `_sessionVocabularyForItem` does. It is internal plumbing, read by `@opensaas/stack-ui`.
+
+### Patch Changes
+
+- [#2603](https://github.com/OpenSaasAU/stack/pull/2603) [`a71b9bd`](https://github.com/OpenSaasAU/stack/commit/a71b9bd256821d5be53a805f70c247d8eb84a236) Thanks [@borisno2](https://github.com/borisno2)! - A bulk action is now refused, with the generic denial and no handler call, for a session denied the list's `query` access, even when the action has no `hasAccess`.
+
+- [#2594](https://github.com/OpenSaasAU/stack/pull/2594) [`a3d6c85`](https://github.com/OpenSaasAU/stack/commit/a3d6c85a44d84204def2b88fc970ef3ae9bd711c) Thanks [@borisno2](https://github.com/borisno2)! - A Dev database data directory PGlite cannot open now fails with `DevDatabaseCorruptError`, which says to delete it, instead of a raw wasm stack. The examples' `pnpm clean` no longer deletes `.opensaas/dev-db`.
+
+- [#2593](https://github.com/OpenSaasAU/stack/pull/2593) [`579717e`](https://github.com/OpenSaasAU/stack/commit/579717ed37d4c33d989e3785591bd9758cc791c9) Thanks [@borisno2](https://github.com/borisno2)! - A `db.indexNaming: 'prisma7'` name collision on a foreign key now names a remedy that works (a shorter `db.map`, or renaming a relationship field) instead of `db.indexes`.
+
+- [#2600](https://github.com/OpenSaasAU/stack/pull/2600) [`8286cca`](https://github.com/OpenSaasAU/stack/commit/8286cca554eb7a1700faf9faa186dd03a2117647) Thanks [@borisno2](https://github.com/borisno2)! - Writing `null` to a to-one edge whose target the session cannot query is now a silent no-op, so writing a read row back no longer clears an edge the session could not see.
+
+- [#2583](https://github.com/OpenSaasAU/stack/pull/2583) [`cff9269`](https://github.com/OpenSaasAU/stack/commit/cff92692c875b088d51bc1b1043f260615aad86f) Thanks [@borisno2](https://github.com/borisno2)! - `createMcpHandlers` now caps the request body (`maxBodyBytes`, default 1 MiB, answered as a JSON-RPC error with 413), and procedure field errors are truncated to 200 characters so an unknown key is not echoed back in full.
+
+- [#2582](https://github.com/OpenSaasAU/stack/pull/2582) [`ca879cc`](https://github.com/OpenSaasAU/stack/commit/ca879ccfcb19336f9f2fb377537310ffc1df6a0b) Thanks [@borisno2](https://github.com/borisno2)! - Procedure host refusals: a described `z.json()` is reported at its own path, a recursive union with an enum-keyed record is no longer mistaken for `z.json()`, and a null list in `config` is a `ProcedureHostError`.
+
+- [#2581](https://github.com/OpenSaasAU/stack/pull/2581) [`8890a28`](https://github.com/OpenSaasAU/stack/commit/8890a28578c32504c51897462cf672051076290e) Thanks [@borisno2](https://github.com/borisno2)! - Remove an unused `checkAccess` import from the MCP handler
+
+- [#2632](https://github.com/OpenSaasAU/stack/pull/2632) [`1156e6e`](https://github.com/OpenSaasAU/stack/commit/1156e6ea933573dcf0265281273e46e16b6c779c) Thanks [@borisno2](https://github.com/borisno2)! - Remove non-API source comments; behaviour is unchanged. Scaffolded starter templates no longer carry explanatory comments.
+
+- [#2601](https://github.com/OpenSaasAU/stack/pull/2601) [`bedc0cb`](https://github.com/OpenSaasAU/stack/commit/bedc0cbae5888e8b66399f3679f692b40c581d53) Thanks [@borisno2](https://github.com/borisno2)! - `TransactionRolledBackError`'s message no longer says a failure "was caught" when a write that returned `null` caused the rollback.
+
+- [#2611](https://github.com/OpenSaasAU/stack/pull/2611) [`9d1917b`](https://github.com/OpenSaasAU/stack/commit/9d1917b05fff6601bad1e9d78d6255d0a84bc534) Thanks [@borisno2](https://github.com/borisno2)! - A list row-menu Delete refused by a `ValidationError` now shows that message in the status line. Access denials and missing rows still report "not deleted" with no reason.
+
+- [#2584](https://github.com/OpenSaasAU/stack/pull/2584) [`e8edc48`](https://github.com/OpenSaasAU/stack/commit/e8edc4804fbd8b149f0ac5fd8f9d0563f22103b9) Thanks [@borisno2](https://github.com/borisno2)! - Share one runtime-import-graph helper across the no-Node-builtin tests and the client/server graph check.
+
+- [#2591](https://github.com/OpenSaasAU/stack/pull/2591) [`ac4a424`](https://github.com/OpenSaasAU/stack/commit/ac4a42499e942f6f2dd69b6de38bb0be045639c8) Thanks [@borisno2](https://github.com/borisno2)! - Values a column cannot hold now fail as a `ValidationError` naming the field: a required foreign key or non-null column omitted or cleared, deep JSON, lone surrogates in text and JSON, and decimals with more fractional digits than their scale. A malformed id in `where` matches nothing, and in `update`, `delete` and `connect` gives the result a missing row gives. Timestamps with an offset are accepted, and a number of 1e21 or more fits a wide decimal.
+
+- [#2614](https://github.com/OpenSaasAU/stack/pull/2614) [`72d18ec`](https://github.com/OpenSaasAU/stack/commit/72d18ec14be996153a3273298bd20a0e145a6ad8) Thanks [@borisno2](https://github.com/borisno2)! - Including a list with more than 50 columns in an `all()` or `first()` read now fails with `ColumnLimitExceeded`, naming the list and the limit, instead of the generic database error.
+
 ## 0.44.0-alpha.7
 
 ### Minor Changes

@@ -1,14 +1,10 @@
-// The config-aware half of error normalisation (ADR-0042): resolving a
-// classified unique violation to the OpenSaas fields it hit, through the
-// constraint map the generator emitted. The classification itself, and the
-// error classes, live in `database-errors.ts` — a leaf the Engine stamp can
-// import.
-
 import type { OpenSaasConfig } from '../config/types.js'
 import type { ConstraintMap } from '../contract/dependencies.js'
 import { deriveConstraintMap } from '../contract/dependencies.js'
 import { deriveContract } from '../contract/derive.js'
 import {
+  ColumnLimitExceeded,
+  INCLUDE_COLUMN_LIMIT,
   UniqueConstraintViolation,
   classifyDriverError,
   isUniqueConstraintViolation,
@@ -44,9 +40,6 @@ export function getConstraintMap(config: OpenSaasConfig): ConstraintMap {
   return map
 }
 
-// A camelCase field name (e.g. a relationship's `tenantId` foreign key) needs
-// its word boundary split before title-casing, or it reads as one run-together
-// word ("Tenantid") in a user-facing unique-constraint message.
 function humanizeFieldName(fieldName: string): string {
   const spaced = fieldName.replace(/([a-z0-9])([A-Z])/g, '$1 $2')
   return spaced.charAt(0).toUpperCase() + spaced.slice(1)
@@ -78,6 +71,23 @@ function resolveUniqueViolation(
   )
 }
 
+function namedColumnLimit(error: ColumnLimitExceeded, config: OpenSaasConfig): ColumnLimitExceeded {
+  if (error.lists.length > 0) return error
+  let wide: string[] = []
+  try {
+    wide = deriveContract(config)
+      .models.filter((model) => {
+        const stored = 1 + model.columns.length
+        const stamps = Number(model.timestamps.createdAt) + Number(model.timestamps.updatedAt)
+        return stored + stamps > INCLUDE_COLUMN_LIMIT
+      })
+      .map((model) => model.name)
+  } catch {
+    wide = []
+  }
+  return new ColumnLimitExceeded(wide, { cause: error.cause })
+}
+
 /**
  * The stack-owned error for `error`, or `error` itself when it is not a driver
  * failure (ADR-0042).
@@ -90,6 +100,7 @@ function resolveUniqueViolation(
  */
 export function normalizeDatabaseError(error: unknown, config: OpenSaasConfig): unknown {
   const classified = classifyDriverError(error) ?? error
+  if (classified instanceof ColumnLimitExceeded) return namedColumnLimit(classified, config)
   return isUniqueConstraintViolation(classified)
     ? resolveUniqueViolation(classified, config)
     : classified

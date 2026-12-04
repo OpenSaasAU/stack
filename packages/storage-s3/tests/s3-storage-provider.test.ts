@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { S3StorageProvider, s3Storage } from '../src/index.js'
 import type { S3StorageConfig } from '../src/index.js'
 
-// Mock AWS SDK
 vi.mock('@aws-sdk/client-s3', () => {
   const mockSend = vi.fn()
   return {
@@ -20,14 +19,12 @@ vi.mock('@aws-sdk/s3-request-presigner', () => ({
   getSignedUrl: vi.fn(),
 }))
 
-// Mock crypto for deterministic filename testing
 vi.mock('node:crypto', () => ({
   randomBytes: vi.fn((size: number) => ({
-    toString: () => 'a'.repeat(size * 2), // Hex string is 2x the byte length
+    toString: () => 'a'.repeat(size * 2),
   })),
 }))
 
-// Mock Date.now for predictable timestamps
 const MOCK_TIMESTAMP = 1234567890000
 vi.spyOn(Date, 'now').mockReturnValue(MOCK_TIMESTAMP)
 
@@ -41,7 +38,6 @@ describe('S3StorageProvider', () => {
   beforeEach(async () => {
     vi.clearAllMocks()
 
-    // Import mocked modules
     const s3Module = await import('@aws-sdk/client-s3')
     const presignerModule = await import('@aws-sdk/s3-request-presigner')
 
@@ -50,12 +46,10 @@ describe('S3StorageProvider', () => {
     DeleteObjectCommand = s3Module.DeleteObjectCommand as unknown as ReturnType<typeof vi.fn>
     getSignedUrl = presignerModule.getSignedUrl as ReturnType<typeof vi.fn>
 
-    // Get the shared mockSend function
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const S3ClientClass = s3Module.S3Client as any
     mockSend = new S3ClientClass().send
 
-    // Default mock implementations
     mockSend.mockResolvedValue({})
     getSignedUrl.mockResolvedValue('https://signed-url.example.com')
   })
@@ -370,7 +364,6 @@ describe('S3StorageProvider', () => {
       }
       const provider = new S3StorageProvider(config)
 
-      // Mock async iterable stream
       const mockChunks = [new Uint8Array([1, 2, 3]), new Uint8Array([4, 5])]
       const mockStream = {
         async *[Symbol.asyncIterator]() {
@@ -524,7 +517,6 @@ describe('S3StorageProvider', () => {
       }
       const provider = new S3StorageProvider(config)
 
-      // S3 DeleteObject succeeds even if file doesn't exist
       mockSend.mockResolvedValueOnce({})
 
       await expect(provider.delete('nonexistent.txt')).resolves.not.toThrow()

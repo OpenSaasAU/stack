@@ -8,25 +8,11 @@ import type {
   LocalStorageConfig,
 } from '../config/types.js'
 
-/**
- * Whether `name` is already a plain filename: no POSIX or Windows directory
- * separator, no NUL, and not the special `.`/`..` segments. Every method that
- * takes a caller- or database-supplied name (as opposed to one this provider
- * just generated) refuses anything that fails this check — see ADR-0006 and
- * issue #1619.
- */
 function isPlainFilename(name: string): boolean {
   if (name === '' || name === '.' || name === '..') return false
   return !/[/\\\0]/.test(name)
 }
 
-/**
- * Reduce a caller-supplied name to its last path segment, splitting on both
- * `/` and `\` regardless of host OS — the traversal string itself is the
- * threat, not which platform wrote it. Used only for a fresh upload
- * (`generateUniqueFilenames: false`), where salvaging a plain basename out of
- * `../../evil.sh` is preferable to refusing the whole upload.
- */
 function toBasename(name: string): string {
   return name.replace(/\0/g, '').split(/[/\\]/).pop() ?? ''
 }
@@ -57,9 +43,6 @@ export class LocalStorageProvider implements StorageProvider {
       return base
     }
 
-    // The extension is read off the basename, not the raw input, so a
-    // traversal string cannot smuggle a separator into the generated name via
-    // `path.extname`'s own POSIX/Windows quirks.
     const ext = path.extname(toBasename(originalFilename))
     const uniqueId = randomBytes(16).toString('hex')
     const timestamp = Date.now()

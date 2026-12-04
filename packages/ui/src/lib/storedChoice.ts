@@ -30,16 +30,12 @@ export function createStoredChoice<T extends string>(
     listeners.add(listener)
     try {
       window.addEventListener('storage', onStorage)
-    } catch {
-      // `window` can be unavailable outside a browser.
-    }
+    } catch {}
     return () => {
       listeners.delete(listener)
       try {
         window.removeEventListener('storage', onStorage)
-      } catch {
-        // `window` can be unavailable outside a browser.
-      }
+      } catch {}
     }
   }
 
@@ -48,9 +44,7 @@ export function createStoredChoice<T extends string>(
     try {
       localStorage.setItem(key, value)
       unpersisted = undefined
-    } catch {
-      // Private browsing, quota and blocked site data make `setItem` throw.
-    }
+    } catch {}
     for (const listener of listeners) listener()
   }
 

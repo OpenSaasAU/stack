@@ -1,8 +1,3 @@
-// The secured read surface: `context.db.<List>` as an opaque wrapper over a
-// Prisma 8 collection, its `where`/`orderBy` composition, and the
-// `all()`/`first()`/`nearest()`/`aggregate()` terminals the engine owns. See ADR-0041,
-// ADR-0044, ADR-0045, ADR-0046, ADR-0055 and ADR-0058.
-
 import type { AccessContext, OrmRow, PrismaFilter, Session } from '../access/types.js'
 import type { OpenSaasConfig } from '../config/types.js'
 import { assertAccessFilterConstrains, checkAccess } from '../access/index.js'
@@ -69,6 +64,7 @@ import {
   type RowLockLane,
 } from './lock.js'
 import { ValidationError } from '../hooks/index.js'
+import { normalizeDatabaseError } from '../lib/prisma-errors.js'
 
 export { SecuredCollectionMissingError } from './binding.js'
 export { AccessFilterRecursionError, ACCESS_FILTER_MAX_DEPTH } from './vocabulary.js'
@@ -249,7 +245,6 @@ export interface NearestMatch<TRow = OrmRow> {
   score: number
 }
 
-/** How rows that agree on the named columns are collapsed. */
 interface DistinctRequest {
   readonly kind: 'all' | 'on'
   readonly fields: readonly string[]
@@ -264,84 +259,37 @@ interface QueryState {
   readonly offset?: number
   readonly distincts: readonly DistinctRequest[]
   readonly cursor?: Record<string, unknown>
-  /** Whether `.forUpdate()` composed onto this read (ADR-0047). */
   readonly lock: boolean
 }
 
-/** A resolved read: the predicates to AND, the sort to apply, the tree to reach. */
 interface ReadPlan {
   readonly predicates: readonly WherePlan[]
   readonly orders: readonly OrderPlan[]
-  /** The top level's projection, already widened (ADR-0041). */
   readonly projection: ProjectionPlan
-  /** The root level: its includes, and what Field Visibility reads at every level. */
   readonly root: PlanLevel
-  /** The caller's own row bound. */
   readonly limit?: number
-  /** The caller's own row offset. */
   readonly offset?: number
   readonly distinct?: { readonly kind: 'all' | 'on'; readonly columns: readonly ColumnPlan[] }
   readonly cursor?: Record<string, unknown>
-  /**
-   * Present only when `.forUpdate()` composed. `true` rather than a boolean so
-   * an uncomposed read carries nothing: {@link carried} reads absence, and a
-   * `false` would read as a member every terminal has to refuse.
-   */
   readonly forUpdate?: true
 }
 
-/**
- * What one terminal does with one member of a resolved plan.
- *
- * - `applied` — carried into the query, and for `root` into Field Visibility.
- * - `refused` — the terminal cannot honour it and says so, at the cost of a
- *   `ValidationError` rather than a wrong answer.
- * - `inapplicable` — the terminal owns this axis itself, so there is nothing
- *   for the caller's value to change. `first()`'s own row bound and
- *   `nearest()`'s `options.limit` are the two.
- */
 type PlanDisposition = 'applied' | 'refused' | 'inapplicable'
 
-/**
- * Every {@link ReadPlan} member, and what a terminal does with it.
- *
- * The mapping over `keyof ReadPlan` is the whole point: a member added to
- * `ReadPlan` is a compile error in each terminal until that terminal says what
- * it does with it, and {@link scope} is the only way to the collection — so a
- * terminal cannot drop a plan member without writing the word down. `root` is
- * carried by every read, so refusing it would refuse every read: it cannot be
- * marked `refused`.
- *
- * That is a rule with three counterexamples behind it. `runNearest` once
- * bypassed the include tree, `runAggregate` rebuilt the plan as a hand-written
- * literal, and `offset` reached `all()` alone; each was a member ignored in
- * silence, and each was found by review rather than by a test.
- */
 type PlanDispositions = {
   readonly [Member in keyof ReadPlan]-?: Member extends 'root'
     ? Exclude<PlanDisposition, 'refused'>
     : PlanDisposition
 }
 
-/** Whether the ORM can select these columns by name: it keys them in a plain object. */
 const isProjectable = (columns: readonly string[]): boolean =>
   !columns.some((column) => column in Object.prototype)
 
-/** Whether the plan actually carries this member — an empty one refuses nothing. */
 function carried(value: unknown): boolean {
   if (Array.isArray(value)) return value.length > 0
   return value !== undefined
 }
 
-/**
- * Refuse every member this terminal marked `refused` that the plan carries,
- * naming all of them at once.
- *
- * It takes the resolved plan rather than the composed state, so it runs after
- * the operation-access check for the reason {@link resolvePlan} orders its own
- * work that way: a denied caller gets the Silent failure and never learns
- * which members the read composed (#912, #915).
- */
 function refuseCarried(
   plan: ReadPlan,
   dispositions: PlanDispositions,
@@ -369,18 +317,6 @@ function resolveContext(binding: OrderingBinding, secured: boolean): ResolveCont
   }
 }
 
-/**
- * Resolve the read: operation access first, then the vocabulary.
- *
- * The order matters. Resolution names the offending key, so running it before
- * the access check would tell a caller with no access at all that a field
- * exists and whether it is read-gated (#912, #915). A denied caller gets the
- * Silent failure and never sees a validation error.
- *
- * `sudo` skips access but not the vocabulary: an unknown key or operator is a
- * bug rather than a permission, and letting it through would widen the read
- * with a flag on it (ADR-0022, ADR-0055).
- */
 async function resolvePlan(binding: ReadBinding, state: QueryState): Promise<ReadPlan | null> {
   const { listConfig, context } = binding
   const session: Session | null = context.session
@@ -425,9 +361,6 @@ async function resolvePlan(binding: ReadBinding, state: QueryState): Promise<Rea
   if (access !== true) {
     const filter: PrismaFilter = access
     assertAccessFilterConstrains(filter)
-    // The Access Filter is trusted config, so its keys are not read-gated —
-    // but it is lowered through the same total seam, which is what stops a
-    // rule that resolved to `undefined` from matching every row.
     predicates.push(
       await resolveWhere(filter, {
         ...resolveContext(binding, true),
@@ -462,15 +395,6 @@ function quoted(names: Iterable<string>): string {
   return [...names].map((name) => `"${name}"`).join(', ')
 }
 
-/**
- * The one `distinct` a read may carry.
- *
- * `where`, `orderBy` and `include` accumulate because each composes with what
- * came before. Two distincts do not: `distinct` and `distinctOn` collapse rows
- * by different rules, and the variadic form already spells "on both columns"
- * in a single call. So a second one is refused at the terminal — where every
- * other refusal on this surface is made — rather than replacing the first.
- */
 function onlyDistinct(
   listName: string,
   requests: readonly DistinctRequest[],
@@ -488,15 +412,6 @@ function onlyDistinct(
   ])
 }
 
-/**
- * Refuse a `distinctOn` the read's sort does not lead with.
- *
- * Postgres requires the `DISTINCT ON` expressions to match the leftmost
- * `ORDER BY` expressions and raises `42P10` otherwise
- * (https://www.postgresql.org/docs/current/sql-select.html#SQL-DISTINCT), so
- * a merely-present order is not enough. Position within the leading group does
- * not matter to Postgres, which is why this compares the group as a set.
- */
 function requireDistinctOnOrder(
   listName: string,
   columns: readonly ColumnPlan[],
@@ -513,16 +428,6 @@ function requireDistinctOnOrder(
   ])
 }
 
-/**
- * Resolve a cursor's keys against the sort the read already established.
- *
- * A key the active `orderBy` does not name is refused with the message an
- * undeclared key gets. That is what makes the refusal indistinguishable: a
- * read-denied column never reaches a resolved order in the first place
- * (`resolveOrderBy` refuses it there), so an undeclared column, a denied one
- * and one the caller simply did not sort by all answer the same way
- * (ADR-0031).
- */
 function isPlainStructure(value: unknown): boolean {
   if (Array.isArray(value)) return true
   if (typeof value !== 'object' || value === null) return false
@@ -548,13 +453,6 @@ function resolveCursor(
   return values
 }
 
-/**
- * Apply one resolved include to the refinement collection Prisma hands the
- * callback. Every predicate is a separate `where` for the same reason the
- * top-level ones are: the ORM ANDs them natively, so the Access Filter stays
- * a filter entry beside the caller's rather than something hand-merged into
- * it (ADR-0044).
- */
 function refine(
   collection: RefinableCollection,
   plan: IncludePlan,
@@ -564,16 +462,11 @@ function refine(
   for (const predicate of plan.predicates) {
     refined = refined.where((model) => lowerWhere(predicate, model, ops))
   }
-  // A reduction replaces the rows, so nothing below it applies: `resolveReduce`
-  // refuses a refinement that composed anything a count cannot honour.
   if (plan.reduce !== undefined) {
     if (plan.declaredRows === undefined) {
       if (plan.reduce.kind === 'count') return refined.count()
       return refined.combine(combineSpec(refined, plan, plan.reduce.branches, ops))
     }
-    // Both the caller's own reduce AND the declared dependency's rows ride in
-    // this one query, under keys the caller cannot reach (#1357) — Field
-    // Visibility's `Reduction` splits the two apart again on the way out.
     const spec: Record<string, IncludeBranch> = {
       [DECLARED_ROWS_BRANCH_KEY]: declaredBranch(
         collection,
@@ -608,20 +501,12 @@ function combineSpec(
   return spec
 }
 
-/** What a relation's rows look like: its projection, its sort and its page. */
 interface RowShape {
   readonly orders: readonly OrderPlan[]
   readonly limit?: number
   readonly offset?: number
 }
 
-/**
- * Apply the projection, the sort, the page and the next level to a relation's
- * rows. The projection and the nested includes come from the plan, which for a
- * `combine` already carries its rows branch's own (`rowsBranchOf`); the sort
- * and the page come from whichever branch is being built, so the count branch
- * beside it is never chained after this one's bound.
- */
 function shape(
   collection: RefinableCollection,
   plan: IncludePlan,
@@ -645,14 +530,6 @@ function shape(
   return shaped
 }
 
-/**
- * Build the scoped collection, member by member, under this terminal's
- * {@link PlanDispositions}.
- *
- * Every terminal reaches the database through here, so the dispositions are
- * not advice: a member the terminal did not mark `applied` is either refused
- * out loud or declared `inapplicable` beside the reason.
- */
 function scope(
   binding: ReadBinding,
   plan: ReadPlan,
@@ -698,11 +575,6 @@ function scope(
   return collection
 }
 
-/**
- * Whether the session's operation-level `query` access reaches the row with
- * this id, resolved as a read would: a filter rule is run as a scoped read of
- * the row's identity on the binding's own handle.
- */
 async function writtenRowQueryable(
   binding: Omit<ReadBinding, 'lock'>,
   id: unknown,
@@ -764,7 +636,6 @@ export async function readWrittenRow(
   return row === null ? { kind: 'hidden' } : { kind: 'read', row, root: plan.root }
 }
 
-/** `all()` is the terminal every plan member was designed for. */
 const ALL_DISPOSITIONS: PlanDispositions = {
   predicates: 'applied',
   orders: 'applied',
@@ -777,30 +648,12 @@ const ALL_DISPOSITIONS: PlanDispositions = {
   forUpdate: 'applied',
 }
 
-/**
- * `first()` differs from `all()` in one member: the terminal is its own row
- * bound, so a `limit` beside it changes nothing.
- *
- * `offset` is NOT that — `first()` has no offset of its own, so
- * `.orderBy(…).offset(10).first()` is `LIMIT 1 OFFSET 10` and answers with the
- * eleventh row rather than the first.
- */
 const FIRST_DISPOSITIONS: PlanDispositions = { ...ALL_DISPOSITIONS, limit: 'inapplicable' }
 
-/**
- * What `all()` and `first()` pass, which mark no member `refused` — reached
- * only if one of their dispositions above ever becomes one.
- */
 function unreachableRefusal(members: readonly string[]): never {
   throw new ValidationError([`Nothing is refused here, yet ${quoted(members)} was.`])
 }
 
-/**
- * The lane this read locks through, and where its rows' identity lives —
- * resolved before the scoped read runs, so a list the contract cannot lock and
- * a bound the terminal will not honour are both refused before any statement
- * is issued (ADR-0062).
- */
 function lockLane(
   binding: ReadBinding,
   plan: ReadPlan,
@@ -815,20 +668,6 @@ function lockLane(
   return { lane: binding.lock, identity: binding.lock.identity(binding.listName) }
 }
 
-/**
- * Lock the rows the scoped read returned, then read them again.
- *
- * Each statement takes its own snapshot, so a row another transaction changed
- * between the scoped read and the lock is stale in the first read. The locked
- * keys are therefore re-read under the same predicates and Access Filter: a row
- * that is gone or no longer in scope drops out, and the rest carry their
- * current values. The re-read never widens the locked key set, and keeps the
- * cursor and distinct the caller composed so the refreshed rows still honour
- * them; the key set already carries the limit and offset.
- *
- * No keys, no statement: an empty scoped read has nothing to lock, and `IN ()`
- * is a Postgres syntax error rather than an empty result (ADR-0062).
- */
 async function locked(
   binding: ReadBinding,
   taken: { lane: RowLockLane; identity: RowLockIdentity },
@@ -908,18 +747,6 @@ function countOf(result: Record<string, unknown>, listName: string, key: string)
   return value
 }
 
-/**
- * An aggregate counts the rows the predicates match.
- *
- * A sort, an include and a projection cannot change that count — an include is
- * an eager load, a sort is over rows this terminal returns none of (and
- * Postgres refuses an `ORDER BY` beside a bare aggregate outright), and a count
- * materialises no rows for a projection to narrow or for Field Visibility to
- * strip. `distinct`, `cursor`, `limit` and `offset` all WOULD change the
- * answer, and none of them can be expressed beside a bare aggregate — SQL's
- * `LIMIT`/`OFFSET` bound the aggregate's own single result row, not the rows
- * it counts — so each is refused rather than dropped.
- */
 const AGGREGATE_DISPOSITIONS: PlanDispositions = {
   predicates: 'applied',
   orders: 'inapplicable',
@@ -942,15 +769,6 @@ function refuseUncountable(listName: string): (members: readonly string[]) => ne
   }
 }
 
-/**
- * Run an aggregate: the same scoped read every other terminal runs, counted in
- * the database instead of materialised.
- *
- * Known limits: `count()` throws rather than rounding beyond
- * ±(2^53 − 1) — the guarded integer codec the ORM decodes it through
- * (`RUNTIME.DECODE_FAILED`). A lossless `countBigInt` is on the ORM's
- * aggregate accessor and not on this vocabulary; re-check at GA (ADR-0041).
- */
 async function runAggregate(
   binding: ReadBinding,
   state: QueryState,
@@ -978,10 +796,6 @@ async function runAggregate(
   return Object.fromEntries(keys.map((key) => [key, countOf(result, binding.listName, key)]))
 }
 
-/**
- * A row with no vector has no distance, so it is excluded in the query rather
- * than dropped from the result — which is what keeps `limit` exact.
- */
 function present(near: NearestPlan): WherePlan {
   return {
     kind: 'scalar',
@@ -991,18 +805,6 @@ function present(near: NearestPlan): WherePlan {
   }
 }
 
-/**
- * A search ranks by distance, and the ranking is this query's leading order.
- *
- * So a cursor has no axis left to resume along and a `distinctOn` can never be
- * the leading sort; a plain `distinct` would collapse rows the top-K has
- * already been computed over, which makes `limit` inexact; and an `offset`
- * would page a ranking whose scores are recomputed here in float64 over a
- * float4 column, so the page boundary is exactly where the two can disagree.
- * `options.limit` is this terminal's own bound (ADR-0045), and `orders` is
- * rebuilt distance-first below so a caller's own sort becomes the tiebreak
- * rather than competing with the ranking.
- */
 const NEAREST_DISPOSITIONS: PlanDispositions = {
   predicates: 'applied',
   orders: 'inapplicable',
@@ -1027,24 +829,6 @@ function refuseUnrankable(listName: string): (members: readonly string[]) => nev
   }
 }
 
-/**
- * Run a vector search: one scoped query carrying the caller's predicates, the
- * Access Filter, the `minScore` distance bound, the distance ordering and the
- * limit.
- *
- * Known limits:
- * - The score is computed here from the row's own vector rather than projected.
- *   A Prisma 8 collection at `8.0.0-rc.8` projects columns only — an expression
- *   cannot be selected — so the database owns the ranking and the bound, and
- *   the number beside the row is the same function evaluated over the same
- *   values. Re-check at GA (ADR-0045).
- * - pgvector's index authoring is not on the `rc.8` pack, so a contract-managed
- *   schema carries no HNSW or IVFFlat index and every search here is an exact
- *   scan, whose top-K under the Access Filter is exact. `hnsw.iterative_scan`
- *   therefore has nothing to apply to and is not set; enabling it needs a
- *   connection-scoped statement the read binding has no seam for, and belongs
- *   with the index declaration (#1128).
- */
 async function runNearest(
   binding: ReadBinding,
   state: QueryState,
@@ -1066,16 +850,11 @@ async function runNearest(
   const vectors = await vectorLowering()
   const bound = near.distanceBound
 
-  // Derived from the resolved plan rather than rebuilt beside it, so a member
-  // added to `ReadPlan` reaches this query too.
   let collection = scope(
     binding,
     {
       ...plan,
       predicates: [...plan.predicates, present(near)],
-      // The score is recomputed from the row's own vector, so the column has
-      // to survive the projection even when the caller did not name it. It is
-      // outside `projection.caller`, so Field Visibility strips it back out.
       projection:
         plan.projection.columns === undefined || plan.projection.columns.includes(near.column)
           ? plan.projection
@@ -1106,14 +885,6 @@ function score(near: NearestPlan, row: OrmRow): number {
   )
 }
 
-/**
- * `SecuredQuery<VisibleRow>` rather than the default-instantiated
- * `SecuredQuery` — the row type this function's own terminals promise is the
- * branded one only {@link visibleRows} mints (issue #1386), so a future
- * terminal wired in here that returns a plain `OrmRow` fails this function's
- * own return type rather than merely the public one {@link createSecuredRead}
- * widens to below.
- */
 function query(binding: ReadBinding, state: QueryState): SecuredQuery<VisibleRow> {
   return {
     where: (predicate: Where) =>
@@ -1134,12 +905,16 @@ function query(binding: ReadBinding, state: QueryState): SecuredQuery<VisibleRow
       query(binding, { ...state, distincts: [...state.distincts, { kind: 'on', fields }] }),
     cursor: (values: Record<string, unknown>) => query(binding, { ...state, cursor: values }),
     forUpdate: () => query(binding, { ...state, lock: true }),
-    all: () => runAll(binding, state),
-    first: () => runFirst(binding, state),
+    all: () => runAll(binding, state).catch((error: unknown) => raise(binding, error)),
+    first: () => runFirst(binding, state).catch((error: unknown) => raise(binding, error)),
     nearest: (field: string, vector: readonly number[], options: NearestOptions = {}) =>
       runNearest(binding, state, field, vector, options),
     aggregate: (build: AggregateBuild) => runAggregate(binding, state, build),
   }
+}
+
+function raise(binding: ReadBinding, error: unknown): never {
+  throw normalizeDatabaseError(error, binding.config)
 }
 
 async function canOrderBy(

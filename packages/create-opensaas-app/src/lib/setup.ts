@@ -1,15 +1,3 @@
-/**
- * Post-scaffold setup plan and "next steps" messaging.
- *
- * The CLI runs install → generate for the user so the documented flow
- * collapses to three steps: scaffold → `pnpm dev` → build with Claude. There is
- * no schema-apply step: scaffolding reaches no database, and the first
- * `pnpm dev` starts one and reconciles it (ADR-0063). The ordered plan, the
- * per-step recovery message, and the final next-steps commands are pure
- * data/string functions here so they can be unit-tested; the actual process
- * spawning lives in the CLI orchestrator.
- */
-
 const PACKAGE_MANAGER = 'pnpm'
 
 export interface SetupStep {

@@ -1,8 +1,3 @@
-// The Engine stamp: the ambient origin a declared surface enters around the
-// query it executes, the tripwire that refuses any plan compiled without one,
-// and the refusal error. One module, installed identically by the generated
-// context and by the test harness. See ADR-0059.
-
 import { AsyncLocalStorage } from 'node:async_hooks'
 import type { SqlMiddleware } from '@prisma/orm-postgres/family-runtime'
 import { classifyDriverError } from './lib/database-errors.js'
@@ -25,13 +20,6 @@ export type QueryOrigin = 'engine' | 'unsafe'
  */
 export const originStore = sharedOriginStore()
 
-/**
- * One store per process, not per module instance. The generated context
- * caches one client — and its tripwire — for every bundle, so a store held in
- * module scope would be entered by one layer's Unsafe surface and read by the
- * other layer's tripwire, which refuses the query as unmarked. See
- * `lib/process-global.ts`.
- */
 function sharedOriginStore(): AsyncLocalStorage<QueryOrigin> {
   return processGlobal(
     'originStore',

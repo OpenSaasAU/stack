@@ -847,24 +847,26 @@ if (post === null) throw new Error('Access denied')
 
 ## Comments
 
+**Comments are a lint error** (`local/no-comments`, ADR-0088). Directives and TSDoc on exported declarations in `packages/*/src` are allowed. There are no suppressions: never add an `eslint-disable` or a suppressions file to land a comment. Moving a comment's content somewhere else is `/delete-comment`'s procedure.
+
 **Default to none.** The code says what it does; a good name says why it exists. A comment that restates either is a second copy of the truth that nothing keeps in sync — and prose is the only part of a file no test can falsify.
 
-A comment earns its place when it carries something the code **cannot**:
+What used to earn a comment, because the code **cannot** carry it, now goes somewhere dated and reviewed:
 
-- A constraint from outside the file — Prisma's behaviour, a Better-auth contract, a Next.js server/client boundary, a browser quirk, an upstream bug being worked around. Link it.
-- A warning where the obvious edit is the wrong one. `validation: { isRequired: true }` also makes a scalar field's column `NOT NULL` unless `db: { isNullable: true }` overrides it, so adding it to a populated table needs a default or a backfill. The reader is about to make the mistake; the comment is the only thing in their way.
-- A **Known limits** block on a generator, migration script, or introspector, naming what it cannot handle. That is not derivable from the code — the code is precisely the part that does not handle those cases.
+- A constraint from outside the file (Prisma's behaviour, a Better-auth contract, a Next.js server/client boundary, a browser quirk, an upstream bug): an ADR that links it, or an issue if it is a workaround waiting on a fix.
+- A warning where the obvious edit is the wrong one: a test that fails on the wrong edit, or the exported TSDoc the reader's editor shows.
+- A **Known limits** list for a generator, migration script, or introspector: an ADR or the package README.
 
-Everything else that feels worth writing is **rationale, and rationale does not belong beside code.** Put it in an ADR (`docs/adr/`), the issue, the changeset, or the PR body. Those are dated, reviewed, and explicitly superseded when they stop being true. A docblock is none of those: it decays silently, and it decays fastest next to the values most likely to change.
+Everything that feels worth writing is **rationale, and rationale does not belong beside code.** Put it in an ADR (`docs/adr/`), the issue, the changeset, or the PR body. Those are dated, reviewed, and explicitly superseded when they stop being true. A docblock is none of those: it decays silently, and it decays fastest next to the values most likely to change.
 
-Two tests before keeping one:
+Two tests before keeping an exported TSDoc block:
 
 1. **Staleness.** If someone edits the line below, does the comment become false? If yes and no test would catch it, it is a liability, not documentation. `const MAX_BATCH = 3` annotated "Three, not 'a few'" becomes a lie the moment anyone writes `5`.
 2. **Restatement.** Does it say what the line already says? Delete the comment, not the line.
 
 **Never comment the absence of something.** No note explaining why there is no type annotation, no `// no-op`, no record of what the code used to be. Git holds that, and a reader who needs it can ask git.
 
-A file header should orient a reader in a line or two. If it needs a page, the explanation belongs in a doc or an ADR and the file should link to it — a nine-line docblock above `export const lists = {}` is the shape to avoid.
+No file headers. A file that needs explaining gets a better name, or a doc or ADR that names the file.
 
 **Public API docblocks are the deliberate exception.** Exported config options, field builders, and plugin surfaces carry TSDoc because it is what the consumer's editor shows — that is a contract, not a narration of the implementation beneath it.
 
@@ -1242,6 +1244,7 @@ These are decisions, not defects. `specs/prisma-8/architecture-spec.md` section 
 - `needs` outranks a read denial, so `needs: ['passwordHash']` is a real leak channel owned by whoever writes it
 - A `resolveOutput` hook reading an undeclared column breaks silently unless it is typed through `Lists.<List>.TypeInfo`, where it is a compile error
 - Every to-one read off an included row is a null check, `NOT NULL` column or not
+- A list of more than 50 columns cannot be included: Prisma's generated SQL passes Postgres's 100-argument function limit (`cannot pass more than 100 arguments to a function`), so the read fails with `ColumnLimitExceeded`, which names the list and the limit (#2243). Read such a list on its own. Only `all()` and `first()` name the list; other terminals surface the generic database error.
 - A `read` rule that reaches for a relation the row does not carry denies, so a rule reading a relation grants only where the read delivers it whole. Enumerating such a row or writing through `item` denies too, and each rule evaluation pays for a `Proxy` (ADR-0082)
 - A zoneless `Timestamp` column needs a UTC database session: otherwise `createdAt` (database `now()`) and `updatedAt` (ORM) disagree by the offset, and `new Date(row.at)` on the zoneless read value parses it as process-local time whatever the session, so append `Z` first for a UTC value
 - A secured read holds its whole result; bounding a large read is the caller's job

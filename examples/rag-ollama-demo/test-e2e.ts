@@ -1,18 +1,3 @@
-/**
- * CI-only proof that the pgvector dev-loop path works end to end with no
- * hand step and no live embedding server (issue #1395): register a
- * deterministic fake 'ollama' provider before ragPlugin ever calls one, then
- * exercise the acceptance path `test.ts` demonstrates against a real Ollama —
- * seed, generation, and `nearest()` ranking scoped by access control across
- * two sessions — plus a check that no vector index exists yet (#1265), so a
- * CI signal appears the day that changes.
- *
- * Run via `opensaas dev -- tsx test-e2e.ts` (see `test:e2e` below), so it
- * exercises the same generate → reconcile → engine-terminal chain the app
- * itself runs on, against whichever database `opensaas dev` reconciled: the
- * Dev database, or a real Postgres named by `DATABASE_URL`.
- */
-
 import pg from 'pg'
 import { resolveDatabaseUrl } from '@opensaas/stack-core'
 import { registerEmbeddingProvider } from '@opensaas/stack-rag/providers'
@@ -21,16 +6,10 @@ import { getContext } from './.opensaas/context.js'
 
 const DIMENSIONS = 768
 
-/** A vector along a fixed axis, padded to the column's own width with zeros. */
 function axis(...head: number[]): number[] {
   return [...head, ...Array(DIMENSIONS - head.length).fill(0)]
 }
 
-/**
- * A provider whose output is a pure function of its text, along one axis —
- * the same shape `packages/rag`'s own `search-fake` provider uses — so the
- * cosine below is exact rather than approximate.
- */
 const VECTORS: Record<string, number[]> = {
   red: axis(1, 0, 0),
   reddish: axis(0.8, 0.6, 0),
@@ -50,10 +29,6 @@ const fakeProvider: EmbeddingProvider = {
     Promise.all(inputs.map((input) => fakeProvider.embed(input))),
 }
 
-// Overrides the factory `createEmbeddingProvider` resolves 'ollama' through,
-// so ragPlugin's own generation hook never dials localhost:11434 — CI runs no
-// Ollama server, and this guard proves the pgvector path, not the provider's
-// HTTP client.
 registerEmbeddingProvider('ollama', () => fakeProvider)
 
 function heading(title: string): void {
@@ -63,17 +38,9 @@ function heading(title: string): void {
 const documents = [
   { title: 'Red', content: 'red', summary: 'red', published: true },
   { title: 'Blue', content: 'blue', summary: 'blue', published: true },
-  // Unpublished, and by cosine the second-closest match to "red" — the row
-  // the two-session check below expects an anonymous reader's ranking not to
-  // contain even though it outranks "Blue".
   { title: 'Reddish draft', content: 'reddish', summary: 'reddish', published: false },
 ]
 
-/**
- * ragPlugin embeds after the write's own transaction commits, so a row read
- * back immediately can still carry a null column. Poll rather than sleep for
- * a guessed interval.
- */
 async function waitForEmbeddings(expected: number, countEmbedded: () => Promise<number>) {
   const deadline = Date.now() + 60_000
   let embedded = await countEmbedded()
@@ -86,14 +53,6 @@ async function waitForEmbeddings(expected: number, countEmbedded: () => Promise<
   }
 }
 
-/**
- * Known limit (#1265): `@prisma/orm-extension-pgvector@8.0.0-rc.8` registers
- * no index types, so `Document.contentEmbedding`'s declared `index` never
- * reaches a `CREATE INDEX` and every search is an exact scan. Falsify that
- * claim directly against `pg_indexes` rather than asserting silence: this
- * fails loudly, not silently, the day the pack starts building one — which is
- * the CI signal #1265's own re-check has nowhere else to appear.
- */
 async function assertNoVectorIndexYet(): Promise<void> {
   const { url } = resolveDatabaseUrl()
   const client = new pg.Client({ connectionString: url })

@@ -36,17 +36,10 @@ export { idColumn, resolveIdStrategy, resolveListTimestamps } from './strategy.j
 
 type NativeType = {
   type: string
-  /** How many arguments the constructor takes, as an inclusive range. */
   arity: [number, number]
-  /** The single argument is a fractional-seconds precision, 0–6. */
   precision?: true
 }
 
-/**
- * The Postgres constructors `db.nativeType` may name, keyed by their
- * lower-cased spelling, and the pack type each folds to. Every entry is one
- * the builder feed lowers to its own column descriptor.
- */
 const NATIVE_TYPES: Record<string, NativeType> = {
   text: { type: 'text', arity: [0, 0] },
   varchar: { type: 'varchar', arity: [1, 1] },
@@ -76,12 +69,6 @@ function nativeTypeError(listKey: string, fieldKey: string, nativeType: string, 
   )
 }
 
-/**
- * Fold a `db.nativeType` override (`VarChar(255)`, `Date`, `Decimal(10, 2)`,
- * `Timestamptz(3)`) into the column's type descriptor. Only the constructors
- * in {@link NATIVE_TYPES} are recognised, each with its own argument count;
- * anything else is a generate-time error naming the field.
- */
 function foldNativeType(
   listKey: string,
   fieldKey: string,
@@ -170,19 +157,12 @@ function resolveTimestampDefault(config: OpenSaasConfig): ColumnTypeDescriptor |
 type FieldLevelIndex = {
   fieldKey: string
   isIndexed: true | 'unique'
-  /**
-   * The constraint is the relationship's default rather than a spelled-out
-   * `isIndexed` — the to-one foreign key's index, or the unique constraint the
-   * owning side of a one-to-one carries (ADR-0064).
-   */
   implicit: boolean
-  /** The other end of the one-to-one whose unique constraint this is. */
   oneToOneWith?: string
 }
 
 type ModelDraft = {
   model: ContractModel
-  /** Column name → the field-level `isIndexed` that already indexes it. */
   fieldLevelIndexes: Map<string, FieldLevelIndex>
 }
 
@@ -379,13 +359,6 @@ function resolveIndexColumn(
   }
 }
 
-/**
- * A single-field entry on a column a field-level constraint already covers:
- * a spelled-out `isIndexed` is a genuine duplicate and is refused; a
- * relationship's default index, or the one-to-one's implicit unique, yields
- * to the entry — which then names the constraint — except that a plain
- * index cannot stand in for the unique that makes a one-to-one.
- */
 function adoptFieldLevelIndex(
   listKey: string,
   draft: ModelDraft,

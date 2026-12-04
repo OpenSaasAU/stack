@@ -11,11 +11,6 @@ import { getConstraintMap, normalizeDatabaseError } from './prisma-errors.js'
 import { text, relationship } from '../fields/index.js'
 import type { OpenSaasConfig } from '../config/types.js'
 
-/**
- * A driver query error shaped the way Prisma 8's `SqlQueryError` is: an
- * `Error` carrying `kind`, the driver-normalised SQLSTATE and the violated
- * constraint's physical name.
- */
 function driverQueryError(
   message: string,
   detail: { sqlState?: string; constraint?: string } = {},
@@ -130,8 +125,6 @@ describe('classifyDriverError', () => {
     expect(classifyDriverError(raised)?.cause).toBe(raised)
   })
 
-  // Prisma 8 reports a failure raised at COMMIT as `RuntimeError: Transaction
-  // commit failed` whose `cause` is the driver's own error.
   it('finds the driver error through a wrapper that carries it as its cause', () => {
     const driver = driverQueryError('duplicate key', {
       sqlState: '23505',
@@ -166,9 +159,6 @@ describe('classifyDriverError', () => {
     expect(classifyDriverError(once)).toBeUndefined()
   })
 
-  // An application that catches a stack error and rethrows its own with
-  // `{ cause }` has decided what its caller sees; reaching past that decision
-  // to the driver error underneath would replace it.
   it("stops at a stack error an application wrapped, leaving the application's error alone", () => {
     const classified = classifyDriverError(
       driverQueryError('duplicate key', { sqlState: '23505', constraint: 'Author_email_key' }),

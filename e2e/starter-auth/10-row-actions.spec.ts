@@ -1,11 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { signUp, generateTestUser } from '../utils/auth.js'
 
-/**
- * Row actions (issue #2255): the starter-auth `Post` list's "Publish now" Row
- * action, offered only on a post that is not yet published, run from the row
- * menu against the real access-controlled context.
- */
 test.describe('Row actions', () => {
   test.beforeEach(async ({ page }) => {
     await signUp(page, generateTestUser())

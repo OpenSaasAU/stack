@@ -20,7 +20,6 @@ const BOOT = 120_000
 let ada: Session = {}
 let bob: Session = {}
 
-/** A chain of lists long enough to reach the read-include depth cap and pass it. */
 function chain(length: number): OpenSaasConfig['lists'] {
   const names = Array.from({ length }, (_, index) => `C${index + 1}`)
   const lists: OpenSaasConfig['lists'] = {}
@@ -34,9 +33,6 @@ function chain(length: number): OpenSaasConfig['lists'] {
         ...(previous
           ? {
               prev: relationship({ ref: `${previous}.next` }),
-              // A live declared dependency set naming a relation, at every
-              // level of the chain: the engine's own widening is exempt from
-              // the cap, so a tree at the cap is served with one in play.
               summary: virtual({
                 type: 'string',
                 needs: ['prev'],
@@ -51,21 +47,10 @@ function chain(length: number): OpenSaasConfig['lists'] {
   return lists
 }
 
-/**
- * A blog fixture carrying one relation per shape the include path has to
- * honour: a to-one the Access Filter scopes away, a to-many whose list is
- * denied outright, a relation whose own `read` rule is row-independent, one
- * whose rule is row-dependent, one that is both denied and declared, a
- * one-to-one reachable from either side, and a list-only ref whose target
- * carries only the synthetic back-relation.
- */
 const blogConfig: OpenSaasConfig = {
   db: { provider: 'postgresql', timestamps: true },
   lists: {
     User: {
-      // A session sees itself and nobody else, so an author written by
-      // somebody else is a to-one the Access Filter scopes away rather than a
-      // row that does not exist.
       fields: {
         handle: text({ validation: { isRequired: true } }),
         posts: relationship({ ref: 'Post.author', many: true }),
@@ -89,22 +74,14 @@ const blogConfig: OpenSaasConfig = {
         title: text({ validation: { isRequired: true } }),
         published: checkbox({ defaultValue: false }),
         author: relationship({ ref: 'User.posts' }),
-        // The same shape as `author`, with the foreign-key column renamed, so
-        // nothing about the include collides with it. What the caller may see
-        // must not depend on that.
         mappedAuthor: relationship({
           ref: 'User',
           db: { foreignKey: { map: 'mapped_author_id' } },
         }),
         category: relationship({ ref: 'Category' }),
         editorNotes: text({ access: { read: () => false } }),
-        // Row-independent and denies: omitted before the query runs.
         hiddenEditor: relationship({ ref: 'User', access: { read: () => false } }),
-        // Denied the same way, but declared by `summary` below: fetched for
-        // the hook and stripped from the caller's result.
         declaredEditor: relationship({ ref: 'User', access: { read: () => false } }),
-        // Row-dependent: never omitted, because it cannot be answered without
-        // a row. Field Visibility is the one that decides.
         reviewer: relationship({
           ref: 'User',
           access: { read: ({ item }) => item?.published === true },
@@ -121,9 +98,6 @@ const blogConfig: OpenSaasConfig = {
       fields: { name: text({ validation: { isRequired: true } }) },
       access: { operation: { query: () => true } },
     },
-    // The related list's own `query` access as a filter rather than a yes/no:
-    // what a to-many may return is decided by it, whether the caller reads the
-    // relation as rows, as a count, or as both.
     Note: {
       fields: {
         body: text({ validation: { isRequired: true } }),
@@ -132,8 +106,6 @@ const blogConfig: OpenSaasConfig = {
       },
       access: { operation: { query: () => ({ pinned: { equals: true } }) } },
     },
-    // Declares no rule, so `query` is denied by default — the to-many an
-    // include has to bring back as `[]` with the key present.
     Secret: {
       fields: {
         code: text({ validation: { isRequired: true } }),
@@ -162,25 +134,18 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-/**
- * True when `needle` appears as an exact value somewhere in `value`'s own
- * tree. Exact equality, not substring: a UUIDv7 is drawn from hex digits, so
- * short strings like 'ada' turn up inside one by chance and a substring scan
- * over the serialised object would flag that coincidence as a leak.
- */
-function containsValue(value: unknown, needle: string): boolean {
+function containsExactValue(value: unknown, needle: string): boolean {
   if (value === needle) return true
-  if (Array.isArray(value)) return value.some((entry) => containsValue(entry, needle))
-  if (isRecord(value)) return Object.values(value).some((entry) => containsValue(entry, needle))
+  if (Array.isArray(value)) return value.some((entry) => containsExactValue(entry, needle))
+  if (isRecord(value))
+    return Object.values(value).some((entry) => containsExactValue(entry, needle))
   return false
 }
 
-/** The one refusal a key gets, whichever of its reasons applies (ADR-0031). */
 function unqueryable(key: string, listName = 'Post'): string {
   return `Validation failed: Cannot query "${listName}" — "${key}" is not a queryable field of this list.`
 }
 
-/** The client's own collection, as the harness exposes it (ADR-0057). */
 function collection(model: string): Record<string, unknown> {
   const namespace: unknown = Reflect.get(database.client.orm, 'public')
   if (!isRecord(namespace)) throw new Error('no public namespace')
@@ -189,10 +154,6 @@ function collection(model: string): Record<string, unknown> {
   return found
 }
 
-/**
- * Seed through the Unsafe origin: writes are spec 4's, and a seed that went
- * through the engine would make the read test depend on the write path.
- */
 function seed(model: string, row: object): Promise<Record<string, unknown>> {
   const target = collection(model)
   const create: unknown = target.create
@@ -204,11 +165,6 @@ function seed(model: string, row: object): Promise<Record<string, unknown>> {
   })
 }
 
-/**
- * The relations the recorded plan actually reached: Prisma renders each
- * include as one more projection item whose expression is a subquery, aliased
- * by the relation's name.
- */
 function includedRelations(plan: { ast: unknown } | undefined): string[] {
   if (plan === undefined || !isRecord(plan.ast)) return []
   const projection: unknown = Reflect.get(plan.ast, 'projection')
@@ -276,7 +232,6 @@ describe('One hop', () => {
 
       expect(rows).toHaveLength(1)
       expect(rows[0].author).toMatchObject({ handle: 'ada' })
-      // One hop: the author's own relations are not reached.
       expect(isRecord(rows[0].author) ? rows[0].author.posts : 'absent').toBeUndefined()
     },
     BOOT,
@@ -356,8 +311,6 @@ describe('the Access Filter rides into the include', () => {
 
       expect(rows).toHaveLength(1)
       expect(rows[0].secrets).toEqual([])
-      // `Secret` declares no `query` rule, so the refinement is a
-      // never-matching predicate rather than an absent key.
       expect(includedRelations(recorder.plans[0])).toEqual(['secrets'])
     },
     BOOT,
@@ -384,8 +337,6 @@ describe('the Access Filter rides into the include', () => {
       await database.context(ada).db.Post.include('author').all()
 
       const [plan] = recorder.plans
-      // `declaredEditor` rides along because `summary` declares it — the
-      // widening, not the caller.
       expect(includedRelations(plan).sort()).toEqual(['author', 'declaredEditor'])
       expect(JSON.stringify(plan.ast)).toContain('"value":"ada"')
     },
@@ -425,19 +376,14 @@ describe('Field Visibility is the boundary, not the omission', () => {
     async () => {
       const rows = await database.context(ada).db.Post.include('reviewer').all()
 
-      // Row-dependent: it cannot be answered without a row, so the omission
-      // declines to answer and the relation is fetched.
       expect(includedRelations(recorder.plans[0]).sort()).toEqual(['declaredEditor', 'reviewer'])
       const published = rows.find((row) => row.published === true)
       const draft = rows.find((row) => row.published === false)
       expect(draft).toBeDefined()
       expect(published?.reviewer).toMatchObject({ handle: 'ada' })
       expect(draft?.reviewer).toBeUndefined()
-      // The relation is stripped from every key that could carry it, the
-      // foreign-key column included: a stripped relation must not survive
-      // under a second name.
       expect(draft?.reviewerId).not.toBe(ada.userId)
-      expect(containsValue(draft, 'ada')).toBe(false)
+      expect(containsExactValue(draft, 'ada')).toBe(false)
     },
     BOOT,
   )
@@ -493,9 +439,6 @@ describe("the foreign key follows the relation's own visibility", () => {
   test(
     'a renamed foreign-key column is treated no differently',
     async () => {
-      // `mappedAuthor` carries `db.foreignKey.map`, so the include's alias and
-      // the physical column never collide — and the id must still not survive
-      // a relation the caller cannot see.
       const [row] = await database
         .context(ada)
         .db.Post.where({ title: "ada's published" })
@@ -644,9 +587,6 @@ describe('key validation inside a refinement', () => {
 
       expect(denied).toBeInstanceOf(ValidationError)
       expect(undeclared).toBeInstanceOf(ValidationError)
-      // "Identically" is the guarantee, so each message is pinned to the one
-      // refusal outright: deriving one from the other holds just as well when
-      // both are wrong in the same way.
       expect(messageOf(denied)).toBe(unqueryable('editorNotes'))
       expect(messageOf(undeclared)).toBe(unqueryable('nope'))
     },
@@ -846,12 +786,6 @@ describe('Reductions', () => {
     BOOT,
   )
 
-  /**
-   * The rows branch is the one place a `combine` returns rows rather than a
-   * number, so the related list's own Access Filter has to reach it — a branch
-   * that skipped it would hand back rows this session's `query` rule excludes,
-   * beside a count that correctly excludes them.
-   */
   test(
     "a combined rows branch is scoped by the related list's own access filter",
     async () => {
@@ -884,16 +818,6 @@ describe('Reductions', () => {
   )
 })
 
-/**
- * A relation that is both reduced and a live declared dependency of a
- * computed field returned alongside it (#1357): `resolveIncludes` used to
- * skip the declared branch outright because the caller already named the
- * relation (via `.count()`/`.combine()`), so the declaring hook computed over
- * the reduction's `[]` stand-in instead of real rows. Isolated in its own
- * fixture and database — `User.postTitles` declaring `needs: ['posts']`
- * would otherwise widen every read of `User` throughout this file's shared
- * `blogConfig`.
- */
 describe('a relation that is both reduced and a live declared dependency', () => {
   const reducedConfig: OpenSaasConfig = {
     db: { provider: 'postgresql' },
@@ -919,10 +843,6 @@ describe('a relation that is both reduced and a live declared dependency', () =>
               },
             },
           }),
-          // A row-dependent `read` rule reaching into the SAME declared
-          // relation: the access-control shape #1357 calls "the more serious
-          // one" — `item.posts.length > 0` failing closed because the
-          // relation it inspects was masked to `[]` rather than denied.
           isPublished: virtual({
             type: 'boolean',
             needs: ['posts'],
@@ -997,8 +917,6 @@ describe('a relation that is both reduced and a live declared dependency', () =>
         .db.Author.include('posts', (posts) => posts.count())
         .all()
 
-      // `isPublished`'s rule reads `item.posts.length > 0` — real rows would
-      // grant it; the reduction's `[]` stand-in would fail it closed.
       expect(rows[0]).toMatchObject({ isPublished: true })
     },
     BOOT,
@@ -1032,8 +950,6 @@ describe('a relation that is both reduced and a live declared dependency', () =>
 
       expect(rows[0].postTitles).toBe(["ada's published", "ada's second", "ada's third"].join(','))
       expect(rows[0].posts).toMatchObject({ total: 3, published: 2 })
-      // The internal branch this engine rides the declared rows through never
-      // reaches the caller.
       expect(Object.keys(rows[0].posts as object)).not.toContain(DECLARED_ROWS_BRANCH_KEY)
     },
     BOOT,
