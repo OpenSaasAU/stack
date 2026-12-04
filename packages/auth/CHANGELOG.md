@@ -1,5 +1,11 @@
 # @opensaas/stack-auth
 
+## 0.44.0-alpha.9
+
+### Patch Changes
+
+- [#2651](https://github.com/OpenSaasAU/stack/pull/2651) [`871dbd7`](https://github.com/OpenSaasAU/stack/commit/871dbd7ba8ff2e70d85aef6b763ff01d5c799e18) Thanks [@borisno2](https://github.com/borisno2)! - Export `assertNoUnsupportedPassthroughKeys` from `@opensaas/stack-auth/server` so the passthrough guard can be exercised over the options alone.
+
 ## 0.44.0-alpha.8
 
 ### Patch Changes

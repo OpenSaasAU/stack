@@ -1,5 +1,13 @@
 # @opensaas/stack-cli
 
+## 0.44.0-alpha.9
+
+### Patch Changes
+
+- [#2652](https://github.com/OpenSaasAU/stack/pull/2652) [`f1f60e7`](https://github.com/OpenSaasAU/stack/commit/f1f60e7e7139a9b29add72a066605ee88affc588) Thanks [@borisno2](https://github.com/borisno2)! - Remove leftover CLI shortcuts: no empty plugin-types augmentation, static plugin-engine import in generate, no test-only wizard getSession.
+- Updated dependencies [[`d18ed78`](https://github.com/OpenSaasAU/stack/commit/d18ed789e1ae3442335ca43dbd30b061a2bbe87c)]:
+  - @opensaas/stack-core@0.44.0-alpha.9
+
 ## 0.44.0-alpha.8
 
 ### Patch Changes
