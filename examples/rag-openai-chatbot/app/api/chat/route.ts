@@ -30,6 +30,7 @@ export async function POST(req: Request) {
   }
 
   let searchResults: Awaited<ReturnType<typeof searchKnowledge>> = []
+  let retrievalFailed = false
   if (userQuery.trim()) {
     try {
       searchResults = await searchKnowledge(userQuery, {
@@ -37,7 +38,11 @@ export async function POST(req: Request) {
         minScore: 0.25,
       })
     } catch (error) {
-      console.error('Semantic search error:', error)
+      retrievalFailed = true
+      console.error('Knowledge base search failed', {
+        queryLength: userQuery.length,
+        error,
+      })
     }
   }
 
@@ -59,6 +64,7 @@ export async function POST(req: Request) {
 
   return result.toUIMessageStreamResponse({
     messageMetadata: () => ({
+      retrievalFailed,
       sources: searchResults.map((result) => ({
         id: result.id,
         title: result.title,

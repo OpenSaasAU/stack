@@ -29,8 +29,13 @@ export function ChatInterface() {
 
   const lastAssistantMessage = [...messages].reverse().find((m) => m.role === 'assistant')
   const metadata = lastAssistantMessage?.metadata as
-    { sources?: Array<{ id: string; title: string; score: number }> } | undefined
+    | {
+        sources?: Array<{ id: string; title: string; score: number }>
+        retrievalFailed?: boolean
+      }
+    | undefined
   const sources = metadata?.sources || []
+  const retrievalFailed = metadata?.retrievalFailed === true
 
   return (
     <div className="flex flex-col h-[600px] max-w-4xl mx-auto border border-gray-200 rounded-lg overflow-hidden">
@@ -97,6 +102,15 @@ export function ChatInterface() {
 
         <div ref={messagesEndRef} />
       </div>
+
+      {retrievalFailed && (
+        <div
+          role="alert"
+          className="px-4 py-2 text-sm text-red-700 bg-red-50 border-t border-red-200"
+        >
+          Knowledge base search failed, so this answer does not use it.
+        </div>
+      )}
 
       {sources.length > 0 && (
         <div className="border-t border-gray-200 bg-white p-3">
