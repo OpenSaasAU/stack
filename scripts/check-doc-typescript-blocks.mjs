@@ -138,6 +138,21 @@ function discoverPackages() {
   return packages
 }
 
+const checkFlagsOf =
+  process.env.DOC_CHECK_HIDE_CHECK_FLAGS !== '1' &&
+  typeof ts.getCheckFlags === 'function' &&
+  ts.CheckFlags?.Readonly
+    ? ts.getCheckFlags
+    : null
+
+if (!checkFlagsOf) {
+  console.error(
+    `the installed TypeScript (${ts.version}) does not expose getCheckFlags/CheckFlags.Readonly, ` +
+      'so readonly-ness introduced by a mapped type cannot be compared',
+  )
+  process.exit(2)
+}
+
 const packages = discoverPackages()
 const packageEntries = Object.assign({}, ...packages.map((p) => p.entries))
 
@@ -693,9 +708,6 @@ function findUnresolved(checker, sourceFile, spans) {
 
 const MAX_DEPTH = 8
 
-const checkFlagsOf =
-  typeof ts.getCheckFlags === 'function' && ts.CheckFlags?.Readonly ? ts.getCheckFlags : null
-
 function readonlyView(symbol) {
   const declared = (symbol.declarations ?? []).some(
     (d) => ts.getCombinedModifierFlags(d) & ts.ModifierFlags.Readonly,
@@ -826,10 +838,7 @@ function diffTypes(checker, documentedType, shippedType, location, { skip, oneWa
       const ownReadonly = readonlyView(ownSymbol)
       const theirReadonly = readonlyView(theirSymbol)
       if (ownReadonly === null || theirReadonly === null) {
-        notes.push(
-          `whether \`${at(member)}\` is readonly could not be read from a mapped type — ` +
-            `this TypeScript build exposes no check flags`,
-        )
+        throw new ToolingFailure(`whether \`${at(member)}\` is readonly could not be read`)
       } else if (ownReadonly !== theirReadonly) {
         differences.push(
           `\`${at(member)}\` is ${ownReadonly ? '' : 'not '}readonly in the block ` +
