@@ -11,7 +11,7 @@ import {
   OrphanExtensionSpaceError,
 } from './extension-spaces.js'
 
-const PGVECTOR_HASH = 'e4ab7d4329212a72d8e440fd7bf95a03e5c861e1d304dce1025b0fcaa1910d15'
+const PGVECTOR_HASH = 'ef0dfdfe01e7b138787218693f30ecd01f3152890ea31a60c5b2d92b7b3f48dd'
 const PGVECTOR_PACKAGES = [
   '20260601T0000_install_vector_extension',
   '20261029T1342_declare_vector_extension',

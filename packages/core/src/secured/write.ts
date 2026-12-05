@@ -1,4 +1,4 @@
-import type { AnyExpression } from '@prisma/orm-postgres/relational-core'
+import type { AnyExpression } from '@prisma/orm-family-sql/relational-core'
 import type { OrmClient, OrmRow } from '../access/types.js'
 import { ValidationError } from '../hooks/index.js'
 import { withOrigin } from '../origin.js'

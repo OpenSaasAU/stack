@@ -20,7 +20,7 @@ export interface RuntimeConnectionOptions {
   /** Timeouts handed to the runtime's own pool, from `db.client.poolOptions`. */
   readonly poolOptions?: PostgresOptionsBase['poolOptions']
   /** Present, and `false`, only on the Dev database (ADR-0063). */
-  readonly verifyMarker?: PostgresOptionsBase['verifyMarker']
+  readonly verifyContractSignature?: PostgresOptionsBase['verifyContractSignature']
 }
 
 /**
@@ -82,7 +82,7 @@ export function resolveRuntimeConnection(
         max: 1,
         connectionTimeoutMillis: DEV_CONNECTION_TIMEOUT_MS,
       }),
-      verifyMarker: false,
+      verifyContractSignature: false,
     }
   }
 

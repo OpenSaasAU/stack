@@ -1,8 +1,8 @@
 {
-  "schemaVersion": "1",
+  "formatVersion": 1,
   "targetFamily": "sql",
   "target": "postgres",
-  "profileHash": "3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2",
+  "profileHash": "acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310",
   "roots": {
     "Article": {
       "model": "Article",
@@ -308,10 +308,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "a635729f613fb244f3e94d79dbbed020ca3037743e1ac5654711dfdc4b941d29"
+    "storageHash": "85c473cef7660e8442cda55ab6b55a3158f5bbd3fa6aa3a9311f2b1293be4a43"
   },
   "execution": {
-    "executionHash": "d8352b781504e546212207d50ca24f84317b25410ad47983ab7e8bbf162a65c9",
+    "executionHash": "cbe38a817df721dbbbb407b41f4cf9bf30c27a5d95b1547d58b39b3e98305194",
     "mutations": {
       "defaults": [
         {
@@ -339,74 +339,34 @@
       ]
     }
   },
-  "capabilities": {
-    "postgres": {
-      "distinctOn": true,
-      "forKeyShare": true,
-      "forNoKeyUpdate": true,
-      "jsonAgg": true,
-      "lateral": true,
-      "limit": true,
-      "orderBy": true,
-      "pgvector.cosine": true,
-      "returning": true
-    },
-    "sql": {
-      "checkConstraint": true,
-      "defaultInInsert": true,
-      "enums": true,
-      "forShare": true,
-      "forUpdate": true,
-      "insertOnConflictSkip": true,
-      "insertOnConflictTarget": true,
-      "insertOnConflictWithoutTarget": true,
-      "lateral": true,
-      "lockNowait": true,
-      "lockOf": true,
-      "lockSkipLocked": true,
-      "returning": true,
-      "scalarList": true
-    }
-  },
+  "requiredCapabilities": [
+    "conn.interactiveTransactions",
+    "db.checkConstraint",
+    "db.defaultInInsert",
+    "db.distinctOn",
+    "db.forKeyShare",
+    "db.forNoKeyUpdate",
+    "db.forShare",
+    "db.forUpdate",
+    "db.insertOnConflictSkip",
+    "db.insertOnConflictTarget",
+    "db.insertOnConflictWithoutTarget",
+    "db.jsonAgg",
+    "db.jsonAggWithoutTruncation",
+    "db.lateral",
+    "db.lockNowait",
+    "db.lockOf",
+    "db.lockSkipLocked",
+    "db.outerReferencesInDerivedTables",
+    "db.returning",
+    "db.scalarList"
+  ],
   "extensions": {
     "pgvector": {
-      "capabilities": {
-        "postgres": {
-          "pgvector.cosine": true
-        }
-      },
       "familyId": "sql",
       "id": "pgvector",
       "kind": "extension",
       "targetId": "postgres",
-      "types": {
-        "codecTypes": {
-          "import": {
-            "alias": "PgVectorTypes",
-            "named": "CodecTypes",
-            "package": "@internal/extension-pgvector/codec-types"
-          },
-          "parameterizedOutputTypes": {
-            "alias": "PgVectorParameterizedOutputTypes",
-            "named": "ParameterizedOutputTypesForTypeParams",
-            "package": "@internal/extension-pgvector/codec-types"
-          }
-        },
-        "operationTypes": {
-          "import": {
-            "alias": "PgVectorOperationTypes",
-            "named": "OperationTypes",
-            "package": "@internal/extension-pgvector/operation-types"
-          }
-        },
-        "queryOperationTypes": {
-          "import": {
-            "alias": "PgVectorQueryOperationTypes",
-            "named": "QueryOperationTypes",
-            "package": "@internal/extension-pgvector/operation-types"
-          }
-        }
-      },
       "version": "0.0.1"
     }
   },

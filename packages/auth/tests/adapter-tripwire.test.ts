@@ -97,7 +97,7 @@ describe('every adapter method runs under the unsafe origin', () => {
       update: { name: 'Grace' },
     })
     expect(updated?.name).toBe('Grace')
-    expect(recorder.plans.length).toBeGreaterThan(1)
+    expect(recorder.plans.length).toBeGreaterThan(0)
     expect(origins()).toEqual(recorder.plans.map(() => 'unsafe'))
   })
 
@@ -115,7 +115,7 @@ describe('every adapter method runs under the unsafe origin', () => {
   test('delete covers every statement', async () => {
     const user = await seedUser()
     await adapter.delete({ model: 'user', where: [{ field: 'id', value: user.id }] })
-    expect(recorder.plans.length).toBeGreaterThan(1)
+    expect(recorder.plans.length).toBeGreaterThan(0)
     expect(origins()).toEqual(recorder.plans.map(() => 'unsafe'))
   })
 

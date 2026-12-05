@@ -60,7 +60,7 @@ describe.skipIf(escape.kind !== 'postgres')(
       const client = postgres<PrismaContract>({
         contract: database.contract,
         pg: pool,
-        verifyMarker: false,
+        verifyContractSignature: false,
         middleware: [originTripwire],
       })
       const orm = ormClientFor(database.data, client.orm)

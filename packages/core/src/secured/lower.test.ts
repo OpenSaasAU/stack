@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 afterEach(() => {
   vi.doUnmock('@prisma/orm-postgres/orm-client')
-  vi.doUnmock('@prisma/orm-postgres/relational-core/expression')
+  vi.doUnmock('@prisma/orm-family-sql/relational-core/expression')
   vi.doUnmock('@prisma/orm-postgres/relational-core/ast')
   vi.resetModules()
 })
@@ -45,7 +45,7 @@ describe('whereCombinators', () => {
 
 describe('vectorLowering', () => {
   it('does not cache a rejected import — the next call retries', async () => {
-    vi.doMock('@prisma/orm-postgres/relational-core/expression', () => {
+    vi.doMock('@prisma/orm-family-sql/relational-core/expression', () => {
       throw new Error('transient import failure')
     })
     vi.resetModules()
@@ -53,8 +53,8 @@ describe('vectorLowering', () => {
 
     await expect(vectorLowering()).rejects.toThrow()
 
-    vi.doUnmock('@prisma/orm-postgres/relational-core/expression')
-    vi.doMock('@prisma/orm-postgres/relational-core/expression', () => ({
+    vi.doUnmock('@prisma/orm-family-sql/relational-core/expression')
+    vi.doMock('@prisma/orm-family-sql/relational-core/expression', () => ({
       buildOperation: vi.fn(() => ({ buildAst: vi.fn() })),
       codecOf: vi.fn(),
       toExpr: vi.fn(),

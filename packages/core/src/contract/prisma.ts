@@ -1,11 +1,18 @@
-import { defineContract, nativeEnum, pg, sql } from '@prisma/orm-postgres/contract-builder'
+import {
+  defineContract,
+  nativeEnum,
+  pg,
+  postgres15,
+  postgresDriver,
+  sql,
+} from '@prisma/orm-postgres/contract-builder'
 import type { NativeEnumHandle, ScalarFieldBuilder } from '@prisma/orm-postgres/contract-builder'
 import {
   charColumn,
   dateStringColumn,
   float4Column,
   int2Column,
-  jsonColumn,
+  plainJsonColumn,
   numericStringColumn,
   timeStringColumn,
   timestampStringColumn,
@@ -15,15 +22,21 @@ import {
 import type {
   ColumnTypeDescriptor as PrismaColumnType,
   ExtensionPackRef,
-} from '@prisma/orm-postgres/components'
+} from '@prisma/orm-framework/components'
 import type { Contract } from '@prisma/orm-postgres/contract/types'
+import { PostgresContractSerializer } from '@prisma/orm-postgres/target/runtime'
 import type { SqlStorage } from '@prisma/orm-postgres/family-contract/types'
 import type { ColumnTypeDescriptor, ContractLiteral } from '../config/types.js'
 import type { EmittedContract } from './relation-graph.js'
 import type { ContractColumn, ContractData, ContractIdColumn, ContractModel } from './types.js'
 
 /** A built Prisma 8 contract — what `postgres({ contract })` and the control client take. */
-export type PrismaContract = Contract<SqlStorage>
+export type PrismaContract = Contract<SqlStorage> & {
+  readonly requiredCapabilities: readonly PrismaRequiredCapability[]
+}
+
+/** A capability every stack contract requires of the database or its connection. */
+export type PrismaRequiredCapability = (typeof postgres15)[number] | (typeof postgresDriver)[number]
 
 /**
  * The extension packs a contract declares, keyed by pack name — each value
@@ -41,9 +54,16 @@ export type BuildPrismaContractOptions = {
   packs?: PrismaContractPacks
 }
 
+const REQUIRED_CAPABILITIES = [...postgres15, ...postgresDriver]
+
 type AuthoringHelpers = Parameters<
   Parameters<
-    typeof defineContract<Record<never, never>, Record<never, never>, PrismaContractPacks>
+    typeof defineContract<
+      typeof REQUIRED_CAPABILITIES,
+      Record<never, never>,
+      Record<never, never>,
+      PrismaContractPacks
+    >
   >[1]
 >[0]
 type Fields = Record<string, ScalarFieldBuilder>
@@ -155,7 +175,7 @@ function pgColumn(
     case 'uuid':
       return field.column(t.Uuid())
     case 'json':
-      return field.column(jsonColumn)
+      return field.column(plainJsonColumn)
     case 'jsonb':
       return field.column(t.Jsonb())
     case 'bytes':
@@ -384,6 +404,7 @@ export function buildPrismaContract(
 
   return defineContract(
     {
+      requiredCapabilities: REQUIRED_CAPABILITIES,
       extensions: packs,
       ...(data.namespaces.length > 0 ? { namespaces: data.namespaces } : {}),
     },
@@ -413,9 +434,9 @@ export function buildPrismaContract(
 
 /**
  * The JSON form of a built contract — what `prisma contract emit` writes to
- * `contract.json` (minus `schemaVersion` and `_generated`), and what
+ * `contract.json` (minus `_generated`), and what
  * {@link assertRelationGraphAgrees} reads.
  */
 export function toEmittedContract(contract: PrismaContract): EmittedContract {
-  return JSON.parse(JSON.stringify(contract))
+  return JSON.parse(JSON.stringify(new PostgresContractSerializer().serializeContract(contract)))
 }

@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { createAdapterFactory } from 'better-auth/adapters'
-import { codecOf, param } from '@prisma/orm-postgres/relational-core'
+import { codecOf, param } from '@prisma/orm-family-sql/relational-core'
 import type {
   AdapterFactory,
   AdapterFactoryConfig,
@@ -9,7 +9,7 @@ import type {
   DBAdapter,
 } from 'better-auth/adapters'
 import type { BetterAuthOptions } from 'better-auth'
-import type { CodecRef, Expression, ScopeField } from '@prisma/orm-postgres/relational-core'
+import type { CodecRef, Expression, ScopeField } from '@prisma/orm-family-sql/relational-core'
 import { listIdColumn } from '@opensaas/stack-core'
 import type { OpenSaasConfig } from '@opensaas/stack-core'
 import type { UnsafeSurface } from '@opensaas/stack-core/unsafe'

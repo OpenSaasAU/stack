@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
-import type { SqlOrmPlan } from '@prisma/orm-postgres/relational-core'
+import type { SqlOrmPlan } from '@prisma/orm-family-sql/relational-core'
 import type { OpenSaasConfig } from './config/types.js'
 import { engineContextOf } from './context/engine-context.js'
 import { checkbox, relationship, text } from './fields/index.js'
