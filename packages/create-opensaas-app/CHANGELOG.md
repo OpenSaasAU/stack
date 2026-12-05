@@ -1,5 +1,17 @@
 # create-opensaas-app
 
+## 0.4.0-alpha.7
+
+### Patch Changes
+
+- [#2651](https://github.com/OpenSaasAU/stack/pull/2651) [`871dbd7`](https://github.com/OpenSaasAU/stack/commit/871dbd7ba8ff2e70d85aef6b763ff01d5c799e18) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
+- [#2648](https://github.com/OpenSaasAU/stack/pull/2648) [`0398307`](https://github.com/OpenSaasAU/stack/commit/039830752db3bcff8f69c341815091df9a3abcb6) Thanks [@borisno2](https://github.com/borisno2)! - `validateProjectName` now returns the validated name, removing an unreachable exit branch in the CLI.
+
+- [#2654](https://github.com/OpenSaasAU/stack/pull/2654) [`d18ed78`](https://github.com/OpenSaasAU/stack/commit/d18ed789e1ae3442335ca43dbd30b061a2bbe87c) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
+- [#2650](https://github.com/OpenSaasAU/stack/pull/2650) [`765ec69`](https://github.com/OpenSaasAU/stack/commit/765ec69899f562f846846ded842d3ba583107b66) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
 ## 0.4.0-alpha.6
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @opensaas/stack-storage
 
+## 0.44.0-alpha.9
+
+### Patch Changes
+
+- [#2649](https://github.com/OpenSaasAU/stack/pull/2649) [`b6fe24e`](https://github.com/OpenSaasAU/stack/commit/b6fe24ed3069b90b510dbb41157a6d8687e28400) Thanks [@borisno2](https://github.com/borisno2)! - Remove the type cast in the storage provider registry and the double cast in the local provider test.
+
 ## 0.44.0-alpha.8
 
 ### Patch Changes

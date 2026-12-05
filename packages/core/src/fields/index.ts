@@ -392,9 +392,17 @@ export function text<
           })
         : withMin
 
-    const noNul = withMax.refine((value) => !value.includes('\u0000') && !hasLoneSurrogate(value), {
-      message: `${formatFieldName(fieldName)} must not contain NUL or lone surrogate characters`,
-    })
+    const notBlank = isRequired
+      ? withMax.refine((value) => value.trim().length > 0, {
+          message: `${formatFieldName(fieldName)} is required`,
+        })
+      : withMax
+    const noNul = notBlank.refine(
+      (value) => !value.includes('\u0000') && !hasLoneSurrogate(value),
+      {
+        message: `${formatFieldName(fieldName)} must not contain NUL or lone surrogate characters`,
+      },
+    )
     if (isRequired && operation === 'update') return noNul.optional()
     if (isRequired) return noNul
     return nullable ? noNul.optional().nullable() : noNul.optional()
@@ -1181,7 +1189,7 @@ export function password<
       if (isRequired && operation === 'create') {
         return z
           .string({
-            message: `${formatFieldName(fieldName)} must be text`,
+            message: `${formatFieldName(fieldName)} is required`,
           })
           .min(1, {
             message: `${formatFieldName(fieldName)} is required`,

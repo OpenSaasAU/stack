@@ -1,5 +1,11 @@
 # @opensaas/stack-ui
 
+## 0.44.0-alpha.9
+
+### Patch Changes
+
+- [#2650](https://github.com/OpenSaasAU/stack/pull/2650) [`765ec69`](https://github.com/OpenSaasAU/stack/commit/765ec69899f562f846846ded842d3ba583107b66) Thanks [@borisno2](https://github.com/borisno2)! - Narrow the stored row selection with a type guard instead of a cast.
+
 ## 0.44.0-alpha.8
 
 ### Minor Changes

@@ -1,4 +1,5 @@
 const UNIQUE_VIOLATION_SQLSTATE = '23505'
+const FOREIGN_KEY_VIOLATION_SQLSTATE = '23503'
 
 /** SQLSTATE Postgres reports when a function is called with more than 100 arguments. */
 export const TOO_MANY_ARGUMENTS_SQLSTATE = '54023'
@@ -145,6 +146,9 @@ export const SERIALIZATION_FAILURE_MESSAGE =
  */
 export const GENERIC_DATABASE_ERROR_MESSAGE = 'The database refused this operation'
 
+export const FOREIGN_KEY_VIOLATION_MESSAGE =
+  'Other records still depend on this one, or it points at a record that no longer exists'
+
 const CAUSE_DEPTH = 4
 
 function driverErrorWithin(error: unknown): (Error & DriverQueryError) | undefined {
@@ -184,6 +188,10 @@ export function classifyDriverError(error: unknown): DatabaseError | undefined {
       { constraintName: asString(driver.constraint) },
       { cause: error },
     )
+  }
+
+  if (sqlState === FOREIGN_KEY_VIOLATION_SQLSTATE) {
+    return new DatabaseError(FOREIGN_KEY_VIOLATION_MESSAGE, {}, { cause: error })
   }
 
   if (sqlState === TOO_MANY_ARGUMENTS_SQLSTATE) {
