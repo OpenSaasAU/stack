@@ -102,9 +102,9 @@ test.describe('Posts CRUD and Access Control', () => {
 
       await page.click('button[type="submit"]')
 
-      await expect(
-        page.locator('text="Validation failed: Title cannot contain the word \\"spam\\""'),
-      ).toBeVisible({ timeout: 5000 })
+      await expect(page.locator('text="Title cannot contain the word \\"spam\\""')).toBeVisible({
+        timeout: 5000,
+      })
     })
 
     test('should enforce unique slug constraint', async ({ page }) => {

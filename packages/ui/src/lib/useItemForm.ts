@@ -213,6 +213,20 @@ export function pickDirtyFields(
   return dirty
 }
 
+const VALIDATION_PREFIX = /^Validation failed:\s*/
+
+export function plainBannerMessage(message: string, fieldErrors?: Record<string, string>): string {
+  const stripped = message.replace(VALIDATION_PREFIX, '')
+  if (!fieldErrors) return stripped
+  let residue = stripped
+  for (const fieldMessage of Object.values(fieldErrors)) {
+    if (fieldMessage !== '') residue = residue.split(fieldMessage).join('')
+  }
+  return residue.replace(/[\s,;.]/g, '') === '' && stripped !== ''
+    ? 'Fix the highlighted fields and try again.'
+    : stripped
+}
+
 function fieldDefaults(fields: Record<string, SerializableFieldConfig>): Record<string, unknown> {
   const defaults: Record<string, unknown> = {}
   for (const [fieldName, fieldConfig] of Object.entries(fields)) {
@@ -607,7 +621,7 @@ export function useItemForm({
         const result = await onSubmit(toPlainRecord(data), mode)
         if (result && result.success === false) {
           if (result.fieldErrors) setServerErrors(new Map(Object.entries(result.fieldErrors)))
-          report(result.error || errorFallback)
+          report(plainBannerMessage(result.error || errorFallback, result.fieldErrors))
         } else {
           setSavedData(formData)
         }
@@ -616,7 +630,11 @@ export function useItemForm({
         }
       } catch (error: unknown) {
         unstable_rethrow(error)
-        report(error instanceof Error && error.message ? error.message : errorFallback)
+        report(
+          error instanceof Error && error.message
+            ? plainBannerMessage(error.message)
+            : errorFallback,
+        )
       }
     })
   }
