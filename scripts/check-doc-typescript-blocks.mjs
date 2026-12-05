@@ -714,7 +714,6 @@ function readonlyView(symbol) {
   )
   if (declared) return true
   if (!(symbol.getFlags() & ts.SymbolFlags.Transient)) return false
-  if (!checkFlagsOf) return null
   return Boolean(checkFlagsOf(symbol) & ts.CheckFlags.Readonly)
 }
 
@@ -837,9 +836,7 @@ function diffTypes(checker, documentedType, shippedType, location, { skip, oneWa
       }
       const ownReadonly = readonlyView(ownSymbol)
       const theirReadonly = readonlyView(theirSymbol)
-      if (ownReadonly === null || theirReadonly === null) {
-        throw new ToolingFailure(`whether \`${at(member)}\` is readonly could not be read`)
-      } else if (ownReadonly !== theirReadonly) {
+      if (ownReadonly !== theirReadonly) {
         differences.push(
           `\`${at(member)}\` is ${ownReadonly ? '' : 'not '}readonly in the block ` +
             `and ${theirReadonly ? '' : 'not '}readonly in the package`,
