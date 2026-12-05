@@ -53,7 +53,21 @@ describe('Embedding Providers', () => {
         expect(provider.dimensions).toBe(1536)
       })
 
-      it('should throw error if openai package is not installed', () => {})
+      it('should throw error if openai package is not installed', async () => {
+        vi.resetModules()
+        vi.doMock('openai', () => {
+          throw new Error('Cannot find module openai')
+        })
+        try {
+          const { OpenAIEmbeddingProvider: FreshProvider } = await import('./openai.js')
+          const provider = new FreshProvider({ type: 'openai', apiKey: 'test-key' })
+
+          await expect(provider.embed('hello')).rejects.toThrow('OpenAI package not found')
+        } finally {
+          vi.doUnmock('openai')
+          vi.resetModules()
+        }
+      })
     })
 
     describe('embed', () => {
@@ -167,13 +181,32 @@ describe('Embedding Providers', () => {
         )
       })
 
-      it('should handle mixed valid and invalid texts', () => {
-        const provider = new OpenAIEmbeddingProvider({
-          type: 'openai',
-          apiKey: 'test-key',
-        })
+      it('should fill empty positions with zero vectors', async () => {
+        const create = vi.fn(async (params: { input: string[] }) => ({
+          data: params.input.map(() => ({ embedding: new Array(1536).fill(0.25) })),
+        }))
+        vi.resetModules()
+        vi.doMock('openai', () => ({
+          default: class {
+            embeddings = { create }
+          },
+        }))
+        try {
+          const { OpenAIEmbeddingProvider: FreshProvider } = await import('./openai.js')
+          const provider = new FreshProvider({ type: 'openai', apiKey: 'test-key' })
 
-        expect(provider.dimensions).toBe(1536)
+          const result = await provider.embedBatch(['a', '', ' b'])
+
+          expect(create).toHaveBeenCalledOnce()
+          expect(create.mock.calls[0][0].input).toEqual(['a', ' b'])
+          expect(result).toHaveLength(3)
+          expect(result[0]).toEqual(new Array(1536).fill(0.25))
+          expect(result[1]).toEqual(new Array(1536).fill(0))
+          expect(result[2]).toEqual(new Array(1536).fill(0.25))
+        } finally {
+          vi.doUnmock('openai')
+          vi.resetModules()
+        }
       })
     })
   })
@@ -266,7 +299,20 @@ describe('Embedding Providers', () => {
           dimensions: 768,
         })
 
-        await expect(provider.embed('test')).rejects.toThrow()
+        vi.stubGlobal(
+          'fetch',
+          vi.fn(async () => {
+            throw new TypeError('fetch failed')
+          }),
+        )
+
+        try {
+          await expect(provider.embed('test')).rejects.toThrow(
+            'Ollama embedding generation failed: Failed to connect to Ollama at http://localhost:99999. Ensure Ollama is running.',
+          )
+        } finally {
+          vi.unstubAllGlobals()
+        }
       })
 
       describe('reconciling the declared dimensions against the real vector', () => {
@@ -331,7 +377,17 @@ describe('Embedding Providers', () => {
           dimensions: 768,
         })
 
-        await expect(provider.embedBatch(['', '   ', '\n'])).rejects.toThrow()
+        const fetchSpy = vi.fn()
+        vi.stubGlobal('fetch', fetchSpy)
+
+        try {
+          await expect(provider.embedBatch(['', '   ', '\n'])).rejects.toThrow(
+            'Cannot generate embeddings for all empty texts',
+          )
+          expect(fetchSpy).not.toHaveBeenCalled()
+        } finally {
+          vi.unstubAllGlobals()
+        }
       })
 
       describe('when the model returns the wrong width', () => {
