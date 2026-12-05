@@ -160,11 +160,12 @@ function recursiveChunk(
 function sentenceChunk(text: string, chunkSize: number, overlap: number): TextChunk[] {
   const chunks: TextChunk[] = []
 
-  const sentenceRegex = /[^.!?]+[.!?]+/g
+  const sentenceRegex = /[^.!?]+[.!?]+|[^.!?]+$/g
   const sentences: { text: string; start: number; end: number }[] = []
 
   let match: RegExpExecArray | null
   while ((match = sentenceRegex.exec(text)) !== null) {
+    if (match[0].trim() === '') continue
     sentences.push({
       text: match[0],
       start: match.index,
