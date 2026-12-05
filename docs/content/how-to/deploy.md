@@ -413,6 +413,20 @@ To apply migrations automatically on every Vercel deploy, add `prisma db migrate
 
 Ensure **`DIRECT_DATABASE_URL`** is set in your Vercel environment variables so the build-time migration uses the direct connection.
 
+### Upgrading from Prisma 8.0.0-rc.25 or earlier
+
+Prisma 8.0.0-rc.26 changed how contract hashes are computed, so a database migrated by an earlier release still carries a signature with the old hash. Before upgrading, deploy every pending migration with the release you are on. Then, in the first deploy on the new release, sign each existing database once before migrating:
+
+```bash
+verify=$(prisma db verify --signature-only --json || true)
+case "$verify" in
+  *'"situation":"releaseCandidateSchema"'*) prisma db sign --no-advance-ref ;;
+esac
+prisma db migrate
+```
+
+`db sign` changes no table: it checks the schema against the contract and writes the new hash. The guard signs only a database an earlier release signed. A database whose change policy permits only migrations needs `prisma db sign --no-advance-ref --force`. See Prisma's [rc.25 → rc.26 upgrade guide](https://github.com/prisma/orm/blob/v8.0.0-rc.28/skills/prisma-8/upgrading/app/upgrades/8.0.0-rc.25-to-8.0.0-rc.26/instructions.md).
+
 **Alternative — apply migrations manually before deploying:**
 
 ```bash

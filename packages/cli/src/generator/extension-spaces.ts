@@ -349,13 +349,13 @@ export async function seedExtensionContractSpaces(
     seeded: result.seeded.map((record) => ({
       pack: packBySpaceId.get(record.spaceId) ?? record.spaceId,
       spaceId: record.spaceId,
-      action: record.action,
+      action: record.action === 'unchanged' ? 'unchanged' : 'updated',
       migrationDirs: record.newMigrationDirs,
     })),
   }
 }
 
-const POSTGRES_MARKER_TABLE = 'prisma_contract.marker'
+const POSTGRES_SIGNATURE_TABLE = 'prisma.signatures'
 
 async function refuseOrphanedExtensionSpaces(
   migrationsDir: string,
@@ -366,8 +366,8 @@ async function refuseOrphanedExtensionSpaces(
     loadedSpaces,
     spaceDirsOnDisk,
     headRefsBySpace: new Map(),
-    markerRowsBySpace: new Map(),
-    markerLocation: POSTGRES_MARKER_TABLE,
+    signatureRowsBySpace: new Map(),
+    signatureLocation: POSTGRES_SIGNATURE_TABLE,
   })
   if (result.ok) return
 

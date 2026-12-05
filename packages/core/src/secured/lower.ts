@@ -1,4 +1,4 @@
-import type { AnyExpression, OrderByItem } from '@prisma/orm-postgres/relational-core'
+import type { AnyExpression, OrderByItem } from '@prisma/orm-family-sql/relational-core'
 import type { VectorDistanceFunction } from '../config/types.js'
 import type { NearestPlan, OrderPlan, ScalarStep, WherePlan } from './vocabulary.js'
 import { unsupportedOperator, unqueryableKey } from './vocabulary.js'
@@ -205,7 +205,7 @@ export interface VectorLowering {
  */
 export const vectorLowering = lazyImport(async (): Promise<VectorLowering> => {
   const [expression, ast] = await Promise.all([
-    import('@prisma/orm-postgres/relational-core/expression'),
+    import('@prisma/orm-family-sql/relational-core/expression'),
     import('@prisma/orm-postgres/relational-core/ast'),
   ])
   const { buildOperation, codecOf, toExpr, param } = expression

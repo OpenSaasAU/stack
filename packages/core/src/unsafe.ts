@@ -2,7 +2,7 @@ import type {
   RuntimeScope,
   SqlOrmPlan,
   SqlStatementStats,
-} from '@prisma/orm-postgres/relational-core'
+} from '@prisma/orm-family-sql/relational-core'
 import { originStore, preserveOrigin, withOrigin, type LazyQueryResult } from './origin.js'
 
 /**

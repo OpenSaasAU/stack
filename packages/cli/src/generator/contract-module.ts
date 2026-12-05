@@ -14,7 +14,7 @@ const COLUMN_TYPE_HELPERS = [
   'dateStringColumn',
   'float4Column',
   'int2Column',
-  'jsonColumn',
+  'plainJsonColumn',
   'numericStringColumn',
   'timeStringColumn',
   'timestampStringColumn',
@@ -131,7 +131,7 @@ function pgColumnExpression(model: string, column: ContractColumn): Rendered {
     case 'uuid':
       return { expression: 'field.column(type.Uuid())', helpers: [] }
     case 'json':
-      return { expression: 'field.column(jsonColumn)', helpers: ['jsonColumn'] }
+      return { expression: 'field.column(plainJsonColumn)', helpers: ['plainJsonColumn'] }
     case 'jsonb':
       return { expression: 'field.column(type.Jsonb())', helpers: [] }
     case 'bytes':
@@ -404,7 +404,7 @@ export function renderContractModule(data: ContractData): string {
   const attributes = data.models.map((model) => renderModelAttributes(model))
 
   const usesEnums = data.enums.length > 0
-  const builderImports = ['defineContract']
+  const builderImports = ['defineContract', 'postgres15', 'postgresDriver']
   if (data.models.some((model) => model.indexes.some((index) => index.where !== undefined)))
     builderImports.push('sql')
   if (usesEnums) builderImports.push('nativeEnum', 'pg')
@@ -442,7 +442,7 @@ export function renderContractModule(data: ContractData): string {
   }
   if (usesEnums) lines.push('')
 
-  const scaffold: string[] = []
+  const scaffold: string[] = ['requiredCapabilities: [...postgres15, ...postgresDriver]']
   const packNames = data.extensions.map((extension) => extension.name)
   if (packNames.length > 0) scaffold.push(`extensions: { ${packNames.join(', ')} }`)
   if (data.namespaces.length > 0) {
@@ -457,7 +457,7 @@ export function renderContractModule(data: ContractData): string {
   if (usesGenHelper) callbackParams.push('gen')
 
   lines.push('export const contract = defineContract(')
-  lines.push(scaffold.length === 0 ? '  {},' : `  { ${scaffold.join(', ')} },`)
+  lines.push(`  { ${scaffold.join(', ')} },`)
   lines.push(`  ({ ${callbackParams.join(', ')} }) => {`)
   lines.push('    const models: Record<string, ModelToken> = {}')
   lines.push('')

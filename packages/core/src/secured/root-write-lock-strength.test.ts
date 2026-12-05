@@ -110,7 +110,7 @@ describe.skipIf(escape.kind !== 'postgres')(
       const client = postgres<PrismaContract>({
         contract: database.contract,
         pg: pool,
-        verifyMarker: false,
+        verifyContractSignature: false,
         middleware: [originTripwire],
       })
       closers.push(() => client.close())

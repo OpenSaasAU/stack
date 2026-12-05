@@ -112,8 +112,11 @@
     "@electric-sql/pglite": "0.5.8",
     "@electric-sql/pglite-pgvector": "0.0.9",
     "@electric-sql/pglite-socket": "0.2.11",
-    "@prisma/orm-postgres": "8.0.0-rc.23",
-    "@prisma/orm-toolchain": "8.0.0-rc.23"
+    "@prisma/orm-family-sql": "8.0.0-rc.28",
+    "@prisma/orm-framework": "8.0.0-rc.28",
+    "@prisma/orm-postgres": "8.0.0-rc.28",
+    "@prisma/orm-target-postgres": "8.0.0-rc.28",
+    "@prisma/orm-toolchain": "8.0.0-rc.28"
   },
   "peerDependenciesMeta": {
     "@electric-sql/pglite": {
@@ -138,9 +141,12 @@
     "@electric-sql/pglite": "0.5.8",
     "@electric-sql/pglite-pgvector": "0.0.9",
     "@electric-sql/pglite-socket": "0.2.11",
-    "@prisma/orm-extension-pgvector": "8.0.0-rc.23",
-    "@prisma/orm-postgres": "8.0.0-rc.23",
-    "@prisma/orm-toolchain": "8.0.0-rc.23",
+    "@prisma/orm-extension-pgvector": "8.0.0-rc.28",
+    "@prisma/orm-family-sql": "8.0.0-rc.28",
+    "@prisma/orm-framework": "8.0.0-rc.28",
+    "@prisma/orm-postgres": "8.0.0-rc.28",
+    "@prisma/orm-target-postgres": "8.0.0-rc.28",
+    "@prisma/orm-toolchain": "8.0.0-rc.28",
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
     "@typescript/native": "npm:typescript@^7.0.2",

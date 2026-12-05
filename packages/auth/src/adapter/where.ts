@@ -1,12 +1,12 @@
 import { not, or } from '@prisma/orm-postgres/orm-client'
-import { param } from '@prisma/orm-postgres/relational-core'
+import { param } from '@prisma/orm-family-sql/relational-core'
 import {
   likeContainsPattern,
   likeEndsWithPattern,
   likeEqualsPattern,
   likeStartsWithPattern,
 } from '@opensaas/stack-core/internal'
-import type { AnyExpression, Expression, ScopeField } from '@prisma/orm-postgres/relational-core'
+import type { AnyExpression, Expression, ScopeField } from '@prisma/orm-family-sql/relational-core'
 import type { CleanedWhere } from 'better-auth/adapters'
 import type {
   AuthCollection,

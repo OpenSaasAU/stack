@@ -6,7 +6,7 @@ import type {
   RawSqlBuilder,
   ScopeField,
   SqlOrmPlan,
-} from '@prisma/orm-postgres/relational-core'
+} from '@prisma/orm-family-sql/relational-core'
 import type { UnsafeSurface } from '@opensaas/stack-core/unsafe'
 
 /**

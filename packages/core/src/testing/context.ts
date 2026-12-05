@@ -467,7 +467,7 @@ export async function createTestDatabase<
     const client = postgres<PrismaContract>({
       contract,
       pg: pool,
-      verifyMarker: false,
+      verifyContractSignature: false,
       middleware: [originTripwire, ...(options.middleware ?? [])],
       extensions: runtimes,
     })

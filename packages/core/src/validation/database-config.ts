@@ -90,7 +90,7 @@ const RESERVED_IMPORT_NAMES = [
   'dateStringColumn',
   'float4Column',
   'int2Column',
-  'jsonColumn',
+  'plainJsonColumn',
   'numericStringColumn',
   'timeStringColumn',
   'timestampStringColumn',

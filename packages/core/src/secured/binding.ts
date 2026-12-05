@@ -1,4 +1,4 @@
-import type { AnyExpression, OrderByItem } from '@prisma/orm-postgres/relational-core'
+import type { AnyExpression, OrderByItem } from '@prisma/orm-family-sql/relational-core'
 import type { OpenSaasConfig, ListConfig, TypeInfo } from '../config/types.js'
 import type { AccessContext, AccessControlledDB, OrmClient, OrmRow } from '../access/types.js'
 import { withOrigin } from '../origin.js'

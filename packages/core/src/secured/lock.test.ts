@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import pg from 'pg'
-import type { SqlExecutionPlan } from '@prisma/orm-postgres/relational-core'
+import type { SqlExecutionPlan } from '@prisma/orm-family-sql/relational-core'
 import type { SqlMiddleware } from '@prisma/orm-postgres/family-runtime'
 import type { OpenSaasConfig } from '../config/types.js'
 import type { Session } from '../access/types.js'

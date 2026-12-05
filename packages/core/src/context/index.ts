@@ -31,7 +31,7 @@ import {
   type UnsafeTransactionScope,
 } from '../unsafe.js'
 import { ENGINE_FACE, engineContextOf, type EngineFaced } from './engine-context.js'
-import type { AnyExpression } from '@prisma/orm-postgres/relational-core'
+import type { AnyExpression } from '@prisma/orm-family-sql/relational-core'
 import type { PredicateAccessor } from '../secured/lower.js'
 import { withOrigin } from '../origin.js'
 import type { StackContext, StackTransactionContext } from '../types/context.js'
