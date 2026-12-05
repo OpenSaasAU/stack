@@ -78,6 +78,34 @@ describe('chunkText', () => {
       }
     })
 
+    it('keeps an unterminated trailing sentence', () => {
+      const text = 'First sentence. Second without a stop'
+      const chunks = chunkText(text, { strategy: 'sentence', chunkSize: 20, chunkOverlap: 0 })
+      const joined = chunks.map((chunk) => chunk.text).join(' ')
+
+      expect(joined).toContain('First sentence.')
+      expect(joined).toContain('Second without a stop')
+    })
+
+    it('does not add a chunk for trailing whitespace', () => {
+      const chunks = chunkText('One. Two.  \n', {
+        strategy: 'sentence',
+        chunkSize: 1000,
+        chunkOverlap: 0,
+      })
+
+      expect(chunks).toHaveLength(1)
+      expect(chunks[0].text.trim()).toBe('One. Two.')
+    })
+
+    it('chunks unpunctuated input', () => {
+      const text = 'line one\nline two\nline three'
+      const chunks = chunkText(text, { strategy: 'sentence', chunkSize: 1000, chunkOverlap: 0 })
+
+      expect(chunks.length).toBeGreaterThanOrEqual(1)
+      expect(chunks.map((chunk) => chunk.text).join('')).toContain(text)
+    })
+
     it('should handle text with no sentences', () => {
       const text = 'No sentence markers here'
       const chunks = chunkText(text, {
