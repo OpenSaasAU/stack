@@ -30,6 +30,7 @@ export async function POST(req: Request) {
   }
 
   let searchResults: Awaited<ReturnType<typeof searchKnowledge>> = []
+  let retrievalFailed = false
   if (userQuery.trim()) {
     try {
       searchResults = await searchKnowledge(userQuery, {
@@ -37,12 +38,21 @@ export async function POST(req: Request) {
         minScore: 0.25,
       })
     } catch (error) {
-      console.error('Semantic search error:', error)
+      retrievalFailed = true
+      console.error('Knowledge base search failed', {
+        queryLength: userQuery.length,
+        error,
+      })
     }
   }
 
   let systemMessage =
     'You are a helpful AI assistant with access to a knowledge base about OpenSaas Stack. When answering questions, use the provided context from the knowledge base when relevant. If the context contains relevant information, cite the sources by their number [1], [2], etc. If the context does not contain relevant information, you can use your general knowledge but mention that you are not using the knowledge base. Be concise and accurate.'
+
+  if (retrievalFailed) {
+    systemMessage +=
+      '\n\nThe knowledge base search failed for this question. Tell the user the knowledge base could not be searched, and do not claim it contains no information.'
+  }
 
   if (searchResults.length > 0) {
     systemMessage += '\n\nRelevant information from the knowledge base:\n\n'
@@ -59,6 +69,7 @@ export async function POST(req: Request) {
 
   return result.toUIMessageStreamResponse({
     messageMetadata: () => ({
+      retrievalFailed,
       sources: searchResults.map((result) => ({
         id: result.id,
         title: result.title,
