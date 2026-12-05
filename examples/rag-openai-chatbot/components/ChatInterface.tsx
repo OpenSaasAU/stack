@@ -35,7 +35,9 @@ export function ChatInterface() {
       }
     | undefined
   const sources = metadata?.sources || []
-  const retrievalFailed = metadata?.retrievalFailed === true
+  const retrievalFailed =
+    metadata?.retrievalFailed === true &&
+    messages[messages.length - 1] === lastAssistantMessage
 
   return (
     <div className="flex flex-col h-[600px] max-w-4xl mx-auto border border-gray-200 rounded-lg overflow-hidden">
