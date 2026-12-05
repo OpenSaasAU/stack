@@ -331,19 +331,31 @@ describe('ProcessingQueue', () => {
   })
 
   it('should track active count', async () => {
+    let entered = 0
+    let notifyEntered: () => void = () => {}
+    let release: () => void = () => {}
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
     const queue = new ProcessingQueue(async (item: number) => {
-      await new Promise((resolve) => setTimeout(resolve, 50))
+      entered++
+      if (entered === 2) notifyEntered()
+      await gate
       return item
     }, 2)
 
+    const twoEntered = new Promise<void>((resolve) => {
+      notifyEntered = resolve
+    })
     const promise1 = queue.add(1)
     const promise2 = queue.add(2)
     const promise3 = queue.add(3)
 
-    await new Promise((resolve) => setTimeout(resolve, 10))
+    await twoEntered
 
-    expect(queue.activeCount).toBeLessThanOrEqual(2)
+    expect(queue.activeCount).toBe(2)
 
+    release()
     await Promise.all([promise1, promise2, promise3])
   })
 
