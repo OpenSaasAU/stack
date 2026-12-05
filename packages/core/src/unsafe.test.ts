@@ -197,7 +197,7 @@ describe('the Unsafe surface', () => {
     )
 
     test(
-      'a one-row update and a one-row delete are two statements each, both marked',
+      'a one-row update and a one-row delete are one statement each, marked',
       async () => {
         const id = await author()
         const postId = await post(id)
@@ -206,11 +206,11 @@ describe('the Unsafe surface', () => {
         await call(chain(model(unsafe, 'Post'), 'where', { id: postId }), 'update', {
           title: 'renamed',
         })
-        expect(origins(recorder)).toEqual(['unsafe', 'unsafe'])
+        expect(origins(recorder)).toEqual(['unsafe'])
 
         recorder.clear()
         await call(chain(model(unsafe, 'Post'), 'where', { id: postId }), 'delete')
-        expect(origins(recorder)).toEqual(['unsafe', 'unsafe'])
+        expect(origins(recorder)).toEqual(['unsafe'])
       },
       BOOT,
     )
@@ -239,14 +239,14 @@ describe('the Unsafe surface', () => {
     )
 
     test(
-      'a nested create and a nested connect are three statements each, all marked',
+      'a nested create and a nested connect are two statements each, all marked',
       async () => {
         await call(model(unsafe, 'User'), 'create', {
           name: 'Nested',
           email: 'nested@example.test',
           posts: (posts: unknown) => call(asBag(posts), 'create', [{ title: 'child' }]),
         })
-        expect(origins(recorder)).toEqual(['unsafe', 'unsafe', 'unsafe'])
+        expect(origins(recorder)).toEqual(['unsafe', 'unsafe'])
 
         const id = await author()
         recorder.clear()
@@ -255,7 +255,7 @@ describe('the Unsafe surface', () => {
           published: false,
           author: (relation: unknown) => call(asBag(relation), 'connect', { id }),
         })
-        expect(origins(recorder)).toEqual(['unsafe', 'unsafe', 'unsafe'])
+        expect(origins(recorder)).toEqual(['unsafe', 'unsafe'])
       },
       BOOT,
     )
@@ -275,7 +275,7 @@ describe('the Unsafe surface', () => {
           await call(chain(model(bound, 'Post'), 'where', { id: postId }), 'first')
         })
 
-        expect(recorder.plans.length).toBe(3)
+        expect(recorder.plans.length).toBe(2)
         expect(new Set(origins(recorder))).toEqual(new Set(['unsafe']))
       },
       BOOT,
@@ -525,9 +525,9 @@ describe('the Unsafe surface', () => {
           await call(chain(model(tx.unsafe, 'Post'), 'where', { id: postId }), 'first')
         })
 
-        expect(recorder.plans.length).toBe(4)
-        expect(new Set(origins(recorder).slice(0, 3))).toEqual(new Set(['unsafe']))
-        expect(origins(recorder)[3]).toBe('engine')
+        expect(recorder.plans.length).toBe(3)
+        expect(new Set(origins(recorder).slice(0, 2))).toEqual(new Set(['unsafe']))
+        expect(origins(recorder)[2]).toBe('engine')
       },
       BOOT,
     )
