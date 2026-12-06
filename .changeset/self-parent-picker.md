@@ -1,5 +1,6 @@
 ---
 '@opensaas/stack-core': patch
+'create-opensaas-app': patch
 '@opensaas/stack-ui': patch
 ---
 
