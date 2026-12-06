@@ -29,6 +29,8 @@
     "check:doc-prisma-pins": "node scripts/check-doc-prisma-pins.mjs",
     "check:client-side-effect-imports": "node scripts/check-client-side-effect-imports.mjs",
     "check:client-server-graph": "node scripts/check-client-server-graph.mjs",
+    "check:patterns": "node scripts/check-patterns.mjs",
+    "test:client-server-pattern": "node --test scripts/client-server-pattern.test.mjs",
     "release": "node scripts/security-audit.mjs --report-only && pnpm check:published-ranges && pnpm build && changeset publish",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
