@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { ListTable } from '@opensaas/stack-ui/standalone'
 
-interface PostRow {
+type PostRow = {
   id: string
   title: string
   authorName: string
