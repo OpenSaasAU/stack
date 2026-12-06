@@ -280,14 +280,47 @@ describe('opensaas graph publish', () => {
   })
 
   test('exits 1 when the request cannot be made', async () => {
+    const closed = createServer()
+    await new Promise<void>((resolve) => closed.listen(0, '127.0.0.1', resolve))
+    const { port } = closed.address() as AddressInfo
+    await new Promise<void>((resolve) => closed.close(() => resolve()))
     const result = await publish([], {
-      OPENSAAS_GRAPH_PUBLISH_URL: 'http://127.0.0.1:1/results',
+      OPENSAAS_GRAPH_PUBLISH_URL: `http://127.0.0.1:${port}/results`,
+      OPENSAAS_GRAPH_PUBLISH_TOKEN: 'env-token',
+      GITHUB_REPOSITORY: 'acme/widgets',
+      GITHUB_SHA: COMMIT,
+    })
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('Publish request failed: ECONNREFUSED')
+  })
+
+  test('refuses a token no HTTP header can carry without printing it', async () => {
+    const result = await publish([], {
+      OPENSAAS_GRAPH_PUBLISH_URL: `${baseUrl}/results`,
+      OPENSAAS_GRAPH_PUBLISH_TOKEN: 'sec\nret-TOKEN',
+      GITHUB_REPOSITORY: 'acme/widgets',
+      GITHUB_SHA: COMMIT,
+    })
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain(
+      'The publish token contains a character not allowed in an HTTP header',
+    )
+    expect(result.stderr).not.toContain('ret-TOKEN')
+    expect(result.stdout).not.toContain('ret-TOKEN')
+    expect(received).toHaveLength(0)
+  })
+
+  test('does not echo a publish URL that cannot be requested', async () => {
+    const result = await publish([], {
+      OPENSAAS_GRAPH_PUBLISH_URL: `http://user:url-secret@127.0.0.1:${new URL(baseUrl).port}/results`,
       OPENSAAS_GRAPH_PUBLISH_TOKEN: 'env-token',
       GITHUB_REPOSITORY: 'acme/widgets',
       GITHUB_SHA: COMMIT,
     })
     expect(result.status).toBe(1)
     expect(result.stderr).toContain('Publish request failed')
+    expect(result.stderr).not.toContain('url-secret')
+    expect(received).toHaveLength(0)
   })
 
   test('the help text prefers the variable for the token', () => {
