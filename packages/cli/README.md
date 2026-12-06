@@ -11,7 +11,7 @@ pnpm add -D @opensaas/stack-cli
 ## Commands
 
 The CLI carries `generate`, `init`, `dev` and `migrate`, plus the command groups
-`db` and `mcp`. `migrate` is a single command with options, not a group — it has
+`db`, `graph` and `mcp`. `migrate` is a single command with options, not a group — it has
 no subcommands.
 
 ### `opensaas generate`
@@ -229,6 +229,37 @@ opensaas migrate --type prisma --with-ai
 Without `--with-ai`, the command provides project analysis and you create the config manually.
 
 **See also:** [Migration Guide](https://stack.opensaas.au/docs/how-to/migrate-from-keystone)
+
+### `opensaas graph publish`
+
+Run pattern modules over a graph written by `opensaas graph index`, and POST the
+results and the graph to a results store with `Authorization: Bearer <token>`.
+Violations alone do not fail it.
+
+```bash
+opensaas graph index . --out graph.json
+opensaas graph publish graph.json patterns
+```
+
+The URL comes from `--url`, else `OPENSAAS_GRAPH_PUBLISH_URL`, and the token from
+`--token`, else `OPENSAAS_GRAPH_PUBLISH_TOKEN`. The repository comes from
+`--repository owner/name`, else `GITHUB_REPOSITORY`, and the commit from
+`GITHUB_SHA`, else `git rev-parse HEAD`.
+
+The body is JSON sent with `Content-Encoding: gzip`, so the store must accept a
+gzipped body. Its type is `GraphPublishPayload` from `@opensaas/stack-cli/graph`:
+
+```json
+{
+  "repository": "owner/name",
+  "commit": "<sha>",
+  "patterns": [{ "name": "…", "description": "…", "exemplars": [], "violations": [] }],
+  "graph": { "version": 1, "nodes": [], "edges": [] }
+}
+```
+
+`graph` has the shape `graph index` writes, with every edge whose `resolution` is
+`package` or `builtin` left out. Each edge keeps its imported `names`.
 
 ## Usage in Projects
 

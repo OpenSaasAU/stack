@@ -9,6 +9,7 @@ import {
   runPatterns,
   type PatternReport,
 } from '../graph/pattern.js'
+import type { Graph } from '../graph/index-repo.js'
 import { buildPublishPayload, postPublishPayload } from '../graph/publish.js'
 
 class GraphCommandError extends Error {}
@@ -46,12 +47,15 @@ export function graphIndexCommand(repoPath: string, options: GraphIndexOptions =
  * Resolves `false` when any pattern reports a violation.
  */
 export async function graphRunCommand(graphFile: string, patternsPath: string): Promise<boolean> {
-  const reports = await runPatternFiles(graphFile, patternsPath)
+  const { reports } = await runPatternFiles(graphFile, patternsPath)
   process.stdout.write(formatReports(reports))
   return reports.every((r) => r.violations.length === 0)
 }
 
-async function runPatternFiles(graphFile: string, patternsPath: string): Promise<PatternReport[]> {
+async function runPatternFiles(
+  graphFile: string,
+  patternsPath: string,
+): Promise<{ graph: Graph; reports: PatternReport[] }> {
   if (!existsSync(graphFile)) throw new GraphCommandError(`No such graph file: ${graphFile}`)
   if (!existsSync(patternsPath)) {
     throw new GraphCommandError(`No such patterns path: ${patternsPath}`)
@@ -62,7 +66,7 @@ async function runPatternFiles(graphFile: string, patternsPath: string): Promise
     process.stderr.write(`skipped ${file}: exports no name and query\n`)
   }
   if (patterns.length === 0) throw new GraphCommandError(`No patterns found in ${patternsPath}`)
-  return runPatterns(graph, patterns)
+  return { graph, reports: runPatterns(graph, patterns) }
 }
 
 /** Options for {@link graphPublishCommand}. A flag wins over its environment variable. */
@@ -118,9 +122,9 @@ export async function graphPublishCommand(
     throw new GraphCommandError(`Not an owner/name repository: ${repository}`)
   }
   const commit = nonEmpty(process.env.GITHUB_SHA) ?? headCommit()
-  const reports = await runPatternFiles(graphFile, patternsPath)
+  const { graph, reports } = await runPatternFiles(graphFile, patternsPath)
   process.stdout.write(formatReports(reports))
-  await postPublishPayload(url, token, buildPublishPayload(repository, commit, reports))
+  await postPublishPayload(url, token, buildPublishPayload(repository, commit, reports, graph))
   process.stdout.write(
     `Published ${reports.length} pattern${reports.length === 1 ? '' : 's'} for ${repository}@${commit}\n`,
   )
@@ -165,7 +169,7 @@ export function createGraphCommand(): Command {
   graph
     .command('publish')
     .description(
-      'Run pattern modules over a graph and POST the results to a results store. Violations alone do not fail it',
+      'Run pattern modules over a graph and POST the results and the graph, gzipped, to a results store. Violations alone do not fail it',
     )
     .argument('<graph>', 'A graph file written by `opensaas graph index`')
     .argument('<patterns>', 'A pattern module, or a directory of them')
