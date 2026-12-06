@@ -1,11 +1,13 @@
 import { AdminUI } from '@opensaas/stack-ui'
 import type { ServerActionInput } from '@opensaas/stack-ui/server'
 import { getContext, config } from '@/.opensaas/context'
+import { demoSession } from '@/lib/demo-session'
 import { FieldRegistration } from './FieldRegistration'
 
 async function serverAction(props: ServerActionInput) {
   'use server'
-  const context = await getContext()
+  const session = await demoSession()
+  const context = session ? await getContext(session) : await getContext()
   return await context.serverAction(props)
 }
 interface AdminPageProps {
@@ -16,12 +18,13 @@ interface AdminPageProps {
 export default async function AdminPage({ params, searchParams }: AdminPageProps) {
   const resolvedParams = await params
   const resolvedSearchParams = await searchParams
-  const adminContext = await getContext()
+  const session = await demoSession()
+  const adminContext = session ? await getContext(session) : await getContext()
   return (
     <>
       <FieldRegistration />
       <AdminUI
-        context={await adminContext}
+        context={adminContext}
         config={await config}
         params={resolvedParams.admin}
         searchParams={resolvedSearchParams}
