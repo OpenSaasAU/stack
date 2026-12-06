@@ -1,4 +1,5 @@
 import ts from 'typescript'
+import { dynamicImportNames, namespaceImportNames } from './import-names.js'
 
 export type ImportKind = 'static' | 'dynamic' | 'require' | 're-export' | 'import-equals'
 
@@ -49,7 +50,7 @@ function importedNames(node: ts.ImportDeclaration): string[] {
   const clause = node.importClause
   if (clause?.name) names.push('default')
   const bindings = clause?.namedBindings
-  if (bindings && ts.isNamespaceImport(bindings)) names.push('*')
+  if (bindings && ts.isNamespaceImport(bindings)) names.push(...namespaceImportNames(bindings.name))
   if (bindings && ts.isNamedImports(bindings)) {
     for (const e of bindings.elements) {
       if (!e.isTypeOnly) names.push((e.propertyName ?? e.name).text)
@@ -247,7 +248,7 @@ function collectImports(source: ts.SourceFile): FoundImport[] {
         found.push({
           specifier: argument.text,
           kind: isImport ? 'dynamic' : 'require',
-          names: ['*'],
+          names: isImport ? dynamicImportNames(node) : ['*'],
         })
       }
     }
