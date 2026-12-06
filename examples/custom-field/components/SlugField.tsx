@@ -73,8 +73,7 @@ export function SlugField({
       </div>
       {error && <p className="text-sm text-destructive">{error}</p>}
       <p className="text-xs text-muted-foreground">
-        Left blank, the slug is generated from the title on save. Only lowercase letters, numbers
-        and hyphens.
+        Left blank, the slug is generated from the title on save. Letters, numbers and hyphens only.
       </p>
     </div>
   )
