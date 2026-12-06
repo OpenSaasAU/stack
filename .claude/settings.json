@@ -2,31 +2,8 @@
   "mcpServers": {
     "opensaas-stack": {
       "command": "opensaas",
-      "args": [
-        "mcp",
-        "start"
-      ],
+      "args": ["mcp", "start"],
       "disabled": false
     }
-  },
-  "hooks": {
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "mcp_tool",
-            "server": "Software_Factory",
-            "tool": "start_spec_session",
-            "input": {
-              "repository": "OpenSaasAU/stack",
-              "spec": "2693",
-              "sessionId": "${session_id}"
-            },
-            "once": true,
-            "onFailure": "continue"
-          }
-        ]
-      }
-    ]
   }
 }
