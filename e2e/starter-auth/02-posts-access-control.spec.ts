@@ -12,7 +12,12 @@ test.describe('Posts CRUD and Access Control', () => {
     test('should only show published posts to unauthenticated users', async ({
       page: _page,
       context,
+      browser,
+      baseURL,
     }) => {
+      const unique = Date.now()
+      const publishedSlug = `published-post-${unique}`
+      const draftSlug = `draft-post-${unique}`
       const testUser = generateTestUser()
       const setupPage = await context.newPage()
       await signUp(setupPage, testUser)
@@ -23,7 +28,7 @@ test.describe('Posts CRUD and Access Control', () => {
       await setupPage.waitForURL(/admin\/post\/create/, { timeout: 10000 })
       await setupPage.waitForLoadState('networkidle')
       await setupPage.fill('input[name="title"]', 'Published Post')
-      await setupPage.fill('input[name="slug"]', 'published-post')
+      await setupPage.fill('input[name="slug"]', publishedSlug)
       await setupPage.fill('textarea[name="content"]', 'This is published')
       await setupPage.getByLabel('Status').click()
       await setupPage.getByRole('option', { name: 'Published' }).click()
@@ -34,12 +39,20 @@ test.describe('Posts CRUD and Access Control', () => {
       await setupPage.waitForURL(/admin\/post\/create/, { timeout: 10000 })
       await setupPage.waitForLoadState('networkidle')
       await setupPage.fill('input[name="title"]', 'Draft Post')
-      await setupPage.fill('input[name="slug"]', 'draft-post')
+      await setupPage.fill('input[name="slug"]', draftSlug)
       await setupPage.fill('textarea[name="content"]', 'This is a draft')
       await setupPage.click('button[type="submit"]')
       await setupPage.waitForURL(/\/admin\/post$/, { timeout: 10000 })
 
       await setupPage.close()
+
+      const anonymousContext = await browser.newContext({ baseURL })
+      const anonymousPage = await anonymousContext.newPage()
+      await anonymousPage.goto('/posts')
+      await anonymousPage.waitForLoadState('networkidle')
+      await expect(anonymousPage.locator(`[data-post-slug="${publishedSlug}"]`)).toBeVisible()
+      await expect(anonymousPage.locator(`[data-post-slug="${draftSlug}"]`)).toHaveCount(0)
+      await anonymousContext.close()
     })
   })
 
@@ -220,7 +233,8 @@ test.describe('Posts CRUD and Access Control', () => {
       await page.click('button[type="submit"]')
       await page.waitForURL(/\/admin\/post$/, { timeout: 10000 })
 
-      await page.locator('[data-slot="row-title-link"]').first().click()
+      await page.locator('[data-slot="row-title-link"]', { hasText: 'User 1 Post' }).first().click()
+      await page.waitForURL(/\/admin\/post\/[^/]+$/, { timeout: 10000 })
       const postUrl = page.url()
 
       const setupPage = await context.newPage()
@@ -234,15 +248,18 @@ test.describe('Posts CRUD and Access Control', () => {
 
       await page.goto(postUrl)
 
-      const titleInput = page.locator('input[name="title"]')
-      if (await titleInput.isVisible()) {
-        await titleInput.fill('Hacked Title')
-        await page.click('button[type="submit"]')
+      await expect(page.locator('[data-field-name="title"] [data-slot="field-value"]')).toHaveText(
+        'User 1 Post',
+      )
+      await expect(page.locator('input[name="title"]')).toHaveCount(0)
+      await expect(page.getByRole('button', { name: /^save/i })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'Delete' })).toHaveCount(0)
 
-        await expect(page.locator('text=/access|denied|error/i')).toBeVisible({
-          timeout: 5000,
-        })
-      }
+      await page.goto('/admin')
+      await signOut(page)
+      await signIn(page, testUser)
+      await page.goto(postUrl)
+      await expect(page.locator('input[name="title"]')).toHaveValue('User 1 Post')
     })
   })
 
@@ -262,23 +279,16 @@ test.describe('Posts CRUD and Access Control', () => {
       await page.click('button[type="submit"]')
       await page.waitForURL(/\/admin\/post$/, { timeout: 10000 })
 
-      const deleteButton = page
-        .locator('button:has-text("Delete"), button:has-text("delete")')
-        .first()
-      if (await deleteButton.isVisible()) {
-        await deleteButton.click()
+      await page
+        .locator('tr', { has: page.locator('text=Post to Delete') })
+        .locator('[data-slot="row-title-link"]')
+        .click()
+      await page.waitForURL(/\/admin\/post\/[^/]+$/, { timeout: 10000 })
+      await page.getByRole('button', { name: 'Delete' }).click()
+      await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+      await page.waitForURL(/\/admin\/post$/, { timeout: 10000 })
 
-        const confirmButton = page.locator(
-          'button:has-text("Confirm"), button:has-text("Yes"), button:has-text("Delete")',
-        )
-        if (await confirmButton.isVisible({ timeout: 2000 })) {
-          await confirmButton.click()
-        }
-
-        await expect(page.locator('text=Post to Delete')).not.toBeVisible({
-          timeout: 5000,
-        })
-      }
+      await expect(page.locator('text=Post to Delete')).toHaveCount(0)
     })
   })
 
@@ -300,14 +310,14 @@ test.describe('Posts CRUD and Access Control', () => {
       await page.click('button[type="submit"]')
       await page.waitForURL(/\/admin\/post$/, { timeout: 10000 })
 
-      await page.locator('[data-slot="row-title-link"]').first().click()
+      await page
+        .locator('[data-slot="row-title-link"]', { hasText: 'Post with Notes' })
+        .first()
+        .click()
+      await page.waitForURL(/\/admin\/post\/[^/]+$/, { timeout: 10000 })
       await page.waitForLoadState('networkidle')
 
-      const notesField = page.locator('textarea[name="internalNotes"]')
-      if (await notesField.isVisible()) {
-        const notesValue = await notesField.inputValue()
-        expect(notesValue).toBe('Secret notes')
-      }
+      await expect(page.locator('textarea[name="internalNotes"]')).toHaveValue('Secret notes')
 
       const postUrl = page.url()
 
@@ -321,14 +331,14 @@ test.describe('Posts CRUD and Access Control', () => {
       await signIn(page, secondUser)
 
       await page.goto(postUrl)
+      await page.waitForLoadState('networkidle')
 
-      const notesField2 = page.locator('textarea[name="internalNotes"]')
-      const isNotesVisible = await notesField2.isVisible({ timeout: 2000 })
-
-      if (isNotesVisible) {
-        const value = await notesField2.inputValue()
-        expect(value).toBe('')
-      }
+      await expect(page.locator('[data-field-name="title"]')).toContainText('Post with Notes')
+      await expect(page.locator('textarea[name="internalNotes"]')).toHaveCount(0)
+      await expect(
+        page.locator('[data-field-name="internalNotes"] [data-slot="field-value"]'),
+      ).toHaveText('-')
+      await expect(page.getByText('Secret notes')).toHaveCount(0)
     })
   })
 })

@@ -43,9 +43,8 @@ test.describe('tiptap-demo custom field registration', () => {
     await editors.first().click()
     await page.keyboard.type('This article has real content.')
 
-    await submitAndAwaitServerAction(page)
-    await page.goto(`${BASE_URL}/admin/article`)
-    await page.waitForLoadState('networkidle')
+    await page.click('button[type="submit"]')
+    await page.waitForURL(/\/admin\/article$/, { timeout: 10000 })
     await expect(page.locator(`text=${unique}`)).toBeVisible({ timeout: 5000 })
 
     const articleRow = page.locator('tr', { has: page.locator(`text=${unique}`) })
@@ -91,9 +90,8 @@ test.describe('tiptap-demo custom field registration', () => {
     })
     await expect(excerpt.locator('a[href="https://en.wikipedia.org/wiki/Cat"]')).toHaveText('cats')
 
-    await submitAndAwaitServerAction(page)
-    await page.goto(`${BASE_URL}/admin/article`)
-    await page.waitForLoadState('networkidle')
+    await page.click('button[type="submit"]')
+    await page.waitForURL(/\/admin\/article$/, { timeout: 10000 })
     const articleRow = page.locator('tr', { has: page.locator(`text=${unique}`) })
     await articleRow.locator('[data-slot="row-title-link"]').click()
     await page.waitForLoadState('networkidle')

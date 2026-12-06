@@ -44,17 +44,13 @@ test.describe('Admin UI', () => {
   })
 
   test.describe('List Table View', () => {
-    test('should display empty state when no posts exist', async ({ page }) => {
-      await page.goto('/admin/post')
+    test('should display empty state when the list has no visible rows', async ({ page }) => {
+      await page.goto('/admin/note')
       await page.waitForLoadState('networkidle')
 
-      const hasEmptyMessage = await page
-        .locator('text=/no posts|empty|no items/i')
-        .isVisible({ timeout: 2000 })
-
-      const hasTable = await page.locator('table').isVisible({ timeout: 2000 })
-
-      expect(hasEmptyMessage || hasTable).toBe(true)
+      const empty = page.locator('[data-slot="list-view-empty"]')
+      await expect(empty).toContainText('No items yet')
+      await expect(page.locator('[data-slot="row-title-link"]')).toHaveCount(0)
     })
 
     test('should display posts in table after creation', async ({ page }) => {
@@ -227,12 +223,25 @@ test.describe('Admin UI', () => {
   })
 
   test.describe('Loading States', () => {
-    test('should show loading state during navigation', async ({ page }) => {
-      await page.goto('/admin/post')
-
+    test('should show the list skeleton while a list navigation is pending', async ({ page }) => {
+      await page.goto('/admin')
       await page.waitForLoadState('networkidle')
 
-      await expect(page.locator('text=/post|create|new/i').first()).toBeVisible({ timeout: 10000 })
+      await page.route(
+        (url) => url.pathname === '/admin/post' && url.searchParams.has('_rsc'),
+        async (route) => {
+          await new Promise((resolve) => setTimeout(resolve, 2000))
+          await route.continue()
+        },
+      )
+
+      await page.locator('nav a[href="/admin/post"]').first().click()
+
+      await expect(page.locator('[data-slot="list-view-skeleton"]')).toBeVisible()
+      await expect(page).toHaveURL(/\/admin\/post$/)
+      await expect(page.locator('[data-slot="list-view-skeleton"]')).toHaveCount(0, {
+        timeout: 10000,
+      })
     })
   })
 })
