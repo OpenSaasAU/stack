@@ -261,6 +261,15 @@ gzipped body. Its type is `GraphPublishPayload` from `@opensaas/stack-cli/graph`
 `graph` has the shape `graph index` writes, with every edge whose `resolution` is
 `package` or `builtin` left out. Each edge keeps its imported `names`.
 
+An edge's `names` are the exported names the importer uses. A dynamic import
+records them when it is destructured (`const { a, b: c } = await import('x')`
+gives `a`, `b`), read in a `.then` callback (`import('x').then(({ a }) => a)`),
+or bound to a `const` whose every use is a member access. A namespace import
+(`import * as ns from 'x'`) records the members read off it (`ns.a`) when every
+use is a member access. Any other shape (passing the binding, spreading it,
+computed access, a rest element, `require`) records `*`, so filtering edges by
+name never misses an importer.
+
 ## Usage in Projects
 
 ### Quick Start (New Projects)
