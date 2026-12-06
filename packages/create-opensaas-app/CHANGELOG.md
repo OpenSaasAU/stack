@@ -1,5 +1,40 @@
 # create-opensaas-app
 
+## 0.4.0-alpha.9
+
+### Patch Changes
+
+- [#2682](https://github.com/OpenSaasAU/stack/pull/2682) [`724abf7`](https://github.com/OpenSaasAU/stack/commit/724abf71eb59407230b18f1b7f8a4c7388a188aa) Thanks [@borisno2](https://github.com/borisno2)! - Remove the unused `session.getSession` stub from the starter template config.
+
+- [#2687](https://github.com/OpenSaasAU/stack/pull/2687) [`57bcc66`](https://github.com/OpenSaasAU/stack/commit/57bcc6624ce310fe0e89d69d61023ea515301681) Thanks [@borisno2](https://github.com/borisno2)! - Add `opensaas graph publish <graph> <patterns>`, which runs the patterns like `graph run` and POSTs the results as JSON to a results store with `Authorization: Bearer <token>`. Violations alone do not fail it; a missing URL or token, a failed request or a non-2xx answer exits 1 with the status and body.
+
+  The URL comes from `--url`, else `OPENSAAS_GRAPH_PUBLISH_URL`, and the token from `--token`, else `OPENSAAS_GRAPH_PUBLISH_TOKEN`; a flag wins over its variable. Prefer the variable for the token in CI, since a flag can show in logs and process lists. The repository comes from `--repository owner/name`, else `GITHUB_REPOSITORY`, and the commit from `GITHUB_SHA`, else `git rev-parse HEAD`.
+
+  ```yaml
+  - run: pnpm dlx @opensaas/stack-cli graph index . --out graph.json
+  - run: pnpm dlx @opensaas/stack-cli graph publish graph.json patterns
+    env:
+      OPENSAAS_GRAPH_PUBLISH_URL: ${{ vars.OPENSAAS_GRAPH_PUBLISH_URL }}
+      OPENSAAS_GRAPH_PUBLISH_TOKEN: ${{ secrets.OPENSAAS_GRAPH_PUBLISH_TOKEN }}
+  ```
+
+  The payload type, `GraphPublishPayload`, is exported from `@opensaas/stack-cli/graph`:
+
+  ```json
+  {
+    "repository": "owner/name",
+    "commit": "<sha>",
+    "patterns": [
+      {
+        "name": "client-server",
+        "description": "…",
+        "exemplars": ["path/a.ts"],
+        "violations": [{ "file": "path/b.ts", "chain": ["path/b.ts", "path/c.ts"], "reason": "…" }]
+      }
+    ]
+  }
+  ```
+
 ## 0.4.0-alpha.8
 
 ### Patch Changes
