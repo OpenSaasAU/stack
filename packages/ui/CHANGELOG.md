@@ -1,5 +1,9 @@
 # @opensaas/stack-ui
 
+## 0.44.0-alpha.11
+
+No changes in this release.
+
 ## 0.44.0-alpha.10
 
 ### Minor Changes
