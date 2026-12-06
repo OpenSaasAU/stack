@@ -5,8 +5,9 @@ import type { AddressInfo } from 'node:net'
 import * as os from 'node:os'
 import * as path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { gunzipSync } from 'node:zlib'
 import { afterAll, beforeAll, beforeEach, describe, expect, expectTypeOf, test } from 'vitest'
-import type { GraphPublishPayload } from '../../src/graph/index.js'
+import type { Graph, GraphPublishPayload } from '../../src/graph/index.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const packageRoot = path.resolve(here, '..', '..')
@@ -62,7 +63,28 @@ interface Received {
   method: string | undefined
   url: string | undefined
   headers: IncomingHttpHeaders
+  raw: Buffer
   body: string
+}
+
+interface IndexedEdge {
+  resolution: string
+  names: string[]
+}
+
+interface IndexedGraph {
+  version: 1
+  nodes: unknown[]
+  edges: IndexedEdge[]
+}
+
+function readIndexedGraph(): IndexedGraph {
+  const parsed: IndexedGraph = JSON.parse(fs.readFileSync(graphFile, 'utf-8'))
+  return parsed
+}
+
+function bodyText(headers: IncomingHttpHeaders, raw: Buffer): string {
+  return (headers['content-encoding'] === 'gzip' ? gunzipSync(raw) : raw).toString('utf-8')
 }
 
 let server: Server
@@ -126,10 +148,17 @@ beforeAll(async () => {
   expect(indexed.status).toBe(0)
 
   server = createServer((req, res) => {
-    let body = ''
-    req.on('data', (chunk: Buffer) => (body += chunk.toString()))
+    const chunks: Buffer[] = []
+    req.on('data', (chunk: Buffer) => chunks.push(chunk))
     req.on('end', () => {
-      received.push({ method: req.method, url: req.url, headers: req.headers, body })
+      const raw = Buffer.concat(chunks)
+      received.push({
+        method: req.method,
+        url: req.url,
+        headers: req.headers,
+        raw,
+        body: bodyText(req.headers, raw),
+      })
       res.writeHead(respondWith.status, { 'content-type': 'application/json' })
       res.end(respondWith.body)
     })
@@ -166,16 +195,47 @@ describe('opensaas graph publish', () => {
     expect(request.url).toBe('/results')
     expect(request.headers.authorization).toBe('Bearer env-token')
     expect(request.headers['content-type']).toBe('application/json')
+    expect(request.headers['content-encoding']).toBe('gzip')
+    const indexed = readIndexedGraph()
     expect(JSON.parse(request.body)).toStrictEqual({
       repository: 'acme/widgets',
       commit: COMMIT,
       patterns: EXPECTED_PATTERNS,
+      graph: {
+        version: 1,
+        nodes: indexed.nodes,
+        edges: indexed.edges.filter(
+          (edge) => edge.resolution !== 'package' && edge.resolution !== 'builtin',
+        ),
+      },
     })
     expect(result.stdout).toContain('client-builtins: 1 exemplar, 1 violation')
     expect(result.stdout).toContain(`Published 2 patterns for acme/widgets@${COMMIT}`)
     const loaded = fs.readFileSync(loadLog, 'utf-8')
     expect(loaded).toContain('/dist/graph/publish.js')
     expect(loaded).not.toMatch(/@prisma|opensaas\.config|stack-core|\/dist\/program\.js/)
+  })
+
+  test('sends the body gzipped, carrying the graph without package or builtin edges', async () => {
+    const result = await publish([], {
+      OPENSAAS_GRAPH_PUBLISH_URL: `${baseUrl}/results`,
+      OPENSAAS_GRAPH_PUBLISH_TOKEN: 'env-token',
+      GITHUB_REPOSITORY: 'acme/widgets',
+      GITHUB_SHA: COMMIT,
+    })
+    expect(result.status).toBe(0)
+    const [request] = received
+    expect(request.headers['content-encoding']).toBe('gzip')
+    expect([...request.raw.subarray(0, 2)]).toStrictEqual([0x1f, 0x8b])
+    const sent: { graph: IndexedGraph } = JSON.parse(gunzipSync(request.raw).toString('utf-8'))
+    const indexedKinds = new Set(readIndexedGraph().edges.map((edge) => edge.resolution))
+    expect(indexedKinds).toContain('package')
+    expect(indexedKinds).toContain('builtin')
+    const sentKinds = new Set(sent.graph.edges.map((edge) => edge.resolution))
+    expect(sentKinds).not.toContain('package')
+    expect(sentKinds).not.toContain('builtin')
+    expect(sentKinds).toContain('local')
+    expect(sent.graph.edges.some((edge) => edge.names.length > 0)).toBe(true)
   })
 
   test('takes --url, --token and --repository with no variable set, and the commit from git', async () => {
@@ -341,6 +401,7 @@ describe('opensaas graph publish', () => {
         exemplars: string[]
         violations: { file: string; chain: string[]; reason: string }[]
       }[]
+      graph: Graph
     }>()
   })
 })
