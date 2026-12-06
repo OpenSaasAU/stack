@@ -1,5 +1,11 @@
 # create-opensaas-app
 
+## 0.4.0-alpha.11
+
+### Patch Changes
+
+- [#2695](https://github.com/OpenSaasAU/stack/pull/2695) [`125850b`](https://github.com/OpenSaasAU/stack/commit/125850b5fdd22b491d43ee3f3a75d68c2d805632) Thanks [@borisno2](https://github.com/borisno2)! - Templates pick up `@opensaas/stack-cli`'s graph import-name inference.
+
 ## 0.4.0-alpha.10
 
 ### Patch Changes
