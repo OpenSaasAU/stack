@@ -20,6 +20,7 @@ Entry point exposing the `opensaas` CLI command
 - `init.ts` - Project scaffolding (delegates to `create-opensaas-app`)
 - `mcp.ts` - Dev-assistant MCP server management (`mcp install`/`uninstall`/`start`)
 - `migrate.ts` - Migration from Prisma/KeystoneJS/Next.js projects
+- `graph.ts` - `opensaas graph index` (a deterministic module and import graph of a repository) and `opensaas graph run` (pattern modules over that graph). `src/index.ts` dispatches `graph` to `graph-cli.ts` before loading the rest of the program, so it runs with no config, bundle, database or Prisma. Pattern types are exported from `@opensaas/stack-cli/graph`; the implementation is `src/graph/`
 
 ### Generators (`src/generator/`)
 
