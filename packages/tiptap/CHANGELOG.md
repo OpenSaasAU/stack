@@ -1,5 +1,11 @@
 # @opensaas/stack-tiptap
 
+## 0.44.0-alpha.10
+
+### Patch Changes
+
+- [#2671](https://github.com/OpenSaasAU/stack/pull/2671) [`e3bbd94`](https://github.com/OpenSaasAU/stack/commit/e3bbd9438f494797400e5712b0eec3d7675d818d) Thanks [@borisno2](https://github.com/borisno2)! - Upgrade `@testing-library/jest-dom` to 8.x and drop the local Vitest `Assertion` augmentations.
+
 ## 0.44.0-alpha.9
 
 No changes in this release.
