@@ -48,24 +48,22 @@ export const contract = defineContract(
 
     return {
       models: {
-        User: model_User
-          .attributes(() => ({
-            uniques: [],
-          }))
-          .sql(() => ({
-            indexes: [],
-            foreignKeys: [],
-          })),
-        Post: model_Post
-          .attributes(() => ({
-            uniques: [],
-          }))
-          .sql(({ cols, constraints }) => ({
-            indexes: [constraints.index([cols.authorId])],
-            foreignKeys: [
-              constraints.foreignKey(cols.authorId, model_User.refs.id, { index: false }),
-            ],
-          })),
+        User: model_User.attributes(() => ({
+          uniques: [],
+        })).sql(() => ({
+          indexes: [],
+          foreignKeys: [],
+        })),
+        Post: model_Post.attributes(() => ({
+          uniques: [],
+        })).sql(({ cols, constraints }) => ({
+          indexes: [
+            constraints.index([cols.authorId]),
+          ],
+          foreignKeys: [
+            constraints.foreignKey(cols.authorId, model_User.refs.id, { index: false }),
+          ],
+        })),
       },
     }
   },
