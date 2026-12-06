@@ -1,8 +1,9 @@
 import Link from 'next/link'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@opensaas/stack-ui/primitives'
-import { ListTable, SearchBar } from '@opensaas/stack-ui/standalone'
+import { SearchBar } from '@opensaas/stack-ui/standalone'
 import { getContext } from '@/.opensaas/context'
 import { demoSession } from '../../lib/demo-session'
+import { PostsTable } from '../../components/PostsTable'
 import { CreatePostDialog } from '../../components/CreatePostDialog'
 import { serializeFieldConfigs } from '@opensaas/stack-ui/server'
 
@@ -24,6 +25,14 @@ export default async function PostsPage(props: { searchParams: Promise<{ search?
   const postsWithAuthorName = posts.map((post) => ({
     ...post,
     authorName: post.author?.name ?? 'Unknown',
+  }))
+
+  const rows = postsWithAuthorName.map((post) => ({
+    id: String(post.id),
+    title: String(post.title),
+    authorName: post.authorName,
+    status: String(post.status),
+    createdAt: new Date(post.createdAt).toISOString(),
   }))
 
   return (
@@ -69,21 +78,8 @@ export default async function PostsPage(props: { searchParams: Promise<{ search?
             <CardTitle>All Posts ({posts.length})</CardTitle>
           </CardHeader>
           <CardContent>
-            <ListTable
-              items={postsWithAuthorName}
-              fieldTypes={{
-                title: 'text',
-                authorName: 'text',
-                status: 'select',
-                createdAt: 'timestamp',
-              }}
-              columns={['title', 'authorName', 'status', 'createdAt']}
-              sortable
-              classNames={{
-                frame: 'shadow-sm',
-                headerCell: 'uppercase text-xs tracking-wide',
-                row: 'hover:bg-accent/40',
-              }}
+            <PostsTable
+              items={rows}
               emptyMessage={
                 search
                   ? `No posts found matching "${search}"`
