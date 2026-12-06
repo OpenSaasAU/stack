@@ -32,6 +32,8 @@ export interface UseRelationshipSearchOptions {
   reloadOnOpen?: boolean
   /** Ask only for records not already linked to this row of `listKey` through `fieldName`. */
   linkableFor?: string
+  /** A record of the related list to leave out — the edited row itself on a self-referential field. */
+  excludeId?: string
   /** The search text, when the caller owns it. `setSearchQuery` then does nothing. */
   query?: string
   /** Bounds each response's window, as the `relationshipOptions` op's `take`. */
@@ -100,6 +102,7 @@ export function useRelationshipSearch({
   loadOnOpen = false,
   reloadOnOpen = false,
   linkableFor,
+  excludeId,
   query,
   take,
 }: UseRelationshipSearchOptions): UseRelationshipSearchResult {
@@ -131,9 +134,25 @@ export function useRelationshipSearch({
     trimmedQuery !== '' &&
     (!canSearchServer || (!awaitingResults && liveResults?.searched === true))
 
-  const latestRef = useRef({ serverAction, listKey, fieldName, selectedIds, take, linkableFor })
+  const latestRef = useRef({
+    serverAction,
+    listKey,
+    fieldName,
+    selectedIds,
+    take,
+    linkableFor,
+    excludeId,
+  })
   useEffect(() => {
-    latestRef.current = { serverAction, listKey, fieldName, selectedIds, take, linkableFor }
+    latestRef.current = {
+      serverAction,
+      listKey,
+      fieldName,
+      selectedIds,
+      take,
+      linkableFor,
+      excludeId,
+    }
   })
 
   const searchResults = !canSearchServer
@@ -161,6 +180,7 @@ export function useRelationshipSearch({
         selectedIds: currentSelectedIds,
         take: currentTake,
         linkableFor: currentLinkableFor,
+        excludeId: currentExcludeId,
       } = latestRef.current
       void action!({
         listKey: currentListKey!,
@@ -170,6 +190,7 @@ export function useRelationshipSearch({
         selectedIds: currentSelectedIds,
         ...(currentTake === undefined ? {} : { take: currentTake }),
         ...(currentLinkableFor === undefined ? {} : { linkableFor: currentLinkableFor }),
+        ...(currentExcludeId === undefined ? {} : { excludeId: currentExcludeId }),
       })
         .then((result) => {
           if (cancelled) return
@@ -218,6 +239,7 @@ export function useRelationshipSearch({
       selectedIds: currentSelectedIds,
       take: currentTake,
       linkableFor: currentLinkableFor,
+      excludeId: currentExcludeId,
     } = latestRef.current
     void action!({
       listKey: currentListKey!,
@@ -226,6 +248,7 @@ export function useRelationshipSearch({
       selectedIds: currentSelectedIds,
       ...(currentTake === undefined ? {} : { take: currentTake }),
       ...(currentLinkableFor === undefined ? {} : { linkableFor: currentLinkableFor }),
+      ...(currentExcludeId === undefined ? {} : { excludeId: currentExcludeId }),
     })
       .then((result) => {
         settled = true

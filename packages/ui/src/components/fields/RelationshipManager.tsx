@@ -82,6 +82,8 @@ export interface RelationshipManagerProps {
   listKey?: string
   /** Generic server action used to resolve `relationshipOptions`. */
   serverAction?: (input: ServerActionInput) => Promise<unknown>
+  /** The edited row's id, left out of the options on a self-referential field. */
+  excludeId?: string
   /** Debounce delay (ms) before a typed query issues a server search. @default 300 */
   debounceMs?: number
   /** Structured per-part class overrides; each merges onto its `data-slot` part. */
@@ -105,6 +107,7 @@ export function RelationshipManager({
   basePath = '/admin',
   listKey,
   serverAction,
+  excludeId,
   debounceMs = 300,
   classNames,
 }: RelationshipManagerProps) {
@@ -119,6 +122,7 @@ export function RelationshipManager({
       listKey,
       fieldName: name,
       serverAction,
+      excludeId,
       selectedIds,
       debounceMs,
     })

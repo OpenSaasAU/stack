@@ -228,6 +228,7 @@ export function ItemFormClient({
               basePath={basePath}
               listKey={listKey}
               serverAction={serverAction}
+              itemId={itemId}
             />
           ))}
         </FieldValidityContext>

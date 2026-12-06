@@ -582,6 +582,10 @@ Access control rules for this list.
 
 **See:** [Access Control guide](/docs/concepts/access-control)
 
+##### `ui.labelField`
+
+The scalar field relationship pickers and tables use to label a record of this list. Defaults to `name`, then `title`, then `id`. Set it for a list with neither, for example `ui: { labelField: 'email' }`. A relationship picker on a self-referential field never offers the row being edited as its own target.
+
 ##### `hooks`
 
 List-level hooks for data transformation and side effects.

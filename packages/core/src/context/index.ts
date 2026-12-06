@@ -120,6 +120,8 @@ export type ServerActionProps =
       selectedIds?: string[]
       /** Leave out the records already linked to this row of `listKey` through `field`. */
       linkableFor?: string
+      /** Leave this record of the related list out, so a self-referential field cannot offer a row as its own parent. */
+      excludeId?: string
     }
 
 function warnIfSelectIgnored(
@@ -1059,6 +1061,13 @@ export function getContext<TConfig extends OpenSaasConfig>(
             linkable.kind === 'where'
               ? linkable.where
               : { id: { notIn: await linkedTargetIds(linkable) } }
+        }
+        if (props.excludeId !== undefined && relatedListKey === props.listKey) {
+          const excluded = parseId(relatedListKey, props.excludeId)
+          if (excluded !== null) {
+            const notSelf: Where = { id: { notIn: [excluded] } }
+            scope = scope ? { AND: [scope, notSelf] } : notSelf
+          }
         }
         const labelReadable = await isRelationshipLabelReadable(context, config, relatedListKey)
         const options = await getRelationshipOptions(context, config, relatedListKey, {
