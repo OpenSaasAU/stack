@@ -11,3 +11,5 @@ export type {
   PatternResult,
   Violation,
 } from './pattern.js'
+export { buildPublishPayload, postPublishPayload } from './publish.js'
+export type { GraphPublishPattern, GraphPublishPayload } from './publish.js'

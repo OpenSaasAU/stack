@@ -1,7 +1,15 @@
+import { execFileSync } from 'node:child_process'
 import { existsSync, statSync, writeFileSync } from 'node:fs'
 import { Command } from 'commander'
 import { indexRepository, serialiseGraph } from '../graph/index-repo.js'
-import { formatReports, loadPatterns, readGraph, runPatterns } from '../graph/pattern.js'
+import {
+  formatReports,
+  loadPatterns,
+  readGraph,
+  runPatterns,
+  type PatternReport,
+} from '../graph/pattern.js'
+import { buildPublishPayload, postPublishPayload } from '../graph/publish.js'
 
 class GraphCommandError extends Error {}
 
@@ -38,6 +46,12 @@ export function graphIndexCommand(repoPath: string, options: GraphIndexOptions =
  * Resolves `false` when any pattern reports a violation.
  */
 export async function graphRunCommand(graphFile: string, patternsPath: string): Promise<boolean> {
+  const reports = await runPatternFiles(graphFile, patternsPath)
+  process.stdout.write(formatReports(reports))
+  return reports.every((r) => r.violations.length === 0)
+}
+
+async function runPatternFiles(graphFile: string, patternsPath: string): Promise<PatternReport[]> {
   if (!existsSync(graphFile)) throw new GraphCommandError(`No such graph file: ${graphFile}`)
   if (!existsSync(patternsPath)) {
     throw new GraphCommandError(`No such patterns path: ${patternsPath}`)
@@ -48,9 +62,68 @@ export async function graphRunCommand(graphFile: string, patternsPath: string): 
     process.stderr.write(`skipped ${file}: exports no name and query\n`)
   }
   if (patterns.length === 0) throw new GraphCommandError(`No patterns found in ${patternsPath}`)
-  const reports = runPatterns(graph, patterns)
+  return runPatterns(graph, patterns)
+}
+
+/** Options for {@link graphPublishCommand}. A flag wins over its environment variable. */
+export interface GraphPublishOptions {
+  url?: string
+  token?: string
+  repository?: string
+}
+
+const REPOSITORY = /^[\w.-]+\/[\w.-]+$/
+
+function nonEmpty(...values: (string | undefined)[]): string | undefined {
+  return values.find((value) => value !== undefined && value !== '')
+}
+
+function headCommit(): string {
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], {
+      encoding: 'utf-8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim()
+  } catch {
+    throw new GraphCommandError('No commit: set GITHUB_SHA or run inside a git repository')
+  }
+}
+
+/**
+ * `opensaas graph publish <graph> <patterns>`: run every pattern over the graph
+ * and POST the results to a results store. Violations alone do not fail it.
+ */
+export async function graphPublishCommand(
+  graphFile: string,
+  patternsPath: string,
+  options: GraphPublishOptions = {},
+): Promise<void> {
+  const url = nonEmpty(options.url, process.env.OPENSAAS_GRAPH_PUBLISH_URL)
+  if (!url) {
+    throw new GraphCommandError('No publish URL: pass --url or set OPENSAAS_GRAPH_PUBLISH_URL')
+  }
+  const token = nonEmpty(options.token, process.env.OPENSAAS_GRAPH_PUBLISH_TOKEN)
+  if (!token) {
+    throw new GraphCommandError(
+      'No publish token: set OPENSAAS_GRAPH_PUBLISH_TOKEN or pass --token',
+    )
+  }
+  const repository = nonEmpty(options.repository, process.env.GITHUB_REPOSITORY)
+  if (!repository) {
+    throw new GraphCommandError(
+      'No repository: pass --repository owner/name or set GITHUB_REPOSITORY',
+    )
+  }
+  if (!REPOSITORY.test(repository)) {
+    throw new GraphCommandError(`Not an owner/name repository: ${repository}`)
+  }
+  const commit = nonEmpty(process.env.GITHUB_SHA) ?? headCommit()
+  const reports = await runPatternFiles(graphFile, patternsPath)
   process.stdout.write(formatReports(reports))
-  return reports.every((r) => r.violations.length === 0)
+  await postPublishPayload(url, token, buildPublishPayload(repository, commit, reports))
+  process.stdout.write(
+    `Published ${reports.length} pattern${reports.length === 1 ? '' : 's'} for ${repository}@${commit}\n`,
+  )
 }
 
 async function reportFailure(action: () => Promise<void> | void): Promise<void> {
@@ -87,6 +160,30 @@ export function createGraphCommand(): Command {
       await reportFailure(async () => {
         if (!(await graphRunCommand(graphFile, patternsPath))) process.exitCode = 1
       })
+    })
+
+  graph
+    .command('publish')
+    .description(
+      'Run pattern modules over a graph and POST the results to a results store. Violations alone do not fail it',
+    )
+    .argument('<graph>', 'A graph file written by `opensaas graph index`')
+    .argument('<patterns>', 'A pattern module, or a directory of them')
+    .option('--url <url>', 'The results store URL, else OPENSAAS_GRAPH_PUBLISH_URL')
+    .option(
+      '--token <token>',
+      'The bearer token, else OPENSAAS_GRAPH_PUBLISH_TOKEN. Prefer the variable in CI: a flag can show in logs and process lists',
+    )
+    .option(
+      '--repository <owner/name>',
+      'The repository the results are for, else GITHUB_REPOSITORY',
+    )
+    .addHelpText(
+      'after',
+      '\nThe commit is GITHUB_SHA, else `git rev-parse HEAD`. A flag wins over its variable.',
+    )
+    .action(async (graphFile: string, patternsPath: string, options: GraphPublishOptions) => {
+      await reportFailure(() => graphPublishCommand(graphFile, patternsPath, options))
     })
 
   return graph
