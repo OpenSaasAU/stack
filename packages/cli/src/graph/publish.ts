@@ -1,3 +1,5 @@
+import { gzipSync } from 'node:zlib'
+import type { Graph } from './index-repo.js'
 import type { PatternReport, Violation } from './pattern.js'
 
 /** One pattern's results as `opensaas graph publish` sends them. */
@@ -13,13 +15,20 @@ export interface GraphPublishPayload {
   repository: string
   commit: string
   patterns: GraphPublishPattern[]
+  graph: Graph
 }
 
-/** Build the publish payload from pattern reports, leaving out each module's local path. */
+const UNPUBLISHED_RESOLUTIONS: ReadonlySet<string> = new Set(['package', 'builtin'])
+
+/**
+ * Build the publish payload from pattern reports and the graph, leaving out each
+ * module's local path and every edge that resolves to a package or a builtin.
+ */
 export function buildPublishPayload(
   repository: string,
   commit: string,
   reports: PatternReport[],
+  graph: Graph,
 ): GraphPublishPayload {
   return {
     repository,
@@ -34,7 +43,17 @@ export function buildPublishPayload(
         reason: v.reason,
       })),
     })),
+    graph: {
+      version: 1,
+      nodes: graph.nodes,
+      edges: graph.edges.filter((edge) => !UNPUBLISHED_RESOLUTIONS.has(edge.resolution)),
+    },
   }
+}
+
+/** The payload as `opensaas graph publish` sends it: gzipped JSON. */
+export function encodePublishPayload(payload: GraphPublishPayload): Buffer {
+  return gzipSync(JSON.stringify(payload))
 }
 
 const HEADER_SAFE_TOKEN = /^[\x21-\x7e]+$/
@@ -46,7 +65,7 @@ function errorCode(cause: unknown): string | null {
   return typeof code === 'string' && ERROR_CODE.test(code) ? code : null
 }
 
-/** POST the payload with a bearer token, throwing on a failed request or a non-2xx answer. */
+/** POST the payload gzipped with a bearer token, throwing on a failed request or a non-2xx answer. */
 export async function postPublishPayload(
   url: string,
   token: string,
@@ -59,8 +78,12 @@ export async function postPublishPayload(
   try {
     response = await fetch(url, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-      body: JSON.stringify(payload),
+      headers: {
+        'content-type': 'application/json',
+        'content-encoding': 'gzip',
+        authorization: `Bearer ${token}`,
+      },
+      body: encodePublishPayload(payload),
     })
   } catch (error) {
     const code = errorCode(error instanceof Error ? error.cause : undefined)
