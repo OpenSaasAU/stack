@@ -110,12 +110,6 @@ export default config({
     }),
   },
 
-  session: {
-    getSession: async () => {
-      return null
-    },
-  },
-
   ui: {
     basePath: '/admin',
     theme: {
