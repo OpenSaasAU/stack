@@ -3,6 +3,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
+import ts from 'typescript'
 
 const repoRoot = path.resolve(fileURLToPath(import.meta.url), '../..')
 
@@ -73,27 +74,54 @@ function findProjectRoot(file) {
   }
 }
 
-const TRAILING = '[^\\S\\n]*;?[^\\S\\n]*(?://[^\\n]*)?$'
-const IMPORT_PATTERNS = [
-  {
-    describe: (specifier) => `import '${specifier}'`,
-    regex: new RegExp(`^[^\\S\\n]*import\\s+(['"])([^'"]+)\\1${TRAILING}`, 'gm'),
-  },
-  {
-    describe: (specifier) => `export * from '${specifier}'`,
-    regex: new RegExp(
-      `^[^\\S\\n]*export\\s+\\*(?:\\s+as\\s+[A-Za-z_$][\\w$]*)?\\s+from\\s+(['"])([^'"]+)\\1${TRAILING}`,
-      'gm',
-    ),
-  },
-  {
-    describe: (specifier) => `import('${specifier}')`,
-    regex: new RegExp(
-      `^[^\\S\\n]*(?:await\\s+)?import\\(\\s*(['"])([^'"]+)\\1\\s*\\)${TRAILING}`,
-      'gm',
-    ),
-  },
-]
+function sideEffectImportsOf(source, file) {
+  const parsed = ts.createSourceFile(
+    file,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  )
+  const found = []
+  const record = (node, specifier, statement) =>
+    found.push({
+      specifier,
+      statement,
+      line: parsed.getLineAndCharacterOfPosition(node.getStart(parsed)).line + 1,
+    })
+  const visit = (node) => {
+    if (
+      ts.isImportDeclaration(node) &&
+      !node.importClause &&
+      ts.isStringLiteral(node.moduleSpecifier)
+    ) {
+      record(node, node.moduleSpecifier.text, `import '${node.moduleSpecifier.text}'`)
+    } else if (
+      ts.isExportDeclaration(node) &&
+      !node.isTypeOnly &&
+      node.moduleSpecifier &&
+      ts.isStringLiteral(node.moduleSpecifier) &&
+      (!node.exportClause || ts.isNamespaceExport(node.exportClause))
+    ) {
+      record(node, node.moduleSpecifier.text, `export * from '${node.moduleSpecifier.text}'`)
+    } else if (ts.isExpressionStatement(node)) {
+      let expression = node.expression
+      if (ts.isAwaitExpression(expression)) expression = expression.expression
+      if (
+        ts.isCallExpression(expression) &&
+        expression.expression.kind === ts.SyntaxKind.ImportKeyword &&
+        expression.arguments.length >= 1 &&
+        ts.isStringLiteralLike(expression.arguments[0])
+      ) {
+        const specifier = expression.arguments[0].text
+        record(node, specifier, `import('${specifier}')`)
+      }
+    }
+    if (!ts.isExpressionStatement(node)) ts.forEachChild(node, visit)
+  }
+  ts.forEachChild(parsed, visit)
+  return found
+}
 
 function findViolations(roots) {
   const violations = []
@@ -103,21 +131,16 @@ function findViolations(roots) {
       if (isClientModule(source)) continue
 
       const projectRoot = findProjectRoot(file)
-      for (const { describe, regex } of IMPORT_PATTERNS) {
-        regex.lastIndex = 0
-        let match
-        while ((match = regex.exec(source)) !== null) {
-          const specifier = match[2]
-          const resolved = resolveLocalImport(specifier, file, projectRoot)
-          if (!resolved) continue
-          if (!isClientModule(readFileSync(resolved, 'utf8'))) continue
-          violations.push({
-            file: path.relative(repoRoot, file),
-            line: source.slice(0, match.index).split('\n').length,
-            statement: describe(specifier),
-            target: path.relative(repoRoot, resolved),
-          })
-        }
+      for (const { specifier, statement, line } of sideEffectImportsOf(source, file)) {
+        const resolved = resolveLocalImport(specifier, file, projectRoot)
+        if (!resolved) continue
+        if (!isClientModule(readFileSync(resolved, 'utf8'))) continue
+        violations.push({
+          file: path.relative(repoRoot, file),
+          line,
+          statement,
+          target: path.relative(repoRoot, resolved),
+        })
       }
     }
   }
@@ -146,8 +169,8 @@ if (selfTest) {
   const good = found.filter((v) => v.file.includes('/good/'))
 
   const problems = []
-  if (bad.length !== 6) {
-    problems.push(`expected 6 findings under bad/, got ${bad.length}: ${JSON.stringify(bad)}`)
+  if (bad.length !== 7) {
+    problems.push(`expected 7 findings under bad/, got ${bad.length}: ${JSON.stringify(bad)}`)
   }
   if (good.length !== 0) {
     problems.push(`expected 0 findings under good/, got ${good.length}: ${JSON.stringify(good)}`)
@@ -158,7 +181,7 @@ if (selfTest) {
     for (const problem of problems) console.error(`  - ${problem}`)
     process.exit(1)
   }
-  console.log(`Self-test passed: 6 bad shapes reported, 0 good shapes reported.`)
+  console.log(`Self-test passed: 7 bad shapes reported, 0 good shapes reported.`)
   process.exit(0)
 }
 
