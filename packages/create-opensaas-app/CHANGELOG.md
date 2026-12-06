@@ -1,5 +1,22 @@
 # create-opensaas-app
 
+## 0.4.0-alpha.10
+
+### Patch Changes
+
+- [#2691](https://github.com/OpenSaasAU/stack/pull/2691) [`c685815`](https://github.com/OpenSaasAU/stack/commit/c6858153583ae94a2345059efd72d10d013e5ec8) Thanks [@borisno2](https://github.com/borisno2)! - `opensaas graph publish` now sends the graph it was given, and gzips the body.
+
+  `GraphPublishPayload` gains `graph: { version: 1, nodes, edges }`, in the shape `opensaas graph index` writes, with every edge whose `resolution` is `package` or `builtin` left out. Each edge keeps its imported `names`. The body is sent with `Content-Encoding: gzip`, so the results store must accept a gzipped body before you upgrade:
+
+  ```json
+  {
+    "repository": "owner/name",
+    "commit": "<sha>",
+    "patterns": [],
+    "graph": { "version": 1, "nodes": [], "edges": [] }
+  }
+  ```
+
 ## 0.4.0-alpha.9
 
 ### Patch Changes
