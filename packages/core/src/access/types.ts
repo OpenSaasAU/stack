@@ -399,7 +399,7 @@ export type AccessControl<T = Record<string, unknown>> = (args: {
   context: AccessContext
 }) => boolean | PrismaFilter<T> | Promise<boolean | PrismaFilter<T>>
 
-type FieldAccessControlArgs<TItem, TCreateInput, TUpdateInput> =
+export type FieldAccessControlArgs<TItem, TCreateInput, TUpdateInput> =
   | {
       session: Session | null
       item: TItem
@@ -443,6 +443,13 @@ type FieldAccessControlArgs<TItem, TCreateInput, TUpdateInput> =
  * slot's own single-operation shape out of this union (see below), so e.g. a
  * `read`-only rule sees `item` as always present with no narrowing required.
  */
+export type FieldAccessRuleArgs<
+  TOperation extends 'read' | 'create' | 'update',
+  TItem = Record<string, unknown>,
+  TCreateInput = Record<string, unknown>,
+  TUpdateInput = Record<string, unknown>,
+> = Extract<FieldAccessControlArgs<TItem, TCreateInput, TUpdateInput>, { operation: TOperation }>
+
 export type FieldAccessControl<
   TItem = Record<string, unknown>,
   TCreateInput = Record<string, unknown>,
@@ -457,8 +464,18 @@ type FieldAccessBase<
   read?: (
     args: Extract<FieldAccessControlArgs<TItem, TCreateInput, TUpdateInput>, { operation: 'read' }>,
   ) => boolean | Promise<boolean>
-  create?: FieldAccessControl<TItem, TCreateInput, TUpdateInput>
-  update?: FieldAccessControl<TItem, TCreateInput, TUpdateInput>
+  create?: (
+    args: Extract<
+      FieldAccessControlArgs<TItem, TCreateInput, TUpdateInput>,
+      { operation: 'create' }
+    >,
+  ) => boolean | Promise<boolean>
+  update?: (
+    args: Extract<
+      FieldAccessControlArgs<TItem, TCreateInput, TUpdateInput>,
+      { operation: 'update' }
+    >,
+  ) => boolean | Promise<boolean>
   allowCreateDefault?: boolean
 }
 

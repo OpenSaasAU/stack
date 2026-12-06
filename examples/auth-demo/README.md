@@ -275,9 +275,9 @@ directly and answer a **boolean** per fetched item:
 ```typescript
 internalNotes: text({
   access: {
-    read: ({ session, item }) => !!session && session.userId === item!.authorId,
+    read: ({ session, item }) => !!session && session.userId === item.authorId,
     create: isSignedIn,
-    update: ({ session, item }) => !!session && session.userId === item!.authorId,
+    update: ({ session, item }) => !!session && session.userId === item.authorId,
   },
 })
 ```

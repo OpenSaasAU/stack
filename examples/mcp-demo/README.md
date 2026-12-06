@@ -225,7 +225,7 @@ title: text({
     create: isSignedIn,
     // Field-level access is boolean-only, so this checks the row directly
     // rather than reusing the operation-level `isAuthor` filter.
-    update: ({ session, item }) => !!session && session.userId === item!.authorId,
+    update: ({ session, item }) => !!session && session.userId === item.authorId,
   },
 })
 ```

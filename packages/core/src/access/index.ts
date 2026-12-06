@@ -1,6 +1,8 @@
 export type {
   AccessControl,
   FieldAccess,
+  FieldAccessControl,
+  FieldAccessRuleArgs,
   Session,
   AccessContext,
   PrismaFilter,

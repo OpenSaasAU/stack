@@ -1,6 +1,6 @@
 import { config, list } from '@opensaas/stack-core'
 import { text, relationship, select, timestamp, password } from '@opensaas/stack-core/fields'
-import type { AccessControl } from '@opensaas/stack-core'
+import type { AccessControl, FieldAccessRuleArgs } from '@opensaas/stack-core'
 import type { Lists } from '@/.opensaas/lists'
 
 const isSignedIn = ({ session }: Parameters<AccessControl>[0]): boolean => {
@@ -14,8 +14,8 @@ const isAuthor: AccessControl = ({ session }) => {
   }
 }
 
-const isAuthorOfItem = ({ session, item }: Parameters<AccessControl>[0]): boolean => {
-  return !!session && session.userId === item!.authorId
+const isAuthorOfItem = ({ session, item }: FieldAccessRuleArgs<'read' | 'update'>): boolean => {
+  return !!session && session.userId === item.authorId
 }
 
 const isOwner = ({ session, item }: Parameters<AccessControl>[0]): boolean => {
