@@ -1,0 +1,13 @@
+export { indexRepository, serialiseGraph } from './index-repo.js'
+export type { Graph, GraphEdge, GraphNode } from './index-repo.js'
+export type { Directive, ImportKind } from './parse.js'
+export type { ResolutionKind } from './resolve.js'
+export { GraphQuery, formatReports, loadPatterns, readGraph, runPatterns } from './pattern.js'
+export type {
+  LoadedPattern,
+  LoadedPatterns,
+  Pattern,
+  PatternReport,
+  PatternResult,
+  Violation,
+} from './pattern.js'

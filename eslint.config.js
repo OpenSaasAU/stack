@@ -31,6 +31,7 @@ export default [
       'packages/cli/tests/fixtures/contract-project/prisma.config.ts',
       'packages/cli/tests/fixtures/contract-project/migrations/**',
       'packages/cli/tests/tmp-*/**',
+      'packages/cli/tests/graph/fixtures/workspace/**',
       'examples/*/prisma/**',
       'examples/*/prisma.config.ts',
       'examples/*/migrations/**',
