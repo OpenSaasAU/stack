@@ -228,7 +228,7 @@ test.describe('Posts CRUD and Access Control', () => {
       await page.waitForURL(/admin\/post\/create/, { timeout: 10000 })
       await page.waitForLoadState('networkidle')
       await page.fill('input[name="title"]', 'User 1 Post')
-      await page.fill('input[name="slug"]', 'user-1-post')
+      await page.fill('input[name="slug"]', `user-1-post-${Date.now()}`)
       await page.fill('textarea[name="content"]', 'Content by user 1')
       await page.click('button[type="submit"]')
       await page.waitForURL(/\/admin\/post$/, { timeout: 10000 })
