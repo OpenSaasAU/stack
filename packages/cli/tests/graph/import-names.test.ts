@@ -101,6 +101,18 @@ declare function use(value: unknown): unknown`),
     }
   })
 
+  test('an exported binding keeps *, an exported destructuring keeps its names', () => {
+    expect(
+      namesFor(`export const mod = await import('./target.js')
+mod.a()`),
+    ).toEqual([['*']])
+    expect(
+      namesFor(`export let mod = await import('./target.js')
+mod.a()`),
+    ).toEqual([['*']])
+    expect(namesFor(`export const { a } = await import('./target.js')`)).toEqual([['a']])
+  })
+
   test('a var binding, an assignment target and an unawaited import keep *', () => {
     expect(
       namesFor(`export async function run() {

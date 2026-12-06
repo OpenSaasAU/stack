@@ -122,6 +122,7 @@ function blockScope(declaration: ts.VariableDeclaration): ts.Node | null {
   if ((list.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const)) === 0) return null
   const statement = list.parent
   if (!ts.isVariableStatement(statement)) return null
+  if (ts.getCombinedModifierFlags(declaration) & ts.ModifierFlags.Export) return null
   const container = statement.parent
   if (ts.isCaseClause(container) || ts.isDefaultClause(container)) return container.parent
   return container
