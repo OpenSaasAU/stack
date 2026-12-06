@@ -1,0 +1,57 @@
+name: Graph publish
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  secrets-check:
+    name: Check publish secrets
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.check.outputs.enabled }}
+    steps:
+      - name: Check publish secrets
+        id: check
+        env:
+          HAS_URL: ${{ secrets.OPENSAAS_GRAPH_PUBLISH_URL != '' }}
+          HAS_TOKEN: ${{ secrets.OPENSAAS_GRAPH_PUBLISH_TOKEN != '' }}
+        run: |
+          if [ "$HAS_URL" = 'true' ] && [ "$HAS_TOKEN" = 'true' ]; then
+            echo 'enabled=true' >> "$GITHUB_OUTPUT"
+          else
+            echo '::notice::Graph publish skipped: set the OPENSAAS_GRAPH_PUBLISH_URL and OPENSAAS_GRAPH_PUBLISH_TOKEN repository secrets to publish pattern results'
+            echo 'enabled=false' >> "$GITHUB_OUTPUT"
+          fi
+
+  publish:
+    name: Publish pattern results
+    needs: secrets-check
+    if: needs.secrets-check.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup project
+        uses: ./.github/actions/setup
+
+      - name: Build the CLI
+        run: turbo run build --filter=@opensaas/stack-cli
+
+      - name: Index the repository
+        run: node packages/cli/bin/opensaas.js graph index . --out "$RUNNER_TEMP/graph.json"
+
+      - name: Publish pattern results
+        env:
+          OPENSAAS_GRAPH_PUBLISH_URL: ${{ secrets.OPENSAAS_GRAPH_PUBLISH_URL }}
+          OPENSAAS_GRAPH_PUBLISH_TOKEN: ${{ secrets.OPENSAAS_GRAPH_PUBLISH_TOKEN }}
+        run: node packages/cli/bin/opensaas.js graph publish "$RUNNER_TEMP/graph.json" patterns/
