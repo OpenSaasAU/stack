@@ -57,7 +57,12 @@ describe('rich text round-trips through the secured context', () => {
     const context = harness.context.withSession({ userId: authorId })
     const created = present(
       await context.db.Article.create({
-        data: { title: 'Rich text', slug: '', content: DOC, author: { connect: { id: authorId } } },
+        data: {
+          title: 'Rich text',
+          slug: 'rich-text',
+          content: DOC,
+          author: { connect: { id: authorId } },
+        },
       }),
       'Article.create',
     )
@@ -73,7 +78,12 @@ describe('rich text round-trips through the secured context', () => {
     const context = harness.context.withSession({ userId: authorId })
     const created = present(
       await context.db.Article.create({
-        data: { title: 'Draft', slug: '', content: DOC, author: { connect: { id: authorId } } },
+        data: {
+          title: 'Draft',
+          slug: 'draft',
+          content: DOC,
+          author: { connect: { id: authorId } },
+        },
       }),
       'Article.create',
     )
@@ -101,7 +111,7 @@ describe('rich text round-trips through the secured context', () => {
       await context.db.Article.create({
         data: {
           title: 'No excerpt',
-          slug: '',
+          slug: 'no-excerpt',
           content: DOC,
           author: { connect: { id: authorId } },
         },
@@ -141,7 +151,12 @@ describe('rich text round-trips through the secured context', () => {
     const context = harness.context.withSession({ userId: authorId })
     const created = present(
       await context.db.Article.create({
-        data: { title: 'Related', slug: '', content: DOC, author: { connect: { id: authorId } } },
+        data: {
+          title: 'Related',
+          slug: 'related',
+          content: DOC,
+          author: { connect: { id: authorId } },
+        },
       }),
       'Article.create',
     )
