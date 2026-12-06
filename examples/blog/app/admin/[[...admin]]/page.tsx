@@ -1,12 +1,7 @@
 import { AdminUI } from '@opensaas/stack-ui'
 import type { ServerActionInput } from '@opensaas/stack-ui/server'
 import { getContext, config } from '@/.opensaas/context'
-
-async function demoSession() {
-  const anonymous = await getContext()
-  const first = await anonymous.db.User.orderBy({ createdAt: 'asc' }).select('id').first()
-  return first === null ? undefined : { userId: first.id }
-}
+import { demoSession } from '@/lib/demo-session'
 
 async function serverAction(props: ServerActionInput) {
   'use server'
