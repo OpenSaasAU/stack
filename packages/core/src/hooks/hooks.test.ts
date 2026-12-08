@@ -31,6 +31,8 @@ describe('Hooks', () => {
     },
     plugins: {},
     _isSudo: false,
+    isTransactionBound: false,
+    transactionId: undefined,
     _resolveOutputChain: [],
   }
 

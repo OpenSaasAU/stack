@@ -63,6 +63,8 @@ describe('engineContextOf', () => {
       storage,
       plugins: {},
       _isSudo: false,
+      isTransactionBound: false,
+      transactionId: undefined,
     }
     expect(() => engineContextOf(assembled)).toThrow(EngineContextUnavailableError)
   })

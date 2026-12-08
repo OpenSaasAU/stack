@@ -44,6 +44,8 @@ const unusedStorage: StorageUtils = {
 function anonymousContext(): AccessContext {
   return {
     _isSudo: false,
+    isTransactionBound: false,
+    transactionId: undefined,
     session: null,
     db: {},
     ormHandle: {},

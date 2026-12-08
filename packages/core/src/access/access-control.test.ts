@@ -42,6 +42,8 @@ describe('Access Control', () => {
     },
     plugins: {},
     _isSudo: false,
+    isTransactionBound: false,
+    transactionId: undefined,
     _resolveOutputChain: [],
   }
 

@@ -38,6 +38,17 @@ export type QueuedTransactionFlush = (
   errors: AfterTransactionFailure[],
 ) => Promise<void>
 
+declare const transactionIdBrand: unique symbol
+
+/**
+ * An opaque identity for one database transaction. Two contexts bound to the
+ * same transaction expose the same value, so `===` tells whether a value
+ * created in one transaction is being consumed in that same transaction.
+ */
+export interface TransactionId {
+  readonly [transactionIdBrand]: true
+}
+
 /**
  * A FIFO queue of deferred transaction-boundary flushes, owned by whichever
  * component opened the enclosing transaction. One registry per owned
@@ -45,6 +56,7 @@ export type QueuedTransactionFlush = (
  * registry rather than creating a second one.
  */
 export class TransactionRegistry {
+  readonly id: TransactionId = Object.freeze({}) as TransactionId
   private readonly queue: QueuedTransactionFlush[] = []
   private poisoned = false
   private firstFailure: unknown
