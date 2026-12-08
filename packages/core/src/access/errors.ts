@@ -245,7 +245,7 @@ export class SingletonRowUnavailableError extends Error {
   readonly listKey: string
 
   constructor(listKey: string) {
-    super(`getOrThrow() on singleton "${listKey}" found no row this session may read.`)
+    super(`getOrThrow() on singleton "${listKey}" returned no row.`)
     this.name = 'SingletonRowUnavailableError'
     this.listKey = listKey
   }

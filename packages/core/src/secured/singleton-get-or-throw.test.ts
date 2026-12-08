@@ -40,6 +40,7 @@ afterAll(async () => {
 describe('singleton getOrThrow()', () => {
   test('returns the row where get() does', async () => {
     const context = database.context(null)
+    expect(typeof context.db.Open.getOrThrow).toBe('function')
     const row = await context.db.Open.getOrThrow?.()
     expect(row?.id).toBeDefined()
   })
