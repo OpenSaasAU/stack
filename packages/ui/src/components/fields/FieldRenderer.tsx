@@ -22,6 +22,8 @@ export interface FieldRendererProps {
   listKey?: string
   /** Generic server action used to resolve `relationshipOptions` for relationship fields. */
   serverAction?: (input: ServerActionInput) => Promise<unknown>
+  /** Id of the row being edited, left out of a self-referential relationship's options. */
+  itemId?: string
 }
 
 function FieldRendererInner({
@@ -38,6 +40,7 @@ function FieldRendererInner({
   basePath,
   listKey,
   serverAction,
+  itemId,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 }: FieldRendererProps & { Component: React.ComponentType<any> }) {
   const id = `${React.useId()}-${fieldName}`
@@ -69,6 +72,7 @@ function FieldRendererInner({
     basePath,
     listKey,
     serverAction,
+    itemId,
   )
 
   if (fieldConfig.ui) {
@@ -103,6 +107,7 @@ function buildFallbackUIProps(
   basePath: string | undefined,
   listKey: string | undefined,
   serverAction: ((input: ServerActionInput) => Promise<unknown>) | undefined,
+  itemId: string | undefined,
 ): Record<string, unknown> {
   const props: Record<string, unknown> = {}
 
@@ -128,6 +133,7 @@ function buildFallbackUIProps(
     props.basePath = basePath
     props.listKey = listKey
     props.serverAction = serverAction
+    if (itemId !== undefined && relatedListName === listKey) props.excludeId = itemId
   }
 
   return props

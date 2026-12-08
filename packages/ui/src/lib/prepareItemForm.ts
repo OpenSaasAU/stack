@@ -108,6 +108,9 @@ export async function prepareItemForm(
         const options = await getRelationshipOptions(context, config, relatedListName, {
           labelReadable: await fieldReadable(related, labelField),
           selectedIds: extractSelectedIds(itemData[fieldName], fieldConfigAny.many),
+          ...(itemId !== undefined && relatedListName === listKey
+            ? { scope: { id: { notIn: [itemId] } } }
+            : {}),
         })
         return [fieldName, options] as const
       } catch (error) {
