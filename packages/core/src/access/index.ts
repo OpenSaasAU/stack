@@ -37,7 +37,7 @@ export {
   getListDependencies,
 } from './declared-dependencies.js'
 export { AccessScopeDepthExceededError } from './errors.js'
-export { ResolveOutputCycleError } from './errors.js'
+export { ResolveOutputCycleError, SingletonRowUnavailableError } from './errors.js'
 export { InvalidFieldAccessResultError } from './errors.js'
 export { InvalidCreateAccessResultError } from './errors.js'
 export { UndefinedAccessFilterError, VacuousAccessFilterError } from './errors.js'

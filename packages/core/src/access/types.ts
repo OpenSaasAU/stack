@@ -170,6 +170,7 @@ export interface AccessControlledDelegate extends SecuredQuery {
   delete: (args: OrmOperationArgs) => Promise<OrmRow | null>
   /** Present only on a list declared `isSingleton` (ADR-0039). */
   get?: (args?: OrmOperationArgs) => Promise<OrmRow | null>
+  getOrThrow?: (args?: OrmOperationArgs) => Promise<OrmRow>
 }
 
 type OrmClientMarker =

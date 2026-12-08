@@ -240,3 +240,13 @@ export class VacuousAccessFilterError extends Error {
     this.path = path
   }
 }
+
+export class SingletonRowUnavailableError extends Error {
+  readonly listKey: string
+
+  constructor(listKey: string) {
+    super(`getOrThrow() on singleton "${listKey}" found no row this session may read.`)
+    this.name = 'SingletonRowUnavailableError'
+    this.listKey = listKey
+  }
+}

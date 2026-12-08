@@ -1,6 +1,6 @@
 import type { OpenSaasConfig, ListConfig } from '../config/types.js'
 import type { Session, AccessContext, AccessControlledDB, StorageUtils } from '../access/index.js'
-import { checkAccess } from '../access/index.js'
+import { checkAccess, SingletonRowUnavailableError } from '../access/index.js'
 import { bindSessionReadOnly, sealSession } from '../access/actor.js'
 import { ValidationError, DatabaseError, isPlainObject } from '../hooks/index.js'
 import { databaseErrorMessage, normalizeDatabaseError } from '../lib/prisma-errors.js'
@@ -1304,10 +1304,16 @@ export function populateDbDelegate(
     })
 
     if (listMembers.get(listName)?.singleton === true) {
-      operations.get = resolvingConstraints(
+      const get = resolvingConstraints(
         createGet(listName, listConfig, read, context, createOp, lock),
         config,
       )
+      operations.get = get
+      operations.getOrThrow = async (args?: Parameters<typeof get>[0]) => {
+        const row = await get(args)
+        if (row === null || row === undefined) throw new SingletonRowUnavailableError(listName)
+        return row
+      }
     } else {
       operations.where = read.where
       operations.orderBy = read.orderBy
