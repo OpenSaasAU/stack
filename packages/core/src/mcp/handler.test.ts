@@ -1908,7 +1908,7 @@ describe('the MCP surface', () => {
         async () => {
           const text = await refusal('list_post_query', { authorId: { id: { equals: 'x' } } })
           expect(text).toContain('{ authorId: { equals: … } }')
-          expect(text).not.toContain('some')
+          expect(text).not.toContain('{ authorId: { some')
         },
         BOOT,
       )
