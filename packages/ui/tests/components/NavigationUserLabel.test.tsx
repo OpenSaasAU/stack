@@ -37,6 +37,8 @@ function contextWithSession(session: Record<string, unknown>): AccessContext {
     storage: {},
     plugins: {},
     _isSudo: false,
+    isTransactionBound: false,
+    transactionId: undefined,
     _resolveOutputChain: [],
   } as unknown as AccessContext
 }
