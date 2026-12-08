@@ -428,6 +428,32 @@ describe('FilterBuilder', () => {
       expect(onApply).not.toHaveBeenCalled()
     })
 
+    it('offers a to-many field only the conditions that map to a presence count', async () => {
+      const orders: FilterFieldSuggestion = {
+        field: 'orders',
+        operators: ['eq', 'gt', 'gte'],
+        freeText: false,
+        valueSource: { kind: 'none' },
+        negation: 'redundant',
+      }
+      const user = userEvent.setup()
+      render(<FilterBuilder suggestions={[orders]} onApply={vi.fn()} />)
+      await user.type(screen.getByRole('combobox', { name: 'Filter' }), 'orders{Enter}')
+      const conditions = screen.getByRole('group', { name: 'Orders condition' })
+      expect(
+        within(conditions)
+          .getAllByRole('button')
+          .map((button) => button.textContent),
+      ).toEqual(['is', 'greater than', 'at least'])
+    })
+
+    it('does not apply an empty row', async () => {
+      const { user, bar, onApply } = setup()
+      await user.type(bar, 'views{Enter}{Enter}')
+      expect(onApply).not.toHaveBeenCalled()
+      expect(screen.getByText('Type a value for Views.')).toBeInTheDocument()
+    })
+
     it('keeps a hand-written pair of is filters on one field', () => {
       setup({ defaultValue: 'status:draft status:published' })
       expect(chipNames()).toEqual(['Status is Draft', 'Status is Published'])
