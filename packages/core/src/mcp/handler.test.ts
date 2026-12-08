@@ -1904,6 +1904,16 @@ describe('the MCP surface', () => {
       )
 
       test(
+        'a malformed entry on a foreign-key column suggests equals, not a quantifier',
+        async () => {
+          const text = await refusal('list_post_query', { authorId: { id: { equals: 'x' } } })
+          expect(text).toContain('{ authorId: { equals: … } }')
+          expect(text).not.toContain('some')
+        },
+        BOOT,
+      )
+
+      test(
         'a typo on a scalar names the key and does not mention relations',
         async () => {
           const text = await refusal('list_post_query', { title: { equal: 'x' } })

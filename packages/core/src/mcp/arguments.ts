@@ -127,10 +127,12 @@ function refusedShape(
     detail = `mixes operators with ${quoted(unknown)}, which is not an operator or quantifier ${sets}`
   }
   const relation = scope?.relationOf(scope.listKey, name)
-  const help =
-    relation === undefined
-      ? ''
-      : relationHelp(name, relation, relation.via === 'foreignKey' ? name : `${relation.field}Id`)
+  let help = ''
+  if (relation?.via === 'foreignKey') {
+    help = ` "${name}" is a foreign-key column: use { ${name}: { equals: … } }.`
+  } else if (relation !== undefined) {
+    help = relationHelp(name, relation, `${relation.field}Id`)
+  }
   return new ValidationError([`Cannot query "${path}" — it ${detail}.${help}`])
 }
 
