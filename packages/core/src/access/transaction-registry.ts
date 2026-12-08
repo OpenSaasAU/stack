@@ -38,15 +38,13 @@ export type QueuedTransactionFlush = (
   errors: AfterTransactionFailure[],
 ) => Promise<void>
 
-declare const transactionIdBrand: unique symbol
-
 /**
  * An opaque identity for one database transaction. Two contexts bound to the
  * same transaction expose the same value, so `===` tells whether a value
  * created in one transaction is being consumed in that same transaction.
  */
-export interface TransactionId {
-  readonly [transactionIdBrand]: true
+export class TransactionId {
+  private readonly kind = 'transaction-id'
 }
 
 /**
@@ -56,7 +54,7 @@ export interface TransactionId {
  * registry rather than creating a second one.
  */
 export class TransactionRegistry {
-  readonly id: TransactionId = Object.freeze({}) as TransactionId
+  readonly id = new TransactionId()
   private readonly queue: QueuedTransactionFlush[] = []
   private poisoned = false
   private firstFailure: unknown

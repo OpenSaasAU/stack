@@ -270,6 +270,8 @@ Key points:
   one) still fires `afterTransaction` optimistically at write time, unchanged.
   See ADR-0028 and the hooks concept doc.
 
+**Transaction identity.** `context.isTransactionBound` is true inside `context.transaction()` and in a write's hook context; `context.transactionId` is an opaque `TransactionId` comparable with `===`, `undefined` when unbound. A nested `transaction()` joins its enclosing transaction and reports the same id. Apps use these instead of reading `_transactionOwner`.
+
 #### The row lock (`.forUpdate()`, ADR-0047, ADR-0062)
 
 A capacity gate is the case a stricter isolation level used to cover. Express it
