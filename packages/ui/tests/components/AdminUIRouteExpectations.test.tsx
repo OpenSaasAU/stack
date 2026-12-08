@@ -95,7 +95,7 @@ describe('admin routes 404 what is not there', () => {
   it('renders the in-shell not-found page for a malformed item id', async () => {
     const element = await route(['post', 'not-a-number'])
     expect(JSON.stringify(element)).not.toContain('NEXT_NOT_FOUND')
-    const found: React.ReactElement[] = []
+    const found: React.ReactElement<{ listKey: string; basePath: string }>[] = []
     const walk = (node: React.ReactNode): void => {
       if (!React.isValidElement<{ children?: React.ReactNode }>(node)) {
         if (Array.isArray(node)) node.forEach(walk)
@@ -106,6 +106,7 @@ describe('admin routes 404 what is not there', () => {
     }
     walk(element)
     expect(found).toHaveLength(1)
+    expect(found[0]?.props).toMatchObject({ listKey: 'Post', basePath: '/admin' })
   })
 
   it('still routes a list, its create form and an item', async () => {
