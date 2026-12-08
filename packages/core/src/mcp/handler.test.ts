@@ -1872,6 +1872,81 @@ describe('the MCP surface', () => {
       BOOT,
     )
 
+    describe('a refused where entry says what would work', () => {
+      const refusal = async (listTool: string, where: Record<string, unknown>) => {
+        const { body } = await callTool(listTool, { where }, schemaConfig())
+        const result = body?.result as { isError?: boolean; content: Array<{ text: string }> }
+        expect(result.isError).toBe(true)
+        return result.content[0].text
+      }
+
+      test(
+        'a bare nested predicate on an owning relation names the key and both spellings',
+        async () => {
+          const text = await refusal('list_post_query', { author: { id: { equals: 'x' } } })
+          expect(text).toContain('"id"')
+          expect(text).not.toContain('mixes')
+          expect(text).toContain('{ author: { some: { … } } }')
+          expect(text).toContain('{ authorId: { equals: … } }')
+        },
+        BOOT,
+      )
+
+      test(
+        'a bare nested predicate on a to-many relation gives only the quantifier form',
+        async () => {
+          const text = await refusal('list_post_query', { comments: { id: { equals: 'x' } } })
+          expect(text).toContain('"id"')
+          expect(text).toContain('{ comments: { some: { … } } }')
+          expect(text).not.toContain('Id: { equals')
+        },
+        BOOT,
+      )
+
+      test(
+        'a typo on a scalar names the key and does not mention relations',
+        async () => {
+          const text = await refusal('list_post_query', { title: { equal: 'x' } })
+          expect(text).toContain('"equal"')
+          expect(text).not.toContain('is a relation')
+        },
+        BOOT,
+      )
+
+      test(
+        'an unknown key beside a known operator is named',
+        async () => {
+          const text = await refusal('list_post_query', { title: { equals: 'x', bogus: 1 } })
+          expect(text).toContain('"bogus"')
+          expect(text).not.toContain('is a relation')
+        },
+        BOOT,
+      )
+
+      test(
+        'a refusal inside a quantifier is worked out against the nested list',
+        async () => {
+          const text = await refusal('list_post_query', {
+            comments: { some: { post: { id: { equals: 'x' } } } },
+          })
+          expect(text).toContain('{ post: { some: { … } } }')
+          expect(text).toContain('{ postId: { equals: … } }')
+        },
+        BOOT,
+      )
+
+      test(
+        'the advertised where description shows a relation quantifier example',
+        async () => {
+          const tools = await listTools()
+          const query = tools.find((tool) => tool.name === 'list_post_query')
+          const properties = query?.inputSchema.properties as { where: { description: string } }
+          expect(properties.where.description).toContain('"some"')
+        },
+        BOOT,
+      )
+    })
+
     test(
       'a where nested past the relation depth cap is refused',
       async () => {
