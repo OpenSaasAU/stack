@@ -423,6 +423,17 @@ type FieldAccessControlArgs<TItem, TCreateInput, TUpdateInput> =
     }
 
 /**
+ * The arguments a field rule receives for one or more operations, e.g.
+ * `FieldAccessRuleArgs<'read' | 'update'>` for a helper shared by those slots.
+ */
+export type FieldAccessRuleArgs<
+  TOperation extends 'read' | 'create' | 'update',
+  TItem = Record<string, unknown>,
+  TCreateInput = Record<string, unknown>,
+  TUpdateInput = Record<string, unknown>,
+> = Extract<FieldAccessControlArgs<TItem, TCreateInput, TUpdateInput>, { operation: TOperation }>
+
+/**
  * For create/update operations, receives inputData to validate incoming values.
  *
  * Unlike operation-level `AccessControl`, this returns `boolean` only. Field
@@ -457,8 +468,18 @@ type FieldAccessBase<
   read?: (
     args: Extract<FieldAccessControlArgs<TItem, TCreateInput, TUpdateInput>, { operation: 'read' }>,
   ) => boolean | Promise<boolean>
-  create?: FieldAccessControl<TItem, TCreateInput, TUpdateInput>
-  update?: FieldAccessControl<TItem, TCreateInput, TUpdateInput>
+  create?: (
+    args: Extract<
+      FieldAccessControlArgs<TItem, TCreateInput, TUpdateInput>,
+      { operation: 'create' }
+    >,
+  ) => boolean | Promise<boolean>
+  update?: (
+    args: Extract<
+      FieldAccessControlArgs<TItem, TCreateInput, TUpdateInput>,
+      { operation: 'update' }
+    >,
+  ) => boolean | Promise<boolean>
   allowCreateDefault?: boolean
 }
 

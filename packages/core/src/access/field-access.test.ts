@@ -90,6 +90,21 @@ describe("FieldAccess['read'] item typing (issue #914)", () => {
     expectTypeOf<CreateArgs['item']>().toEqualTypeOf<undefined>()
   })
 
+  it('narrows the update slot so item is present, and the create slot so item is absent', () => {
+    type UpdateArgs = Parameters<NonNullable<FieldAccess<Item>['update']>>[0]
+    type CreateArgs = Parameters<NonNullable<FieldAccess<Item>['create']>>[0]
+    expectTypeOf<UpdateArgs['item']>().toEqualTypeOf<Item>()
+    expectTypeOf<UpdateArgs['operation']>().toEqualTypeOf<'update'>()
+    expectTypeOf<CreateArgs['item']>().toEqualTypeOf<undefined>()
+    expectTypeOf<CreateArgs['operation']>().toEqualTypeOf<'create'>()
+  })
+
+  it('keeps a general FieldAccessControl assignable to every slot', () => {
+    const general: FieldAccessControl<Item> = () => true
+    const fieldAccess: FieldAccess<Item> = { read: general, create: general, update: general }
+    expect(typeof fieldAccess.update).toBe('function')
+  })
+
   it("pins FieldAccess['read']'s item type against the field-visibility.ts call site", () => {
     type ReadArgs = Parameters<NonNullable<FieldAccess<Item>['read']>>[0]
     expectTypeOf<ReadArgs['item']>().toEqualTypeOf<Item>()

@@ -95,7 +95,7 @@ export default config({
           access: {
             read: () => true,
             create: isSignedIn,
-            update: ({ session, item }) => !!session && session.userId === item!.authorId,
+            update: ({ session, item }) => !!session && session.userId === item.authorId,
           },
         }),
         slug: text({
@@ -107,7 +107,7 @@ export default config({
           access: {
             read: () => true,
             create: isSignedIn,
-            update: ({ session, item }) => !!session && session.userId === item!.authorId,
+            update: ({ session, item }) => !!session && session.userId === item.authorId,
           },
         }),
         status: select({
