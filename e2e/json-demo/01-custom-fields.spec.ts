@@ -1,5 +1,4 @@
 import { test, expect } from '@playwright/test'
-import { submitAndAwaitServerAction } from '../utils/server-action.js'
 
 const BASE_URL = 'http://localhost:3005'
 
@@ -29,9 +28,8 @@ test.describe('json-demo custom field registration', () => {
     await page.fill('input[name="name"]', uniqueName)
     await page.fill('textarea[name="configuration"]', '{"sku": "W-1"}')
 
-    await submitAndAwaitServerAction(page)
-    await page.goto(`${BASE_URL}/admin/product`)
-    await page.waitForLoadState('networkidle')
+    await page.click('button[type="submit"]')
+    await page.waitForURL(/\/admin\/product$/, { timeout: 10000 })
     await expect(page.locator(`text=${uniqueName}`)).toBeVisible({ timeout: 5000 })
 
     const productRow = page.locator('tr', { has: page.locator(`text=${uniqueName}`) })
