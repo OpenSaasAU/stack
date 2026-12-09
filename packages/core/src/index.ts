@@ -183,7 +183,7 @@ export {
 
 export { AccessScopeDepthExceededError } from './access/index.js'
 
-export { ResolveOutputCycleError } from './access/index.js'
+export { ResolveOutputCycleError, SingletonRowUnavailableError } from './access/index.js'
 
 export { InvalidFieldAccessResultError } from './access/index.js'
 
