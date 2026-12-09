@@ -9,6 +9,7 @@ import { ViewerTimeZone } from './ViewerTimeZone.js'
 import { Dashboard } from './Dashboard.js'
 import { ListView } from './ListView.js'
 import { ItemForm } from './ItemForm.js'
+import { ItemNotFound } from './ItemNotFound.js'
 import { SingletonView } from './SingletonView.js'
 import { DashboardSkeleton, ItemFormSkeleton, ListViewSkeleton } from './SkeletonLoader.js'
 import type { ServerActionInput } from '../server/types.js'
@@ -123,9 +124,8 @@ export async function AdminUI({
     )
   } else if (action && action !== 'create') {
     const parsedId = parseListId(config, listKey, action)
-    if (!parsedId.ok) notFound()
 
-    content = (
+    content = parsedId.ok ? (
       <ItemForm
         context={context}
         config={config}
@@ -136,6 +136,8 @@ export async function AdminUI({
         serverAction={serverAction}
         searchParams={searchParams}
       />
+    ) : (
+      <ItemNotFound config={config} listKey={listKey} basePath={basePath} />
     )
   } else if (routedList?.isSingleton) {
     content = (

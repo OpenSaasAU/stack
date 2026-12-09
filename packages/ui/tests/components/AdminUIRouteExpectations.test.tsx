@@ -7,6 +7,7 @@ import { text } from '@opensaas/stack-core/fields'
 import { createTestContext, type TestContext } from '@opensaas/stack-core/testing'
 import { AdminUI } from '../../src/components/AdminUI.js'
 import { Dashboard } from '../../src/components/Dashboard.js'
+import { ItemNotFound } from '../../src/components/ItemNotFound.js'
 
 const notFoundError = new Error('NEXT_NOT_FOUND')
 const redirectError = new Error('NEXT_REDIRECT')
@@ -89,6 +90,23 @@ describe('admin routes 404 what is not there', () => {
 
   it('404s segments after create', async () => {
     await expect(route(['post', 'create', 'whatever'])).rejects.toBe(notFoundError)
+  })
+
+  it('renders the in-shell not-found page for a malformed item id', async () => {
+    const element = await route(['post', 'not-a-number'])
+    expect(JSON.stringify(element)).not.toContain('NEXT_NOT_FOUND')
+    const found: unknown[] = []
+    const walk = (node: React.ReactNode): void => {
+      if (!React.isValidElement<{ children?: React.ReactNode }>(node)) {
+        if (Array.isArray(node)) node.forEach(walk)
+        return
+      }
+      if (node.type === ItemNotFound) found.push(node.props)
+      walk(node.props.children)
+    }
+    walk(element)
+    expect(found).toHaveLength(1)
+    expect(found[0]).toMatchObject({ listKey: 'Post', basePath: '/admin' })
   })
 
   it('still routes a list, its create form and an item', async () => {
