@@ -1,5 +1,15 @@
 # create-opensaas-app
 
+## 0.4.0-alpha.12
+
+### Patch Changes
+
+- [#2701](https://github.com/OpenSaasAU/stack/pull/2701) [`4689429`](https://github.com/OpenSaasAU/stack/commit/468942978af8cff1465b80032ee6b66968ca60de) Thanks [@borisno2](https://github.com/borisno2)! - Starter templates drop `item!` in field access rules.
+
+- [#2702](https://github.com/OpenSaasAU/stack/pull/2702) [`49c4c52`](https://github.com/OpenSaasAU/stack/commit/49c4c52d7cb0767785ba38e90db24cdb5324fd0b) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
+- [#2700](https://github.com/OpenSaasAU/stack/pull/2700) [`1ed7a39`](https://github.com/OpenSaasAU/stack/commit/1ed7a39aabda4975647d8f4e1547188d3c47bd9b) Thanks [@borisno2](https://github.com/borisno2)! - A self-referential relationship picker no longer offers the row being edited as its own target. `ui.labelField` is now documented for lists without a `name` or `title` field.
+
 ## 0.4.0-alpha.11
 
 ### Patch Changes

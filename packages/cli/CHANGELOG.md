@@ -1,5 +1,12 @@
 # @opensaas/stack-cli
 
+## 0.44.0-alpha.14
+
+### Patch Changes
+
+- Updated dependencies [[`1da91aa`](https://github.com/OpenSaasAU/stack/commit/1da91aa8ba2f2b514c5b7c62dc89555b73797a60), [`4689429`](https://github.com/OpenSaasAU/stack/commit/468942978af8cff1465b80032ee6b66968ca60de), [`1ed7a39`](https://github.com/OpenSaasAU/stack/commit/1ed7a39aabda4975647d8f4e1547188d3c47bd9b), [`789cafc`](https://github.com/OpenSaasAU/stack/commit/789cafcabfe8c96b6a2727f7283773d2a3134330)]:
+  - @opensaas/stack-core@0.44.0-alpha.14
+
 ## 0.44.0-alpha.13
 
 ### Minor Changes

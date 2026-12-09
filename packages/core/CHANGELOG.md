@@ -1,5 +1,23 @@
 # @opensaas/stack-core
 
+## 0.44.0-alpha.14
+
+### Minor Changes
+
+- [#2701](https://github.com/OpenSaasAU/stack/pull/2701) [`4689429`](https://github.com/OpenSaasAU/stack/commit/468942978af8cff1465b80032ee6b66968ca60de) Thanks [@borisno2](https://github.com/borisno2)! - Narrow `FieldAccess` `create` and `update` slots to their own single-operation args, so a field `update` rule sees `item` as present with no `item!`. `FieldAccessRuleArgs<'read' | 'update'>` is exported for shared helpers.
+
+- [#2712](https://github.com/OpenSaasAU/stack/pull/2712) [`789cafc`](https://github.com/OpenSaasAU/stack/commit/789cafcabfe8c96b6a2727f7283773d2a3134330) Thanks [@borisno2](https://github.com/borisno2)! - Add `getOrThrow()` to singleton lists: same arguments as `get()`, typed non-null, and throws the exported `SingletonRowUnavailableError` where `get()` would answer `null`.
+
+  ```ts
+  const settings = await context.db.Settings.getOrThrow()
+  ```
+
+### Patch Changes
+
+- [#2710](https://github.com/OpenSaasAU/stack/pull/2710) [`1da91aa`](https://github.com/OpenSaasAU/stack/commit/1da91aa8ba2f2b514c5b7c62dc89555b73797a60) Thanks [@borisno2](https://github.com/borisno2)! - MCP query tools: a refused `where` entry now names the unrecognised key and, on a relation, gives the `some` and foreign-key spellings that work; the advertised `where` description includes a relation example.
+
+- [#2700](https://github.com/OpenSaasAU/stack/pull/2700) [`1ed7a39`](https://github.com/OpenSaasAU/stack/commit/1ed7a39aabda4975647d8f4e1547188d3c47bd9b) Thanks [@borisno2](https://github.com/borisno2)! - A self-referential relationship picker no longer offers the row being edited as its own target. `ui.labelField` is now documented for lists without a `name` or `title` field.
+
 ## 0.44.0-alpha.13
 
 No changes in this release.

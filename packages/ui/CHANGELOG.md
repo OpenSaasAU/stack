@@ -1,5 +1,15 @@
 # @opensaas/stack-ui
 
+## 0.44.0-alpha.14
+
+### Patch Changes
+
+- [#2702](https://github.com/OpenSaasAU/stack/pull/2702) [`49c4c52`](https://github.com/OpenSaasAU/stack/commit/49c4c52d7cb0767785ba38e90db24cdb5324fd0b) Thanks [@borisno2](https://github.com/borisno2)! - Filter builder: regression tests pin that a to-many field offers only presence-count conditions and an empty row is not applied.
+
+- [#2711](https://github.com/OpenSaasAU/stack/pull/2711) [`4020182`](https://github.com/OpenSaasAU/stack/commit/402018204c201f814d513e003aa45e5055ff0a35) Thanks [@borisno2](https://github.com/borisno2)! - A malformed item id now renders the in-shell "Item not found" page, like an unknown well-formed id, instead of Next's bare 404.
+
+- [#2700](https://github.com/OpenSaasAU/stack/pull/2700) [`1ed7a39`](https://github.com/OpenSaasAU/stack/commit/1ed7a39aabda4975647d8f4e1547188d3c47bd9b) Thanks [@borisno2](https://github.com/borisno2)! - A self-referential relationship picker no longer offers the row being edited as its own target. `ui.labelField` is now documented for lists without a `name` or `title` field.
+
 ## 0.44.0-alpha.13
 
 No changes in this release.
