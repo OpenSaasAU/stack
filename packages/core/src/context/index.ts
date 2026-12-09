@@ -608,6 +608,8 @@ export function getContext<TConfig extends OpenSaasConfig>(
     _isSudo,
     _resolveOutputChain: [],
     _transactionOwner,
+    isTransactionBound: _transactionOwner !== undefined,
+    transactionId: _transactionOwner?.id,
     _transactionOpener: openTransaction,
     _rowLock: lock,
     _config: config,
@@ -1228,6 +1230,8 @@ export function getContext<TConfig extends OpenSaasConfig>(
     withSession,
     transaction,
     _isSudo,
+    isTransactionBound: context.isTransactionBound,
+    transactionId: context.transactionId,
     [ENGINE_FACE]: context,
   }
   bindSessionReadOnly(context)

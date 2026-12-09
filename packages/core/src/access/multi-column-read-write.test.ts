@@ -479,6 +479,8 @@ describe('writePluginOwnedField (ADR-0068)', () => {
       storage: stack.storage,
       plugins: stack.plugins,
       _isSudo: false,
+      isTransactionBound: false,
+      transactionId: undefined,
       _resolveOutputChain: [],
       _config: storedConfig,
     }
@@ -923,6 +925,8 @@ describe('readPluginOwnedRow (#1282)', () => {
       storage: stack.storage,
       plugins: stack.plugins,
       _isSudo: false,
+      isTransactionBound: false,
+      transactionId: undefined,
       _resolveOutputChain: [],
       _config: storedConfig,
     }

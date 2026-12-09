@@ -35,6 +35,8 @@ const context = {
   storage: {},
   plugins: {},
   _isSudo: false,
+  isTransactionBound: false,
+  transactionId: undefined,
   _resolveOutputChain: [],
 } as unknown as AccessContext
 

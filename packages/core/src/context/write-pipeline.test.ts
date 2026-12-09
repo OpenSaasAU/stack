@@ -459,6 +459,65 @@ describe('Write Pipeline', () => {
     )
   })
 
+  describe('transaction identity', () => {
+    test(
+      'a top-level context is unbound',
+      async () => {
+        const context = contextAt(withContextSpy([]), { userId: 'u1' })
+        expect(context.isTransactionBound).toBe(false)
+        expect(context.transactionId).toBeUndefined()
+      },
+      BOOT,
+    )
+
+    test(
+      'context.transaction() is bound, and a nested transaction joins the same identity',
+      async () => {
+        const context = contextAt(withContextSpy([]), { userId: 'u1' })
+        await context.transaction(async (tx) => {
+          expect(tx.isTransactionBound).toBe(true)
+          expect(tx.transactionId).toBeDefined()
+          await tx.transaction(async (inner) => {
+            expect(inner.isTransactionBound).toBe(true)
+            expect(inner.transactionId).toBe(tx.transactionId)
+          })
+          expect(tx.sudo().transactionId).toBe(tx.transactionId)
+        })
+      },
+      BOOT,
+    )
+
+    test(
+      'separate transactions have distinct identities',
+      async () => {
+        const context = contextAt(withContextSpy([]), { userId: 'u1' })
+        const first = await context.transaction(async (tx) => tx.transactionId)
+        const second = await context.transaction(async (tx) => tx.transactionId)
+        expect(first).toBeDefined()
+        expect(first).not.toBe(second)
+      },
+      BOOT,
+    )
+
+    test(
+      'a hook context during a write is bound, and joins an enclosing transaction',
+      async () => {
+        const seen: AccessContext[] = []
+        const context = contextAt(withContextSpy(seen), { userId: 'u1' })
+
+        await context.db.Post.create({ data: { title: 'a' } })
+        expect(seen[0].isTransactionBound).toBe(true)
+        expect(seen[0].transactionId).toBeDefined()
+
+        await context.transaction(async (tx) => {
+          await tx.db.Post.create({ data: { title: 'b' } })
+          expect(seen[1].transactionId).toBe(tx.transactionId)
+        })
+      },
+      BOOT,
+    )
+  })
+
   describe('afterOperation sees the persisted row and the original', () => {
     test(
       'create: the persisted item, and no originalItem',

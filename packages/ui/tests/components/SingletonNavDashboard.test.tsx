@@ -44,6 +44,8 @@ function makeContext(): AnyStackContext {
     },
     plugins: {},
     _isSudo: false,
+    isTransactionBound: false,
+    transactionId: undefined,
   }
 }
 
