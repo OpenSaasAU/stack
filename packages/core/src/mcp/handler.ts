@@ -27,11 +27,11 @@ import {
 import { McpWriteRefusedError, assertWritableData, generateFieldSchemas } from './field-schema.js'
 import { resolveListMembers } from '../members/list-members.js'
 import { assertListMembersResolve } from '../members/list-members.js'
-import { relationFieldOf } from './relation-member.js'
+import { relationFieldOf, relationOf } from './relation-member.js'
 import { listIdJsonSchema, parseListId } from '../contract/id-boundary.js'
 import { RELATION_QUANTIFIERS, SCALAR_OPERATORS } from '../secured/operators.js'
 import type { SecuredQuery } from '../secured/read.js'
-import { orderByArgument, whereArgument } from './arguments.js'
+import { orderByArgument, whereArgument, type WhereScope } from './arguments.js'
 import {
   assertOrderByReachable,
   assertWhereReachable,
@@ -553,11 +553,16 @@ function handleInitialize(_params?: any, id?: number | string): Response {
   )
 }
 
+function whereScope(config: OpenSaasConfig, listKey: string): WhereScope {
+  return { listKey, relationOf: (list, name) => relationOf(config, list, name) }
+}
+
 function whereDescription(listKey: string): string {
   return (
     `Which ${listKey} rows to return, in the Where vocabulary: a field name against a value or ` +
     `an operator object (${SCALAR_OPERATORS.join(', ')}), a relation against ` +
-    `${RELATION_QUANTIFIERS.join('/')}, and AND, OR, NOT`
+    `${RELATION_QUANTIFIERS.join('/')} wrapping the related list's predicate ` +
+    `(e.g. { "author": { "some": { "id": { "equals": "…" } } } }), and AND, OR, NOT`
   )
 }
 
@@ -991,9 +996,9 @@ async function handleCrudTool(
             if (coercedWhere === null) {
               return createErrorResultResponse(idBoundaryRefusal('query records'), id)
             }
-            query = query.where(whereArgument(coercedWhere, listKey))
+            query = query.where(whereArgument(coercedWhere, listKey, whereScope(config, listKey)))
           } else if (args.where !== undefined) {
-            query = query.where(whereArgument(args.where, listKey))
+            query = query.where(whereArgument(args.where, listKey, whereScope(config, listKey)))
           }
           if (args.orderBy !== undefined) {
             assertOrderByReachable(
