@@ -392,7 +392,7 @@ export function createMcpHandlers(
       const body = parsed
 
       if (body.method === 'initialize') {
-        return handleInitialize(body.params, body.id)
+        return handleInitialize(body.params, body.id, config.mcp?.instructions)
       }
 
       if (body.method === 'notifications/initialized') {
@@ -531,7 +531,7 @@ type McpTool = {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Initialize params are from the client
-function handleInitialize(_params?: any, id?: number | string): Response {
+function handleInitialize(_params?: any, id?: number | string, instructions?: string): Response {
   return new Response(
     JSON.stringify({
       jsonrpc: '2.0',
@@ -545,6 +545,7 @@ function handleInitialize(_params?: any, id?: number | string): Response {
           name: 'opensaas-mcp-server',
           version: '1.0.0',
         },
+        ...(instructions ? { instructions } : {}),
       },
     }),
     {

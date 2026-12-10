@@ -607,6 +607,24 @@ describe('the MCP surface', () => {
     )
 
     test(
+      'initialize returns mcp.instructions, and omits the key when unset or empty',
+      async () => {
+        const withInstructions = (instructions?: string) => {
+          const base = schemaConfig()
+          return { ...base, mcp: { ...base.mcp, instructions } }
+        }
+        const initialize = async (instructions?: string) =>
+          (await rpc('initialize', {}, withInstructions(instructions))).body?.result
+        expect(await initialize('Use list_x first.')).toMatchObject({
+          instructions: 'Use list_x first.',
+        })
+        expect(await initialize()).not.toHaveProperty('instructions')
+        expect(await initialize('')).not.toHaveProperty('instructions')
+      },
+      BOOT,
+    )
+
+    test(
       'the provider receives the incoming request and the body stays readable',
       async () => {
         const seen: Array<{ method: string; url: string }> = []
