@@ -10,7 +10,7 @@ function appOrigin(): string {
   if (configured) return configured
   if (process.env.NEXT_PHASE === 'phase-production-build') {
     console.warn(
-      'BETTER_AUTH_URL is not set. The build continues, but the app will refuse to start without it: set it to this app's public origin (https://app.example.com) at runtime.',
+      'BETTER_AUTH_URL is not set. The build continues, but the app will refuse to start without it: set it to the public origin of this app (https://app.example.com) at runtime.',
     )
     return 'http://localhost:3000'
   }
