@@ -103,7 +103,7 @@ async function main(): Promise<void> {
   let session: McpSession | null = {
     userId,
     clientId: 'test-mcp-tools',
-    scopes: ['openid', 'profile', 'email', 'mcp:read', 'mcp:write'],
+    scopes: ['openid', 'profile', 'email', 'mcp:read', 'mcp:write', 'offline_access'],
   }
   const { POST } = createMcpHandlers({
     config: await config,
@@ -229,7 +229,7 @@ async function main(): Promise<void> {
     session = {
       userId,
       clientId: 'test-mcp-tools',
-      scopes: ['openid', 'profile', 'email', 'mcp:read', 'mcp:write'],
+      scopes: ['openid', 'profile', 'email', 'mcp:read', 'mcp:write', 'offline_access'],
     }
   })
 
