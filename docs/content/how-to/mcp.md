@@ -94,7 +94,6 @@ export default config({
   mcp: {
     enabled: true,
     basePath: '/api/mcp',
-    // Tells a connecting agent how to use the server as a whole
     instructions: 'Call list tools before writing. Posts are drafts until published.',
     auth: {
       type: 'better-auth',
