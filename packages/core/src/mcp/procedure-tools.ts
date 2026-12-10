@@ -208,7 +208,7 @@ function toolResultOf(
     return toolResultOf(failure('INTERNAL'), name, report)
   }
   const content: McpToolResult['content'] = [{ type: 'text', text }]
-  const structuredContent: Record<string, unknown> = { ...result }
+  const structuredContent: Record<string, unknown> = JSON.parse(text)
   return result.success
     ? { content, structuredContent }
     : { content, structuredContent, isError: true }
