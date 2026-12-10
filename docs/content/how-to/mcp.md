@@ -283,6 +283,8 @@ How a procedure behaves as a tool:
 
 Procedures work whether or not a list enables its generated write tools.
 
+**Known gap:** procedure tools advertise their input schema but not an output schema. The handler speaks MCP protocol 2024-11-05, which has no `outputSchema`; this is tracked with the protocol upgrade in [#2580](https://github.com/OpenSaasAU/stack/issues/2580).
+
 ## Setup Route Handlers
 
 ### 1. Create MCP API Route
