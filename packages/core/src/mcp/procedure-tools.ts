@@ -18,16 +18,32 @@ export interface McpToolInputSchema {
   [keyword: string]: unknown
 }
 
+export interface McpToolOutputSchema {
+  type: 'object'
+  properties: Record<string, unknown>
+  required: string[]
+  $defs?: Record<string, unknown>
+}
+
 export interface McpProcedureTool<C extends ProcedureHostContext> {
   name: string
   procedure: Procedure<C>
   description: string
   inputSchema: McpToolInputSchema
+  outputSchema: McpToolOutputSchema
 }
 
 export interface McpToolResult {
   content: { type: 'text'; text: string }[]
+  structuredContent?: Record<string, unknown>
   isError?: true
+}
+
+export interface ListedMcpTool {
+  name: string
+  description: string
+  inputSchema: McpToolInputSchema
+  outputSchema?: McpToolOutputSchema
 }
 
 const LOCAL_DEFINITION = /^#\/\$defs\/(.+)$/
@@ -61,6 +77,34 @@ function inputSchemaOf<C extends ProcedureHostContext>(
   return { ...rest, ...definition, type: 'object', properties: root.properties ?? {} }
 }
 
+function outputSchemaOf<C extends ProcedureHostContext>(
+  procedure: Procedure<C>,
+): McpToolOutputSchema {
+  const {
+    $schema: _schema,
+    $defs: defs,
+    ...data
+  } = z.toJSONSchema(procedure.output, { io: 'output' })
+  return {
+    type: 'object',
+    properties: {
+      success: { type: 'boolean' },
+      data,
+      error: {
+        type: 'object',
+        properties: {
+          code: { type: 'string' },
+          message: { type: 'string' },
+          fieldErrors: { type: 'object', additionalProperties: { type: 'string' } },
+        },
+        required: ['code', 'message'],
+      },
+    },
+    required: ['success'],
+    ...(defs === undefined ? {} : { $defs: defs }),
+  }
+}
+
 /**
  * The procedures an MCP handler serves as tools: every one exposing `'mcp'`,
  * keyed by its name. The whole registry is checked first, as every host
@@ -85,6 +129,7 @@ export function mcpProcedureTools<C extends ProcedureHostContext>(
       procedure,
       description: procedure.description,
       inputSchema: inputSchemaOf(name, procedure),
+      outputSchema: outputSchemaOf(procedure),
     })
   }
   return tools
@@ -127,8 +172,8 @@ export async function listedProcedureTools<C extends ProcedureHostContext>(
   config: OpenSaasConfig,
   held: readonly string[],
   report: UnexpectedErrorReporter,
-): Promise<{ name: string; description: string; inputSchema: McpToolInputSchema }[]> {
-  const listed: { name: string; description: string; inputSchema: McpToolInputSchema }[] = []
+): Promise<ListedMcpTool[]> {
+  const listed: ListedMcpTool[] = []
   for (const tool of tools.values()) {
     if (missingProcedureScopes(tool, config, held).length > 0) continue
     let admitted: boolean
@@ -143,6 +188,7 @@ export async function listedProcedureTools<C extends ProcedureHostContext>(
         name: tool.name,
         description: tool.description,
         inputSchema: tool.inputSchema,
+        outputSchema: tool.outputSchema,
       })
     }
   }
@@ -162,7 +208,10 @@ function toolResultOf(
     return toolResultOf(failure('INTERNAL'), name, report)
   }
   const content: McpToolResult['content'] = [{ type: 'text', text }]
-  return result.success ? { content } : { content, isError: true }
+  const structuredContent: Record<string, unknown> = { ...result }
+  return result.success
+    ? { content, structuredContent }
+    : { content, structuredContent, isError: true }
 }
 
 /**

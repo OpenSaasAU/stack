@@ -591,7 +591,13 @@ describe('the MCP surface', () => {
       'initialize answers with the protocol version, and the notification is a bare 204',
       async () => {
         const { body } = await rpc('initialize', { protocolVersion: '2024-11-05' })
-        expect(body?.result).toMatchObject({ protocolVersion: expect.any(String) })
+        expect(body?.result).toMatchObject({ protocolVersion: '2024-11-05' })
+
+        const current = await rpc('initialize', { protocolVersion: '2025-06-18' })
+        expect(current.body?.result).toMatchObject({ protocolVersion: '2025-06-18' })
+
+        const unknown = await rpc('initialize', { protocolVersion: '2031-01-01' })
+        expect(unknown.body?.result).toMatchObject({ protocolVersion: '2025-06-18' })
 
         const handlers = handlersFor()
         const response = await handlers.POST(
