@@ -21,7 +21,7 @@ import {
   listedProcedureTools,
   mcpProcedureTools,
   procedureErrorReporter,
-  type McpToolInputSchema,
+  type ListedMcpTool,
   type McpToolResult,
 } from './procedure-tools.js'
 import { McpWriteRefusedError, assertWritableData, generateFieldSchemas } from './field-schema.js'
@@ -524,20 +524,25 @@ function isRpcEnvelope(value: unknown): value is RpcEnvelope {
   )
 }
 
-type McpTool = {
-  name: string
-  description: string
-  inputSchema: McpToolInputSchema
+type McpTool = ListedMcpTool
+
+export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'] as const
+
+function negotiatedVersion(requested: unknown): string {
+  return (
+    SUPPORTED_PROTOCOL_VERSIONS.find((version) => version === requested) ??
+    SUPPORTED_PROTOCOL_VERSIONS[0]
+  )
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Initialize params are from the client
-function handleInitialize(_params?: any, id?: number | string): Response {
+function handleInitialize(params?: any, id?: number | string): Response {
   return new Response(
     JSON.stringify({
       jsonrpc: '2.0',
       id: id ?? null,
       result: {
-        protocolVersion: '2024-11-05',
+        protocolVersion: negotiatedVersion(params?.protocolVersion),
         capabilities: {
           tools: {},
         },

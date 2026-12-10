@@ -2,6 +2,10 @@
 
 Learn how to integrate the Model Context Protocol (MCP) with Stack to enable AI assistants like Claude to interact with your application's data.
 
+## Protocol version and procedure output
+
+`initialize` echoes the client's `protocolVersion` when it is `2025-06-18`, `2025-03-26` or `2024-11-05`, and answers any other value with `2025-06-18`. A procedure tool advertises an `outputSchema` describing its result envelope (`success`, `data` typed from the procedure's `output` schema, and `error`), and each result carries the envelope as `structuredContent` as well as JSON text in `content`. Generated and custom tools have no output schema and advertise none.
+
 ## Overview
 
 The MCP integration in Stack provides:
