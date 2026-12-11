@@ -1,5 +1,6 @@
 import * as React from 'react'
 import Link from 'next/link.js'
+import { ItemNotFound } from './ItemNotFound.js'
 import { ItemFormClient } from './ItemFormClient.js'
 import { RelationshipTable } from './RelationshipTable.js'
 import { formatListName, formatListPlural } from '../lib/utils.js'
@@ -214,23 +215,7 @@ async function ItemViewLayoutView({
   }
 
   if (!itemData) {
-    return (
-      <div className="p-4 md:p-8">
-        <div className="bg-destructive/10 border border-destructive text-destructive rounded-lg p-6">
-          <h1 className="text-lg font-semibold mb-2">Item not found</h1>
-          <p>
-            The item you&apos;re trying to edit doesn&apos;t exist or you don&apos;t have access to
-            it.
-          </p>
-          <Link
-            href={`${basePath}/${urlKey}`}
-            className="inline-block mt-4 text-primary hover:underline"
-          >
-            ← Back to {formatListPlural(listKey, config.lists[listKey]?.ui?.plural)}
-          </Link>
-        </div>
-      </div>
-    )
+    return <ItemNotFound config={config} listKey={listKey} basePath={basePath} />
   }
 
   const detailsFieldEntries = layout.detailsFields
@@ -415,23 +400,7 @@ export async function ItemForm({
     }
 
     if (!itemData) {
-      return (
-        <div className="p-4 md:p-8">
-          <div className="bg-destructive/10 border border-destructive text-destructive rounded-lg p-6">
-            <h1 className="text-lg font-semibold mb-2">Item not found</h1>
-            <p>
-              The item you&apos;re trying to edit doesn&apos;t exist or you don&apos;t have access
-              to it.
-            </p>
-            <Link
-              href={`${basePath}/${urlKey}`}
-              className="inline-block mt-4 text-primary hover:underline"
-            >
-              ← Back to {formatListPlural(listKey, config.lists[listKey]?.ui?.plural)}
-            </Link>
-          </div>
-        </div>
-      )
+      return <ItemNotFound config={config} listKey={listKey} basePath={basePath} />
     }
   }
 

@@ -132,6 +132,14 @@ type SingletonOps<C, R extends RemainderBase, K extends keyof R & string> = {
     select?: S
     include?: I
   }) => Promise<QueryResult<C, R, K, S, I> | null>
+} & {
+  [Op in SingletonOpKey<R, K> as 'getOrThrow']: <
+    S extends ListSelect<C, R, K> = never,
+    I extends SingletonInclude<C, R, K> = never,
+  >(args?: {
+    select?: S
+    include?: I
+  }) => Promise<QueryResult<C, R, K, S, I>>
 }
 
 /**

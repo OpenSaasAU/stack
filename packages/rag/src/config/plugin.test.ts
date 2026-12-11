@@ -115,6 +115,8 @@ function stubContext(overrides: Partial<AccessContext>): AccessContext {
     },
     plugins: {},
     _isSudo: false,
+    isTransactionBound: false,
+    transactionId: undefined,
     _resolveOutputChain: [],
     ...overrides,
   }
@@ -293,6 +295,8 @@ describe('ragPlugin', () => {
           },
           plugins: {},
           _isSudo: false,
+          isTransactionBound: false,
+          transactionId: undefined,
           _resolveOutputChain: [],
           _config: config,
         }

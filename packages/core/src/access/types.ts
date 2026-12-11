@@ -2,7 +2,7 @@ import type { RowLockLane } from '../secured/lock.js'
 import type { Actor } from './actor.js'
 import type { SecuredQuery } from '../secured/read.js'
 import type { UnsafeTransactionScope } from '../unsafe.js'
-import type { TransactionRegistry } from './transaction-registry.js'
+import type { TransactionId, TransactionRegistry } from './transaction-registry.js'
 
 /**
  * Session interface - can be augmented by developers to add custom fields
@@ -170,6 +170,7 @@ export interface AccessControlledDelegate extends SecuredQuery {
   delete: (args: OrmOperationArgs) => Promise<OrmRow | null>
   /** Present only on a list declared `isSingleton` (ADR-0039). */
   get?: (args?: OrmOperationArgs) => Promise<OrmRow | null>
+  getOrThrow?: (args?: OrmOperationArgs) => Promise<OrmRow>
 }
 
 type OrmClientMarker =
@@ -277,6 +278,14 @@ export interface AccessContext<DB = AccessControlledDB> {
    * @internal
    */
   _transactionOwner?: TransactionRegistry
+  /** True inside `context.transaction()` and inside a write's hook context. */
+  isTransactionBound: boolean
+  /**
+   * The identity of the transaction this context is bound to, `undefined` when
+   * it is not bound to one. A nested `transaction()` joins its enclosing
+   * transaction, so it reports the same identity.
+   */
+  transactionId: TransactionId | undefined
   /**
    * The nearest ancestor context that is itself base-client-bound — never a
    * transaction client — or `undefined` when this context already is one

@@ -16,6 +16,8 @@ const context: AccessContext = {
   },
   plugins: {},
   _isSudo: false,
+  isTransactionBound: false,
+  transactionId: undefined,
   _resolveOutputChain: [],
 }
 
