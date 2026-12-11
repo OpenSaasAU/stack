@@ -57,6 +57,7 @@ export {
   unavailableUnsafeSurface,
   UnsafeSurfaceUnavailableError,
 } from './unsafe.js'
+export type { TransactionId } from './access/transaction-registry.js'
 export type { UnsafeCapableClient, UnsafeSurface, UnsafeTransactionScope } from './unsafe.js'
 
 export { checkAccess, checkCreateAccess, mergeFilters } from './access/index.js'
@@ -183,7 +184,7 @@ export {
 
 export { AccessScopeDepthExceededError } from './access/index.js'
 
-export { ResolveOutputCycleError } from './access/index.js'
+export { ResolveOutputCycleError, SingletonRowUnavailableError } from './access/index.js'
 
 export { InvalidFieldAccessResultError } from './access/index.js'
 

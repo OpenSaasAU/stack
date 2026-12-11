@@ -21,17 +21,17 @@ import {
   listedProcedureTools,
   mcpProcedureTools,
   procedureErrorReporter,
-  type McpToolInputSchema,
+  type ListedMcpTool,
   type McpToolResult,
 } from './procedure-tools.js'
 import { McpWriteRefusedError, assertWritableData, generateFieldSchemas } from './field-schema.js'
 import { resolveListMembers } from '../members/list-members.js'
 import { assertListMembersResolve } from '../members/list-members.js'
-import { relationFieldOf } from './relation-member.js'
+import { relationFieldOf, relationOf } from './relation-member.js'
 import { listIdJsonSchema, parseListId } from '../contract/id-boundary.js'
 import { RELATION_QUANTIFIERS, SCALAR_OPERATORS } from '../secured/operators.js'
 import type { SecuredQuery } from '../secured/read.js'
-import { orderByArgument, whereArgument } from './arguments.js'
+import { orderByArgument, whereArgument, type WhereScope } from './arguments.js'
 import {
   assertOrderByReachable,
   assertWhereReachable,
@@ -524,20 +524,25 @@ function isRpcEnvelope(value: unknown): value is RpcEnvelope {
   )
 }
 
-type McpTool = {
-  name: string
-  description: string
-  inputSchema: McpToolInputSchema
+type McpTool = ListedMcpTool
+
+export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'] as const
+
+function negotiatedVersion(requested: unknown): string {
+  return (
+    SUPPORTED_PROTOCOL_VERSIONS.find((version) => version === requested) ??
+    SUPPORTED_PROTOCOL_VERSIONS[0]
+  )
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Initialize params are from the client
-function handleInitialize(_params?: any, id?: number | string, instructions?: string): Response {
+function handleInitialize(params?: any, id?: number | string, instructions?: string): Response {
   return new Response(
     JSON.stringify({
       jsonrpc: '2.0',
       id: id ?? null,
       result: {
-        protocolVersion: '2024-11-05',
+        protocolVersion: negotiatedVersion(params?.protocolVersion),
         capabilities: {
           tools: {},
         },
@@ -554,11 +559,16 @@ function handleInitialize(_params?: any, id?: number | string, instructions?: st
   )
 }
 
+function whereScope(config: OpenSaasConfig, listKey: string): WhereScope {
+  return { listKey, relationOf: (list, name) => relationOf(config, list, name) }
+}
+
 function whereDescription(listKey: string): string {
   return (
     `Which ${listKey} rows to return, in the Where vocabulary: a field name against a value or ` +
     `an operator object (${SCALAR_OPERATORS.join(', ')}), a relation against ` +
-    `${RELATION_QUANTIFIERS.join('/')}, and AND, OR, NOT`
+    `${RELATION_QUANTIFIERS.join('/')} wrapping the related list's predicate ` +
+    `(e.g. { "author": { "some": { "id": { "equals": "…" } } } }), and AND, OR, NOT`
   )
 }
 
@@ -992,9 +1002,9 @@ async function handleCrudTool(
             if (coercedWhere === null) {
               return createErrorResultResponse(idBoundaryRefusal('query records'), id)
             }
-            query = query.where(whereArgument(coercedWhere, listKey))
+            query = query.where(whereArgument(coercedWhere, listKey, whereScope(config, listKey)))
           } else if (args.where !== undefined) {
-            query = query.where(whereArgument(args.where, listKey))
+            query = query.where(whereArgument(args.where, listKey, whereScope(config, listKey)))
           }
           if (args.orderBy !== undefined) {
             assertOrderByReachable(

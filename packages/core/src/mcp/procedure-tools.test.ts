@@ -402,6 +402,26 @@ describe('procedures as MCP tools', () => {
       expect(tool?.inputSchema).not.toHaveProperty('$schema')
     })
 
+    test('advertises an object outputSchema describing the result envelope', async () => {
+      const { body } = await rpc('tools/list', undefined)
+      const tools = z
+        .object({
+          tools: z.array(z.object({ name: z.string(), outputSchema: z.unknown().optional() })),
+        })
+        .parse(body.result).tools
+      expect(
+        tools.find((candidate) => candidate.name === 'createPost')?.outputSchema,
+      ).toMatchObject({
+        type: 'object',
+        required: ['success'],
+        properties: {
+          success: { type: 'boolean' },
+          data: expect.any(Object),
+          error: expect.any(Object),
+        },
+      })
+    })
+
     test('leaves out a procedure not exposed to MCP', async () => {
       const names = await listNames()
       expect(names).toContain('renamePost')
