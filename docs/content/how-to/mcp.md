@@ -98,6 +98,7 @@ export default config({
   mcp: {
     enabled: true,
     basePath: '/api/mcp',
+    instructions: 'Call list tools before writing. Posts are drafts until published.',
     auth: {
       type: 'better-auth',
       loginPage: '/sign-in',
@@ -112,6 +113,8 @@ export default config({
   // ... lists
 })
 ```
+
+`instructions` is returned in the `initialize` result, and MCP clients pass it to the model when it connects. Use it for guidance that spans tools, such as what the lists mean or what order to call things in; leave it out and the result carries no `instructions`.
 
 `defaultTools` takes `read` only. There is no app-wide write default, and a
 config that sets `create`, `update` or `delete` there, even to `false`, is
