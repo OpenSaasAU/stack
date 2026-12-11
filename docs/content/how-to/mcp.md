@@ -71,7 +71,7 @@ export default config({
           loginPage: '/sign-in',
           consentPage: '/consent',
           // Register the scopes the tool gate below requires
-          scopes: ['openid', 'profile', 'email', 'mcp:read', 'mcp:write'],
+          scopes: ['openid', 'profile', 'email', 'mcp:read', 'mcp:write', 'offline_access'],
           resource: `${process.env.BETTER_AUTH_URL || 'http://localhost:3000'}/api/mcp`,
         }),
       ],
@@ -87,6 +87,11 @@ export default config({
 })
 ```
 
+`offline_access` is what makes the provider issue a refresh token. Without it a
+client is signed out when its access token expires (one hour by default) and has
+to repeat the whole OAuth sign-in. A client connected before you added the scope
+must reconnect once to be granted it.
+
 ### 2. Enable MCP in Config
 
 Add MCP configuration to your config:
@@ -101,7 +106,7 @@ export default config({
     auth: {
       type: 'better-auth',
       loginPage: '/sign-in',
-      scopes: ['openid', 'profile', 'email', 'mcp:read', 'mcp:write'],
+      scopes: ['openid', 'profile', 'email', 'mcp:read', 'mcp:write', 'offline_access'],
     },
     // Enforce OAuth scopes per tool (see "Scopes" below)
     scopes: { read: 'mcp:read', write: 'mcp:write' },
