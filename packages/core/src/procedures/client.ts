@@ -144,21 +144,20 @@ export interface ProcedureClientOptions {
    * `/api/procedures`, the host's own default, and a host on the page's own
    * origin needs nothing more.
    *
-   * A host on another origin is not reachable with the host alone. Every call
-   * is a JSON `POST`, so the browser sends a CORS preflight first, and
+   * A host on another origin must answer CORS. Every call is a JSON `POST`, so
+   * the browser sends a preflight first. Create the host with `cors: true`
+   * and this page's origin in its `allowedOrigins`, mount it for `OPTIONS` as
+   * well as `POST`, and pass `credentials: 'include'` here. Without `cors`,
    * `createProcedureHandler` answers `OPTIONS` with 405 and sends no
-   * `Access-Control-*` headers: the browser blocks the call and it resolves to
-   * `'network'`. The application must answer the preflight and add the CORS
-   * headers itself (`Access-Control-Allow-Origin` naming this page's origin,
-   * `Access-Control-Allow-Credentials: true`, and for the preflight the
-   * method and `Content-Type`), in addition to listing this page's origin in
-   * the host's `allowedOrigins` and passing `credentials: 'include'`.
+   * `Access-Control-*` headers, so the browser blocks the call and it
+   * resolves to `'network'` unless the application answers the preflight and
+   * adds the headers itself.
    */
   baseUrl?: string
   /**
    * Whether the session cookie is sent. Default `'same-origin'`. `'include'`
-   * sends it to another origin, which also needs the CORS headers described
-   * under `baseUrl`.
+   * sends it to another origin, whose host also needs `cors: true`, as
+   * described under `baseUrl`.
    */
   credentials?: 'same-origin' | 'include'
   /**

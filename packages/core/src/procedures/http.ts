@@ -50,6 +50,23 @@ export interface ProcedureHandlerOptions<C extends ProcedureHostContext> {
    * other origin, or from none, is refused.
    */
   allowedOrigins: readonly string[]
+  /**
+   * Whether the host answers cross-origin calls from `allowedOrigins` itself.
+   * Default `false`: the host answers `OPTIONS` with 405 and sends no
+   * `Access-Control-*` headers, so a page on another origin is blocked unless
+   * the application answers the preflight and adds the headers itself.
+   *
+   * With `true`, a request whose `Origin` is in `allowedOrigins` is answered
+   * with `Access-Control-Allow-Origin` naming that origin,
+   * `Access-Control-Allow-Credentials: true` and `Vary: Origin`, and an
+   * `OPTIONS` preflight for a procedure exposed to `'web'` is answered 204
+   * with `Access-Control-Allow-Methods: POST` and
+   * `Access-Control-Allow-Headers: content-type` as well. A request from any
+   * other origin, or with no `Origin`, is answered exactly as with `false`,
+   * and an unknown or unexposed name is still 404 on every method. Mount the
+   * handler for `OPTIONS` as well as `POST`.
+   */
+  cors?: boolean
   /** The path the routes are mounted under; each procedure is `POST <basePath>/<name>`. Default `/api/procedures`. */
   basePath?: string
   /**
@@ -129,6 +146,19 @@ function normaliseOrigins(origins: readonly string[]): ReadonlySet<string> {
   return normalised
 }
 
+function corsHeadersFor(origin: string): Record<string, string> {
+  return {
+    'access-control-allow-origin': origin,
+    'access-control-allow-credentials': 'true',
+    vary: 'Origin',
+  }
+}
+
+const PREFLIGHT_HEADERS = {
+  'access-control-allow-methods': 'POST',
+  'access-control-allow-headers': 'content-type',
+}
+
 function isJsonContentType(header: string | null): boolean {
   if (header === null) return false
   const mediaType = header.split(';', 1)[0]?.trim().toLowerCase()
@@ -171,7 +201,7 @@ function parseJson(text: string): RawInput {
  * A transport failure does not use the envelope. It answers
  * `{ error: "<message>" }`, where `error` is a string: 404 for an unknown name
  * or a procedure not exposed to `'web'` (the two are indistinguishable), 405
- * for a method other than `POST`, 415 for a content type other than
+ * for a method other than `POST` (other than a preflight `cors` answers), 415 for a content type other than
  * `application/json`, and 413 for a body over `maxBodyBytes`. A client should
  * branch on the status before reading `success`.
  *
@@ -181,6 +211,9 @@ function parseJson(text: string): RawInput {
  * failure code. See {@link assertProcedureRegistry}. It serves a copy of the
  * registry's own enumerable entries taken then, so a procedure added to the
  * registry afterwards, or a non-enumerable one, answers 404.
+ *
+ * A page on another origin is served only with `cors: true` and its origin in
+ * `allowedOrigins`; see {@link ProcedureHandlerOptions.cors}.
  *
  * @throws {ProcedureHostError} for an invalid option, name, schema or registry entry,
  *   or a procedure declaring a reserved failure code.
@@ -213,14 +246,25 @@ export function createProcedureHandler<C extends ProcedureHostContext>(
     throw new ProcedureHostError('createProcedureHandler: maxBodyBytes must be a positive integer.')
   }
   const procedures = snapshotProcedureRegistry(options.procedures, { config: options.config })
+  const cors = options.cors === true
 
-  return async (request: Request): Promise<Response> => {
+  const corsOriginOf = (request: Request): string | null => {
+    if (!cors) return null
+    const origin = request.headers.get('origin')
+    return origin !== null && allowedOrigins.has(origin) ? origin : null
+  }
+
+  const answer = async (request: Request, corsOrigin: string | null): Promise<Response> => {
     const prefix = `${basePath}/`
     const { pathname } = new URL(request.url)
     if (!pathname.startsWith(prefix)) return notFound()
     const name = pathname.slice(prefix.length, pathname.endsWith('/') ? -1 : undefined)
     const procedure = webProcedureOf(procedures, name)
     if (procedure === undefined) return notFound()
+
+    if (request.method === 'OPTIONS' && corsOrigin !== null) {
+      return new Response(null, { status: 204, headers: PREFLIGHT_HEADERS })
+    }
 
     if (request.method !== 'POST')
       return json(
@@ -283,5 +327,15 @@ export function createProcedureHandler<C extends ProcedureHostContext>(
       onUnexpectedError(error, name)
       return resultResponse(failure('INTERNAL'))
     }
+  }
+
+  return async (request: Request): Promise<Response> => {
+    const corsOrigin = corsOriginOf(request)
+    const response = await answer(request, corsOrigin)
+    if (corsOrigin === null) return response
+    for (const [header, value] of Object.entries(corsHeadersFor(corsOrigin))) {
+      response.headers.set(header, value)
+    }
+    return response
   }
 }

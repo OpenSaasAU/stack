@@ -997,6 +997,138 @@ describe('createProcedureHandler', () => {
     expect(() => create({ forged })).toThrow(ProcedureHostError)
   })
 
+  describe('cors', () => {
+    const PAGE = 'http://page.test'
+    const ELSEWHERE = 'http://evil.test'
+
+    function host(cors?: boolean) {
+      return createProcedureHandler<Ctx>({
+        procedures: registry,
+        getContext: async (session) => database.context(session),
+        getSession,
+        allowedOrigins: [ORIGIN, PAGE],
+        onUnexpectedError,
+        ...(cors === undefined ? {} : { cors }),
+      })
+    }
+
+    function preflight(name: string, origin: string | null): Request {
+      const headers: Record<string, string> = {
+        'access-control-request-method': 'POST',
+        'access-control-request-headers': 'content-type',
+      }
+      if (origin !== null) headers.origin = origin
+      return new Request(`${ORIGIN}/api/procedures/${name}`, { method: 'OPTIONS', headers })
+    }
+
+    function post(
+      name: string,
+      origin: string | null,
+      init: { cookie?: string; contentType?: string } = {},
+    ): Request {
+      const headers: Record<string, string> = {
+        'content-type': init.contentType ?? 'application/json',
+      }
+      if (origin !== null) headers.origin = origin
+      if (init.cookie !== undefined) headers.cookie = init.cookie
+      return new Request(`${ORIGIN}/api/procedures/${name}`, {
+        method: 'POST',
+        headers,
+        body: '{}',
+      })
+    }
+
+    async function snapshot(
+      response: Response,
+    ): Promise<{ status: number; headers: string[][]; body: string }> {
+      return {
+        status: response.status,
+        headers: [...response.headers].sort(([a], [b]) => a.localeCompare(b)),
+        body: await response.text(),
+      }
+    }
+
+    function corsHeaderNames(response: Response): string[] {
+      return [...response.headers.keys()].filter(
+        (key) => key.startsWith('access-control-') || key === 'vary',
+      )
+    }
+
+    test('left off, a preflight and a call from a listed origin get no CORS headers', async () => {
+      for (const handle of [host(), host(false)]) {
+        const options = await handle(preflight('ping', PAGE))
+        expect(options.status).toBe(405)
+        expect(options.headers.get('allow')).toBe('POST')
+        expect(corsHeaderNames(options)).toEqual([])
+
+        const call = await handle(post('ping', PAGE))
+        expect(call.status).toBe(200)
+        expect(corsHeaderNames(call)).toEqual([])
+      }
+    })
+
+    test('a preflight from a listed origin is answered 204 with the CORS headers', async () => {
+      const response = await host(true)(preflight('ping', PAGE))
+      expect(response.status).toBe(204)
+      expect(await response.text()).toBe('')
+      expect(Object.fromEntries(response.headers)).toEqual({
+        'access-control-allow-origin': PAGE,
+        'access-control-allow-credentials': 'true',
+        'access-control-allow-methods': 'POST',
+        'access-control-allow-headers': 'content-type',
+        vary: 'Origin',
+      })
+      expect(getSession).not.toHaveBeenCalled()
+    })
+
+    test('every answer to a listed origin names it, allows credentials and varies on Origin', async () => {
+      const handle = host(true)
+      const responses = [
+        await handle(post('ping', PAGE)),
+        await handle(post('createPost', PAGE, { cookie: 'session=ada' })),
+        await handle(post('createPost', PAGE)),
+        await handle(post('ping', PAGE, { contentType: 'text/plain' })),
+        await handle(post('doesNotExist', PAGE)),
+      ]
+      expect(responses.map((response) => response.status)).toEqual([200, 400, 401, 415, 404])
+      for (const response of responses) {
+        expect(response.headers.get('access-control-allow-origin')).toBe(PAGE)
+        expect(response.headers.get('access-control-allow-credentials')).toBe('true')
+        expect(response.headers.get('vary')).toBe('Origin')
+        expect(response.headers.get('access-control-allow-methods')).toBeNull()
+      }
+    })
+
+    test('a request from an unlisted origin, or with none, is answered exactly as with cors off', async () => {
+      for (const origin of [ELSEWHERE, 'http://page.test:8080', 'null', null]) {
+        for (const request of [
+          () => preflight('ping', origin),
+          () => post('ping', origin),
+          () => post('createPost', origin, { cookie: 'session=ada' }),
+        ]) {
+          const on = await snapshot(await host(true)(request()))
+          const off = await snapshot(await host()(request()))
+          expect(on).toEqual(off)
+          expect(on.headers.map(([key]) => key)).not.toContain('access-control-allow-origin')
+          expect(on.headers.map(([key]) => key)).not.toContain('vary')
+        }
+      }
+      expect(await titles()).toEqual([])
+    })
+
+    test('a preflight for an unknown, unexposed or inherited name is the 404 any other name gets', async () => {
+      const handle = host(true)
+      const responses = await Promise.all(
+        ['doesNotExist', 'agentOnly', 'toString', '__proto__'].map(async (name) =>
+          snapshot(await handle(preflight(name, PAGE))),
+        ),
+      )
+      expect(responses.map((response) => response.status)).toEqual([404, 404, 404, 404])
+      expect(new Set(responses.map((response) => JSON.stringify(response))).size).toBe(1)
+      expect(responses[0]).toEqual(await snapshot(await handle(post('doesNotExist', PAGE))))
+    })
+  })
+
   test('a procedure missing a required member is refused when it is defined', () => {
     const complete = {
       description: 'A procedure',

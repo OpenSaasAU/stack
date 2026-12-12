@@ -119,6 +119,9 @@ importers:
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.7
 
   docs:
     dependencies:

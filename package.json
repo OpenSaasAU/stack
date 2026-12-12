@@ -107,6 +107,7 @@
     "prettier": "^3.9.9",
     "semver": "^7.8.6",
     "turbo": "^2.11.5",
-    "typescript": "npm:@typescript/typescript6@^6.0.2"
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "zod": "^4.6.6"
   }
 }
