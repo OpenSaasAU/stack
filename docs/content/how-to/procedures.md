@@ -36,7 +36,8 @@ export const procedures = { publishPost } satisfies ProcedureRegistry<Context>
 - `description`, `input`, `output`, `access` and `expose` are required. A missing access rule cannot mean public: a procedure open to anonymous callers returns `true` for a `null` session, so it is visible in review.
 - `expose` names the surfaces that serve the procedure: `'web'`, `'mcp'` or both. A procedure reaches an agent only when it says `'mcp'`; see [MCP](/docs/how-to/mcp).
 - `output` is parsed before the result leaves the host, so the keys it does not declare (here, every column but `id` and `status`) never reach a caller.
-- `fail` is typed to the codes in `failures`. Throw it: inside `context.transaction` a throw rolls the transaction back. `run` opens no transaction of its own.
+- `fail` is typed to the codes in `failures`. Throw it: inside `context.transaction` a throw rolls the transaction back. A failure that is the callback's own result is treated as thrown, but one nested in what it returns, such as an element of `Promise.all([…])` or `{ error: fail('X') }`, is not: the transaction commits and the call succeeds. `run` opens no transaction of its own.
+- Each host reads the registry once, when it is created, and serves that copy. A procedure added to the registry object later is not served.
 - Use `satisfies`, not an annotation, so each name keeps its own input, output and failure types.
 - List access and hooks still run on every `context.db` call inside `run`. Here `update` returns `null` for a post the caller does not author, because the list's own `update` rule scopes it.
 
@@ -99,7 +100,7 @@ import { handleProcedureRequest } from '@/lib/server'
 export const POST = handleProcedureRequest
 ```
 
-The HTTP host refuses a cookie request from an origin not in `allowedOrigins`, and any request carrying an `Authorization` header. With Next's default `trailingSlash: false`, a request to `/api/procedures/<name>/` is redirected with a 308 to the path without the slash before it reaches the host.
+The HTTP host refuses a cookie request from an origin not in `allowedOrigins`, and any request carrying an `Authorization` header. With Next's default `trailingSlash: false`, a request to `/api/procedures/<name>/` is redirected with a 308 to the path without the slash before it reaches the host. The typed client never follows a redirect: it sends `redirect: 'error'`, so a redirected call resolves to a `'transport'` failure with reason `'network'` rather than sending the `POST` again.
 
 ## Read in a server component
 
@@ -164,13 +165,13 @@ export function PublishButton({ id }: { id: string }) {
 }
 ```
 
-A renamed procedure or input field is a compile error. A failure resolves with `error.code`: a reserved code (`UNAUTHENTICATED`, `DENIED`, `INVALID_INPUT`, `VALIDATION`, `RETRY`, `CONFLICT`, `INTERNAL`), one the procedure declares, or `'transport'` when the request was not answered by the host.
+A renamed procedure or input field is a compile error, and so is a call whose name is typed as a union of names: narrow it to one name first. A generic wrapper constrains its name to `ProcedureNameOf<typeof procedures>` and forwards `...args: ProcedureArgsFor<typeof procedures, N>`. A failure resolves with `error.code`: a reserved code (`UNAUTHENTICATED`, `DENIED`, `INVALID_INPUT`, `VALIDATION`, `RETRY`, `CONFLICT`, `INTERNAL`), one the procedure declares, or `'transport'` when the request was not answered by the host.
 
 A database error that reaches a procedure maps to one of three codes, the same on every host:
 
 - A unique-constraint violation is `CONFLICT` (409), with `fieldErrors` naming the fields that collided, keyed by the list's field names.
 - A serialization failure is `RETRY` (409): the transaction that lost the race was rolled back, and nothing runs the call again for you.
-- Any other database error is `INTERNAL` (500): a foreign-key or NOT NULL violation, schema drift, or a statement timeout. Its message reaches no client, and the error goes to `onUnexpectedError` (`onUnexpectedProcedureError` on the MCP handler) with the procedure's name. `connect` checks that the target is reachable before it writes, so a foreign-key violation that reaches the database is a fault in the application or its schema, not in the caller's input.
+- Any other database error is `INTERNAL` (500): a foreign-key or NOT NULL violation, schema drift, `ColumnLimitExceeded` (an include of lists too wide for one query), or a statement timeout. Its message reaches no client, and the error goes to `onUnexpectedError` (`onUnexpectedProcedureError` on the MCP handler) with the procedure's name. `connect` checks that the target is reachable before it writes, so a foreign-key violation that reaches the database is a fault in the application or its schema, not in the caller's input.
 
 ## The lint guardrails
 

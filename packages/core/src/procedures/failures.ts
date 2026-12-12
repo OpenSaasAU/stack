@@ -2,8 +2,11 @@ import { processGlobal } from '../lib/process-global.js'
 
 /**
  * Constructs one of a procedure's declared failures, for `run` to **throw**.
- * Throwing is what rolls back an open transaction. A failure returned from
- * `run` or from a `context.transaction` callback is treated as thrown.
+ * Throwing is what rolls back an open transaction. A failure that is the
+ * direct result of `run` or of a `context.transaction` callback is treated as
+ * thrown. One nested in what it returns, such as an element of
+ * `Promise.all([…])` or a property of an object, is not: the transaction
+ * commits and the call succeeds.
  *
  * @param code - one of the codes the procedure declares in `failures`.
  * @param message - replaces the declared message for this one failure.
@@ -53,7 +56,7 @@ export function declaredFailureOf(
   return { code: error.code, message: error.message }
 }
 
-/** Throws `value` when any procedure's `fail` constructed it, so a returned failure acts as a thrown one. */
+/** Throws `value` when it is itself a failure any procedure's `fail` constructed, so a returned failure acts as a thrown one. */
 export function throwReturnedFailure(value: unknown): void {
   if (value instanceof Error && failureOwners().has(value)) throw value
 }

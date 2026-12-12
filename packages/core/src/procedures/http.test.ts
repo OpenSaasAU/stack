@@ -466,6 +466,34 @@ describe('createProcedureHandler', () => {
     expect(new Set(bodies).size).toBe(1)
   })
 
+  test('serves the registry as it was when the host was created', async () => {
+    const late: Record<string, ProcedureRegistry<Ctx>[string]> = {}
+    Object.defineProperty(late, 'hidden', { value: ping, enumerable: false })
+    const host = handler(late)
+    late.ping = ping
+    const post = (name: string) =>
+      host(
+        new Request(`${ORIGIN}/api/procedures/${name}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: '{}',
+        }),
+      )
+
+    const added = await post('ping')
+    const hidden = await post('hidden')
+    expect([added.status, hidden.status]).toEqual([404, 404])
+    expect(
+      await handler(late)(
+        new Request(`${ORIGIN}/api/procedures/ping`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: '{}',
+        }),
+      ).then((response) => response.status),
+    ).toBe(200)
+  })
+
   test('a cookie request from another origin, or with no origin, is refused before the session is resolved', async () => {
     for (const origin of ['http://evil.test', 'http://app.test:8080', null, 'null']) {
       const response = await call(

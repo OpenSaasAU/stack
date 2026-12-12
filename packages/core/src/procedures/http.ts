@@ -4,7 +4,7 @@ import type { ProcedureHostContext, ProcedureRegistry } from './procedure.js'
 import { FAILURE_STATUS, failure, isReservedFailureCode, type ProcedureResult } from './result.js'
 import { DEFAULT_MAX_BODY_BYTES, readBodyWithin } from './body.js'
 import { guardReporter, runProcedure, type RawInput } from './run.js'
-import { assertProcedureRegistry, ProcedureHostError } from './validate.js'
+import { ProcedureHostError, snapshotProcedureRegistry } from './validate.js'
 import { webProcedureOf, webSessionOf } from './web-session.js'
 
 /** The session type an application context carries, without its `null`. */
@@ -12,7 +12,11 @@ export type SessionOf<C extends ProcedureHostContext> = Exclude<C['session'], nu
 
 /** Options for {@link createProcedureHandler}. */
 export interface ProcedureHandlerOptions<C extends ProcedureHostContext> {
-  /** The application's procedure registry. Only procedures exposing `'web'` are reachable. */
+  /**
+   * The application's procedure registry. Only procedures exposing `'web'`
+   * are reachable. Its own enumerable entries are copied and checked when the
+   * host is created, and only the copy is served.
+   */
   procedures: ProcedureRegistry<C>
   /**
    * The resolved config. Procedure names share one namespace with MCP tools,
@@ -174,7 +178,9 @@ function parseJson(text: string): RawInput {
  * The host refuses, when it is created, a registry it cannot serve safely: a
  * schema that cannot be carried on the wire or accepts open-ended values, a
  * name that clashes with an MCP tool, and a procedure declaring a reserved
- * failure code. See {@link assertProcedureRegistry}.
+ * failure code. See {@link assertProcedureRegistry}. It serves a copy of the
+ * registry's own enumerable entries taken then, so a procedure added to the
+ * registry afterwards, or a non-enumerable one, answers 404.
  *
  * @throws {ProcedureHostError} for an invalid option, name, schema or registry entry,
  *   or a procedure declaring a reserved failure code.
@@ -198,7 +204,7 @@ function parseJson(text: string): RawInput {
 export function createProcedureHandler<C extends ProcedureHostContext>(
   options: ProcedureHandlerOptions<C>,
 ): (request: Request) => Promise<Response> {
-  const { procedures, getContext, getSession } = options
+  const { getContext, getSession } = options
   const basePath = normaliseBasePath(options.basePath ?? DEFAULT_BASE_PATH)
   const allowedOrigins = normaliseOrigins(options.allowedOrigins)
   const maxBodyBytes = options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES
@@ -206,7 +212,7 @@ export function createProcedureHandler<C extends ProcedureHostContext>(
   if (!Number.isSafeInteger(maxBodyBytes) || maxBodyBytes <= 0) {
     throw new ProcedureHostError('createProcedureHandler: maxBodyBytes must be a positive integer.')
   }
-  assertProcedureRegistry(procedures, { config: options.config })
+  const procedures = snapshotProcedureRegistry(options.procedures, { config: options.config })
 
   return async (request: Request): Promise<Response> => {
     const prefix = `${basePath}/`

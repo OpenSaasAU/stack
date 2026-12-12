@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import * as z from 'zod'
 import type { AccessControlledDB, Session } from '../access/types.js'
-import type { OpenSaasConfig } from '../config/types.js'
+import type { McpCustomTool, OpenSaasConfig } from '../config/types.js'
 import { relationship, text } from '../fields/index.js'
 import { ValidationError } from '../hooks/index.js'
 import { classifyDriverError, DatabaseError } from '../lib/database-errors.js'
@@ -579,6 +579,7 @@ describe('procedures as MCP tools', () => {
         success: false,
         error: { code: 'INTERNAL', message: 'Internal error' },
       })
+      expect(onUnexpectedProcedureError).toHaveBeenCalledOnce()
       expect(onUnexpectedProcedureError).toHaveBeenCalledWith(
         expect.any(DatabaseError),
         'deleteReferencedPost',
@@ -769,6 +770,83 @@ describe('procedures as MCP tools', () => {
       const anonymous = await web('publishBatch', {}, { authorization: token })
       expect(anonymous.status).toBe(401)
       expect(await rows()).toEqual([{ title: 'Agent', authorId: 'alice' }])
+    })
+  })
+
+  describe('after the handlers are created', () => {
+    function lateTool(name: string): McpCustomTool {
+      return {
+        name,
+        description: 'Registered after the handlers',
+        inputSchema: z.object({}),
+        handler: async () => ({ late: true }),
+      }
+    }
+
+    async function send(
+      post: (request: Request) => Promise<Response>,
+      method: string,
+      params: unknown,
+    ): Promise<z.infer<typeof rpcBody>> {
+      const response = await post(
+        new Request('http://localhost/api/mcp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', authorization: bearer('alice') },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 7, method, params }),
+        }),
+      )
+      return rpcBody.parse(await response.json())
+    }
+
+    async function namesFrom(post: (request: Request) => Promise<Response>): Promise<string[]> {
+      const body = await send(post, 'tools/list', undefined)
+      return toolList
+        .parse(z.object({ tools: z.unknown() }).parse(body.result).tools)
+        .map((tool) => tool.name)
+    }
+
+    test('a procedure added to the registry is neither listed nor callable', async () => {
+      const late: Record<string, ProcedureRegistry<Ctx>[string]> = { createPost }
+      Object.defineProperty(late, 'hidden', { value: whoAmI, enumerable: false })
+      const { POST } = handlers(late)
+      late.whoAmI = whoAmI
+
+      const names = await namesFrom(POST)
+      expect(names).toContain('createPost')
+      expect(names).not.toContain('whoAmI')
+      expect(names).not.toContain('hidden')
+      for (const name of ['whoAmI', 'hidden']) {
+        const body = await send(POST, 'tools/call', { name, arguments: {} })
+        expect(body.error).toEqual({ code: -32603, message: `Unknown tool: ${name}` })
+      }
+    })
+
+    test("a plugin tool registered under a procedure's name lists only the procedure", async () => {
+      const pluginTools: McpCustomTool[] = []
+      const config = schemaConfig()
+      config._pluginData = { __mcpTools: pluginTools }
+      const { POST } = handlers(registry, config)
+      pluginTools.push(lateTool('whoAmI'), lateTool('latePluginTool'))
+
+      const names = await namesFrom(POST)
+      expect(names.filter((name) => name === 'whoAmI')).toEqual(['whoAmI'])
+      expect(names).not.toContain('latePluginTool')
+      const late = await send(POST, 'tools/call', { name: 'latePluginTool', arguments: {} })
+      expect(late.error).toEqual({ code: -32603, message: 'Unknown tool: latePluginTool' })
+    })
+
+    test('a plugin tool registered before the handlers is listed and checked', async () => {
+      const config = schemaConfig()
+      config._pluginData = { __mcpTools: [lateTool('earlyPluginTool')] }
+      expect(await namesFrom(handlers(registry, config).POST)).toContain('earlyPluginTool')
+
+      config._pluginData = { __mcpTools: [lateTool('whoAmI')] }
+      expect(() => handlers(registry, config)).toThrow(
+        'plugin tool registered with registerMcpTool',
+      )
+
+      config._pluginData = { __mcpTools: [lateTool('list_post_query')] }
+      expect(() => handlers(registry, config)).toThrow('reserved list_<list>_<operation> pattern')
     })
   })
 
