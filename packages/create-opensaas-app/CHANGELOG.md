@@ -1,5 +1,27 @@
 # create-opensaas-app
 
+## 0.4.0-alpha.13
+
+### Patch Changes
+
+- [#2752](https://github.com/OpenSaasAU/stack/pull/2752) [`b2aae65`](https://github.com/OpenSaasAU/stack/commit/b2aae652f937eab5cccf33153275ccc0fe0f49b0) Thanks [@borisno2](https://github.com/borisno2)! - Pick up the `@opensaas/stack-core` MCP custom tool snapshot fix.
+
+- [#2728](https://github.com/OpenSaasAU/stack/pull/2728) [`778bbad`](https://github.com/OpenSaasAU/stack/commit/778bbad77fb79791992a17ba03569f0fe7489470) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
+- [#2727](https://github.com/OpenSaasAU/stack/pull/2727) [`075866f`](https://github.com/OpenSaasAU/stack/commit/075866fea981164feef7f436e4f4fdf0223ec832) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
+- [#2747](https://github.com/OpenSaasAU/stack/pull/2747) [`8a706d0`](https://github.com/OpenSaasAU/stack/commit/8a706d0c6ab28c19c9f4c4121fe2fbde457dbdda) Thanks [@borisno2](https://github.com/borisno2)! - Templates pick up the procedure host and client fixes in `@opensaas/stack-core`.
+
+- [#2745](https://github.com/OpenSaasAU/stack/pull/2745) [`63d8d90`](https://github.com/OpenSaasAU/stack/commit/63d8d909261f72cd2963bcfe25bdd1565c592a6f) Thanks [@borisno2](https://github.com/borisno2)! - Templates pick up the `@opensaas/stack-core` fix for plugins extending a list's MCP settings.
+
+- [#2746](https://github.com/OpenSaasAU/stack/pull/2746) [`f194b5d`](https://github.com/OpenSaasAU/stack/commit/f194b5db0f47da501e1323beb680628083b6d131) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
+- [#2749](https://github.com/OpenSaasAU/stack/pull/2749) [`9d2bbea`](https://github.com/OpenSaasAU/stack/commit/9d2bbea702e54f45e547189be13a616e503c65d6) Thanks [@borisno2](https://github.com/borisno2)! - Scaffold against the stack release that adds opt-in CORS to the procedure host.
+
+- [#2726](https://github.com/OpenSaasAU/stack/pull/2726) [`d134af5`](https://github.com/OpenSaasAU/stack/commit/d134af56b45ba7154b372c90142a95fea3f04bc0) Thanks [@borisno2](https://github.com/borisno2)! - Refresh the with-auth template: `next build` now warns when `BETTER_AUTH_URL` is unset.
+
+- [#2740](https://github.com/OpenSaasAU/stack/pull/2740) [`2cc040a`](https://github.com/OpenSaasAU/stack/commit/2cc040a08c769a7ff4df3eee132d6b6138df8c31) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
 ## 0.4.0-alpha.12
 
 ### Patch Changes
