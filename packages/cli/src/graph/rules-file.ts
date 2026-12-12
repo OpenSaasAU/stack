@@ -1,0 +1,124 @@
+import { readFileSync } from 'node:fs'
+
+/** How a rule is held to: by a graph pattern, a lint rule or test, nothing yet, or not by code. */
+export type RuleClass = 'pattern' | 'lint-test' | 'uncovered' | 'not code'
+
+/** One check named in a rules file: an ESLint rule id, or a repository-relative test or script. */
+export type RuleCheck = { eslint: string } | { file: string }
+
+/** One entry of the rules file `opensaas graph publish --rules` reads. */
+export interface RulesFileEntry {
+  adr: string
+  rule: string
+  class: RuleClass
+  checks: RuleCheck[]
+}
+
+const RULE_CLASSES: readonly RuleClass[] = ['pattern', 'lint-test', 'uncovered', 'not code']
+const ENTRY_KEYS: ReadonlySet<string> = new Set(['adr', 'rule', 'class', 'checks'])
+const CHECK_KEYS: ReadonlySet<string> = new Set(['eslint', 'file'])
+
+class EntryError extends Error {}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isRuleClass(value: unknown): value is RuleClass {
+  return RULE_CLASSES.some((ruleClass) => ruleClass === value)
+}
+
+function nonEmptyString(value: unknown, field: string): string {
+  if (typeof value !== 'string' || value === '') {
+    throw new EntryError(`${field} must be a non-empty string`)
+  }
+  return value
+}
+
+function rejectUnknownKeys(
+  value: Record<string, unknown>,
+  known: ReadonlySet<string>,
+  prefix: string,
+): void {
+  const unknown = Object.keys(value).find((key) => !known.has(key))
+  if (unknown !== undefined) throw new EntryError(`${prefix}${unknown} is not a known field`)
+}
+
+function parseCheck(value: unknown, index: number): RuleCheck {
+  const field = `checks[${index}]`
+  if (!isRecord(value)) {
+    throw new EntryError(`${field} must be an object with exactly one of eslint or file`)
+  }
+  rejectUnknownKeys(value, CHECK_KEYS, `${field}.`)
+  const keys = Object.keys(value)
+  if (keys.length !== 1) {
+    throw new EntryError(`${field} must have exactly one of eslint or file`)
+  }
+  if ('eslint' in value) return { eslint: nonEmptyString(value.eslint, `${field}.eslint`) }
+  const file = nonEmptyString(value.file, `${field}.file`)
+  if (file.startsWith('/')) {
+    throw new EntryError(`${field}.file must be repository-relative, not start with /`)
+  }
+  return { file }
+}
+
+function parseEntry(value: unknown): RulesFileEntry {
+  if (!isRecord(value)) throw new EntryError('entry must be an object')
+  rejectUnknownKeys(value, ENTRY_KEYS, '')
+  const adr = nonEmptyString(value.adr, 'adr')
+  const rule = nonEmptyString(value.rule, 'rule')
+  if (!isRuleClass(value.class)) {
+    throw new EntryError(`class must be one of ${RULE_CLASSES.join(', ')}`)
+  }
+  if (!Array.isArray(value.checks)) throw new EntryError('checks must be an array')
+  return {
+    adr,
+    rule,
+    class: value.class,
+    checks: value.checks.map((check: unknown, index) => parseCheck(check, index)),
+  }
+}
+
+function entryLabel(file: string, value: unknown, index: number): string {
+  const adr =
+    isRecord(value) && typeof value.adr === 'string' && value.adr !== '' ? ` (${value.adr})` : ''
+  return `${file} entry ${index}${adr}`
+}
+
+/**
+ * Read and validate a rules file: a JSON array of `{ adr, rule, class, checks }`.
+ * Throws naming the file when it cannot be read or is not a JSON array, and naming
+ * the entry's index, its `adr` when it has one, and the field when an entry is malformed.
+ */
+export function readRulesFile(file: string): RulesFileEntry[] {
+  let text: string
+  try {
+    text = readFileSync(file, 'utf8')
+  } catch {
+    throw new Error(`${file} could not be read`)
+  }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(text)
+  } catch {
+    throw new Error(`${file} is not valid JSON`)
+  }
+  if (!Array.isArray(parsed)) throw new Error(`${file} must be a JSON array of rules`)
+  return parsed.map((value: unknown, index) => {
+    try {
+      return parseEntry(value)
+    } catch (cause) {
+      if (cause instanceof EntryError) {
+        throw new Error(`${entryLabel(file, value, index)}: ${cause.message}`)
+      }
+      throw cause
+    }
+  })
+}
+
+/** A rule's checks written out as `eslint:<id>` and `file:<path>`, joined with `, `. */
+export function formatCheckedBy(checks: readonly RuleCheck[]): string {
+  return checks
+    .map((check) => ('eslint' in check ? `eslint:${check.eslint}` : `file:${check.file}`))
+    .join(', ')
+}
