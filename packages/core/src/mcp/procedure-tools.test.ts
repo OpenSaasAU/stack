@@ -2,9 +2,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vit
 import * as z from 'zod'
 import type { AccessControlledDB, Session } from '../access/types.js'
 import type { OpenSaasConfig } from '../config/types.js'
-import { text } from '../fields/index.js'
+import { relationship, text } from '../fields/index.js'
 import { ValidationError } from '../hooks/index.js'
-import { classifyDriverError } from '../lib/database-errors.js'
+import { classifyDriverError, DatabaseError } from '../lib/database-errors.js'
 import { createProcedureHandler } from '../procedures/http.js'
 import {
   createProcedureBuilder,
@@ -44,6 +44,17 @@ function schemaConfig(): OpenSaasConfig {
             if (args.operation !== 'delete' && String(args.resolvedData.title).includes('spam')) {
               args.addValidationError('Title cannot contain spam')
             }
+          },
+        },
+      },
+      Note: {
+        fields: { body: text(), post: relationship({ ref: 'Post', db: { onDelete: 'noAction' } }) },
+        access: {
+          operation: {
+            query: () => true,
+            create: () => true,
+            update: () => true,
+            delete: () => true,
           },
         },
       },
@@ -190,6 +201,21 @@ const loseRace = procedure({
   },
 })
 
+const deleteReferencedPost = procedure({
+  description: 'Delete a post a note still references',
+  input: z.object({}),
+  output: z.object({}),
+  access: ({ session }) => session !== null,
+  expose: ['mcp'],
+  run: async ({ context }) => {
+    const authorId = context.session === null ? '' : String(context.session.userId)
+    const post = rowOf(await context.db.Post.create({ data: { title: 'Kept', authorId } }))
+    await context.db.Note.create({ data: { body: 'note', post: { connect: { id: post.id } } } })
+    await context.db.Post.delete({ where: { id: post.id } })
+    return {}
+  },
+})
+
 const accessThrows = procedure({
   description: 'An access rule with a bug',
   input: z.object({}),
@@ -260,6 +286,7 @@ const registry = {
   explode,
   validateExplicitly,
   loseRace,
+  deleteReferencedPost,
   accessThrows,
 } satisfies ProcedureRegistry<Ctx>
 
@@ -543,6 +570,19 @@ describe('procedures as MCP tools', () => {
 
     test('a serialization failure is RETRY', async () => {
       expect((await call('loseRace', {})).envelope.error?.code).toBe('RETRY')
+    })
+
+    test('a foreign-key violation is INTERNAL, redacted, and reported by name', async () => {
+      const { result, envelope: answer } = await call('deleteReferencedPost', {})
+      expect(result.isError).toBe(true)
+      expect(answer).toEqual({
+        success: false,
+        error: { code: 'INTERNAL', message: 'Internal error' },
+      })
+      expect(onUnexpectedProcedureError).toHaveBeenCalledWith(
+        expect.any(DatabaseError),
+        'deleteReferencedPost',
+      )
     })
 
     test('a declared failure is a tool error carrying its code and rolls its transaction back', async () => {

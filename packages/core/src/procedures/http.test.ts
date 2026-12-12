@@ -5,7 +5,11 @@ import type { OpenSaasConfig } from '../config/types.js'
 import { EngineContextUnavailableError, engineContextOf } from '../context/engine-context.js'
 import { integer, relationship, text } from '../fields/index.js'
 import { ValidationError } from '../hooks/index.js'
-import { classifyDriverError, DatabaseError } from '../lib/database-errors.js'
+import {
+  classifyDriverError,
+  DatabaseError,
+  UniqueConstraintViolation,
+} from '../lib/database-errors.js'
 import { MalformedRelationInputError } from '../context/relationship-input.js'
 import { createTestDatabase, type TestDatabase } from '../testing/context.js'
 import type { StackContext } from '../types/context.js'
@@ -51,11 +55,15 @@ function schemaConfig(): OpenSaasConfig {
         },
       },
       Note: {
-        fields: { body: text(), post: relationship({ ref: 'Post' }) },
+        fields: { body: text(), post: relationship({ ref: 'Post', db: { onDelete: 'noAction' } }) },
         access: { operation: open },
       },
       Strict: {
         fields: { label: text(), qty: integer(), code: text({ db: { isNullable: false } }) },
+        access: { operation: open },
+      },
+      Drifted: {
+        fields: { label: text() },
         access: { operation: open },
       },
     },
@@ -81,6 +89,15 @@ const envelope = z.object({
     })
     .optional(),
 })
+
+function sqlStateOf(error: unknown): unknown {
+  let candidate = error
+  while (candidate instanceof Error) {
+    if ('sqlState' in candidate) return candidate.sqlState
+    candidate = candidate.cause
+  }
+  return undefined
+}
 
 async function bodyOf(response: Response): Promise<z.infer<typeof envelope>> {
   return envelope.parse(await response.json())
@@ -211,14 +228,41 @@ const asyncSchemas = procedure({
   run: ({ input }) => ({ title: input.title }),
 })
 
-const omitRequiredColumn = procedure({
-  description: 'Write a value the database refuses',
+const overflowColumn = procedure({
+  description: 'Filter on a value the column type refuses',
   input: z.object({}),
   output: z.object({}),
   access: () => true,
   expose: ['web'],
   run: async ({ context }) => {
     await context.db.Strict.where({ qty: { equals: 2 ** 31 } }).all()
+    return {}
+  },
+})
+
+const omitRequiredColumn = procedure({
+  description: 'Create a row without a value for a column the database holds NOT NULL',
+  input: z.object({}),
+  output: z.object({}),
+  access: () => true,
+  expose: ['web'],
+  run: async ({ context }) => {
+    await context.db.Drifted.create({ data: {} })
+    return {}
+  },
+})
+
+const deleteReferencedPost = procedure({
+  description: 'Delete a post a note still references',
+  input: z.object({}),
+  output: z.object({}),
+  access: ({ session }) => session !== null,
+  expose: ['web'],
+  run: async ({ context }) => {
+    const authorId = context.session === null ? '' : String(context.session.userId)
+    const post = rowOf(await context.db.Post.create({ data: { title: 'Kept', authorId } }))
+    await context.db.Note.create({ data: { body: 'note', post: { connect: { id: post.id } } } })
+    await context.db.Post.delete({ where: { id: post.id } })
     return {}
   },
 })
@@ -260,7 +304,9 @@ const noInput = procedure({
 })
 
 const registry: ProcedureRegistry<Ctx> = {
+  overflowColumn,
   omitRequiredColumn,
+  deleteReferencedPost,
   loseRace,
   linkBadly,
   noInput,
@@ -321,6 +367,13 @@ describe('createProcedureHandler', () => {
 
   beforeAll(async () => {
     database = await createTestDatabase(schemaConfig())
+    await database
+      .context()
+      .unsafe.execute(
+        database.client.raw.sql`ALTER TABLE "Drifted" ALTER COLUMN "label" SET NOT NULL`
+          .affectedCount()
+          .build(),
+      )
   }, BOOT)
 
   afterAll(async () => {
@@ -589,19 +642,27 @@ describe('createProcedureHandler', () => {
     expect(new Set(bodies).size).toBe(1)
   })
 
-  test('a database failure that is not a unique violation is CONFLICT and reported with the name', async () => {
-    const response = await call('omitRequiredColumn', {})
-    expect(response.status).toBe(409)
-    expect(await bodyOf(response)).toEqual({
-      success: false,
-      error: { code: 'CONFLICT', message: 'The database refused this operation' },
-    })
-    expect(onUnexpectedError).toHaveBeenCalledOnce()
-    const [error, name] = onUnexpectedError.mock.calls[0]
-    expect(name).toBe('omitRequiredColumn')
-    expect(error).toBeInstanceOf(DatabaseError)
-    expect(error instanceof Error ? error.cause : undefined).toBeDefined()
-  })
+  test.each([
+    ['a NOT NULL violation', 'omitRequiredColumn', '23502'],
+    ['a foreign-key violation', 'deleteReferencedPost', '23503'],
+    ['an out-of-range value', 'overflowColumn', '22003'],
+  ])(
+    '%s is INTERNAL, redacted and reported with the name',
+    async (_label, procedureName, sqlState) => {
+      const response = await call(procedureName, {}, { cookie: 'session=ada' })
+      expect(response.status).toBe(500)
+      expect(await bodyOf(response)).toEqual({
+        success: false,
+        error: { code: 'INTERNAL', message: 'Internal error' },
+      })
+      expect(onUnexpectedError).toHaveBeenCalledOnce()
+      const [error, name] = onUnexpectedError.mock.calls[0]
+      expect(name).toBe(procedureName)
+      expect(error).toBeInstanceOf(DatabaseError)
+      expect(error).not.toBeInstanceOf(UniqueConstraintViolation)
+      expect(sqlStateOf(error)).toBe(sqlState)
+    },
+  )
 
   test('a serialization failure is RETRY and is not reported', async () => {
     const response = await call('loseRace', {})
