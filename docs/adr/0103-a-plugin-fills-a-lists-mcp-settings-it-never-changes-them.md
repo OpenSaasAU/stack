@@ -2,7 +2,7 @@
 
 Status: accepted
 
-When a plugin's `extendList` carries `mcp`, the engine merges it per key: `mcp.enabled`, each key of `mcp.tools` and each key of `mcp.scopes`. A key the list leaves unset takes the plugin's value. A key the list already sets, by the application or an earlier plugin, may be restated at the same value; a different value throws a config error naming the plugin, the list and the key. `mcp.customTools` is concatenated, the list's own first, and a plugin tool reusing a name the list already has throws.
+When a plugin's `extendList` carries `mcp`, the engine merges it per key: `mcp.enabled`, each key of `mcp.tools` and each key of `mcp.scopes`. A key the list leaves unset takes the plugin's value. A key the list already sets, by the application or an earlier plugin, may be restated at the same value and keeps the list's own; a different value throws a config error naming the plugin, the list and the key. Scopes compare as sets, so order does not count as a change. `mcp.customTools` is concatenated, the list's own first, and a plugin tool whose name the list or the plugin's own extension already uses throws. Only the four keys `ListMcpConfig` declares are merged, and the merge is typed so that a new key fails to compile until it is given a rule.
 
 ## Context
 

@@ -811,7 +811,7 @@ See `docs/adr/0025-a-computed-field-declares-the-relations-it-needs.md`, `docs/a
 
 ### A plugin extending a list's `mcp` (ADR-0103)
 
-`extendList` merges `mcp` per key (`src/config/merge-list-mcp.ts`). A plugin fills `mcp.enabled`, `mcp.tools.*` and `mcp.scopes.*` keys the list leaves unset; restating a key at the same value is a no-op, and a different value throws naming the plugin, the list and the key, because what a list exposes over MCP belongs to whoever set it first. `mcp.customTools` is concatenated, the list's own first, and a plugin tool reusing a name throws.
+`extendList` merges `mcp` per key (`src/config/merge-list-mcp.ts`). A plugin fills `mcp.enabled`, `mcp.tools.*` and `mcp.scopes.*` keys the list leaves unset; restating a key at the same value is a no-op (scopes compare as sets), and a different value throws naming the plugin, the list and the key, because what a list exposes over MCP belongs to whoever set it first. `mcp.customTools` is concatenated, the list's own first, and a tool name used twice, on the list or within the extension, throws. A new `ListMcpConfig`, `McpToolsConfig` or `McpScopesConfig` key fails to compile there until it is given a merge rule.
 
 ### A plugin writing its own column (ADR-0068)
 

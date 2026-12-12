@@ -1,16 +1,27 @@
 import type { ListMcpConfig, McpCustomTool, McpScopesConfig, McpToolsConfig } from './types.js'
 
-const TOOL_KEYS = ['read', 'create', 'update', 'delete'] as const
-const SCOPE_KEYS = ['read', 'write'] as const
+const TOOL_FLAGS: Record<keyof McpToolsConfig, true> = {
+  read: true,
+  create: true,
+  update: true,
+  delete: true,
+}
+const SCOPE_FLAGS: Record<keyof McpScopesConfig, true> = { read: true, write: true }
 
 type Scope = string | string[]
 
 type MergeSite = { pluginName: string; listName: string }
 
+function keysOf<K extends string>(flags: Record<K, true>): K[] {
+  const keys: K[] = []
+  for (const key in flags) keys.push(key)
+  return keys
+}
+
 function sameScope(left: Scope, right: Scope): boolean {
-  const a = typeof left === 'string' ? [left] : left
-  const b = typeof right === 'string' ? [right] : right
-  return a.length === b.length && a.every((scope, index) => scope === b[index])
+  const a = new Set(typeof left === 'string' ? [left] : left)
+  const b = new Set(typeof right === 'string' ? [right] : right)
+  return a.size === b.size && [...a].every((scope) => b.has(scope))
 }
 
 function show(value: boolean | Scope): string {
@@ -25,7 +36,8 @@ function mergeSetting<T extends boolean | Scope>(
   same: (left: T, right: T) => boolean,
 ): T | undefined {
   if (extension === undefined) return existing
-  if (existing === undefined || same(existing, extension)) return extension
+  if (existing === undefined) return extension
+  if (same(existing, extension)) return existing
   throw new Error(
     `Plugin "${site.pluginName}" tried to set "${path}" on list "${site.listName}" to ` +
       `${show(extension)}, but the list already sets it to ${show(existing)}. What a list exposes ` +
@@ -35,37 +47,19 @@ function mergeSetting<T extends boolean | Scope>(
   )
 }
 
-function mergeTools(
+function mergeKeyed<K extends string, V extends boolean | Scope>(
   site: MergeSite,
-  existing: McpToolsConfig | undefined,
-  extension: McpToolsConfig | undefined,
-): McpToolsConfig | undefined {
+  prefix: string,
+  keys: K[],
+  existing: Partial<Record<K, V>> | undefined,
+  extension: Partial<Record<K, V>> | undefined,
+  same: (left: V, right: V) => boolean,
+): Partial<Record<K, V>> | undefined {
   if (extension === undefined) return existing
   if (existing === undefined) return extension
-  const merged: McpToolsConfig = {}
-  for (const key of TOOL_KEYS) {
-    const value = mergeSetting(
-      site,
-      `mcp.tools.${key}`,
-      existing[key],
-      extension[key],
-      (a, b) => a === b,
-    )
-    if (value !== undefined) merged[key] = value
-  }
-  return merged
-}
-
-function mergeScopes(
-  site: MergeSite,
-  existing: McpScopesConfig | undefined,
-  extension: McpScopesConfig | undefined,
-): McpScopesConfig | undefined {
-  if (extension === undefined) return existing
-  if (existing === undefined) return extension
-  const merged: McpScopesConfig = {}
-  for (const key of SCOPE_KEYS) {
-    const value = mergeSetting(site, `mcp.scopes.${key}`, existing[key], extension[key], sameScope)
+  const merged: Partial<Record<K, V>> = {}
+  for (const key of keys) {
+    const value = mergeSetting(site, `${prefix}.${key}`, existing[key], extension[key], same)
     if (value !== undefined) merged[key] = value
   }
   return merged
@@ -77,8 +71,7 @@ function mergeCustomTools(
   extension: McpCustomTool[] | undefined,
 ): McpCustomTool[] | undefined {
   if (extension === undefined) return existing
-  if (existing === undefined) return extension
-  const taken = new Set(existing.map((tool) => tool.name))
+  const taken = new Set((existing ?? []).map((tool) => tool.name))
   for (const tool of extension) {
     if (taken.has(tool.name)) {
       throw new Error(
@@ -87,8 +80,9 @@ function mergeCustomTools(
           `plugin's tool. See ADR-0103.`,
       )
     }
+    taken.add(tool.name)
   }
-  return [...existing, ...extension]
+  return [...(existing ?? []), ...extension]
 }
 
 export function mergeListMcp(
@@ -97,27 +91,32 @@ export function mergeListMcp(
   extension: ListMcpConfig | undefined,
 ): ListMcpConfig | undefined {
   if (extension === undefined) return existing
-  if (existing === undefined) return extension
 
-  const merged: ListMcpConfig = { ...existing, ...extension }
-  const enabled = mergeSetting(
-    site,
-    'mcp.enabled',
-    existing.enabled,
-    extension.enabled,
-    (a, b) => a === b,
-  )
-  const scopes = mergeScopes(site, existing.scopes, extension.scopes)
-  const tools = mergeTools(site, existing.tools, extension.tools)
-  const customTools = mergeCustomTools(site, existing.customTools, extension.customTools)
-
-  if (enabled === undefined) delete merged.enabled
-  else merged.enabled = enabled
-  if (scopes === undefined) delete merged.scopes
-  else merged.scopes = scopes
-  if (tools === undefined) delete merged.tools
-  else merged.tools = tools
-  if (customTools === undefined) delete merged.customTools
-  else merged.customTools = customTools
+  const merged: { [K in keyof Required<ListMcpConfig>]: ListMcpConfig[K] } = {
+    enabled: mergeSetting(
+      site,
+      'mcp.enabled',
+      existing?.enabled,
+      extension.enabled,
+      (a, b) => a === b,
+    ),
+    scopes: mergeKeyed(
+      site,
+      'mcp.scopes',
+      keysOf(SCOPE_FLAGS),
+      existing?.scopes,
+      extension.scopes,
+      sameScope,
+    ),
+    tools: mergeKeyed(
+      site,
+      'mcp.tools',
+      keysOf(TOOL_FLAGS),
+      existing?.tools,
+      extension.tools,
+      (a, b) => a === b,
+    ),
+    customTools: mergeCustomTools(site, existing?.customTools, extension.customTools),
+  }
   return merged
 }

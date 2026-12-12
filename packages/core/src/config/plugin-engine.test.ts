@@ -1154,7 +1154,7 @@ describe('Plugin Engine', () => {
         plugins: [plugin],
       })
       expect(result.lists.Post.mcp?.tools).toEqual({ create: true, update: true, delete: true })
-      expect(result.lists.Post.mcp?.scopes).toEqual({ read: 'p:read', write: ['app:write'] })
+      expect(result.lists.Post.mcp?.scopes).toEqual({ read: 'p:read', write: 'app:write' })
     })
 
     test('a plugin custom tool whose name the list already uses is refused', async () => {
@@ -1177,6 +1177,47 @@ describe('Plugin Engine', () => {
           plugins: [plugin],
         }),
       ).rejects.toThrow('tried to add MCP custom tool "publishPost" to list "Post"')
+    })
+
+    test('a plugin restating scopes in another order is the same scopes', async () => {
+      const plugin: Plugin = {
+        name: 'reordering-plugin',
+        init: async (context) => {
+          context.extendList('Post', { mcp: { scopes: { write: ['b:write', 'a:write'] } } })
+        },
+      }
+      const result = await executePlugins({
+        db: { provider: 'postgresql' },
+        lists: {
+          Post: { fields: { title: text() }, mcp: { scopes: { write: ['a:write', 'b:write'] } } },
+        },
+        plugins: [plugin],
+      })
+      expect(result.lists.Post.mcp?.scopes?.write).toEqual(['a:write', 'b:write'])
+    })
+
+    test('a plugin passing two custom tools of one name is refused on a list with none', async () => {
+      const tool = {
+        name: 'auditPost',
+        description: 'Audit a post',
+        inputSchema: { type: 'object' as const, properties: {} },
+        handler: async () => ({ audited: true }),
+      }
+      const plugin: Plugin = {
+        name: 'doubling-plugin',
+        init: async (context) => {
+          context.extendList('Post', {
+            mcp: { tools: { create: true }, customTools: [tool, tool] },
+          })
+        },
+      }
+      await expect(
+        executePlugins({
+          db: { provider: 'postgresql' },
+          lists: { Post: { fields: { title: text() } } },
+          plugins: [plugin],
+        }),
+      ).rejects.toThrow('tried to add MCP custom tool "auditPost" to list "Post"')
     })
   })
 
