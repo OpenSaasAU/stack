@@ -10,7 +10,8 @@ import {
   type PatternReport,
 } from '../graph/pattern.js'
 import type { Graph } from '../graph/index-repo.js'
-import { buildPublishPayload, postPublishPayload } from '../graph/publish.js'
+import { buildPublishPayload, buildPublishRules, postPublishPayload } from '../graph/publish.js'
+import { readRulesFile } from '../graph/rules-file.js'
 
 class GraphCommandError extends Error {}
 
@@ -74,6 +75,7 @@ export interface GraphPublishOptions {
   url?: string
   token?: string
   repository?: string
+  rules?: string
 }
 
 const REPOSITORY = /^[\w.-]+\/[\w.-]+$/
@@ -122,12 +124,23 @@ export async function graphPublishCommand(
     throw new GraphCommandError(`Not an owner/name repository: ${repository}`)
   }
   const commit = nonEmpty(process.env.GITHUB_SHA) ?? headCommit()
+  const entries = options.rules === undefined ? undefined : readRulesFile(options.rules)
   const { graph, reports } = await runPatternFiles(graphFile, patternsPath)
   process.stdout.write(formatReports(reports))
-  await postPublishPayload(url, token, buildPublishPayload(repository, commit, reports, graph))
-  process.stdout.write(
-    `Published ${reports.length} pattern${reports.length === 1 ? '' : 's'} for ${repository}@${commit}\n`,
+  const rules = entries === undefined ? undefined : buildPublishRules(entries, graph)
+  await postPublishPayload(
+    url,
+    token,
+    buildPublishPayload(repository, commit, reports, graph, rules),
   )
+  const sentRules = rules === undefined ? '' : ` and ${plural(rules.length, 'rule')}`
+  process.stdout.write(
+    `Published ${plural(reports.length, 'pattern')}${sentRules} for ${repository}@${commit}\n`,
+  )
+}
+
+function plural(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`
 }
 
 async function reportFailure(action: () => Promise<void> | void): Promise<void> {
@@ -181,6 +194,10 @@ export function createGraphCommand(): Command {
     .option(
       '--repository <owner/name>',
       'The repository the results are for, else GITHUB_REPOSITORY',
+    )
+    .option(
+      '--rules <file>',
+      'A JSON array of rules to send, each { adr, rule, class, checks: [{ eslint: <rule id> } | { file: <repo path> }] }',
     )
     .addHelpText(
       'after',

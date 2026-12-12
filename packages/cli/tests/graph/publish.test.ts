@@ -7,7 +7,12 @@ import * as path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 import { afterAll, beforeAll, beforeEach, describe, expect, expectTypeOf, test } from 'vitest'
-import type { Graph, GraphPublishPayload } from '../../src/graph/index.js'
+import type {
+  Graph,
+  GraphPublishPayload,
+  GraphPublishRule,
+  RuleClass,
+} from '../../src/graph/index.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const packageRoot = path.resolve(here, '..', '..')
@@ -391,6 +396,106 @@ describe('opensaas graph publish', () => {
     expect(help.stdout).toMatch(/prefer/i)
   })
 
+  test('with --rules, posts exactly the rules with checkedBy written out and appliesTo empty', async () => {
+    const rulesFile = path.join(scratch, 'rules.json')
+    fs.writeFileSync(
+      rulesFile,
+      JSON.stringify([
+        {
+          adr: 'ADR-0088',
+          rule: 'No code comments',
+          class: 'lint-test',
+          checks: [{ eslint: 'local/no-comments' }, { file: 'scripts/check-comments.test.ts' }],
+        },
+        { adr: 'ADR-0031', rule: 'Reviewed by a person', class: 'not code', checks: [] },
+      ]),
+    )
+    const result = await publish(['--rules', rulesFile], {
+      OPENSAAS_GRAPH_PUBLISH_URL: `${baseUrl}/results`,
+      OPENSAAS_GRAPH_PUBLISH_TOKEN: 'env-token',
+      GITHUB_REPOSITORY: 'acme/widgets',
+      GITHUB_SHA: COMMIT,
+    })
+    expect(result.stderr).not.toMatch(/fail|entry/i)
+    expect(result.status).toBe(0)
+    expect(received).toHaveLength(1)
+    const sent: { rules: unknown } = JSON.parse(received[0].body)
+    expect(sent.rules).toStrictEqual([
+      {
+        adr: 'ADR-0088',
+        rule: 'No code comments',
+        class: 'lint-test',
+        checkedBy: 'eslint:local/no-comments, file:scripts/check-comments.test.ts',
+        appliesTo: [],
+      },
+      {
+        adr: 'ADR-0031',
+        rule: 'Reviewed by a person',
+        class: 'not code',
+        checkedBy: '',
+        appliesTo: [],
+      },
+    ])
+    expect(result.stdout).toContain(`Published 2 patterns and 2 rules for acme/widgets@${COMMIT}`)
+  })
+
+  test('without --rules, the posted body has no rules key', async () => {
+    const result = await publish([], {
+      OPENSAAS_GRAPH_PUBLISH_URL: `${baseUrl}/results`,
+      OPENSAAS_GRAPH_PUBLISH_TOKEN: 'env-token',
+      GITHUB_REPOSITORY: 'acme/widgets',
+      GITHUB_SHA: COMMIT,
+    })
+    expect(result.status).toBe(0)
+    const sent: Record<string, unknown> = JSON.parse(received[0].body)
+    expect(Object.keys(sent)).toStrictEqual(['repository', 'commit', 'patterns', 'graph'])
+    expect(received[0].body).not.toContain('"rules"')
+  })
+
+  test('a malformed rules file exits 1 naming the entry and field, and posts nothing', async () => {
+    const rulesFile = path.join(scratch, 'bad-rules.json')
+    fs.writeFileSync(
+      rulesFile,
+      JSON.stringify([
+        { adr: 'ADR-0088', rule: 'No code comments', class: 'lint-test', checks: [] },
+        { adr: 'ADR-0031', rule: 'Bounded reads', class: 'lint', checks: [] },
+      ]),
+    )
+    const result = await publish(['--rules', rulesFile], {
+      OPENSAAS_GRAPH_PUBLISH_URL: `${baseUrl}/results`,
+      OPENSAAS_GRAPH_PUBLISH_TOKEN: 'env-token',
+      GITHUB_REPOSITORY: 'acme/widgets',
+      GITHUB_SHA: COMMIT,
+    })
+    expect(result.status).toBe(1)
+    expect(result.stderr).toBe(
+      `${rulesFile} entry 1 (ADR-0031): class must be one of pattern, lint-test, uncovered, not code\n`,
+    )
+    expect(result.stdout).toBe('')
+    expect(received).toHaveLength(0)
+  })
+
+  test('the help text describes the rules file', () => {
+    const help = spawnSync(process.execPath, [cliEntry, 'graph', 'publish', '--help'], {
+      encoding: 'utf-8',
+    })
+    expect(help.stdout).toContain('--rules <file>')
+    expect(help.stdout.replace(/\s+/g, ' ')).toContain(
+      '{ adr, rule, class, checks: [{ eslint: <rule id> } | { file: <repo path> }] }',
+    )
+  })
+
+  test('the rule type is exported from the graph entry point', () => {
+    expectTypeOf<GraphPublishRule>().toEqualTypeOf<{
+      adr: string
+      rule: string
+      class: RuleClass
+      checkedBy: string
+      appliesTo: string[]
+    }>()
+    expectTypeOf<GraphPublishPayload['rules']>().toEqualTypeOf<GraphPublishRule[] | undefined>()
+  })
+
   test('the payload type is exported from the graph entry point', () => {
     expectTypeOf<GraphPublishPayload>().toEqualTypeOf<{
       repository: string
@@ -402,6 +507,7 @@ describe('opensaas graph publish', () => {
         violations: { file: string; chain: string[]; reason: string }[]
       }[]
       graph: Graph
+      rules?: GraphPublishRule[]
     }>()
   })
 })
