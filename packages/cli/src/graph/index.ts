@@ -11,5 +11,14 @@ export type {
   PatternResult,
   Violation,
 } from './pattern.js'
-export { buildPublishPayload, postPublishPayload } from './publish.js'
-export type { GraphPublishPattern, GraphPublishPayload } from './publish.js'
+export {
+  buildPublishPayload,
+  buildPublishRules,
+  collapseAppliesTo,
+  postPublishPayload,
+} from './publish.js'
+export { loadEslintConfig } from './eslint-config.js'
+export type { EslintConfig } from './eslint-config.js'
+export type { GraphPublishPattern, GraphPublishPayload, GraphPublishRule } from './publish.js'
+export { formatCheckedBy, readRulesFile } from './rules-file.js'
+export type { RuleCheck, RuleClass, RulesFileEntry } from './rules-file.js'
