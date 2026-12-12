@@ -1,8 +1,11 @@
 import * as z from 'zod'
 import type { ListConfig, OpenSaasConfig, McpCustomTool } from '../config/types.js'
-import { getPluginData } from '../config/plugin-engine.js'
 import { assertNoDefaultWriteTools } from '../config/mcp-default-tools.js'
-import { assertUniqueMcpToolNames } from '../config/mcp-tool-names.js'
+import {
+  assertUniqueMcpTools,
+  snapshotMcpTools,
+  type McpToolSnapshot,
+} from '../config/mcp-tool-names.js'
 import type { AccessContext } from '../access/types.js'
 import { engineContextOf, type AnyStackContext } from '../context/engine-context.js'
 import { classifyRowIndependentCreateAccess } from '../access/field-access.js'
@@ -115,10 +118,6 @@ export function mcpContextSession(session: McpSession): McpContextSession {
     cleaned[key] = value
   }
   return cleaned
-}
-
-function snapshotPluginMcpTools(config: OpenSaasConfig): readonly McpCustomTool[] {
-  return Object.freeze([...(getPluginData<McpCustomTool[]>(config, '__mcpTools') ?? [])])
 }
 
 type CrudOperation = 'query' | 'create' | 'update' | 'delete'
@@ -331,8 +330,8 @@ export function createMcpHandlers(
   assertNoDefaultWriteTools(config)
   assertListMembersResolve(config)
 
-  const pluginTools = snapshotPluginMcpTools(config)
-  assertUniqueMcpToolNames(config)
+  const mcpTools = snapshotMcpTools(config)
+  assertUniqueMcpTools(mcpTools)
   const procedureTools = mcpProcedureTools<McpProcedureContext>(options.procedures, config)
   const reportProcedureError = procedureErrorReporter(options.onUnexpectedProcedureError)
 
@@ -425,14 +424,7 @@ export function createMcpHandlers(
                 session.scopes ?? [],
                 reportProcedureError,
               )
-        return await handleToolsList(
-          config,
-          context,
-          session,
-          pluginTools,
-          procedureToolList,
-          body.id,
-        )
+        return await handleToolsList(config, context, session, mcpTools, procedureToolList, body.id)
       }
 
       if (body.method === 'tools/call') {
@@ -450,7 +442,7 @@ export function createMcpHandlers(
           })
           return createToolResultResponse(result, body.id)
         }
-        return await handleToolsCall(body.params, session, config, pluginTools, getContext, body.id)
+        return await handleToolsCall(body.params, session, config, mcpTools, getContext, body.id)
       }
 
       return new Response(
@@ -598,7 +590,7 @@ async function handleToolsList(
   config: OpenSaasConfig,
   context: AccessContext,
   session: McpSession,
-  pluginTools: readonly McpCustomTool[],
+  mcpTools: McpToolSnapshot,
   procedureTools: readonly McpTool[],
   id?: number | string,
 ): Promise<Response> {
@@ -739,23 +731,20 @@ async function handleToolsList(
       })
     }
 
-    if (listConfig.mcp?.customTools) {
-      for (const customTool of listConfig.mcp.customTools) {
-        if (
-          missingScopes(session, requiredCustomToolScopes(config, listConfig, customTool)).length >
-          0
-        )
-          continue
-        tools.push({
-          name: customTool.name,
-          description: customTool.description,
-          inputSchema: toolInputSchemaToJson(customTool.inputSchema),
-        })
-      }
+    for (const customTool of mcpTools.listTools.get(listKey) ?? []) {
+      if (
+        missingScopes(session, requiredCustomToolScopes(config, listConfig, customTool)).length > 0
+      )
+        continue
+      tools.push({
+        name: customTool.name,
+        description: customTool.description,
+        inputSchema: toolInputSchemaToJson(customTool.inputSchema),
+      })
     }
   }
 
-  for (const pluginTool of pluginTools) {
+  for (const pluginTool of mcpTools.pluginTools) {
     if (missingScopes(session, pluginTool.scopes ?? []).length > 0) continue
     tools.push({
       name: pluginTool.name,
@@ -783,7 +772,7 @@ async function handleToolsCall(
   params: any,
   session: McpSession,
   config: OpenSaasConfig,
-  pluginTools: readonly McpCustomTool[],
+  mcpTools: McpToolSnapshot,
   getContext: (session?: ContextSession) => Promise<AccessContext>,
   id?: number | string,
 ): Promise<Response> {
@@ -811,7 +800,7 @@ async function handleToolsCall(
     return await handleCrudTool(toolKey, operation, toolArgs, session, config, getContext, id)
   }
 
-  return await handleCustomTool(toolName, toolArgs, session, config, pluginTools, getContext, id)
+  return await handleCustomTool(toolName, toolArgs, session, config, mcpTools, getContext, id)
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -1126,7 +1115,7 @@ async function handleCustomTool(
   args: any,
   session: McpSession,
   config: OpenSaasConfig,
-  pluginTools: readonly McpCustomTool[],
+  mcpTools: McpToolSnapshot,
   getContext: (session?: ContextSession) => Promise<AccessContext>,
   id?: number | string,
 ): Promise<Response> {
@@ -1136,10 +1125,12 @@ async function handleCustomTool(
   let customTool: McpCustomTool | undefined
   let owningList: ListConfig<any> | undefined // eslint-disable-line @typescript-eslint/no-explicit-any -- List config generics vary per list
   try {
-    for (const [ownerKey, listConfig] of Object.entries(config.lists)) {
-      const found = listConfig.mcp?.customTools?.find((t) => t.name === toolName)
+    for (const [ownerKey, tools] of mcpTools.listTools) {
+      const listConfig = config.lists[ownerKey]
+      const found = tools.find((t) => t.name === toolName)
       if (
         found &&
+        listConfig !== undefined &&
         (await mcpListReachable(config, ownerKey, context, { requireReadTool: false }))
       ) {
         customTool = found
@@ -1154,7 +1145,7 @@ async function handleCustomTool(
       id,
     )
   }
-  customTool ??= pluginTools.find((t) => t.name === toolName)
+  customTool ??= mcpTools.pluginTools.find((t) => t.name === toolName)
 
   if (!customTool) {
     return createErrorResponse(`Unknown tool: ${toolName}`, id)
