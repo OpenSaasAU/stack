@@ -9,6 +9,7 @@ import type {
   BaseFieldConfig,
 } from './types.js'
 import { nullPrototypeRegistry } from '../lib/null-prototype-registry.js'
+import { mergeListMcp } from './merge-list-mcp.js'
 
 const RESERVED_OBJECT_KEYS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype'])
 
@@ -227,12 +228,11 @@ export async function executePlugins(config: OpenSaasConfig): Promise<OpenSaasCo
 
         const mergedHooks = mergeHooks(existing.hooks, extension.hooks)
 
-        const mergedMcp = extension.mcp
-          ? {
-              ...existing.mcp,
-              ...extension.mcp,
-            }
-          : existing.mcp
+        const mergedMcp = mergeListMcp(
+          { pluginName: plugin.name, listName: name },
+          existing.mcp,
+          extension.mcp,
+        )
 
         currentConfig.lists[name] = {
           ...existing,
