@@ -10,6 +10,7 @@ interface ConfigBlock {
   ignores: string[]
   rules: Record<string, unknown>
   globalIgnores: boolean
+  basePath: string
 }
 
 /** An ESLint flat config as `opensaas graph publish` reads it: the blocks in config order. */
@@ -22,7 +23,7 @@ export interface EslintConfig {
 const DEFAULT_NAMES = ['eslint.config.js', 'eslint.config.mjs', 'eslint.config.cjs']
 const TYPESCRIPT_NAMES = ['eslint.config.ts', 'eslint.config.mts', 'eslint.config.cts']
 const TYPESCRIPT_EXTENSIONS = ['.ts', '.mts', '.cts']
-const GLOBAL_IGNORE_KEYS: ReadonlySet<string> = new Set(['ignores', 'name'])
+const GLOBAL_IGNORE_KEYS: ReadonlySet<string> = new Set(['ignores', 'name', 'basePath'])
 const MATCH_OPTIONS = { dot: true }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -67,6 +68,14 @@ function filePatterns(value: unknown, file: string, field: string): FilePattern[
   )
 }
 
+function parseBasePath(value: unknown, file: string, label: string): string {
+  if (value === undefined) return ''
+  if (typeof value !== 'string') throw new Error(`${file}: ${label}.basePath must be a string`)
+  const relative = path.isAbsolute(value) ? path.relative(path.dirname(file), value) : value
+  const normalised = path.posix.normalize(relative.split(path.sep).join('/')).replace(/\/+$/, '')
+  return normalised === '.' ? '' : normalised
+}
+
 function parseBlock(value: unknown, file: string, index: number): ConfigBlock {
   const label = `config block ${index}`
   if (!isRecord(value)) throw new Error(`${file}: ${label} is not an object`)
@@ -78,6 +87,7 @@ function parseBlock(value: unknown, file: string, index: number): ConfigBlock {
     ignores: value.ignores === undefined ? [] : stringList(value.ignores, file, `${label}.ignores`),
     rules,
     globalIgnores: 'ignores' in value && keys.every((key) => GLOBAL_IGNORE_KEYS.has(key)),
+    basePath: parseBasePath(value.basePath, file, label),
   }
 }
 
@@ -115,15 +125,34 @@ function ancestors(file: string): string[] {
   return parts.slice(0, -1).map((_, index) => parts.slice(0, index + 1).join('/'))
 }
 
-function isIgnored(file: string, patterns: string[], directories: boolean): boolean {
+function underBasePath(file: string, basePath: string): string | null {
+  if (basePath === '') return file
+  return file.startsWith(`${basePath}/`) ? file.slice(basePath.length + 1) : null
+}
+
+function applyIgnores(
+  ignored: boolean,
+  file: string,
+  patterns: string[],
+  directories: boolean,
+): boolean {
   const targets = directories
     ? [...ancestors(file).flatMap((dir) => [dir, `${dir}/`]), file]
     : [file]
-  let ignored = false
+  let result = ignored
   for (const pattern of patterns) {
     const negated = pattern.startsWith('!')
     const glob = negated ? pattern.slice(1) : pattern
-    if (targets.some((target) => matches(target, glob))) ignored = !negated
+    if (targets.some((target) => matches(target, glob))) result = !negated
+  }
+  return result
+}
+
+function isGloballyIgnored(file: string, globalBlocks: ConfigBlock[]): boolean {
+  let ignored = false
+  for (const block of globalBlocks) {
+    const relative = underBasePath(file, block.basePath)
+    if (relative !== null) ignored = applyIgnores(ignored, relative, block.ignores, true)
   }
   return ignored
 }
@@ -144,7 +173,8 @@ function isOff(setting: unknown): boolean {
 
 /**
  * The indexed files ESLint checks with rule `id`: each block enabling it contributes its
- * `files` minus its own and the global ignores, and a later block setting it to `off`
+ * `files` minus its own and the global ignores, each matched under the block's `basePath`,
+ * and a later block setting it to `off`
  * takes its own files away again. `null` when no block enables the id.
  */
 export function eslintRuleFiles(
@@ -156,10 +186,8 @@ export function eslintRuleFiles(
   const candidates = indexed
     .filter((file) => file.startsWith(prefix))
     .map((file) => ({ file, relative: file.slice(prefix.length) }))
-  const globalIgnores = config.blocks
-    .filter((block) => block.globalIgnores)
-    .flatMap((block) => block.ignores)
-  const visible = candidates.filter(({ relative }) => !isIgnored(relative, globalIgnores, true))
+  const globalBlocks = config.blocks.filter((block) => block.globalIgnores)
+  const visible = candidates.filter(({ relative }) => !isGloballyIgnored(relative, globalBlocks))
   const covered = new Set<string>()
   let enabled = false
   for (const block of config.blocks) {
@@ -167,7 +195,9 @@ export function eslintRuleFiles(
     const off = isOff(block.rules[id])
     if (!off) enabled = true
     for (const { file, relative } of visible) {
-      if (!matchesFiles(block, relative) || isIgnored(relative, block.ignores, false)) continue
+      const scoped = underBasePath(relative, block.basePath)
+      if (scoped === null || !matchesFiles(block, scoped)) continue
+      if (applyIgnores(false, scoped, block.ignores, false)) continue
       if (off) covered.delete(file)
       else covered.add(file)
     }

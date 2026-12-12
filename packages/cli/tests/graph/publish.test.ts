@@ -536,7 +536,7 @@ describe('opensaas graph publish', () => {
       return sent.rules.map((rule) => rule.appliesTo)
     }
 
-    test('a plain block covers every indexed file but the global ignores, collapsing full directories', async () => {
+    test('a plain block covers every indexed file but the global ignores, collapsing full directories, with a basePath scoping its global ignores', async () => {
       expect(await sentAppliesTo(['local/everywhere'])).toStrictEqual([
         [
           'apps/web/src/lib/',
@@ -544,9 +544,15 @@ describe('opensaas graph publish', () => {
           'apps/web/src/main.ts',
           'apps/web/src/panel.tsx',
           'apps/web/src/safe.ts',
-          'apps/web/src/utils/',
           'libs/',
         ],
+      ])
+    })
+
+    test('a block with a basePath matches its files and ignores under that path', async () => {
+      expect(await sentAppliesTo(['local/kit-only', 'local/widgets'])).toStrictEqual([
+        ['libs/kit/src/browser-safe.ts', 'libs/kit/src/format.ts'],
+        ['libs/kit/src/widgets/'],
       ])
     })
 
@@ -724,6 +730,7 @@ describe('opensaas graph publish', () => {
             ignores: [],
             rules: { 'local/many': 'error' },
             globalIgnores: false,
+            basePath: '',
           },
         ],
       }

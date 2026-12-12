@@ -267,7 +267,8 @@ indexed files ESLint checks with that id. The flat config comes from
 directory, and is imported only when some rule has an ESLint check;
 `eslint.config.ts` is not supported. Each block enabling the id contributes the
 files matching its `files` (every indexed file when it has none), minus its own
-`ignores` and every global-ignores block. A later block setting the id to `off`
+`ignores` and every global-ignores block. A block's `basePath` scopes it: only
+files under that path count, and its globs match relative to it. A later block setting the id to `off`
 takes its files away, and a still later one enabling it adds them back. An id no
 block enables fails the publish. A rule's `appliesTo` is sorted, with a directory
 written as `dir/` when every indexed file under it is covered; more than 500
