@@ -149,21 +149,6 @@ function limitedAppliesTo(
   return appliesTo
 }
 
-/**
- * The repository files a rule applies to, worked out from its checks and collapsed.
- * Throws naming the rule when an ESLint check's id is enabled by no config block, when
- * a file check names a path that is not in the graph, or when more than 500 entries
- * remain after collapsing.
- */
-export function deriveAppliesTo(
-  entry: RulesFileEntry,
-  graph: Graph,
-  eslint?: EslintConfig,
-): string[] {
-  const indexed = graph.nodes.map((node) => node.path)
-  return limitedAppliesTo(entry, coveredFiles(entry, graph, indexed, eslint), indexed)
-}
-
 /** Whether any entry has an ESLint check, so the ESLint config must be loaded. */
 export function needsEslintConfig(entries: readonly RulesFileEntry[]): boolean {
   return entries.some((entry) => entry.checks.some((check) => 'eslint' in check))
