@@ -1,5 +1,39 @@
 # @opensaas/stack-cli
 
+## 0.44.0-alpha.15
+
+### Minor Changes
+
+- [#2740](https://github.com/OpenSaasAU/stack/pull/2740) [`2cc040a`](https://github.com/OpenSaasAU/stack/commit/2cc040a08c769a7ff4df3eee132d6b6138df8c31) Thanks [@borisno2](https://github.com/borisno2)! - `opensaas graph publish` takes `--rules <file>` and sends the repository's rules beside its pattern results, each with the files it applies to.
+
+  The rules file is a JSON array, one entry per rule:
+
+  ```json
+  [
+    {
+      "adr": "ADR-0088",
+      "rule": "No code comments",
+      "class": "lint-test",
+      "checks": [{ "eslint": "local/no-comments" }, { "file": "scripts/check-comments.test.ts" }]
+    }
+  ]
+  ```
+
+  ```bash
+  opensaas graph publish graph.json patterns --rules rules.json
+  ```
+
+  The payload gains `rules: [{ adr, rule, class, checkedBy, appliesTo }]`. `checkedBy` is the checks written out (`eslint:local/no-comments, file:scripts/check-comments.test.ts`). `appliesTo` is worked out from the checks: an `{ eslint: id }` check takes the indexed files of every ESLint flat config block that enables the id, minus its ignores and the files of any later block that sets it to `off`; a `{ file: path }` check takes the repository files that test or script imports in the graph, one hop. Each rule's `appliesTo` is sorted, with a directory written as `dir/` when every indexed file under it is covered.
+
+  The ESLint config comes from `--eslint-config <file>`, else `eslint.config.js`, `.mjs` or `.cjs` in the working directory, and is imported only when a rule has an ESLint check. `eslint.config.ts` is not supported.
+
+  A malformed rules file fails the publish before anything is sent, naming the entry and the field. A rules file of `[]` sends `rules: []`, replacing the store's rules with none, and prints a warning to stderr naming the file. Without `--rules` the payload has no `rules` key, so the store keeps the rules it has. `GraphPublishRule` and the rules-file types are exported from `@opensaas/stack-cli/graph`.
+
+### Patch Changes
+
+- Updated dependencies [[`6bf2a0d`](https://github.com/OpenSaasAU/stack/commit/6bf2a0d2028cb0380988413d0bff6d2bb5a974cf), [`075866f`](https://github.com/OpenSaasAU/stack/commit/075866fea981164feef7f436e4f4fdf0223ec832), [`9d2bbea`](https://github.com/OpenSaasAU/stack/commit/9d2bbea702e54f45e547189be13a616e503c65d6), [`63d8d90`](https://github.com/OpenSaasAU/stack/commit/63d8d909261f72cd2963bcfe25bdd1565c592a6f), [`f194b5d`](https://github.com/OpenSaasAU/stack/commit/f194b5db0f47da501e1323beb680628083b6d131), [`8a706d0`](https://github.com/OpenSaasAU/stack/commit/8a706d0c6ab28c19c9f4c4121fe2fbde457dbdda), [`b2aae65`](https://github.com/OpenSaasAU/stack/commit/b2aae652f937eab5cccf33153275ccc0fe0f49b0)]:
+  - @opensaas/stack-core@0.44.0-alpha.15
+
 ## 0.44.0-alpha.14
 
 ### Patch Changes

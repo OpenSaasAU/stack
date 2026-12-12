@@ -1,5 +1,54 @@
 # @opensaas/stack-core
 
+## 0.44.0-alpha.15
+
+### Minor Changes
+
+- [#2713](https://github.com/OpenSaasAU/stack/pull/2713) [`6bf2a0d`](https://github.com/OpenSaasAU/stack/commit/6bf2a0d2028cb0380988413d0bff6d2bb5a974cf) Thanks [@borisno2](https://github.com/borisno2)! - Contexts report their transaction state publicly: `context.isTransactionBound` is true inside `context.transaction()` and in a write's hook context, and `context.transactionId` is an opaque `TransactionId` comparable with `===` (a nested `transaction()` joins the outer one and reports the same id).
+
+  ```ts
+  if (context.isTransactionBound) throw new Error('refusing to run inside a transaction')
+  if (grant.transactionId !== context.transactionId) throw new Error('grant issued elsewhere')
+  ```
+
+- [#2727](https://github.com/OpenSaasAU/stack/pull/2727) [`075866f`](https://github.com/OpenSaasAU/stack/commit/075866fea981164feef7f436e4f4fdf0223ec832) Thanks [@borisno2](https://github.com/borisno2)! - The MCP handler negotiates its protocol version (`2025-06-18`, `2025-03-26` or `2024-11-05`, answering an unknown request with the newest) and procedure tools now advertise an `outputSchema` for the result envelope and return it as `structuredContent` alongside the text content.
+
+- [#2749](https://github.com/OpenSaasAU/stack/pull/2749) [`9d2bbea`](https://github.com/OpenSaasAU/stack/commit/9d2bbea702e54f45e547189be13a616e503c65d6) Thanks [@borisno2](https://github.com/borisno2)! - Add opt-in CORS to `createProcedureHandler`
+
+  A page on another origin can now call procedures with the typed client. Pass `cors: true` and list the page's origin in `allowedOrigins`, mount the handler for `OPTIONS` as well as `POST`, and give the client the host's absolute URL with `credentials: 'include'`:
+
+  ```typescript
+  export const handleProcedureRequest = createProcedureHandler({
+    procedures,
+    getContext,
+    getSession: (request) => getSessionFromHeaders(request.headers),
+    allowedOrigins: ['https://app.example.com'],
+    cors: true,
+  })
+
+  // app/api/procedures/[name]/route.ts
+  export const POST = handleProcedureRequest
+  export const OPTIONS = handleProcedureRequest
+
+  // on https://app.example.com
+  const call = createProcedureClient<typeof procedures>({
+    baseUrl: 'https://api.example.com/api/procedures',
+    credentials: 'include',
+  })
+  ```
+
+  With `cors: true`, a preflight from a listed origin for a procedure exposed to `'web'` is answered 204 with `Access-Control-Allow-Methods: POST` and `Access-Control-Allow-Headers: content-type`, and every answer to a listed origin carries `Access-Control-Allow-Origin`, `Access-Control-Allow-Credentials: true` and `Vary: Origin`. Any other origin, or none, is answered exactly as before, and unknown or unexposed names stay 404. `cors` is off by default, and with it off the host behaves as it did.
+
+### Patch Changes
+
+- [#2745](https://github.com/OpenSaasAU/stack/pull/2745) [`63d8d90`](https://github.com/OpenSaasAU/stack/commit/63d8d909261f72cd2963bcfe25bdd1565c592a6f) Thanks [@borisno2](https://github.com/borisno2)! - Fix `extendList` replacing a list's `mcp.tools`, `mcp.scopes` and `mcp.customTools` whole: they now merge per key, and a plugin changing a key the list already sets throws (ADR-0103).
+
+- [#2746](https://github.com/OpenSaasAU/stack/pull/2746) [`f194b5d`](https://github.com/OpenSaasAU/stack/commit/f194b5db0f47da501e1323beb680628083b6d131) Thanks [@borisno2](https://github.com/borisno2)! - A procedure's database error other than a unique violation or a serialization failure is now `INTERNAL` (500) and redacted instead of `CONFLICT` (409). It is still reported to `onUnexpectedError` with the procedure's name.
+
+- [#2747](https://github.com/OpenSaasAU/stack/pull/2747) [`8a706d0`](https://github.com/OpenSaasAU/stack/commit/8a706d0c6ab28c19c9f4c4121fe2fbde457dbdda) Thanks [@borisno2](https://github.com/borisno2)! - Procedure hosts and the MCP handler serve a snapshot of the registry and plugin tools taken at creation; the typed client never rejects or follows a redirect.
+
+- [#2752](https://github.com/OpenSaasAU/stack/pull/2752) [`b2aae65`](https://github.com/OpenSaasAU/stack/commit/b2aae652f937eab5cccf33153275ccc0fe0f49b0) Thanks [@borisno2](https://github.com/borisno2)! - `createMcpHandlers` snapshots list `mcp.customTools` at creation, so a custom tool added to the config later is neither listed nor callable; the name checks run on that snapshot.
+
 ## 0.44.0-alpha.14
 
 ### Minor Changes
