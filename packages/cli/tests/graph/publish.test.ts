@@ -8,6 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 import { afterAll, beforeAll, beforeEach, describe, expect, expectTypeOf, test } from 'vitest'
 import {
+  DEFAULT_REPO_WIDE_THRESHOLD,
   buildPublishRules,
   collapseAppliesTo,
   type EslintConfig,
@@ -17,6 +18,7 @@ import {
   type GraphPublishRule,
   type ResolutionKind,
   type RuleClass,
+  type RulesFileEntry,
 } from '../../src/graph/index.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -558,7 +560,7 @@ describe('opensaas graph publish', () => {
       cwd = eslintRepo,
     ): Promise<string[][]> {
       const result = await publish(
-        ['--rules', eslintRules('eslint-rules', ids), ...args],
+        ['--rules', eslintRules('eslint-rules', ids), '--repo-wide-threshold', '1', ...args],
         publishEnv(),
         cwd,
       )
@@ -845,10 +847,240 @@ describe('opensaas graph publish', () => {
         class: 'lint-test' as const,
         checks: [{ file: 'tests/a.test.ts' }],
       }
-      expect(buildPublishRules([entry], graph)[0].appliesTo).toStrictEqual([
+      expect(buildPublishRules([entry], graph).rules[0].appliesTo).toStrictEqual([
         'pkg/three.ts',
         'src/one.ts',
       ])
+    })
+  })
+
+  describe('--rules with repo-wide rules', () => {
+    const files = 'abcdefghij'.split('').map((letter) => `src/${letter}.ts`)
+    const wideGraphFile = path.join(scratch, 'wide-graph.json')
+
+    function importsOf(from: string, targets: string[]): GraphEdge[] {
+      return targets.map((to) => ({
+        from,
+        specifier: `./${path.basename(to, '.ts')}`,
+        kind: 'static',
+        names: ['*'],
+        resolution: 'local',
+        to,
+        package: null,
+      }))
+    }
+
+    const wideGraph: Graph = {
+      version: 1,
+      nodes: files.map((file) => ({ path: file, package: null, directive: null, exports: [] })),
+      edges: [
+        ...importsOf('src/a.ts', files.slice(1, 7)),
+        ...importsOf('src/b.ts', files.slice(2, 7)),
+        ...importsOf('src/c.ts', files.slice(1, 9)),
+        ...importsOf('src/d.ts', ['src/e.ts']),
+      ],
+    }
+
+    const SIX = { adr: 'ADR-0060', checks: [{ file: 'src/a.ts' }] }
+    const FIVE = { adr: 'ADR-0061', checks: [{ file: 'src/b.ts' }] }
+    const EIGHT = { adr: 'ADR-0062', checks: [{ file: 'src/c.ts' }] }
+    const ONE = { adr: 'ADR-0063', checks: [{ file: 'src/d.ts' }] }
+    const NONE = { adr: 'ADR-0064', checks: [] }
+
+    function wideRules(name: string, rules: { adr: string; checks: unknown[] }[]): string {
+      const file = path.join(scratch, `${name}.json`)
+      fs.writeFileSync(
+        file,
+        JSON.stringify(
+          rules.map(({ adr, checks }) => ({
+            adr,
+            rule: `Rule ${adr}`,
+            class: 'lint-test',
+            checks,
+          })),
+        ),
+      )
+      return file
+    }
+
+    function wideEntry(adr: string, file: string): RulesFileEntry {
+      return { adr, rule: `Rule ${adr}`, class: 'lint-test', checks: [{ file }] }
+    }
+
+    async function publishWide(
+      rules: { adr: string; checks: unknown[] }[],
+      args: string[] = [],
+    ): Promise<RunResult> {
+      return publish(
+        ['--rules', wideRules('wide-rules', rules), ...args],
+        publishEnv(),
+        repo,
+        wideGraphFile,
+      )
+    }
+
+    function sentAdrs(): string[] {
+      const sent: { rules: GraphPublishRule[] } = JSON.parse(received[0].body)
+      return sent.rules.map((rule) => rule.adr)
+    }
+
+    function lastLines(stdout: string, count: number): string[] {
+      return stdout.trimEnd().split('\n').slice(-count)
+    }
+
+    beforeAll(() => {
+      fs.writeFileSync(wideGraphFile, JSON.stringify(wideGraph))
+    })
+
+    test('a rule covering 6 of 10 files is left out at the default and named on stdout before Published', async () => {
+      const result = await publishWide([FIVE, SIX, ONE, NONE])
+      expect(result.status).toBe(0)
+      expect(withoutSkipped(result.stderr)).toBe('')
+      expect(lastLines(result.stdout, 2)).toStrictEqual([
+        'Left out ADR-0060 (Rule ADR-0060): applies to 6 of 10 indexed files, over the repo-wide threshold of 0.5',
+        `Published 2 patterns and 3 rules for acme/widgets@${COMMIT}`,
+      ])
+      expect(result.stdout.match(/^Left out /gm)).toHaveLength(1)
+      expect(received).toHaveLength(1)
+      expect(sentAdrs()).toStrictEqual(['ADR-0061', 'ADR-0063', 'ADR-0064'])
+      expect(received[0].body).not.toContain('ADR-0060')
+    })
+
+    test('a rule covering exactly 5 of 10 files is sent', async () => {
+      const result = await publishWide([FIVE])
+      expect(result.status).toBe(0)
+      expect(result.stdout).not.toContain('Left out')
+      const sent: { rules: GraphPublishRule[] } = JSON.parse(received[0].body)
+      expect(sent.rules).toStrictEqual([
+        {
+          adr: 'ADR-0061',
+          rule: 'Rule ADR-0061',
+          class: 'lint-test',
+          checkedBy: 'file:src/b.ts',
+          appliesTo: ['src/c.ts', 'src/d.ts', 'src/e.ts', 'src/f.ts', 'src/g.ts'],
+        },
+      ])
+    })
+
+    test('left-out rules are listed in rules-file order', async () => {
+      const result = await publishWide([EIGHT, FIVE, SIX])
+      expect(result.status).toBe(0)
+      expect(lastLines(result.stdout, 3)).toStrictEqual([
+        'Left out ADR-0062 (Rule ADR-0062): applies to 8 of 10 indexed files, over the repo-wide threshold of 0.5',
+        'Left out ADR-0060 (Rule ADR-0060): applies to 6 of 10 indexed files, over the repo-wide threshold of 0.5',
+        `Published 2 patterns and 1 rule for acme/widgets@${COMMIT}`,
+      ])
+      expect(sentAdrs()).toStrictEqual(['ADR-0061'])
+    })
+
+    test('--repo-wide-threshold 0.9 sends the 6-file rule and leaves out nothing under it', async () => {
+      const result = await publishWide([SIX, EIGHT], ['--repo-wide-threshold', '0.9'])
+      expect(result.status).toBe(0)
+      expect(result.stdout).not.toContain('Left out')
+      expect(sentAdrs()).toStrictEqual(['ADR-0060', 'ADR-0062'])
+    })
+
+    test('--repo-wide-threshold 1 leaves nothing out, and the threshold prints as given', async () => {
+      const atOne = await publishWide([SIX, EIGHT], ['--repo-wide-threshold', '1'])
+      expect(atOne.status).toBe(0)
+      expect(atOne.stdout).not.toContain('Left out')
+      expect(sentAdrs()).toStrictEqual(['ADR-0060', 'ADR-0062'])
+      received = []
+      const atSeven = await publishWide([SIX, EIGHT], ['--repo-wide-threshold', '0.7'])
+      expect(atSeven.status).toBe(0)
+      expect(lastLines(atSeven.stdout, 2)[0]).toBe(
+        'Left out ADR-0062 (Rule ADR-0062): applies to 8 of 10 indexed files, over the repo-wide threshold of 0.7',
+      )
+      expect(sentAdrs()).toStrictEqual(['ADR-0060'])
+    })
+
+    test.each(['0', '1.5', 'abc', '', '-0.5'])(
+      '--repo-wide-threshold %j exits 1 naming the flag and the value, and posts nothing',
+      async (value) => {
+        const result = await publishWide([SIX], ['--repo-wide-threshold', value])
+        expect(result.status).toBe(1)
+        expect(result.stderr).toBe(
+          `--repo-wide-threshold must be a number greater than 0 and at most 1, got ${value}\n`,
+        )
+        expect(result.stdout).toBe('')
+        expect(received).toHaveLength(0)
+      },
+    )
+
+    test('when every rule is left out, rules: [] is posted and the empty-rules warning prints', async () => {
+      const rulesFile = wideRules('all-wide-rules', [SIX, EIGHT])
+      const result = await publish(['--rules', rulesFile], publishEnv(), repo, wideGraphFile)
+      expect(result.status).toBe(0)
+      expect(withoutSkipped(result.stderr)).toBe(
+        `${rulesFile}: no rules; the store's rules for this repository will be replaced with none\n`,
+      )
+      expect(lastLines(result.stdout, 3)).toStrictEqual([
+        'Left out ADR-0060 (Rule ADR-0060): applies to 6 of 10 indexed files, over the repo-wide threshold of 0.5',
+        'Left out ADR-0062 (Rule ADR-0062): applies to 8 of 10 indexed files, over the repo-wide threshold of 0.5',
+        `Published 2 patterns and 0 rules for acme/widgets@${COMMIT}`,
+      ])
+      const sent: { rules: unknown } = JSON.parse(received[0].body)
+      expect(sent.rules).toStrictEqual([])
+    })
+
+    test('without --rules the threshold adds no rules key and no output', async () => {
+      const result = await publish(
+        ['--repo-wide-threshold', '0.9'],
+        publishEnv(),
+        repo,
+        wideGraphFile,
+      )
+      expect(result.status).toBe(0)
+      expect(withoutSkipped(result.stderr)).toBe('')
+      expect(result.stdout).not.toContain('Left out')
+      expect(lastLines(result.stdout, 1)).toStrictEqual([
+        `Published 2 patterns for acme/widgets@${COMMIT}`,
+      ])
+      const sent: Record<string, unknown> = JSON.parse(received[0].body)
+      expect(Object.keys(sent)).toStrictEqual(['repository', 'commit', 'patterns', 'graph'])
+    })
+
+    test('buildPublishRules returns the left-out rules with their covered and indexed counts', () => {
+      expect(
+        buildPublishRules(
+          [wideEntry('ADR-0062', 'src/c.ts'), wideEntry('ADR-0061', 'src/b.ts')],
+          wideGraph,
+        ),
+      ).toStrictEqual({
+        rules: [
+          {
+            adr: 'ADR-0061',
+            rule: 'Rule ADR-0061',
+            class: 'lint-test',
+            checkedBy: 'file:src/b.ts',
+            appliesTo: ['src/c.ts', 'src/d.ts', 'src/e.ts', 'src/f.ts', 'src/g.ts'],
+          },
+        ],
+        leftOut: [{ adr: 'ADR-0062', rule: 'Rule ADR-0062', covered: 8, indexed: 10 }],
+      })
+      expect(DEFAULT_REPO_WIDE_THRESHOLD).toBe(0.5)
+    })
+
+    test('a repo-wide rule over the 500-entry limit is left out rather than failing the publish', () => {
+      const many = Array.from({ length: 1000 }, (_, index) => `src/file-${index}.ts`)
+      const graph: Graph = {
+        version: 1,
+        nodes: ['tests/wide.test.ts', ...many].map((file) => ({
+          path: file,
+          package: null,
+          directive: null,
+          exports: [],
+        })),
+        edges: importsOf('tests/wide.test.ts', many.slice(0, 800)),
+      }
+      const entry = wideEntry('ADR-0065', 'tests/wide.test.ts')
+      expect(buildPublishRules([entry], graph)).toStrictEqual({
+        rules: [],
+        leftOut: [{ adr: 'ADR-0065', rule: 'Rule ADR-0065', covered: 800, indexed: 1001 }],
+      })
+      expect(() => buildPublishRules([entry], graph, undefined, 1)).toThrow(
+        'ADR-0065 (Rule ADR-0065): appliesTo has 800 entries after collapsing, over the limit of 500',
+      )
     })
   })
 
@@ -900,7 +1132,7 @@ describe('opensaas graph publish', () => {
         class: 'lint-test' as const,
         checks: [{ eslint: 'local/many' }],
       }
-      expect(() => buildPublishRules([entry], graph, config)).toThrow(
+      expect(() => buildPublishRules([entry], graph, config, 1)).toThrow(
         'ADR-0042 (Many files): appliesTo has 501 entries after collapsing, over the limit of 500',
       )
       expect(
@@ -908,7 +1140,8 @@ describe('opensaas graph publish', () => {
           [entry],
           { ...graph, nodes: graph.nodes.filter((node) => node.path !== 'src/left-out.ts') },
           config,
-        )[0].appliesTo,
+          1,
+        ).rules[0].appliesTo,
       ).toStrictEqual(['src/'])
     })
   })
@@ -918,6 +1151,9 @@ describe('opensaas graph publish', () => {
       encoding: 'utf-8',
     })
     expect(help.stdout).toContain('--rules <file>')
+    expect(help.stdout.replace(/\s+/g, ' ')).toContain(
+      '--repo-wide-threshold <fraction> With --rules, leave out a rule that applies to more than this share of the indexed files (default: "0.5")',
+    )
     expect(help.stdout.replace(/\s+/g, ' ')).toContain(
       '{ adr, rule, class, checks: [{ eslint: <rule id> } | { file: <repo path> }] }',
     )
