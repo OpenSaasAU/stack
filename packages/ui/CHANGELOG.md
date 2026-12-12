@@ -1,5 +1,11 @@
 # @opensaas/stack-ui
 
+## 0.44.0-alpha.15
+
+### Patch Changes
+
+- [#2728](https://github.com/OpenSaasAU/stack/pull/2728) [`778bbad`](https://github.com/OpenSaasAU/stack/commit/778bbad77fb79791992a17ba03569f0fe7489470) Thanks [@borisno2](https://github.com/borisno2)! - A list page past the last one now clamps to the last page instead of showing the empty state.
+
 ## 0.44.0-alpha.14
 
 ### Patch Changes
