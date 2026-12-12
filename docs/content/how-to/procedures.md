@@ -173,6 +173,57 @@ A database error that reaches a procedure maps to one of three codes, the same o
 - A serialization failure is `RETRY` (409): the transaction that lost the race was rolled back, and nothing runs the call again for you.
 - Any other database error is `INTERNAL` (500): a foreign-key or NOT NULL violation, schema drift, `ColumnLimitExceeded` (an include of lists too wide for one query), or a statement timeout. Its message reaches no client, and the error goes to `onUnexpectedError` (`onUnexpectedProcedureError` on the MCP handler) with the procedure's name. `connect` checks that the target is reachable before it writes, so a foreign-key violation that reaches the database is a fault in the application or its schema, not in the caller's input.
 
+## Call from another origin
+
+A page on another origin can call the host only when the host opts in to CORS. Every call is a JSON `POST`, so the browser sends an `OPTIONS` preflight first. Pass `cors: true`, list the page's origin in `allowedOrigins`, and mount the handler for `OPTIONS` as well as `POST`:
+
+```typescript
+// lib/server.ts
+import { createProcedureHandler } from '@opensaas/stack-core/procedures'
+import { config, getContext } from '@/.opensaas/context'
+import { getSessionFromHeaders } from '@/lib/auth'
+import { procedures } from '@/lib/procedures'
+
+export const handleProcedureRequest = createProcedureHandler({
+  procedures,
+  config: await config,
+  getContext,
+  getSession: (request) => getSessionFromHeaders(request.headers),
+  allowedOrigins: ['https://app.example.com', 'https://admin.example.com'],
+  cors: true,
+})
+```
+
+```typescript
+// app/api/procedures/[name]/route.ts
+import { handleProcedureRequest } from '@/lib/server'
+
+export const POST = handleProcedureRequest
+export const OPTIONS = handleProcedureRequest
+```
+
+On the other origin, give the client the host's absolute URL and send the cookie:
+
+```typescript
+'use client'
+
+import { createProcedureClient } from '@opensaas/stack-core/procedures/client'
+import type { procedures } from '@/lib/procedures'
+
+export const callProcedure = createProcedureClient<typeof procedures>({
+  baseUrl: 'https://api.example.com/api/procedures',
+  credentials: 'include',
+})
+```
+
+With `cors: true`, the host answers a preflight from a listed origin for a procedure exposed to `'web'` with 204, `Access-Control-Allow-Methods: POST` and `Access-Control-Allow-Headers: content-type`. Every answer to a listed origin, the preflight included, carries `Access-Control-Allow-Origin` naming that origin, `Access-Control-Allow-Credentials: true` and `Vary: Origin`.
+
+A request from an origin not in `allowedOrigins`, or with no `Origin`, gets no CORS headers and the answer it got before: 405 for a preflight, so the browser blocks the call, and `DENIED` for a cookie request. An unknown name and one not exposed to `'web'` are the same 404 on `OPTIONS` as on `POST`. `allowedOrigins` is both the list of origins a cookie is accepted from and the list a cross-origin page may read answers from, so there is one list to keep.
+
+Without `cors`, the default, the host answers `OPTIONS` with 405 and sends no `Access-Control-*` headers, exactly as before, and an application that needs cross-origin calls answers the preflight and adds the headers itself. Without CORS, every call from another origin resolves to a `'transport'` failure with reason `'network'`.
+
+The session cookie must reach the host. A page on another site sends it only when the cookie's `SameSite` attribute allows a cross-site request, and the browser's third-party cookie settings may block it regardless; origins on the same site, such as two subdomains, are not affected.
+
 ## The lint guardrails
 
 The auth template's `eslint.config.js` adds three rules, run by `pnpm lint` over every TypeScript and JavaScript source file (`.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs`):
