@@ -4,8 +4,11 @@ import type { AccessControlledDB } from '../access/types.js'
 import type { StackContext } from '../types/context.js'
 import {
   createProcedureClient,
+  type ProcedureArgsFor,
   type ProcedureClientResultOf,
   type ProcedureInputOf,
+  type ProcedureNameIsAUnion,
+  type ProcedureNameOf,
   type ProcedureTransportFailure,
 } from './client.js'
 import { createProcedureBuilder, type ProcedureRegistry } from './procedure.js'
@@ -168,6 +171,34 @@ describe('the procedure client types', () => {
     await call(name, { slotId: 'a' })
     if (name === 'book') await call(name, { slotId: 'a' })
     else await call(name)
+  })
+
+  test('a union name is answered with a parameter that names the cause', async () => {
+    expectTypeOf<ProcedureArgsFor<typeof registry, 'book' | 'ping'>>().toEqualTypeOf<
+      [nameIsAUnion: ProcedureNameIsAUnion]
+    >()
+    const either = (pick: boolean): 'book' | 'ping' => (pick ? 'book' : 'ping')
+    await call(
+      either(false),
+      // @ts-expect-error the explanation is not a value a caller can pass
+      'The name is a union of procedure names: narrow it to one procedure before the call',
+    )
+  })
+
+  test('a generic wrapper forwards the name and the arguments', async () => {
+    const callLogged = <N extends ProcedureNameOf<typeof registry>>(
+      name: N,
+      ...args: ProcedureArgsFor<typeof registry, N>
+    ) => call(name, ...args)
+
+    expectTypeOf(callLogged('book', { slotId: 'a' })).resolves.toEqualTypeOf<
+      ProcedureClientResultOf<typeof book>
+    >()
+    await callLogged('ping')
+    // @ts-expect-error book requires its input
+    await callLogged('book')
+    // @ts-expect-error the input is typed for the name
+    await callLogged('book', { slot: 'a' })
   })
 
   test('a registry type whose names are any string leaves no name callable', async () => {

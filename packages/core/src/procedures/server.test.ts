@@ -677,6 +677,33 @@ describe('createServerCaller', () => {
     })
   })
 
+  describe('the registry snapshot', () => {
+    test('a procedure added to the registry after the caller is created is not callable', async () => {
+      const late: Record<string, ProcedureRegistry<Ctx>[string]> = {}
+      Object.defineProperty(late, 'hidden', { value: whoAmI, enumerable: false })
+      const caller = createServerCaller({
+        procedures: late,
+        getContext: async (session?: Session) => database.context(session),
+        getSession,
+        onUnexpectedError,
+      })
+      late.whoAmI = whoAmI
+
+      const internal = { success: false, error: { code: 'INTERNAL', message: 'Internal error' } }
+      const added: unknown = await asRequest({ userId: 'ada' }, () =>
+        Reflect.apply(caller.call, undefined, ['whoAmI', {}]),
+      )
+      const hidden: unknown = await asRequest({ userId: 'ada' }, () =>
+        Reflect.apply(caller.call, undefined, ['hidden', {}]),
+      )
+      expect(added).toEqual(internal)
+      expect(hidden).toEqual(internal)
+      expect(getSession).not.toHaveBeenCalled()
+      expect(onUnexpectedError).toHaveBeenCalledWith(expect.any(ProcedureHostError), 'whoAmI')
+      expect(onUnexpectedError).toHaveBeenCalledWith(expect.any(ProcedureHostError), 'hidden')
+    })
+  })
+
   describe('the session', () => {
     test('is resolved from the server for each call and carries a human actor', async () => {
       const result = await asRequest({ userId: 'ada' }, () =>

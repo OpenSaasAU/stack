@@ -1,3 +1,4 @@
+import { createServer } from 'node:http'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import * as z from 'zod'
 import type { AccessControlledDB, Session } from '../access/types.js'
@@ -445,6 +446,64 @@ describe('createProcedureClient', () => {
       error: { code: 'transport', reason: 'network', message: 'Failed to fetch' },
     })
     expect(send).toHaveBeenCalledTimes(1)
+  })
+
+  test('a fetch that resolves to no response is a network transport failure, never a rejection', async () => {
+    for (const send of [vi.fn(), vi.fn().mockResolvedValue(null)]) {
+      const outcome = client(undefined, { fetch: send })('ping', {})
+      await expect(outcome).resolves.toMatchObject({
+        success: false,
+        error: { code: 'transport', reason: 'network' },
+      })
+      expect(send).toHaveBeenCalledTimes(1)
+    }
+  })
+
+  test('a name that is not a string is unsent, never a rejection', async () => {
+    const send = vi.fn(browser())
+    const call = client(undefined, { fetch: send })
+    for (const name of [Symbol('ping'), 7, undefined]) {
+      const outcome: Promise<unknown> = Reflect.apply(call, undefined, [name, {}])
+      await expect(outcome).resolves.toEqual({
+        success: false,
+        error: {
+          code: 'transport',
+          reason: 'unsent',
+          message: `A ${typeof name} is not a procedure name`,
+        },
+      })
+    }
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  test('a redirect is not followed: the POST is sent once and the call is a network failure', async () => {
+    const received: string[] = []
+    const server = createServer((request, response) => {
+      received.push(`${request.method ?? ''} ${request.url ?? ''}`)
+      if (request.url === '/api/procedures/ping') {
+        response.writeHead(307, { location: '/moved/ping' })
+        response.end()
+        return
+      }
+      response.writeHead(200, { 'content-type': 'application/json' })
+      response.end('{"success":true,"data":{"signedIn":false}}')
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    try {
+      const address = server.address()
+      if (address === null || typeof address === 'string') throw new Error('No port')
+      const { port } = address
+      const call = createProcedureClient<Registry>({
+        baseUrl: `http://127.0.0.1:${port}/api/procedures`,
+      })
+      expect(await call('ping', {})).toMatchObject({
+        success: false,
+        error: { code: 'transport', reason: 'network' },
+      })
+      expect(received).toEqual(['POST /api/procedures/ping'])
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+    }
   })
 
   test('a response whose body cannot be read is a network transport failure', async () => {

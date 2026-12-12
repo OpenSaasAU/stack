@@ -2,6 +2,7 @@ import * as z from 'zod'
 import type { ListConfig, OpenSaasConfig, McpCustomTool } from '../config/types.js'
 import { getPluginData } from '../config/plugin-engine.js'
 import { assertNoDefaultWriteTools } from '../config/mcp-default-tools.js'
+import { assertUniqueMcpToolNames } from '../config/mcp-tool-names.js'
 import type { AccessContext } from '../access/types.js'
 import { engineContextOf, type AnyStackContext } from '../context/engine-context.js'
 import { classifyRowIndependentCreateAccess } from '../access/field-access.js'
@@ -116,8 +117,8 @@ export function mcpContextSession(session: McpSession): McpContextSession {
   return cleaned
 }
 
-function getPluginMcpTools(config: OpenSaasConfig): McpCustomTool[] {
-  return getPluginData<McpCustomTool[]>(config, '__mcpTools') ?? []
+function snapshotPluginMcpTools(config: OpenSaasConfig): readonly McpCustomTool[] {
+  return Object.freeze([...(getPluginData<McpCustomTool[]>(config, '__mcpTools') ?? [])])
 }
 
 type CrudOperation = 'query' | 'create' | 'update' | 'delete'
@@ -267,7 +268,9 @@ export interface McpProcedureHandlerOptions<C extends McpProcedureContext> {
    * The registry is checked when the handlers are created, exactly as the
    * HTTP host checks it, and an MCP-exposed procedure whose input is not a
    * JSON object at the top level is refused, since a tool's arguments are one
-   * JSON object.
+   * JSON object. The handlers serve a copy of the registry's own enumerable
+   * entries taken then, and of the config's plugin tools, so a procedure or
+   * plugin tool added afterwards is neither listed nor callable.
    */
   procedures: ProcedureRegistry<C>
   /**
@@ -328,6 +331,8 @@ export function createMcpHandlers(
   assertNoDefaultWriteTools(config)
   assertListMembersResolve(config)
 
+  const pluginTools = snapshotPluginMcpTools(config)
+  assertUniqueMcpToolNames(config)
   const procedureTools = mcpProcedureTools<McpProcedureContext>(options.procedures, config)
   const reportProcedureError = procedureErrorReporter(options.onUnexpectedProcedureError)
 
@@ -420,7 +425,14 @@ export function createMcpHandlers(
                 session.scopes ?? [],
                 reportProcedureError,
               )
-        return await handleToolsList(config, context, session, procedureToolList, body.id)
+        return await handleToolsList(
+          config,
+          context,
+          session,
+          pluginTools,
+          procedureToolList,
+          body.id,
+        )
       }
 
       if (body.method === 'tools/call') {
@@ -438,7 +450,7 @@ export function createMcpHandlers(
           })
           return createToolResultResponse(result, body.id)
         }
-        return await handleToolsCall(body.params, session, config, getContext, body.id)
+        return await handleToolsCall(body.params, session, config, pluginTools, getContext, body.id)
       }
 
       return new Response(
@@ -586,6 +598,7 @@ async function handleToolsList(
   config: OpenSaasConfig,
   context: AccessContext,
   session: McpSession,
+  pluginTools: readonly McpCustomTool[],
   procedureTools: readonly McpTool[],
   id?: number | string,
 ): Promise<Response> {
@@ -742,7 +755,7 @@ async function handleToolsList(
     }
   }
 
-  for (const pluginTool of getPluginMcpTools(config)) {
+  for (const pluginTool of pluginTools) {
     if (missingScopes(session, pluginTool.scopes ?? []).length > 0) continue
     tools.push({
       name: pluginTool.name,
@@ -770,6 +783,7 @@ async function handleToolsCall(
   params: any,
   session: McpSession,
   config: OpenSaasConfig,
+  pluginTools: readonly McpCustomTool[],
   getContext: (session?: ContextSession) => Promise<AccessContext>,
   id?: number | string,
 ): Promise<Response> {
@@ -797,7 +811,7 @@ async function handleToolsCall(
     return await handleCrudTool(toolKey, operation, toolArgs, session, config, getContext, id)
   }
 
-  return await handleCustomTool(toolName, toolArgs, session, config, getContext, id)
+  return await handleCustomTool(toolName, toolArgs, session, config, pluginTools, getContext, id)
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -1112,6 +1126,7 @@ async function handleCustomTool(
   args: any,
   session: McpSession,
   config: OpenSaasConfig,
+  pluginTools: readonly McpCustomTool[],
   getContext: (session?: ContextSession) => Promise<AccessContext>,
   id?: number | string,
 ): Promise<Response> {
@@ -1139,7 +1154,7 @@ async function handleCustomTool(
       id,
     )
   }
-  customTool ??= getPluginMcpTools(config).find((t) => t.name === toolName)
+  customTool ??= pluginTools.find((t) => t.name === toolName)
 
   if (!customTool) {
     return createErrorResponse(`Unknown tool: ${toolName}`, id)

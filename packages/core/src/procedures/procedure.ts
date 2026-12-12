@@ -92,7 +92,9 @@ export interface ProcedureContext<
   /**
    * Run `fn` inside one transaction; a throw anywhere in it, a declared
    * failure included, rolls every write in it back, and a declared failure
-   * `fn` returns is treated as thrown. `run` opens no
+   * that is `fn`'s direct result is treated as thrown. One nested in what
+   * `fn` returns, such as an element of `Promise.all([…])`, is not, and the
+   * transaction commits. `run` opens no
    * transaction of its own, so work that must not hold row locks (an SMS, a
    * model call) sits outside this callback. The transaction runs at Read
    * Committed and takes no options; a concurrency-sensitive rule takes a row
@@ -123,9 +125,11 @@ export interface ProcedureRunArgs<
   context: ProcedureContext<C, Tx>
   /**
    * Constructs one of the procedure's declared failures. **Throw** what it
-   * returns: `throw fail('SLOT_FULL')`. One returned from `run` or from a
-   * `context.transaction` callback is treated as thrown. A code the procedure
-   * does not declare is a compile error.
+   * returns: `throw fail('SLOT_FULL')`. One that is the direct result of
+   * `run` or of a `context.transaction` callback is treated as thrown; one
+   * nested in what they return, such as an element of `Promise.all([…])` or a
+   * property of an object, is not, and the call succeeds. A code the
+   * procedure does not declare is a compile error.
    */
   fail: ProcedureFail<TCode>
 }
