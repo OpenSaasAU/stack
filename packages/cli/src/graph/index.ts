@@ -13,12 +13,19 @@ export type {
 } from './pattern.js'
 export {
   buildPublishPayload,
+  DEFAULT_REPO_WIDE_THRESHOLD,
   buildPublishRules,
   collapseAppliesTo,
   postPublishPayload,
 } from './publish.js'
 export { loadEslintConfig } from './eslint-config.js'
 export type { EslintConfig } from './eslint-config.js'
-export type { GraphPublishPattern, GraphPublishPayload, GraphPublishRule } from './publish.js'
+export type {
+  GraphPublishPattern,
+  GraphPublishPayload,
+  GraphPublishRule,
+  LeftOutRule,
+  PublishRules,
+} from './publish.js'
 export { formatCheckedBy, readRulesFile } from './rules-file.js'
 export type { RuleCheck, RuleClass, RulesFileEntry } from './rules-file.js'

@@ -12,6 +12,7 @@ import {
 import type { Graph } from '../graph/index-repo.js'
 import { loadEslintConfig } from '../graph/eslint-config.js'
 import {
+  DEFAULT_REPO_WIDE_THRESHOLD,
   buildPublishPayload,
   buildPublishRules,
   needsEslintConfig,
@@ -83,12 +84,24 @@ export interface GraphPublishOptions {
   repository?: string
   rules?: string
   eslintConfig?: string
+  repoWideThreshold?: string
 }
 
 const REPOSITORY = /^[\w.-]+\/[\w.-]+$/
 
 function nonEmpty(...values: (string | undefined)[]): string | undefined {
   return values.find((value) => value !== undefined && value !== '')
+}
+
+function repoWideThreshold(value: string | undefined): number {
+  if (value === undefined) return DEFAULT_REPO_WIDE_THRESHOLD
+  const threshold = Number(value)
+  if (value.trim() === '' || !Number.isFinite(threshold) || threshold <= 0 || threshold > 1) {
+    throw new GraphCommandError(
+      `--repo-wide-threshold must be a number greater than 0 and at most 1, got ${value}`,
+    )
+  }
+  return threshold
 }
 
 function headCommit(): string {
@@ -111,6 +124,7 @@ export async function graphPublishCommand(
   patternsPath: string,
   options: GraphPublishOptions = {},
 ): Promise<void> {
+  const threshold = repoWideThreshold(options.repoWideThreshold)
   const url = nonEmpty(options.url, process.env.OPENSAAS_GRAPH_PUBLISH_URL)
   if (!url) {
     throw new GraphCommandError('No publish URL: pass --url or set OPENSAAS_GRAPH_PUBLISH_URL')
@@ -137,8 +151,15 @@ export async function graphPublishCommand(
       ? await loadEslintConfig(options.eslintConfig, process.cwd())
       : undefined
   const { graph, reports } = await runPatternFiles(graphFile, patternsPath)
-  const rules = entries === undefined ? undefined : buildPublishRules(entries, graph, eslint)
+  const built =
+    entries === undefined ? undefined : buildPublishRules(entries, graph, eslint, threshold)
+  const rules = built?.rules
   process.stdout.write(formatReports(reports))
+  for (const left of built?.leftOut ?? []) {
+    process.stdout.write(
+      `Left out ${left.adr} (${left.rule}): applies to ${left.covered} of ${left.indexed} indexed files, over the repo-wide threshold of ${threshold}\n`,
+    )
+  }
   if (options.rules !== undefined && rules?.length === 0) {
     process.stderr.write(
       `${options.rules}: no rules; the store's rules for this repository will be replaced with none\n`,
@@ -218,6 +239,11 @@ export function createGraphCommand(): Command {
     .option(
       '--eslint-config <file>',
       'The ESLint flat config an { eslint } check reads, else eslint.config.js, .mjs or .cjs in the working directory',
+    )
+    .option(
+      '--repo-wide-threshold <fraction>',
+      'With --rules, leave out a rule that applies to more than this share of the indexed files',
+      String(DEFAULT_REPO_WIDE_THRESHOLD),
     )
     .addHelpText(
       'after',
