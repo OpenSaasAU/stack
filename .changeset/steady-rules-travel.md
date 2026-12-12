@@ -25,4 +25,4 @@ The payload gains `rules: [{ adr, rule, class, checkedBy, appliesTo }]`. `checke
 
 The ESLint config comes from `--eslint-config <file>`, else `eslint.config.js`, `.mjs` or `.cjs` in the working directory, and is imported only when a rule has an ESLint check. `eslint.config.ts` is not supported.
 
-A malformed rules file fails the publish before anything is sent, naming the entry and the field. Without `--rules` the payload has no `rules` key, so the store keeps the rules it has. `GraphPublishRule` and the rules-file types are exported from `@opensaas/stack-cli/graph`.
+A malformed rules file fails the publish before anything is sent, naming the entry and the field. A rules file of `[]` sends `rules: []`, replacing the store's rules with none, and prints a warning to stderr naming the file. Without `--rules` the payload has no `rules` key, so the store keeps the rules it has. `GraphPublishRule` and the rules-file types are exported from `@opensaas/stack-cli/graph`.

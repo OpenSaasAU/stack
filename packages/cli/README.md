@@ -274,6 +274,10 @@ block enables fails the publish. A rule's `appliesTo` is sorted, with a director
 written as `dir/` when every indexed file under it is covered; more than 500
 entries fails the publish naming the rule.
 
+A rules file of `[]` sends `rules: []`, which replaces the store's rules for the
+repository with none. The publish prints `<file>: no rules; the store's rules for
+this repository will be replaced with none` to stderr and carries on.
+
 An edge's `names` are the exported names the importer uses. A dynamic import
 records them when it is destructured (`const { a, b: c } = await import('x')`
 gives `a`, `b`), read in a `.then` callback (`import('x').then(({ a }) => a)`),

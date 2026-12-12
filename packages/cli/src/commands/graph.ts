@@ -139,6 +139,11 @@ export async function graphPublishCommand(
   const { graph, reports } = await runPatternFiles(graphFile, patternsPath)
   const rules = entries === undefined ? undefined : buildPublishRules(entries, graph, eslint)
   process.stdout.write(formatReports(reports))
+  if (options.rules !== undefined && rules?.length === 0) {
+    process.stderr.write(
+      `${options.rules}: no rules; the store's rules for this repository will be replaced with none\n`,
+    )
+  }
   await postPublishPayload(
     url,
     token,
