@@ -5,25 +5,5 @@
       "args": ["mcp", "start"],
       "disabled": false
     }
-  },
-  "hooks": {
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "mcp_tool",
-            "server": "Software_Factory",
-            "tool": "start_spec_session",
-            "input": {
-              "repository": "OpenSaasAU/stack",
-              "spec": "2730",
-              "sessionId": "${session_id}"
-            },
-            "once": true,
-            "onFailure": "continue"
-          }
-        ]
-      }
-    ]
   }
 }
