@@ -12,8 +12,10 @@ import {
   collapseAppliesTo,
   type EslintConfig,
   type Graph,
+  type GraphEdge,
   type GraphPublishPayload,
   type GraphPublishRule,
+  type ResolutionKind,
   type RuleClass,
 } from '../../src/graph/index.js'
 
@@ -25,6 +27,8 @@ const repo = path.join(scratch, 'repo')
 const eslintRepo = path.join(scratch, 'eslint-repo')
 const patterns = path.join(scratch, 'patterns')
 const graphFile = path.join(scratch, 'graph.json')
+const testedRepo = path.join(scratch, 'tested-repo')
+const testedGraphFile = path.join(scratch, 'tested-graph.json')
 const loadLog = path.join(scratch, 'loaded.log')
 const hook = path.join(scratch, 'record-loads.mjs')
 
@@ -127,6 +131,7 @@ function publish(
   args: string[],
   env: Record<string, string> = {},
   cwd: string = repo,
+  graph: string = graphFile,
 ): Promise<RunResult> {
   const inherited = Object.fromEntries(
     Object.entries(process.env).filter(
@@ -142,7 +147,7 @@ function publish(
         cliEntry,
         'graph',
         'publish',
-        graphFile,
+        graph,
         patterns,
         ...args,
       ],
@@ -177,6 +182,18 @@ beforeAll(async () => {
     graphFile,
   ])
   expect(indexed.status).toBe(0)
+  fs.cpSync(path.join(here, 'fixtures', 'workspace'), testedRepo, { recursive: true })
+  fs.cpSync(path.join(here, 'fixtures', 'tested'), testedRepo, { recursive: true })
+  fs.cpSync(path.join(here, 'fixtures', 'eslint'), testedRepo, { recursive: true })
+  const testedIndexed = spawnSync(process.execPath, [
+    cliEntry,
+    'graph',
+    'index',
+    testedRepo,
+    '--out',
+    testedGraphFile,
+  ])
+  expect(testedIndexed.status).toBe(0)
 
   server = createServer((req, res) => {
     const chunks: Buffer[] = []
@@ -431,7 +448,7 @@ describe('opensaas graph publish', () => {
           adr: 'ADR-0088',
           rule: 'No code comments',
           class: 'lint-test',
-          checks: [{ eslint: 'local/apps-only' }, { file: 'scripts/check-comments.test.ts' }],
+          checks: [{ eslint: 'local/apps-only' }, { file: 'apps/web/src/lib/slug.ts' }],
         },
         { adr: 'ADR-0031', rule: 'Reviewed by a person', class: 'not code', checks: [] },
       ]),
@@ -446,7 +463,7 @@ describe('opensaas graph publish', () => {
         adr: 'ADR-0088',
         rule: 'No code comments',
         class: 'lint-test',
-        checkedBy: 'eslint:local/apps-only, file:scripts/check-comments.test.ts',
+        checkedBy: 'eslint:local/apps-only, file:apps/web/src/lib/slug.ts',
         appliesTo: [
           'apps/web/src/lib/',
           'apps/web/src/loaders.ts',
@@ -689,6 +706,133 @@ describe('opensaas graph publish', () => {
         `${path.join(typescript, 'eslint.config.ts')}: a TypeScript ESLint config is not supported; use eslint.config.js, .mjs or .cjs\n`,
       )
       expect(received).toHaveLength(0)
+    })
+  })
+
+  describe('--rules with file checks', () => {
+    function edgeFrom(from: string, resolution: ResolutionKind, to: string | null): GraphEdge {
+      return {
+        from,
+        specifier: to ?? 'gone',
+        kind: 'static',
+        names: [],
+        resolution,
+        to,
+        package: null,
+      }
+    }
+
+    function fileRules(name: string, rules: { adr: string; checks: unknown[] }[]): string {
+      const file = path.join(scratch, `${name}.json`)
+      fs.writeFileSync(
+        file,
+        JSON.stringify(
+          rules.map(({ adr, checks }) => ({
+            adr,
+            rule: `Rule ${adr}`,
+            class: 'lint-test',
+            checks,
+          })),
+        ),
+      )
+      return file
+    }
+
+    async function sentAppliesTo(rules: { adr: string; checks: unknown[] }[]): Promise<string[][]> {
+      const result = await publish(
+        ['--rules', fileRules('file-rules', rules)],
+        publishEnv(),
+        testedRepo,
+        testedGraphFile,
+      )
+      expect(withoutSkipped(result.stderr)).toBe('')
+      expect(result.status).toBe(0)
+      expect(received).toHaveLength(1)
+      const sent: { rules: GraphPublishRule[] } = JSON.parse(received[0].body)
+      return sent.rules.map((rule) => rule.appliesTo)
+    }
+
+    test('a test file applies to the repository files it imports, one hop, without packages, builtins or itself', async () => {
+      expect(
+        await sentAppliesTo([
+          { adr: 'ADR-0050', checks: [{ file: 'apps/web/src/checks/widget.check.ts' }] },
+        ]),
+      ).toStrictEqual([
+        ['apps/web/src/lib/slug.ts', 'apps/web/src/main.ts', 'apps/web/src/utils/math.ts'],
+      ])
+    })
+
+    test('a rule with an ESLint and a file check applies to the union', async () => {
+      expect(
+        await sentAppliesTo([
+          {
+            adr: 'ADR-0051',
+            checks: [{ eslint: 'local/kit-only' }, { file: 'apps/web/src/checks/widget.check.ts' }],
+          },
+        ]),
+      ).toStrictEqual([
+        [
+          'apps/web/src/lib/slug.ts',
+          'apps/web/src/main.ts',
+          'apps/web/src/utils/math.ts',
+          'libs/kit/src/browser-safe.ts',
+          'libs/kit/src/format.ts',
+        ],
+      ])
+    })
+
+    test('a file that imports nothing in the repository applies to nothing', async () => {
+      expect(
+        await sentAppliesTo([
+          { adr: 'ADR-0052', checks: [{ file: 'apps/web/src/utils/round.ts' }] },
+        ]),
+      ).toStrictEqual([[]])
+    })
+
+    test('a path not in the graph exits 1 naming it and the adr, and posts nothing', async () => {
+      const result = await publish(
+        [
+          '--rules',
+          fileRules('missing-file-rules', [
+            { adr: 'ADR-0050', checks: [{ file: 'apps/web/src/checks/widget.check.ts' }] },
+            { adr: 'ADR-0053', checks: [{ file: 'scripts/check-comments.test.ts' }] },
+          ]),
+        ],
+        publishEnv(),
+        testedRepo,
+        testedGraphFile,
+      )
+      expect(result.status).toBe(1)
+      expect(withoutSkipped(result.stderr)).toBe(
+        'ADR-0053: scripts/check-comments.test.ts is not a file in the graph\n',
+      )
+      expect(result.stdout).toBe('')
+      expect(received).toHaveLength(0)
+    })
+
+    test('workspace edges count, unresolved edges and a second hop do not', () => {
+      const graph: Graph = {
+        version: 1,
+        nodes: ['tests/a.test.ts', 'src/one.ts', 'src/two.ts', 'pkg/three.ts', 'pkg/four.ts'].map(
+          (file) => ({ path: file, package: null, directive: null, exports: [] }),
+        ),
+        edges: [
+          edgeFrom('tests/a.test.ts', 'workspace', 'pkg/three.ts'),
+          edgeFrom('tests/a.test.ts', 'unresolved', null),
+          edgeFrom('tests/a.test.ts', 'local', 'src/one.ts'),
+          edgeFrom('src/one.ts', 'local', 'src/two.ts'),
+        ],
+      }
+      const entry = {
+        adr: 'ADR-0054',
+        rule: 'Workspace',
+        class: 'lint-test' as const,
+        checks: [{ file: 'tests/a.test.ts' }],
+      }
+      expect(buildPublishRules([entry], graph)[0].appliesTo).toStrictEqual([
+        'pkg/three.ts',
+        'src/one.ts',
+      ])
     })
   })
 
