@@ -809,6 +809,10 @@ orders[0].lineItems // not there — `needs` is private plumbing, not an implici
 
 See `docs/adr/0025-a-computed-field-declares-the-relations-it-needs.md`, `docs/adr/0051-declared-dependencies-are-an-emitted-one-hop-set.md`, `docs/adr/0085-the-object-form-of-needs-reaches-any-depth.md`, and the "Declared dependency" / "Declared dependency set" / "Session-relative value" glossary entries in `CONTEXT.md`.
 
+### A plugin extending a list's `mcp` (ADR-0103)
+
+`extendList` merges `mcp` per key (`src/config/merge-list-mcp.ts`). A plugin fills `mcp.enabled`, `mcp.tools.*` and `mcp.scopes.*` keys the list leaves unset; restating a key at the same value is a no-op (scopes compare as sets), and a different value throws naming the plugin, the list and the key, because what a list exposes over MCP belongs to whoever set it first. `mcp.customTools` is concatenated, the list's own first, and a tool name used twice, on the list or within the extension, throws. A new `ListMcpConfig`, `McpToolsConfig` or `McpScopesConfig` key fails to compile there until it is given a merge rule.
+
 ### A plugin writing its own column (ADR-0068)
 
 A plugin writing a field it computes and application code is denied — an
