@@ -835,6 +835,30 @@ describe('procedures as MCP tools', () => {
       expect(late.error).toEqual({ code: -32603, message: 'Unknown tool: latePluginTool' })
     })
 
+    test("a list custom tool added under a procedure's name lists only the procedure", async () => {
+      const config = schemaConfig()
+      const post = config.lists.Post
+      const note = config.lists.Note
+      if (post === undefined || note === undefined) throw new Error('lists missing')
+      const customTools: McpCustomTool[] = [lateTool('earlyListTool')]
+      post.mcp = { customTools }
+      const { POST } = handlers(registry, config)
+      customTools.push(lateTool('whoAmI'), lateTool('lateListTool'))
+      note.mcp = { customTools: [lateTool('lateNoteTool')] }
+
+      const names = await namesFrom(POST)
+      expect(names).toContain('earlyListTool')
+      expect(names.filter((name) => name === 'whoAmI')).toEqual(['whoAmI'])
+      expect(names).not.toContain('lateListTool')
+      expect(names).not.toContain('lateNoteTool')
+      for (const name of ['lateListTool', 'lateNoteTool']) {
+        const body = await send(POST, 'tools/call', { name, arguments: {} })
+        expect(body.error).toEqual({ code: -32603, message: `Unknown tool: ${name}` })
+      }
+      const early = await send(POST, 'tools/call', { name: 'earlyListTool', arguments: {} })
+      expect(early.error).toBeUndefined()
+    })
+
     test('a plugin tool registered before the handlers is listed and checked', async () => {
       const config = schemaConfig()
       config._pluginData = { __mcpTools: [lateTool('earlyPluginTool')] }
