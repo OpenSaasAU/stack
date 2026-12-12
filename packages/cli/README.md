@@ -261,6 +261,19 @@ gzipped body. Its type is `GraphPublishPayload` from `@opensaas/stack-cli/graph`
 `graph` has the shape `graph index` writes, with every edge whose `resolution` is
 `package` or `builtin` left out. Each edge keeps its imported `names`.
 
+With `--rules <file>`, a rule checked by `{ "eslint": "<rule id>" }` applies to the
+indexed files ESLint checks with that id. The flat config comes from
+`--eslint-config <file>`, else `eslint.config.js`, `.mjs` or `.cjs` in the working
+directory, and is imported only when some rule has an ESLint check;
+`eslint.config.ts` is not supported. Each block enabling the id contributes the
+files matching its `files` (every indexed file when it has none), minus its own
+`ignores` and every global-ignores block. A block's `basePath` scopes it: only
+files under that path count, and its globs match relative to it. A later block setting the id to `off`
+takes its files away, and a still later one enabling it adds them back. An id no
+block enables fails the publish. A rule's `appliesTo` is sorted, with a directory
+written as `dir/` when every indexed file under it is covered; more than 500
+entries fails the publish naming the rule.
+
 An edge's `names` are the exported names the importer uses. A dynamic import
 records them when it is destructured (`const { a, b: c } = await import('x')`
 gives `a`, `b`), read in a `.then` callback (`import('x').then(({ a }) => a)`),

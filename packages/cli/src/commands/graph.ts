@@ -10,7 +10,13 @@ import {
   type PatternReport,
 } from '../graph/pattern.js'
 import type { Graph } from '../graph/index-repo.js'
-import { buildPublishPayload, buildPublishRules, postPublishPayload } from '../graph/publish.js'
+import { loadEslintConfig } from '../graph/eslint-config.js'
+import {
+  buildPublishPayload,
+  buildPublishRules,
+  needsEslintConfig,
+  postPublishPayload,
+} from '../graph/publish.js'
 import { readRulesFile } from '../graph/rules-file.js'
 
 class GraphCommandError extends Error {}
@@ -76,6 +82,7 @@ export interface GraphPublishOptions {
   token?: string
   repository?: string
   rules?: string
+  eslintConfig?: string
 }
 
 const REPOSITORY = /^[\w.-]+\/[\w.-]+$/
@@ -125,9 +132,13 @@ export async function graphPublishCommand(
   }
   const commit = nonEmpty(process.env.GITHUB_SHA) ?? headCommit()
   const entries = options.rules === undefined ? undefined : readRulesFile(options.rules)
+  const eslint =
+    entries !== undefined && needsEslintConfig(entries)
+      ? await loadEslintConfig(options.eslintConfig, process.cwd())
+      : undefined
   const { graph, reports } = await runPatternFiles(graphFile, patternsPath)
+  const rules = entries === undefined ? undefined : buildPublishRules(entries, graph, eslint)
   process.stdout.write(formatReports(reports))
-  const rules = entries === undefined ? undefined : buildPublishRules(entries, graph)
   await postPublishPayload(
     url,
     token,
@@ -198,6 +209,10 @@ export function createGraphCommand(): Command {
     .option(
       '--rules <file>',
       'A JSON array of rules to send, each { adr, rule, class, checks: [{ eslint: <rule id> } | { file: <repo path> }] }',
+    )
+    .option(
+      '--eslint-config <file>',
+      'The ESLint flat config an { eslint } check reads, else eslint.config.js, .mjs or .cjs in the working directory',
     )
     .addHelpText(
       'after',
