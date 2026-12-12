@@ -455,6 +455,7 @@ describe('opensaas graph publish', () => {
     )
     const result = await publish(['--rules', rulesFile], publishEnv(), eslintRepo)
     expect(result.stderr).not.toMatch(/fail|entry/i)
+    expect(result.stderr).not.toContain('no rules')
     expect(result.status).toBe(0)
     expect(received).toHaveLength(1)
     const sent: { rules: unknown } = JSON.parse(received[0].body)
@@ -491,9 +492,24 @@ describe('opensaas graph publish', () => {
       GITHUB_SHA: COMMIT,
     })
     expect(result.status).toBe(0)
+    expect(withoutSkipped(result.stderr)).toBe('')
     const sent: Record<string, unknown> = JSON.parse(received[0].body)
     expect(Object.keys(sent)).toStrictEqual(['repository', 'commit', 'patterns', 'graph'])
     expect(received[0].body).not.toContain('"rules"')
+  })
+
+  test('an empty rules file warns that the rules will be replaced with none, and still posts rules: []', async () => {
+    const rulesFile = path.join(scratch, 'empty-rules.json')
+    fs.writeFileSync(rulesFile, '[]')
+    const result = await publish(['--rules', rulesFile], publishEnv())
+    expect(result.status).toBe(0)
+    expect(withoutSkipped(result.stderr)).toBe(
+      `${rulesFile}: no rules; the store's rules for this repository will be replaced with none\n`,
+    )
+    expect(received).toHaveLength(1)
+    const sent: { rules: unknown } = JSON.parse(received[0].body)
+    expect(sent.rules).toStrictEqual([])
+    expect(result.stdout).toContain(`Published 2 patterns and 0 rules for acme/widgets@${COMMIT}`)
   })
 
   test('a malformed rules file exits 1 naming the entry and field, and posts nothing', async () => {
