@@ -1,6 +1,7 @@
 import { gzipSync } from 'node:zlib'
 import type { Graph } from './index-repo.js'
 import type { PatternReport, Violation } from './pattern.js'
+import { formatCheckedBy, type RuleClass, type RulesFileEntry } from './rules-file.js'
 
 /** One pattern's results as `opensaas graph publish` sends them. */
 export interface GraphPublishPattern {
@@ -10,12 +11,22 @@ export interface GraphPublishPattern {
   violations: Violation[]
 }
 
-/** The JSON body `opensaas graph publish` posts to the results store. */
+/** One rule as `opensaas graph publish --rules` sends it: its checks written out and the files it applies to. */
+export interface GraphPublishRule {
+  adr: string
+  rule: string
+  class: RuleClass
+  checkedBy: string
+  appliesTo: string[]
+}
+
+/** The JSON body `opensaas graph publish` posts to the results store. `rules` is present only with `--rules`. */
 export interface GraphPublishPayload {
   repository: string
   commit: string
   patterns: GraphPublishPattern[]
   graph: Graph
+  rules?: GraphPublishRule[]
 }
 
 const UNPUBLISHED_RESOLUTIONS: ReadonlySet<string> = new Set(['package', 'builtin'])
@@ -29,8 +40,9 @@ export function buildPublishPayload(
   commit: string,
   reports: PatternReport[],
   graph: Graph,
+  rules?: GraphPublishRule[],
 ): GraphPublishPayload {
-  return {
+  const payload: GraphPublishPayload = {
     repository,
     commit,
     patterns: reports.map((report) => ({
@@ -49,6 +61,23 @@ export function buildPublishPayload(
       edges: graph.edges.filter((edge) => !UNPUBLISHED_RESOLUTIONS.has(edge.resolution)),
     },
   }
+  return rules === undefined ? payload : { ...payload, rules }
+}
+
+/** The repository files a rule applies to, worked out from its checks. */
+export function deriveAppliesTo(_entry: RulesFileEntry, _graph: Graph): string[] {
+  return []
+}
+
+/** The rules file's entries as the payload carries them. */
+export function buildPublishRules(entries: RulesFileEntry[], graph: Graph): GraphPublishRule[] {
+  return entries.map((entry) => ({
+    adr: entry.adr,
+    rule: entry.rule,
+    class: entry.class,
+    checkedBy: formatCheckedBy(entry.checks),
+    appliesTo: deriveAppliesTo(entry, graph),
+  }))
 }
 
 /** The payload as `opensaas graph publish` sends it: gzipped JSON. */

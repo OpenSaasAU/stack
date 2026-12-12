@@ -11,7 +11,7 @@ export type {
   PatternResult,
   Violation,
 } from './pattern.js'
-export { buildPublishPayload, postPublishPayload } from './publish.js'
-export type { GraphPublishPattern, GraphPublishPayload } from './publish.js'
+export { buildPublishPayload, buildPublishRules, postPublishPayload } from './publish.js'
+export type { GraphPublishPattern, GraphPublishPayload, GraphPublishRule } from './publish.js'
 export { formatCheckedBy, readRulesFile } from './rules-file.js'
 export type { RuleCheck, RuleClass, RulesFileEntry } from './rules-file.js'
