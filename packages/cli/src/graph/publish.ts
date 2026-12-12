@@ -96,10 +96,24 @@ export function collapseAppliesTo(
   return [...entries].sort()
 }
 
+const REPOSITORY_RESOLUTIONS: ReadonlySet<string> = new Set(['local', 'alias', 'workspace'])
+
+function importedRepositoryFiles(entry: RulesFileEntry, file: string, graph: Graph): string[] {
+  if (!graph.nodes.some((node) => node.path === file)) {
+    throw new Error(`${entry.adr}: ${file} is not a file in the graph`)
+  }
+  return graph.edges.flatMap((edge) =>
+    edge.from === file && edge.to !== null && REPOSITORY_RESOLUTIONS.has(edge.resolution)
+      ? [edge.to]
+      : [],
+  )
+}
+
 /**
  * The repository files a rule applies to, worked out from its checks and collapsed.
- * Throws naming the rule when an ESLint check's id is enabled by no config block, or
- * when more than 500 entries remain after collapsing.
+ * Throws naming the rule when an ESLint check's id is enabled by no config block, when
+ * a file check names a path that is not in the graph, or when more than 500 entries
+ * remain after collapsing.
  */
 export function deriveAppliesTo(
   entry: RulesFileEntry,
@@ -109,7 +123,10 @@ export function deriveAppliesTo(
   const indexed = graph.nodes.map((node) => node.path)
   const covered = new Set<string>()
   for (const check of entry.checks) {
-    if (!('eslint' in check)) continue
+    if ('file' in check) {
+      for (const file of importedRepositoryFiles(entry, check.file, graph)) covered.add(file)
+      continue
+    }
     if (eslint === undefined) {
       throw new Error(`${entry.adr}: an ESLint check needs an ESLint config`)
     }
