@@ -166,6 +166,12 @@ export function PublishButton({ id }: { id: string }) {
 
 A renamed procedure or input field is a compile error. A failure resolves with `error.code`: a reserved code (`UNAUTHENTICATED`, `DENIED`, `INVALID_INPUT`, `VALIDATION`, `RETRY`, `CONFLICT`, `INTERNAL`), one the procedure declares, or `'transport'` when the request was not answered by the host.
 
+A database error that reaches a procedure maps to one of three codes, the same on every host:
+
+- A unique-constraint violation is `CONFLICT` (409), with `fieldErrors` naming the fields that collided, keyed by the list's field names.
+- A serialization failure is `RETRY` (409): the transaction that lost the race was rolled back, and nothing runs the call again for you.
+- Any other database error is `INTERNAL` (500): a foreign-key or NOT NULL violation, schema drift, or a statement timeout. Its message reaches no client, and the error goes to `onUnexpectedError` (`onUnexpectedProcedureError` on the MCP handler) with the procedure's name. `connect` checks that the target is reachable before it writes, so a foreign-key violation that reaches the database is a fault in the application or its schema, not in the caller's input.
+
 ## The lint guardrails
 
 The auth template's `eslint.config.js` adds three rules, run by `pnpm lint` over every TypeScript and JavaScript source file (`.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs`):
