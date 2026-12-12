@@ -1,0 +1,176 @@
+import { existsSync } from 'node:fs'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { minimatch } from 'minimatch'
+
+type FilePattern = string | string[]
+
+interface ConfigBlock {
+  files: FilePattern[] | null
+  ignores: string[]
+  rules: Record<string, unknown>
+  globalIgnores: boolean
+}
+
+/** An ESLint flat config as `opensaas graph publish` reads it: the blocks in config order. */
+export interface EslintConfig {
+  file: string
+  base: string
+  blocks: ConfigBlock[]
+}
+
+const DEFAULT_NAMES = ['eslint.config.js', 'eslint.config.mjs', 'eslint.config.cjs']
+const TYPESCRIPT_NAMES = ['eslint.config.ts', 'eslint.config.mts', 'eslint.config.cts']
+const TYPESCRIPT_EXTENSIONS = ['.ts', '.mts', '.cts']
+const GLOBAL_IGNORE_KEYS: ReadonlySet<string> = new Set(['ignores', 'name'])
+const MATCH_OPTIONS = { dot: true }
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function unsupported(file: string): Error {
+  return new Error(
+    `${file}: a TypeScript ESLint config is not supported; use eslint.config.js, .mjs or .cjs`,
+  )
+}
+
+function locateConfig(explicit: string | undefined, cwd: string): string {
+  if (explicit !== undefined) {
+    const file = path.resolve(cwd, explicit)
+    if (!existsSync(file)) throw new Error(`No ESLint config at ${file}`)
+    if (TYPESCRIPT_EXTENSIONS.includes(path.extname(file))) throw unsupported(file)
+    return file
+  }
+  const found = DEFAULT_NAMES.map((name) => path.join(cwd, name)).find((file) => existsSync(file))
+  if (found !== undefined) return found
+  const typescript = TYPESCRIPT_NAMES.map((name) => path.join(cwd, name)).find((file) =>
+    existsSync(file),
+  )
+  if (typescript !== undefined) throw unsupported(typescript)
+  throw new Error(
+    `No ESLint config: none of ${DEFAULT_NAMES.join(', ')} in ${cwd}. Pass --eslint-config <file>`,
+  )
+}
+
+function stringList(value: unknown, file: string, field: string): string[] {
+  if (!Array.isArray(value) || !value.every((item) => typeof item === 'string')) {
+    throw new Error(`${file}: ${field} must be an array of glob strings`)
+  }
+  return value
+}
+
+function filePatterns(value: unknown, file: string, field: string): FilePattern[] {
+  if (!Array.isArray(value)) throw new Error(`${file}: ${field} must be an array of globs`)
+  return value.map((item: unknown, index) =>
+    typeof item === 'string' ? item : stringList(item, file, `${field}[${index}]`),
+  )
+}
+
+function parseBlock(value: unknown, file: string, index: number): ConfigBlock {
+  const label = `config block ${index}`
+  if (!isRecord(value)) throw new Error(`${file}: ${label} is not an object`)
+  const rules = value.rules === undefined ? {} : value.rules
+  if (!isRecord(rules)) throw new Error(`${file}: ${label}.rules is not an object`)
+  const keys = Object.keys(value)
+  return {
+    files: value.files === undefined ? null : filePatterns(value.files, file, `${label}.files`),
+    ignores: value.ignores === undefined ? [] : stringList(value.ignores, file, `${label}.ignores`),
+    rules,
+    globalIgnores: 'ignores' in value && keys.every((key) => GLOBAL_IGNORE_KEYS.has(key)),
+  }
+}
+
+/**
+ * Import an ESLint flat config: `explicit` resolved against `cwd`, else the first of
+ * `eslint.config.js`, `.mjs` and `.cjs` in `cwd`. Throws naming where it looked when
+ * none is found, and naming the file for a TypeScript config.
+ */
+export async function loadEslintConfig(
+  explicit: string | undefined,
+  cwd: string,
+): Promise<EslintConfig> {
+  const file = locateConfig(explicit, cwd)
+  const base = path.relative(cwd, path.dirname(file))
+  if (base.startsWith('..') || path.isAbsolute(base)) {
+    throw new Error(`${file} is outside the working directory ${cwd}`)
+  }
+  const loaded: unknown = await import(pathToFileURL(file).href)
+  const exported: unknown = await (isRecord(loaded) ? loaded.default : undefined)
+  if (!Array.isArray(exported)) throw new Error(`${file} does not export a flat config array`)
+  const blocks: unknown[] = exported.flat(Infinity)
+  return {
+    file,
+    base: base.split(path.sep).join('/'),
+    blocks: blocks.map((block, index) => parseBlock(block, file, index)),
+  }
+}
+
+function matches(target: string, pattern: string): boolean {
+  return minimatch(target, pattern, MATCH_OPTIONS)
+}
+
+function ancestors(file: string): string[] {
+  const parts = file.split('/')
+  return parts.slice(0, -1).map((_, index) => parts.slice(0, index + 1).join('/'))
+}
+
+function isIgnored(file: string, patterns: string[], directories: boolean): boolean {
+  const targets = directories
+    ? [...ancestors(file).flatMap((dir) => [dir, `${dir}/`]), file]
+    : [file]
+  let ignored = false
+  for (const pattern of patterns) {
+    const negated = pattern.startsWith('!')
+    const glob = negated ? pattern.slice(1) : pattern
+    if (targets.some((target) => matches(target, glob))) ignored = !negated
+  }
+  return ignored
+}
+
+function matchesFiles(block: ConfigBlock, file: string): boolean {
+  if (block.files === null) return true
+  return block.files.some((pattern) =>
+    typeof pattern === 'string'
+      ? matches(file, pattern)
+      : pattern.every((part) => matches(file, part)),
+  )
+}
+
+function isOff(setting: unknown): boolean {
+  const severity = Array.isArray(setting) ? setting[0] : setting
+  return severity === 'off' || severity === 0
+}
+
+/**
+ * The indexed files ESLint checks with rule `id`: each block enabling it contributes its
+ * `files` minus its own and the global ignores, and a later block setting it to `off`
+ * takes its own files away again. `null` when no block enables the id.
+ */
+export function eslintRuleFiles(
+  config: EslintConfig,
+  id: string,
+  indexed: readonly string[],
+): Set<string> | null {
+  const prefix = config.base === '' ? '' : `${config.base}/`
+  const candidates = indexed
+    .filter((file) => file.startsWith(prefix))
+    .map((file) => ({ file, relative: file.slice(prefix.length) }))
+  const globalIgnores = config.blocks
+    .filter((block) => block.globalIgnores)
+    .flatMap((block) => block.ignores)
+  const visible = candidates.filter(({ relative }) => !isIgnored(relative, globalIgnores, true))
+  const covered = new Set<string>()
+  let enabled = false
+  for (const block of config.blocks) {
+    if (block.globalIgnores || !(id in block.rules)) continue
+    const off = isOff(block.rules[id])
+    if (!off) enabled = true
+    for (const { file, relative } of visible) {
+      if (!matchesFiles(block, relative) || isIgnored(relative, block.ignores, false)) continue
+      if (off) covered.delete(file)
+      else covered.add(file)
+    }
+  }
+  return enabled ? covered : null
+}

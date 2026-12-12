@@ -7,11 +7,14 @@ import * as path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 import { afterAll, beforeAll, beforeEach, describe, expect, expectTypeOf, test } from 'vitest'
-import type {
-  Graph,
-  GraphPublishPayload,
-  GraphPublishRule,
-  RuleClass,
+import {
+  buildPublishRules,
+  collapseAppliesTo,
+  type EslintConfig,
+  type Graph,
+  type GraphPublishPayload,
+  type GraphPublishRule,
+  type RuleClass,
 } from '../../src/graph/index.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -19,6 +22,7 @@ const packageRoot = path.resolve(here, '..', '..')
 const cliEntry = path.join(packageRoot, 'bin', 'opensaas.js')
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'graph-publish-'))
 const repo = path.join(scratch, 'repo')
+const eslintRepo = path.join(scratch, 'eslint-repo')
 const patterns = path.join(scratch, 'patterns')
 const graphFile = path.join(scratch, 'graph.json')
 const loadLog = path.join(scratch, 'loaded.log')
@@ -94,6 +98,22 @@ function bodyText(headers: IncomingHttpHeaders, raw: Buffer): string {
 
 let server: Server
 let baseUrl: string
+
+function withoutSkipped(stderr: string): string {
+  return stderr
+    .split('\n')
+    .filter((line) => !line.startsWith('skipped '))
+    .join('\n')
+}
+
+function publishEnv(): Record<string, string> {
+  return {
+    OPENSAAS_GRAPH_PUBLISH_URL: `${baseUrl}/results`,
+    OPENSAAS_GRAPH_PUBLISH_TOKEN: 'env-token',
+    GITHUB_REPOSITORY: 'acme/widgets',
+    GITHUB_SHA: COMMIT,
+  }
+}
 let received: Received[] = []
 let respondWith: { status: number; body: string } = { status: 201, body: '{"ok":true}' }
 
@@ -103,7 +123,11 @@ interface RunResult {
   stderr: string
 }
 
-function publish(args: string[], env: Record<string, string> = {}): Promise<RunResult> {
+function publish(
+  args: string[],
+  env: Record<string, string> = {},
+  cwd: string = repo,
+): Promise<RunResult> {
   const inherited = Object.fromEntries(
     Object.entries(process.env).filter(
       ([key]) => !key.startsWith('OPENSAAS_GRAPH_PUBLISH_') && !key.startsWith('GITHUB_'),
@@ -123,7 +147,7 @@ function publish(args: string[], env: Record<string, string> = {}): Promise<RunR
         ...args,
       ],
       {
-        cwd: repo,
+        cwd,
         env: { ...inherited, DATABASE_URL: '', GRAPH_LOAD_LOG: loadLog, ...env },
         stdio: ['ignore', 'pipe', 'pipe'],
       },
@@ -142,6 +166,8 @@ beforeAll(async () => {
   fs.cpSync(path.join(here, 'fixtures', 'workspace'), repo, { recursive: true })
   fs.cpSync(path.join(here, 'fixtures', 'patterns'), patterns, { recursive: true })
   fs.writeFileSync(hook, RECORD_LOADS)
+  fs.cpSync(path.join(here, 'fixtures', 'workspace'), eslintRepo, { recursive: true })
+  fs.cpSync(path.join(here, 'fixtures', 'eslint'), eslintRepo, { recursive: true })
   const indexed = spawnSync(process.execPath, [
     cliEntry,
     'graph',
@@ -396,7 +422,7 @@ describe('opensaas graph publish', () => {
     expect(help.stdout).toMatch(/prefer/i)
   })
 
-  test('with --rules, posts exactly the rules with checkedBy written out and appliesTo empty', async () => {
+  test('with --rules, posts exactly the rules with checkedBy written out', async () => {
     const rulesFile = path.join(scratch, 'rules.json')
     fs.writeFileSync(
       rulesFile,
@@ -405,17 +431,12 @@ describe('opensaas graph publish', () => {
           adr: 'ADR-0088',
           rule: 'No code comments',
           class: 'lint-test',
-          checks: [{ eslint: 'local/no-comments' }, { file: 'scripts/check-comments.test.ts' }],
+          checks: [{ eslint: 'local/apps-only' }, { file: 'scripts/check-comments.test.ts' }],
         },
         { adr: 'ADR-0031', rule: 'Reviewed by a person', class: 'not code', checks: [] },
       ]),
     )
-    const result = await publish(['--rules', rulesFile], {
-      OPENSAAS_GRAPH_PUBLISH_URL: `${baseUrl}/results`,
-      OPENSAAS_GRAPH_PUBLISH_TOKEN: 'env-token',
-      GITHUB_REPOSITORY: 'acme/widgets',
-      GITHUB_SHA: COMMIT,
-    })
+    const result = await publish(['--rules', rulesFile], publishEnv(), eslintRepo)
     expect(result.stderr).not.toMatch(/fail|entry/i)
     expect(result.status).toBe(0)
     expect(received).toHaveLength(1)
@@ -425,8 +446,14 @@ describe('opensaas graph publish', () => {
         adr: 'ADR-0088',
         rule: 'No code comments',
         class: 'lint-test',
-        checkedBy: 'eslint:local/no-comments, file:scripts/check-comments.test.ts',
-        appliesTo: [],
+        checkedBy: 'eslint:local/apps-only, file:scripts/check-comments.test.ts',
+        appliesTo: [
+          'apps/web/src/lib/',
+          'apps/web/src/loaders.ts',
+          'apps/web/src/main.ts',
+          'apps/web/src/panel.tsx',
+          'apps/web/src/safe.ts',
+        ],
       },
       {
         adr: 'ADR-0031',
@@ -473,6 +500,250 @@ describe('opensaas graph publish', () => {
     )
     expect(result.stdout).toBe('')
     expect(received).toHaveLength(0)
+  })
+
+  describe('--rules with ESLint checks', () => {
+    function eslintRules(name: string, ids: string[]): string {
+      const file = path.join(scratch, `${name}.json`)
+      fs.writeFileSync(
+        file,
+        JSON.stringify(
+          ids.map((id, index) => ({
+            adr: `ADR-00${index + 10}`,
+            rule: `Rule ${id}`,
+            class: 'lint-test',
+            checks: [{ eslint: id }],
+          })),
+        ),
+      )
+      return file
+    }
+
+    async function sentAppliesTo(
+      ids: string[],
+      args: string[] = [],
+      cwd = eslintRepo,
+    ): Promise<string[][]> {
+      const result = await publish(
+        ['--rules', eslintRules('eslint-rules', ids), ...args],
+        publishEnv(),
+        cwd,
+      )
+      expect(withoutSkipped(result.stderr)).toBe('')
+      expect(result.status).toBe(0)
+      expect(received).toHaveLength(1)
+      const sent: { rules: GraphPublishRule[] } = JSON.parse(received[0].body)
+      return sent.rules.map((rule) => rule.appliesTo)
+    }
+
+    test('a plain block covers every indexed file but the global ignores, collapsing full directories', async () => {
+      expect(await sentAppliesTo(['local/everywhere'])).toStrictEqual([
+        [
+          'apps/web/src/lib/',
+          'apps/web/src/loaders.ts',
+          'apps/web/src/main.ts',
+          'apps/web/src/panel.tsx',
+          'apps/web/src/safe.ts',
+          'apps/web/src/utils/',
+          'libs/',
+        ],
+      ])
+    })
+
+    test('a block with files and ignores covers its files minus its ignores', async () => {
+      expect(await sentAppliesTo(['local/apps-only'])).toStrictEqual([
+        [
+          'apps/web/src/lib/',
+          'apps/web/src/loaders.ts',
+          'apps/web/src/main.ts',
+          'apps/web/src/panel.tsx',
+          'apps/web/src/safe.ts',
+        ],
+      ])
+    })
+
+    test('a later block setting the id off removes its files, and a still later one adds them back', async () => {
+      expect(await sentAppliesTo(['local/off-later'])).toStrictEqual([
+        [
+          'apps/web/src/lib/slug.ts',
+          'apps/web/src/loaders.ts',
+          'apps/web/src/main.ts',
+          'apps/web/src/panel.tsx',
+          'apps/web/src/safe.ts',
+        ],
+      ])
+    })
+
+    test('--eslint-config names the config outside the default names', async () => {
+      const elsewhere = path.join(scratch, 'elsewhere')
+      fs.cpSync(path.join(here, 'fixtures', 'workspace'), elsewhere, { recursive: true })
+      fs.copyFileSync(
+        path.join(here, 'fixtures', 'eslint', 'eslint.config.mjs'),
+        path.join(elsewhere, 'lint.mjs'),
+      )
+      expect(
+        await sentAppliesTo(['local/apps-only'], ['--eslint-config', 'lint.mjs'], elsewhere),
+      ).toStrictEqual([
+        [
+          'apps/web/src/lib/',
+          'apps/web/src/loaders.ts',
+          'apps/web/src/main.ts',
+          'apps/web/src/panel.tsx',
+          'apps/web/src/safe.ts',
+        ],
+      ])
+    })
+
+    test('loads neither Prisma, the config nor stack-core with an ESLint check', async () => {
+      fs.rmSync(loadLog, { force: true })
+      await sentAppliesTo(['local/everywhere'])
+      const loaded = fs.readFileSync(loadLog, 'utf-8')
+      expect(loaded).toContain('/dist/graph/eslint-config.js')
+      expect(loaded).toContain('eslint.config.mjs')
+      expect(loaded).not.toMatch(/@prisma|opensaas\.config|stack-core|\/dist\/program\.js/)
+    })
+
+    test('does not import the ESLint config when no rule has an ESLint check', async () => {
+      const broken = path.join(scratch, 'broken-config')
+      fs.mkdirSync(broken, { recursive: true })
+      fs.writeFileSync(path.join(broken, 'eslint.config.mjs'), 'throw new Error("imported")\n')
+      const rulesFile = path.join(scratch, 'no-eslint.json')
+      fs.writeFileSync(
+        rulesFile,
+        JSON.stringify([{ adr: 'ADR-0031', rule: 'Reviewed', class: 'not code', checks: [] }]),
+      )
+      const result = await publish(['--rules', rulesFile], publishEnv(), broken)
+      expect(withoutSkipped(result.stderr)).toBe('')
+      expect(result.status).toBe(0)
+      expect(received).toHaveLength(1)
+    })
+
+    test.each([
+      ['local/never', 'set only to off'],
+      ['local/unknown', 'named by no block'],
+    ])(
+      'an id no block enables (%s, %s) exits 1 naming it and the adr, and posts nothing',
+      async (id) => {
+        const result = await publish(
+          ['--rules', eslintRules('never-rules', ['local/everywhere', id])],
+          publishEnv(),
+          eslintRepo,
+        )
+        expect(result.status).toBe(1)
+        expect(withoutSkipped(result.stderr)).toBe(
+          `ADR-0011: no block in ${path.join(eslintRepo, 'eslint.config.mjs')} enables ESLint rule ${id}\n`,
+        )
+        expect(result.stdout).toBe('')
+        expect(received).toHaveLength(0)
+      },
+    )
+
+    test('no config found exits 1 naming where it looked, and posts nothing', async () => {
+      const result = await publish(
+        ['--rules', eslintRules('missing-rules', ['local/everywhere'])],
+        publishEnv(),
+        repo,
+      )
+      expect(result.status).toBe(1)
+      expect(withoutSkipped(result.stderr)).toBe(
+        `No ESLint config: none of eslint.config.js, eslint.config.mjs, eslint.config.cjs in ${repo}. Pass --eslint-config <file>\n`,
+      )
+      expect(received).toHaveLength(0)
+    })
+
+    test('a missing --eslint-config exits 1 naming the file', async () => {
+      const result = await publish(
+        [
+          '--rules',
+          eslintRules('missing-flag', ['local/everywhere']),
+          '--eslint-config',
+          'nope.mjs',
+        ],
+        publishEnv(),
+        repo,
+      )
+      expect(result.status).toBe(1)
+      expect(withoutSkipped(result.stderr)).toBe(
+        `No ESLint config at ${path.join(repo, 'nope.mjs')}\n`,
+      )
+      expect(received).toHaveLength(0)
+    })
+
+    test('an eslint.config.ts exits 1 saying it is not supported, and posts nothing', async () => {
+      const typescript = path.join(scratch, 'ts-config')
+      fs.mkdirSync(typescript, { recursive: true })
+      fs.writeFileSync(path.join(typescript, 'eslint.config.ts'), 'export default []\n')
+      const result = await publish(
+        ['--rules', eslintRules('ts-rules', ['local/everywhere'])],
+        publishEnv(),
+        typescript,
+      )
+      expect(result.status).toBe(1)
+      expect(withoutSkipped(result.stderr)).toBe(
+        `${path.join(typescript, 'eslint.config.ts')}: a TypeScript ESLint config is not supported; use eslint.config.js, .mjs or .cjs\n`,
+      )
+      expect(received).toHaveLength(0)
+    })
+  })
+
+  describe('collapseAppliesTo', () => {
+    const indexed = ['a/b/one.ts', 'a/b/two.ts', 'a/c/three.ts', 'a/four.ts', 'root.ts']
+
+    test('a full directory collapses to dir/, outermost first', () => {
+      expect(collapseAppliesTo(new Set(indexed), indexed)).toStrictEqual(['a/', 'root.ts'])
+    })
+
+    test('a directory missing one file does not collapse', () => {
+      expect(
+        collapseAppliesTo(new Set(['a/b/one.ts', 'a/b/two.ts', 'a/c/three.ts']), indexed),
+      ).toStrictEqual(['a/b/', 'a/c/'])
+      expect(collapseAppliesTo(new Set(['a/b/one.ts', 'a/four.ts']), indexed)).toStrictEqual([
+        'a/b/one.ts',
+        'a/four.ts',
+      ])
+    })
+
+    test('more than 500 entries after collapsing fails naming the rule', () => {
+      const many = Array.from({ length: 501 }, (_, index) => `src/file-${index}.ts`)
+      const graph: Graph = {
+        version: 1,
+        nodes: [...many, 'src/left-out.ts'].map((file) => ({
+          path: file,
+          package: null,
+          directive: null,
+          exports: [],
+        })),
+        edges: [],
+      }
+      const config: EslintConfig = {
+        file: 'eslint.config.mjs',
+        base: '',
+        blocks: [
+          {
+            files: many,
+            ignores: [],
+            rules: { 'local/many': 'error' },
+            globalIgnores: false,
+          },
+        ],
+      }
+      const entry = {
+        adr: 'ADR-0042',
+        rule: 'Many files',
+        class: 'lint-test' as const,
+        checks: [{ eslint: 'local/many' }],
+      }
+      expect(() => buildPublishRules([entry], graph, config)).toThrow(
+        'ADR-0042 (Many files): appliesTo has 501 entries after collapsing, over the limit of 500',
+      )
+      expect(
+        buildPublishRules(
+          [entry],
+          { ...graph, nodes: graph.nodes.filter((node) => node.path !== 'src/left-out.ts') },
+          config,
+        )[0].appliesTo,
+      ).toStrictEqual(['src/'])
+    })
   })
 
   test('the help text describes the rules file', () => {

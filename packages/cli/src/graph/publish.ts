@@ -1,4 +1,5 @@
 import { gzipSync } from 'node:zlib'
+import { eslintRuleFiles, type EslintConfig } from './eslint-config.js'
 import type { Graph } from './index-repo.js'
 import type { PatternReport, Violation } from './pattern.js'
 import { formatCheckedBy, type RuleClass, type RulesFileEntry } from './rules-file.js'
@@ -64,19 +65,88 @@ export function buildPublishPayload(
   return rules === undefined ? payload : { ...payload, rules }
 }
 
-/** The repository files a rule applies to, worked out from its checks. */
-export function deriveAppliesTo(_entry: RulesFileEntry, _graph: Graph): string[] {
-  return []
+const APPLIES_TO_LIMIT = 500
+
+function ancestorDirectories(file: string): string[] {
+  const parts = file.split('/')
+  return parts.slice(0, -1).map((_, index) => parts.slice(0, index + 1).join('/'))
 }
 
-/** The rules file's entries as the payload carries them. */
-export function buildPublishRules(entries: RulesFileEntry[], graph: Graph): GraphPublishRule[] {
+/**
+ * The covered files, sorted, with each directory written as `dir/` when every indexed
+ * file under it is covered. The outermost such directory wins.
+ */
+export function collapseAppliesTo(
+  covered: ReadonlySet<string>,
+  indexed: readonly string[],
+): string[] {
+  const totals = new Map<string, number>()
+  const hits = new Map<string, number>()
+  for (const file of indexed) {
+    for (const dir of ancestorDirectories(file)) {
+      totals.set(dir, (totals.get(dir) ?? 0) + 1)
+      if (covered.has(file)) hits.set(dir, (hits.get(dir) ?? 0) + 1)
+    }
+  }
+  const entries = new Set<string>()
+  for (const file of covered) {
+    const full = ancestorDirectories(file).find((dir) => hits.get(dir) === totals.get(dir))
+    entries.add(full === undefined ? file : `${full}/`)
+  }
+  return [...entries].sort()
+}
+
+/**
+ * The repository files a rule applies to, worked out from its checks and collapsed.
+ * Throws naming the rule when an ESLint check's id is enabled by no config block, or
+ * when more than 500 entries remain after collapsing.
+ */
+export function deriveAppliesTo(
+  entry: RulesFileEntry,
+  graph: Graph,
+  eslint?: EslintConfig,
+): string[] {
+  const indexed = graph.nodes.map((node) => node.path)
+  const covered = new Set<string>()
+  for (const check of entry.checks) {
+    if (!('eslint' in check)) continue
+    if (eslint === undefined) {
+      throw new Error(`${entry.adr}: an ESLint check needs an ESLint config`)
+    }
+    const files = eslintRuleFiles(eslint, check.eslint, indexed)
+    if (files === null) {
+      throw new Error(
+        `${entry.adr}: no block in ${eslint.file} enables ESLint rule ${check.eslint}`,
+      )
+    }
+    for (const file of files) covered.add(file)
+  }
+  const appliesTo = collapseAppliesTo(covered, indexed)
+  if (appliesTo.length > APPLIES_TO_LIMIT) {
+    throw new Error(
+      `${entry.adr} (${entry.rule}): appliesTo has ${appliesTo.length} entries after collapsing, over the limit of ${APPLIES_TO_LIMIT}`,
+    )
+  }
+  return appliesTo
+}
+
+/** Whether any entry has an ESLint check, so the ESLint config must be loaded. */
+export function needsEslintConfig(entries: readonly RulesFileEntry[]): boolean {
+  return entries.some((entry) => entry.checks.some((check) => 'eslint' in check))
+}
+
+/** The rules file's entries as the payload carries them. `eslint` is needed when any entry has an ESLint check. */
+export function buildPublishRules(
+  entries: RulesFileEntry[],
+  graph: Graph,
+  eslint?: EslintConfig,
+): GraphPublishRule[] {
   return entries.map((entry) => ({
     adr: entry.adr,
     rule: entry.rule,
     class: entry.class,
     checkedBy: formatCheckedBy(entry.checks),
-    appliesTo: deriveAppliesTo(entry, graph),
+    appliesTo: deriveAppliesTo(entry, graph, eslint),
   }))
 }
 
