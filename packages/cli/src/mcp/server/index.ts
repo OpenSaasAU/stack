@@ -109,21 +109,22 @@ const TOOLS: Tool[] = [
     },
   },
   {
-    name: 'opensaas_validate_feature',
-    description: 'Validate that a feature is properly implemented according to best practices',
+    name: 'opensaas_validate_config',
+    description:
+      "Validate the project's opensaas.config.ts with the same checks `opensaas generate` runs before emitting (field members, relations, indexes, extension packs, contract derivation). Writes no files. Returns every refusal or a pass. The optional feature argument appends that feature's manual checklist after the result.",
     inputSchema: {
       type: 'object',
       properties: {
         feature: {
           type: 'string',
-          description: 'Feature to validate (e.g., "authentication")',
+          description:
+            'Optional feature whose manual checklist is appended (e.g., "authentication")',
         },
         configPath: {
           type: 'string',
           description: 'Path to opensaas.config.ts (optional)',
         },
       },
-      required: ['feature'],
     },
   },
   {
@@ -275,8 +276,8 @@ export async function startMCPServer() {
         case 'opensaas_suggest_features':
           return await stackServer.suggestFeatures(args as { currentFeatures?: string[] })
 
-        case 'opensaas_validate_feature':
-          return await stackServer.validateFeature(args as { feature: string; configPath?: string })
+        case 'opensaas_validate_config':
+          return await stackServer.validateConfig(args as { feature?: string; configPath?: string })
 
         case 'opensaas_start_migration':
           return await stackServer.startMigration(

@@ -1,3 +1,5 @@
+import * as path from 'path'
+import { validateProjectConfig } from '../../generator/validate-config.js'
 import { WizardEngine } from '../lib/wizards/wizard-engine.js'
 import { MigrationWizard } from '../lib/wizards/migration-wizard.js'
 import { OpenSaasDocumentationProvider } from '../lib/documentation-provider.js'
@@ -229,46 +231,28 @@ ${s.feature.includes.map((inc) => `- ${inc}`).join('\n')}
     }
   }
 
-  async validateFeature({ feature }: { feature: string; configPath?: string }) {
-    const featureDefinition = getFeature(feature)
+  async validateConfig({ feature, configPath }: { feature?: string; configPath?: string }) {
+    const result = await validateProjectConfig(process.cwd(), configPath)
+    const relativePath = path.relative(process.cwd(), result.configPath) || result.configPath
 
-    if (!featureDefinition) {
-      return {
-        content: [
-          {
-            type: 'text' as const,
-            text: `❌ Unknown feature: ${feature}\n\nUse \`opensaas_list_features\` to see available features.`,
-          },
-        ],
-      }
+    const verdict = result.ok
+      ? `# Config validation passed\n\n\`${relativePath}\` passes the validation \`opensaas generate\` runs before emitting: field members, \`needs\` declarations, relations, database config, extension packs and contract derivation. No files were written.`
+      : `# Config validation failed\n\n\`${relativePath}\` has ${result.problems.length} problem(s) that \`opensaas generate\` would refuse. No files were written.\n\n${result.problems.join('\n\n')}`
+
+    const featureDefinition = feature === undefined ? undefined : getFeature(feature)
+    let checklist = ''
+    if (feature !== undefined && featureDefinition === undefined) {
+      checklist = `\n\n---\n\nUnknown feature: ${feature}. Use \`opensaas_list_features\` to see available features.`
+    } else if (featureDefinition !== undefined) {
+      checklist = `\n\n---\n\n## ${featureDefinition.name} checklist\n\nThis checklist is not checked automatically.\n\n${featureDefinition.includes.map((item) => `- [ ] ${item}`).join('\n')}${
+        featureDefinition.dependsOn && featureDefinition.dependsOn.length > 0
+          ? `\n\n### Dependencies\n\n${featureDefinition.dependsOn.map((dep) => `- [ ] ${dep}`).join('\n')}`
+          : ''
+      }`
     }
 
     return {
-      content: [
-        {
-          type: 'text' as const,
-          text: `# ${featureDefinition.name} Validation
-
-Checking your implementation...
-
-## Checklist
-
-${featureDefinition.includes.map((item) => `- [ ] ${item}`).join('\n')}
-
-${featureDefinition.dependsOn && featureDefinition.dependsOn.length > 0 ? `\n## Dependencies\n\nEnsure these features are implemented:\n${featureDefinition.dependsOn.map((dep) => `- [ ] ${dep}`).join('\n')}\n` : ''}
-
----
-
-**Manual validation steps**:
-
-1. Check that all required lists are defined in your config
-2. Verify access control is properly configured
-3. Test the feature in your development environment
-4. Run \`pnpm generate\` and \`pnpm dev\` successfully (a held-back change is applied with \`pnpm db:update\`)
-
-**Note**: Full automatic validation coming soon! For now, use this checklist to verify your implementation.`,
-        },
-      ],
+      content: [{ type: 'text' as const, text: `${verdict}${checklist}` }],
     }
   }
 

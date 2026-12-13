@@ -513,7 +513,7 @@ After:
 
 ### Validation
 
-- `opensaas_validate_feature` - Validate implementation
+- `opensaas_validate_config` - Validate opensaas.config.ts (same checks as `opensaas generate`)
 
 ## Error Handling
 

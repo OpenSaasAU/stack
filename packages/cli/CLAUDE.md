@@ -529,7 +529,7 @@ Declared in the `TOOLS` array and dispatched in `src/mcp/server/index.ts` (imple
 4. **opensaas_feature_docs** - Search hosted documentation
 5. **opensaas_list_features** - List available features
 6. **opensaas_suggest_features** - Suggest complementary features
-7. **opensaas_validate_feature** - Feature validation checklist
+7. **opensaas_validate_config** - Validate the config with the checks `opensaas generate` runs (writes no files)
 8. **opensaas_start_migration** - Begin migration wizard
 9. **opensaas_answer_migration** - Answer migration wizard question
 10. **opensaas_introspect_prisma** - Analyze Prisma schema

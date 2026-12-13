@@ -27,7 +27,7 @@ This plugin works with the MCP server built into `@opensaas/stack-cli` which pro
 - `opensaas_answer_feature` / `opensaas_answer_followup` - Progress through wizard questions
 - `opensaas_list_features` - Browse available features
 - `opensaas_suggest_features` - Get personalized recommendations
-- `opensaas_validate_feature` - Validate implementations
+- `opensaas_validate_config` - Validate opensaas.config.ts with the checks `opensaas generate` runs
 
 **Documentation:**
 
