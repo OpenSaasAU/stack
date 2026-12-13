@@ -41,7 +41,7 @@ export default config({
           consentPage: '/consent',
           allowDynamicClientRegistration: true,
           allowUnauthenticatedClientRegistration: true,
-          scopes: ['openid', 'profile', 'email', 'mcp:read', 'mcp:write'],
+          scopes: ['openid', 'profile', 'email', 'mcp:read', 'mcp:write', 'offline_access'],
           resource: `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/mcp`,
         }),
       ],
@@ -81,7 +81,7 @@ export default config({
     auth: {
       type: 'better-auth',
       loginPage: '/sign-in',
-      scopes: ['openid', 'profile', 'email', 'mcp:read', 'mcp:write'],
+      scopes: ['openid', 'profile', 'email', 'mcp:read', 'mcp:write', 'offline_access'],
     },
     scopes: { read: 'mcp:read', write: 'mcp:write' },
     defaultTools: { read: true },

@@ -3543,6 +3543,15 @@ export type McpCustomTool = {
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   inputSchema: any
+  /**
+   * Output schema (Zod schema or JSON Schema object). When set it is
+   * advertised in `tools/list` and the handler's result is also returned as
+   * `structuredContent`; the result must be a JSON object. A Zod schema is
+   * checked against the result before it is returned, and a result that fails
+   * is answered as a tool error.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  outputSchema?: any
   handler: (args: {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     input: any
@@ -3660,6 +3669,13 @@ export type McpConfig = {
    * @default "/api/mcp"
    */
   basePath?: string
+  /**
+   * Guidance for a connecting agent on how to use this server as a whole, such as what
+   * the lists mean or what order to call tools in. Returned as `instructions` in the
+   * `initialize` result, which MCP clients pass to the model when the server connects.
+   * An empty string is treated as unset.
+   */
+  instructions?: string
   /**
    * Authentication configuration
    * Required when MCP is enabled

@@ -509,6 +509,17 @@ describe('ListView page clamping', () => {
     },
     BOOT,
   )
+
+  it(
+    'clamps a page past the last one to the last page',
+    async () => {
+      const props = await render(ada, { listKey: 'Post', page: 9, pageSize: 2 })
+      expect(props.page).toBe(2)
+      expect(props.items).toHaveLength(1)
+      expect(props.total).toBe(3)
+    },
+    BOOT,
+  )
 })
 
 describe('ListView server-side filtering (filter engine over the secured surface)', () => {

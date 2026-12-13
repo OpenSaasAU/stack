@@ -1,5 +1,13 @@
 # @opensaas/stack-tiptap
 
+## 0.44.0-alpha.16
+
+No changes in this release.
+
+## 0.44.0-alpha.15
+
+No changes in this release.
+
 ## 0.44.0-alpha.14
 
 No changes in this release.

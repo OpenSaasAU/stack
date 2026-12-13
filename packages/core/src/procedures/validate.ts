@@ -2,7 +2,7 @@ import * as z from 'zod'
 import { findMcpToolOwner, isReservedMcpToolName } from '../config/mcp-tool-names.js'
 import type { OpenSaasConfig } from '../config/types.js'
 import { PROCEDURE_NAME_PATTERN } from './codes.js'
-import { isProcedure } from './procedure.js'
+import { isProcedure, type ProcedureHostContext, type ProcedureRegistry } from './procedure.js'
 import { isReservedFailureCode } from './result.js'
 
 /** Thrown when a host is created over options or a registry it cannot serve. */
@@ -320,9 +320,10 @@ export function assertProcedureNamesAvailable(
 /**
  * Everything a host checks about a registry when it is created: each name is
  * well formed, each entry was defined by the generated `procedure` builder,
- * each procedure's schemas can be carried on the wire
- * ({@link assertProcedureSchemas}) and no name collides with an MCP tool
- * ({@link assertProcedureNamesAvailable}).
+ * no procedure declares a reserved failure code, each procedure's schemas can
+ * be carried on the wire ({@link assertProcedureSchemas}) and no name collides
+ * with an MCP tool ({@link assertProcedureNamesAvailable}). Only the
+ * registry's own enumerable keys are checked.
  *
  * @throws {ProcedureHostError} naming the procedure, the offending part and the fix.
  */
@@ -352,4 +353,21 @@ export function assertProcedureRegistry(
     assertProcedureSchemas(name, entry)
   }
   assertProcedureNamesAvailable(names, checks.config)
+}
+
+/**
+ * A frozen copy of the registry's own enumerable entries, checked with
+ * {@link assertProcedureRegistry}. A host serves the copy, so an entry added
+ * to the registry after the host is created, or a non-enumerable one, is never
+ * served.
+ */
+export function snapshotProcedureRegistry<C extends ProcedureHostContext>(
+  procedures: ProcedureRegistry<C>,
+  checks: ProcedureRegistryChecks = {},
+): ProcedureRegistry<C> {
+  const snapshot = Object.freeze(
+    Object.fromEntries(Object.keys(procedures).map((name) => [name, procedures[name]])),
+  )
+  assertProcedureRegistry(snapshot, checks)
+  return snapshot
 }

@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import * as z from 'zod'
 import type { AccessControlledDB, Session } from '../access/types.js'
-import type { OpenSaasConfig } from '../config/types.js'
-import { text } from '../fields/index.js'
+import type { McpCustomTool, OpenSaasConfig } from '../config/types.js'
+import { relationship, text } from '../fields/index.js'
 import { ValidationError } from '../hooks/index.js'
-import { classifyDriverError } from '../lib/database-errors.js'
+import { classifyDriverError, DatabaseError } from '../lib/database-errors.js'
 import { createProcedureHandler } from '../procedures/http.js'
 import {
   createProcedureBuilder,
@@ -44,6 +44,17 @@ function schemaConfig(): OpenSaasConfig {
             if (args.operation !== 'delete' && String(args.resolvedData.title).includes('spam')) {
               args.addValidationError('Title cannot contain spam')
             }
+          },
+        },
+      },
+      Note: {
+        fields: { body: text(), post: relationship({ ref: 'Post', db: { onDelete: 'noAction' } }) },
+        access: {
+          operation: {
+            query: () => true,
+            create: () => true,
+            update: () => true,
+            delete: () => true,
           },
         },
       },
@@ -190,6 +201,21 @@ const loseRace = procedure({
   },
 })
 
+const deleteReferencedPost = procedure({
+  description: 'Delete a post a note still references',
+  input: z.object({}),
+  output: z.object({}),
+  access: ({ session }) => session !== null,
+  expose: ['mcp'],
+  run: async ({ context }) => {
+    const authorId = context.session === null ? '' : String(context.session.userId)
+    const post = rowOf(await context.db.Post.create({ data: { title: 'Kept', authorId } }))
+    await context.db.Note.create({ data: { body: 'note', post: { connect: { id: post.id } } } })
+    await context.db.Post.delete({ where: { id: post.id } })
+    return {}
+  },
+})
+
 const accessThrows = procedure({
   description: 'An access rule with a bug',
   input: z.object({}),
@@ -260,6 +286,7 @@ const registry = {
   explode,
   validateExplicitly,
   loseRace,
+  deleteReferencedPost,
   accessThrows,
 } satisfies ProcedureRegistry<Ctx>
 
@@ -402,6 +429,26 @@ describe('procedures as MCP tools', () => {
       expect(tool?.inputSchema).not.toHaveProperty('$schema')
     })
 
+    test('advertises an object outputSchema describing the result envelope', async () => {
+      const { body } = await rpc('tools/list', undefined)
+      const tools = z
+        .object({
+          tools: z.array(z.object({ name: z.string(), outputSchema: z.unknown().optional() })),
+        })
+        .parse(body.result).tools
+      expect(
+        tools.find((candidate) => candidate.name === 'createPost')?.outputSchema,
+      ).toMatchObject({
+        type: 'object',
+        required: ['success'],
+        properties: {
+          success: { type: 'boolean' },
+          data: expect.any(Object),
+          error: expect.any(Object),
+        },
+      })
+    })
+
     test('leaves out a procedure not exposed to MCP', async () => {
       const names = await listNames()
       expect(names).toContain('renamePost')
@@ -523,6 +570,20 @@ describe('procedures as MCP tools', () => {
 
     test('a serialization failure is RETRY', async () => {
       expect((await call('loseRace', {})).envelope.error?.code).toBe('RETRY')
+    })
+
+    test('a foreign-key violation is INTERNAL, redacted, and reported by name', async () => {
+      const { result, envelope: answer } = await call('deleteReferencedPost', {})
+      expect(result.isError).toBe(true)
+      expect(answer).toEqual({
+        success: false,
+        error: { code: 'INTERNAL', message: 'Internal error' },
+      })
+      expect(onUnexpectedProcedureError).toHaveBeenCalledOnce()
+      expect(onUnexpectedProcedureError).toHaveBeenCalledWith(
+        expect.any(DatabaseError),
+        'deleteReferencedPost',
+      )
     })
 
     test('a declared failure is a tool error carrying its code and rolls its transaction back', async () => {
@@ -709,6 +770,107 @@ describe('procedures as MCP tools', () => {
       const anonymous = await web('publishBatch', {}, { authorization: token })
       expect(anonymous.status).toBe(401)
       expect(await rows()).toEqual([{ title: 'Agent', authorId: 'alice' }])
+    })
+  })
+
+  describe('after the handlers are created', () => {
+    function lateTool(name: string): McpCustomTool {
+      return {
+        name,
+        description: 'Registered after the handlers',
+        inputSchema: z.object({}),
+        handler: async () => ({ late: true }),
+      }
+    }
+
+    async function send(
+      post: (request: Request) => Promise<Response>,
+      method: string,
+      params: unknown,
+    ): Promise<z.infer<typeof rpcBody>> {
+      const response = await post(
+        new Request('http://localhost/api/mcp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', authorization: bearer('alice') },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 7, method, params }),
+        }),
+      )
+      return rpcBody.parse(await response.json())
+    }
+
+    async function namesFrom(post: (request: Request) => Promise<Response>): Promise<string[]> {
+      const body = await send(post, 'tools/list', undefined)
+      return toolList
+        .parse(z.object({ tools: z.unknown() }).parse(body.result).tools)
+        .map((tool) => tool.name)
+    }
+
+    test('a procedure added to the registry is neither listed nor callable', async () => {
+      const late: Record<string, ProcedureRegistry<Ctx>[string]> = { createPost }
+      Object.defineProperty(late, 'hidden', { value: whoAmI, enumerable: false })
+      const { POST } = handlers(late)
+      late.whoAmI = whoAmI
+
+      const names = await namesFrom(POST)
+      expect(names).toContain('createPost')
+      expect(names).not.toContain('whoAmI')
+      expect(names).not.toContain('hidden')
+      for (const name of ['whoAmI', 'hidden']) {
+        const body = await send(POST, 'tools/call', { name, arguments: {} })
+        expect(body.error).toEqual({ code: -32603, message: `Unknown tool: ${name}` })
+      }
+    })
+
+    test("a plugin tool registered under a procedure's name lists only the procedure", async () => {
+      const pluginTools: McpCustomTool[] = []
+      const config = schemaConfig()
+      config._pluginData = { __mcpTools: pluginTools }
+      const { POST } = handlers(registry, config)
+      pluginTools.push(lateTool('whoAmI'), lateTool('latePluginTool'))
+
+      const names = await namesFrom(POST)
+      expect(names.filter((name) => name === 'whoAmI')).toEqual(['whoAmI'])
+      expect(names).not.toContain('latePluginTool')
+      const late = await send(POST, 'tools/call', { name: 'latePluginTool', arguments: {} })
+      expect(late.error).toEqual({ code: -32603, message: 'Unknown tool: latePluginTool' })
+    })
+
+    test("a list custom tool added under a procedure's name lists only the procedure", async () => {
+      const config = schemaConfig()
+      const post = config.lists.Post
+      const note = config.lists.Note
+      if (post === undefined || note === undefined) throw new Error('lists missing')
+      const customTools: McpCustomTool[] = [lateTool('earlyListTool')]
+      post.mcp = { customTools }
+      const { POST } = handlers(registry, config)
+      customTools.push(lateTool('whoAmI'), lateTool('lateListTool'))
+      note.mcp = { customTools: [lateTool('lateNoteTool')] }
+
+      const names = await namesFrom(POST)
+      expect(names).toContain('earlyListTool')
+      expect(names.filter((name) => name === 'whoAmI')).toEqual(['whoAmI'])
+      expect(names).not.toContain('lateListTool')
+      expect(names).not.toContain('lateNoteTool')
+      for (const name of ['lateListTool', 'lateNoteTool']) {
+        const body = await send(POST, 'tools/call', { name, arguments: {} })
+        expect(body.error).toEqual({ code: -32603, message: `Unknown tool: ${name}` })
+      }
+      const early = await send(POST, 'tools/call', { name: 'earlyListTool', arguments: {} })
+      expect(early.error).toBeUndefined()
+    })
+
+    test('a plugin tool registered before the handlers is listed and checked', async () => {
+      const config = schemaConfig()
+      config._pluginData = { __mcpTools: [lateTool('earlyPluginTool')] }
+      expect(await namesFrom(handlers(registry, config).POST)).toContain('earlyPluginTool')
+
+      config._pluginData = { __mcpTools: [lateTool('whoAmI')] }
+      expect(() => handlers(registry, config)).toThrow(
+        'plugin tool registered with registerMcpTool',
+      )
+
+      config._pluginData = { __mcpTools: [lateTool('list_post_query')] }
+      expect(() => handlers(registry, config)).toThrow('reserved list_<list>_<operation> pattern')
     })
   })
 
