@@ -1,5 +1,15 @@
 # @opensaas/stack-core
 
+## 0.44.0-alpha.16
+
+### Minor Changes
+
+- [#2729](https://github.com/OpenSaasAU/stack/pull/2729) [`44c4411`](https://github.com/OpenSaasAU/stack/commit/44c4411bf4401b422f191fff8792ad4a3a3d7ad6) Thanks [@borisno2](https://github.com/borisno2)! - Add `mcp.instructions`, returned as `instructions` in the MCP `initialize` result so a connecting agent knows how to use the server.
+
+  ```ts
+  config({ mcp: { enabled: true, instructions: 'Call list tools before writing.' } })
+  ```
+
 ## 0.44.0-alpha.15
 
 ### Minor Changes
