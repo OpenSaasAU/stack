@@ -1,7 +1,8 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import * as fs from 'fs'
 import * as path from 'path'
-import { fileURLToPath, pathToFileURL } from 'url'
+import { execFileSync } from 'child_process'
+import { fileURLToPath } from 'url'
 import type { ContractData } from '@opensaas/stack-core'
 import {
   seedExtensionContractSpaces,
@@ -450,7 +451,7 @@ describe('resolving a subpath agrees with the loader', () => {
       const loader = patternProject(patternCase)
       const probe = path.join(loader.cwd, 'probe.mjs')
       fs.writeFileSync(probe, `export { default } from '${PATTERN_PACK}/control'\n`)
-      await import(pathToFileURL(probe).href)
+      execFileSync(process.execPath, [probe])
 
       expect(readMarker(loader.marker)).toBeDefined()
       expect(readMarker(resolver.marker)).toBe(readMarker(loader.marker))
