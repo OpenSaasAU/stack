@@ -1061,8 +1061,8 @@ describe('opensaas graph publish', () => {
       expect(DEFAULT_REPO_WIDE_THRESHOLD).toBe(0.5)
     })
 
-    test('a repo-wide rule over the 500-entry limit is left out rather than failing the publish', () => {
-      const many = Array.from({ length: 1000 }, (_, index) => `src/file-${index}.ts`)
+    test('a repo-wide rule over the 2000-entry limit is left out rather than failing the publish', () => {
+      const many = Array.from({ length: 2500 }, (_, index) => `src/file-${index}.ts`)
       const graph: Graph = {
         version: 1,
         nodes: ['tests/wide.test.ts', ...many].map((file) => ({
@@ -1071,15 +1071,15 @@ describe('opensaas graph publish', () => {
           directive: null,
           exports: [],
         })),
-        edges: importsOf('tests/wide.test.ts', many.slice(0, 800)),
+        edges: importsOf('tests/wide.test.ts', many.slice(0, 2100)),
       }
       const entry = wideEntry('ADR-0065', 'tests/wide.test.ts')
       expect(buildPublishRules([entry], graph)).toStrictEqual({
         rules: [],
-        leftOut: [{ adr: 'ADR-0065', rule: 'Rule ADR-0065', covered: 800, indexed: 1001 }],
+        leftOut: [{ adr: 'ADR-0065', rule: 'Rule ADR-0065', covered: 2100, indexed: 2501 }],
       })
       expect(() => buildPublishRules([entry], graph, undefined, 1)).toThrow(
-        'ADR-0065 (Rule ADR-0065): appliesTo has 800 entries after collapsing, over the limit of 500',
+        'ADR-0065 (Rule ADR-0065): appliesTo has 2100 entries after collapsing, over the limit of 2000',
       )
     })
   })
@@ -1101,8 +1101,8 @@ describe('opensaas graph publish', () => {
       ])
     })
 
-    test('more than 500 entries after collapsing fails naming the rule', () => {
-      const many = Array.from({ length: 501 }, (_, index) => `src/file-${index}.ts`)
+    test('more than 2000 entries after collapsing fails naming the rule', () => {
+      const many = Array.from({ length: 2001 }, (_, index) => `src/file-${index}.ts`)
       const graph: Graph = {
         version: 1,
         nodes: [...many, 'src/left-out.ts'].map((file) => ({
@@ -1118,7 +1118,7 @@ describe('opensaas graph publish', () => {
         base: '',
         blocks: [
           {
-            files: many,
+            files: ['src/file-*.ts'],
             ignores: [],
             rules: { 'local/many': 'error' },
             globalIgnores: false,
@@ -1133,7 +1133,7 @@ describe('opensaas graph publish', () => {
         checks: [{ eslint: 'local/many' }],
       }
       expect(() => buildPublishRules([entry], graph, config, 1)).toThrow(
-        'ADR-0042 (Many files): appliesTo has 501 entries after collapsing, over the limit of 500',
+        'ADR-0042 (Many files): appliesTo has 2001 entries after collapsing, over the limit of 2000',
       )
       expect(
         buildPublishRules(
@@ -1143,6 +1143,10 @@ describe('opensaas graph publish', () => {
           1,
         ).rules[0].appliesTo,
       ).toStrictEqual(['src/'])
+      const atLimitNodes = graph.nodes.filter((node) => node.path !== 'src/file-2000.ts')
+      expect(
+        buildPublishRules([entry], { ...graph, nodes: atLimitNodes }, config, 1).rules[0].appliesTo,
+      ).toHaveLength(2000)
     })
   })
 
