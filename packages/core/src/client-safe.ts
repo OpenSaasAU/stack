@@ -36,3 +36,6 @@ export type {
   FilterCondition,
   FilterFieldSuggestion,
 } from './filter/types.js'
+
+export { resolveForeignKeyOwnership } from './config/foreign-key-ownership.js'
+export type { ForeignKeyOwnership } from './config/foreign-key-ownership.js'

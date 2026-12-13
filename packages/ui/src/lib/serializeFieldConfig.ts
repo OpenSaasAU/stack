@@ -1,6 +1,7 @@
 import type { FieldConfig, OpenSaasConfig } from '@opensaas/stack-core'
 import type { SelectOption } from '@opensaas/stack-core/fields'
-import { isRelationshipField, shouldHaveForeignKey } from '@opensaas/stack-core/fields'
+import { isRelationshipField } from '@opensaas/stack-core/fields'
+import { resolveForeignKeyOwnership } from '@opensaas/stack-core/client-safe'
 import { isHookOnlyField } from '@opensaas/stack-core/internal'
 import { junctionEdgeForRender, resolveToManyEdgePlan } from './relationshipEdges.js'
 import type { ComponentType } from 'react'
@@ -49,6 +50,12 @@ export type SerializableFieldConfig = {
   readOnly?: boolean
   /** Why {@link readOnly} is set — shown to the user beneath the field. */
   readOnlyReason?: string
+  /**
+   * Set on a relationship whose foreign-key ownership is invalid. The admin
+   * renders it as a configuration error naming the list, the field and the
+   * reason, in place of any control.
+   */
+  configError?: string
   /**
    * Set on a to-many relationship whose edges the form MAY write, naming the
    * related list each write runs against and the back-reference column that
@@ -202,6 +209,24 @@ export function projectFieldConfigs(
   return serialized
 }
 
+function invalidOwnershipReason(
+  listKey: string,
+  fieldName: string,
+  fieldConfig: FieldConfig,
+  config: OpenSaasConfig,
+): string | null {
+  if (!isRelationshipField(fieldConfig)) return null
+  const own = resolveForeignKeyOwnership(listKey, fieldName, fieldConfig, config)
+  if (own.kind === 'invalid') return own.reason
+  if (fieldConfig.many !== true) return null
+  const [relatedListKey, backReferenceField] = fieldConfig.ref.split('.')
+  if (!relatedListKey || !backReferenceField) return null
+  const back = config.lists[relatedListKey]?.fields[backReferenceField]
+  if (!back || !isRelationshipField(back) || back.many === true) return null
+  const backOwn = resolveForeignKeyOwnership(relatedListKey, backReferenceField, back, config)
+  return backOwn.kind === 'invalid' ? backOwn.reason : null
+}
+
 /**
  * Mark every relationship whose foreign key lives on the related row, so no
  * editable control renders for it.
@@ -228,6 +253,11 @@ export function markUnwritableRelationships(
     if (!isRelationshipField(fieldConfig)) continue
     const serialized = serializableFields[fieldName]
     if (!serialized) continue
+    const invalidReason = invalidOwnershipReason(listKey, fieldName, fieldConfig, config)
+    if (invalidReason !== null) {
+      serialized.configError = `${listKey}.${fieldName}: ${invalidReason}`
+      continue
+    }
     if (serialized.readOnly) {
       if (
         serialized.readOnlyReason === UNWRITABLE_RELATIONSHIP_REASON &&
@@ -239,7 +269,9 @@ export function markUnwritableRelationships(
       continue
     }
     if (!config.lists[fieldConfig.ref.split('.')[0]]) continue
-    if (shouldHaveForeignKey(listKey, fieldName, fieldConfig, config)) continue
+    if (resolveForeignKeyOwnership(listKey, fieldName, fieldConfig, config).kind === 'owner') {
+      continue
+    }
     serialized.readOnly = true
     serialized.readOnlyReason = UNWRITABLE_RELATIONSHIP_REASON
   }

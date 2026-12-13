@@ -164,6 +164,15 @@ export function FieldRenderer(props: FieldRendererProps) {
     )
   }
 
+  if (fieldConfig.configError) {
+    return (
+      <div data-field-name={fieldName} role="alert" className="space-y-1 text-sm text-destructive">
+        <p className="font-medium">{String(label)}</p>
+        <p>Invalid relationship configuration — {fieldConfig.configError}</p>
+      </div>
+    )
+  }
+
   const effectiveMode = fieldConfig.virtual || fieldConfig.readOnly ? 'read' : mode
 
   return <FieldRendererInner {...props} mode={effectiveMode} Component={Component} />

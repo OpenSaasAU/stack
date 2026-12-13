@@ -23,6 +23,7 @@ import type {
   ContractRelationDescriptor,
 } from '../config/types.js'
 import { hashPassword, isHashedPassword, HashedPassword } from '../utils/password.js'
+import { resolveForeignKeyOwnership } from '../config/foreign-key-ownership.js'
 import { getLabelFieldName } from '../config/label.js'
 import { parseListId } from '../contract/id-boundary.js'
 import type {
@@ -1427,46 +1428,11 @@ export function shouldHaveForeignKey<
   field: RelationshipField<TTypeInfo, TKey>,
   config: OpenSaasConfig,
 ): boolean {
-  const { list: targetList, field: targetField } = parseRelationshipRef(field.ref)
-  if (!targetField) {
-    return true
+  const ownership = resolveForeignKeyOwnership(listKey, fieldName, field, config)
+  if (ownership.kind === 'invalid') {
+    throw new Error(ownership.reason)
   }
-
-  if (field.many) {
-    return false
-  }
-
-  const isOneToOne = isOneToOneRelationship(fieldName, field, config)
-  if (!isOneToOne) {
-    return true
-  }
-
-  const targetListConfig = config.lists[targetList]!
-  const targetFieldConfig = targetListConfig.fields[targetField] as RelationshipField
-
-  const thisSideClaims = claimsForeignKey(field)
-  const otherSideClaims = claimsForeignKey(targetFieldConfig)
-
-  if (thisSideClaims && otherSideClaims) {
-    throw new Error(
-      `Invalid one-to-one relationship: both "${listKey}.${fieldName}" and "${targetList}.${targetField}" have db.foreignKey set to true. Only one side can store the foreign key.`,
-    )
-  }
-
-  if (thisSideClaims) {
-    return true
-  }
-
-  if (otherSideClaims) {
-    return false
-  }
-
-  const comparison = listKey.localeCompare(targetList)
-  if (comparison !== 0) {
-    return comparison < 0
-  }
-
-  return fieldName.localeCompare(targetField) < 0
+  return ownership.kind === 'owner'
 }
 
 /**
