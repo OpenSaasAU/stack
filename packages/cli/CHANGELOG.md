@@ -1,5 +1,13 @@
 # @opensaas/stack-cli
 
+## 0.44.0-alpha.16
+
+### Patch Changes
+
+- [#2766](https://github.com/OpenSaasAU/stack/pull/2766) [`865f18b`](https://github.com/OpenSaasAU/stack/commit/865f18bfc20af6621ce08175b7a366ab6e4847b8) Thanks [@borisno2](https://github.com/borisno2)! - Raise the `graph publish --rules` limit on `appliesTo` entries per rule, after collapsing, from 500 to 2000.
+- Updated dependencies [[`44c4411`](https://github.com/OpenSaasAU/stack/commit/44c4411bf4401b422f191fff8792ad4a3a3d7ad6)]:
+  - @opensaas/stack-core@0.44.0-alpha.16
+
 ## 0.44.0-alpha.15
 
 ### Minor Changes
