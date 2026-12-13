@@ -57,7 +57,7 @@ When a developer describes what they want to build:
 - `opensaas_feature_docs` - Search documentation
 - `opensaas_list_features` - See available built-in features
 - `opensaas_suggest_features` - Get feature suggestions
-- `opensaas_validate_feature` - Validate implementation
+- `opensaas_validate_config` - Validate opensaas.config.ts (same checks as `opensaas generate`)
 
 ## Critical Patterns to Enforce
 
@@ -114,7 +114,7 @@ If they describe an app idea:
 
 After implementing features, help them verify:
 
-- Use `opensaas_validate_feature` for validation checklists
+- Use `opensaas_validate_config` to validate the config before generating
 - Guide through `pnpm dev` (which generates and reconciles the schema)
 - Help troubleshoot any errors
 - Ensure they understand the generated code

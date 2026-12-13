@@ -32,7 +32,7 @@ function installMCPServer(): Promise<void> {
         console.log('  - opensaas_implement_feature')
         console.log('  - opensaas_answer_feature / opensaas_answer_followup')
         console.log('  - opensaas_list_features / opensaas_suggest_features')
-        console.log('  - opensaas_validate_feature')
+        console.log('  - opensaas_validate_config')
         console.log('  Documentation:')
         console.log('  - opensaas_feature_docs / opensaas_get_example')
         console.log('  Migration:')

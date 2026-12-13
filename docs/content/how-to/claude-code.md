@@ -41,7 +41,7 @@ When the MCP server is installed, Claude has access to:
 - `opensaas_answer_feature` / `opensaas_answer_followup` - Progress through wizard questions
 - `opensaas_list_features` - Browse available features
 - `opensaas_suggest_features` - Get personalized recommendations
-- `opensaas_validate_feature` - Validate implementations
+- `opensaas_validate_config` - Validate opensaas.config.ts with the checks `opensaas generate` runs
 
 **Documentation:**
 
@@ -178,7 +178,7 @@ Claude will fetch current documentation with code examples.
 
 3. **Let wizards generate complete code** - Wizards produce config, UI, access control, and documentation together
 
-4. **Validate after implementation** - Use `opensaas_validate_feature` to check implementations
+4. **Validate after implementation** - Use `opensaas_validate_config` to check the config
 
 ## Troubleshooting
 
