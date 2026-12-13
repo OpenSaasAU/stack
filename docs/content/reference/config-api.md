@@ -1392,6 +1392,7 @@ Model Context Protocol server configuration for AI assistant integration.
 mcp: {
   enabled?: boolean,
   basePath?: string,
+  instructions?: string,
   auth?: McpAuthConfig,
   defaultTools?: McpDefaultToolsConfig,
   resource?: string,
@@ -1413,6 +1414,13 @@ Base path for MCP API routes.
 
 **Type:** `string`
 **Default:** `"/api/mcp"`
+
+##### `instructions`
+
+Guidance for a connecting agent on how to use the server as a whole. Returned as `instructions` in the `initialize` result, which MCP clients pass to the model when the server connects. An empty string is treated as unset.
+
+**Type:** `string`
+**Default:** none (the `initialize` result carries no `instructions` key)
 
 ##### `auth`
 

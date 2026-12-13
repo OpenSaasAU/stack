@@ -3661,6 +3661,13 @@ export type McpConfig = {
    */
   basePath?: string
   /**
+   * Guidance for a connecting agent on how to use this server as a whole, such as what
+   * the lists mean or what order to call tools in. Returned as `instructions` in the
+   * `initialize` result, which MCP clients pass to the model when the server connects.
+   * An empty string is treated as unset.
+   */
+  instructions?: string
+  /**
    * Authentication configuration
    * Required when MCP is enabled
    */
