@@ -26,6 +26,7 @@ import {
   mcpProcedureTools,
   procedureErrorReporter,
   type ListedMcpTool,
+  type McpToolInputSchema,
   type McpToolResult,
 } from './procedure-tools.js'
 import { McpWriteRefusedError, assertWritableData, generateFieldSchemas } from './field-schema.js'
@@ -173,6 +174,76 @@ function toolInputSchemaToJson(inputSchema: any): McpTool['inputSchema'] {
     }
   }
   return inputSchema as McpTool['inputSchema']
+}
+
+function toolOutputSchemaToJson(tool: McpCustomTool): McpToolInputSchema | undefined {
+  const declared = tool.outputSchema
+  if (declared === undefined) return undefined
+  let json: unknown
+  if (isZodSchema(declared)) {
+    try {
+      const { $schema: _$schema, ...jsonSchema } = z.toJSONSchema(declared, { io: 'output' })
+      json = jsonSchema
+    } catch (error) {
+      console.error(
+        `[opensaas] MCP tool "${tool.name}" outputSchema is not JSON-representable:`,
+        error,
+      )
+      return undefined
+    }
+  } else {
+    json = declared
+  }
+  if (typeof json !== 'object' || json === null || (json as { type?: unknown }).type !== 'object') {
+    console.error(`[opensaas] MCP tool "${tool.name}" outputSchema must describe a JSON object`)
+    return undefined
+  }
+  return json as McpToolInputSchema
+}
+
+function outputSchemaField(tool: McpCustomTool): Pick<McpTool, 'outputSchema'> {
+  const outputSchema = toolOutputSchemaToJson(tool)
+  return outputSchema === undefined ? {} : { outputSchema }
+}
+
+function structuredResultResponse(
+  tool: McpCustomTool,
+  result: unknown,
+  id?: number | string,
+): Response {
+  if (toolOutputSchemaToJson(tool) === undefined) return createSuccessResponse(result, id)
+  let value = result
+  if (isZodSchema(tool.outputSchema)) {
+    const parsed = tool.outputSchema.safeParse(result)
+    if (!parsed.success) {
+      console.error(
+        `[opensaas] MCP tool "${tool.name}" returned a result that fails its outputSchema: ${parsed.error.message}`,
+      )
+      return createErrorResultResponse(`Tool "${tool.name}" returned an invalid result.`, id)
+    }
+    value = parsed.data
+  }
+  let structuredContent: unknown
+  try {
+    structuredContent = JSON.parse(JSON.stringify(value, mcpJsonReplacer))
+  } catch {
+    structuredContent = undefined
+  }
+  if (
+    typeof structuredContent !== 'object' ||
+    structuredContent === null ||
+    Array.isArray(structuredContent)
+  ) {
+    console.error(`[opensaas] MCP tool "${tool.name}" returned a result that is not a JSON object`)
+    return createErrorResultResponse(`Tool "${tool.name}" returned an invalid result.`, id)
+  }
+  return createToolResultResponse(
+    {
+      content: toToolContent(result),
+      structuredContent: structuredContent as Record<string, unknown>,
+    },
+    id,
+  )
 }
 
 function assertResourceMetadataUrl(value: string): void {
@@ -741,6 +812,7 @@ async function handleToolsList(
         name: customTool.name,
         description: customTool.description,
         inputSchema: toolInputSchemaToJson(customTool.inputSchema),
+        ...outputSchemaField(customTool),
       })
     }
   }
@@ -751,6 +823,7 @@ async function handleToolsList(
       name: pluginTool.name,
       description: pluginTool.description,
       inputSchema: toolInputSchemaToJson(pluginTool.inputSchema),
+      ...outputSchemaField(pluginTool),
     })
   }
 
@@ -1175,7 +1248,7 @@ async function handleCustomTool(
       context,
     })
 
-    return createSuccessResponse(result, id)
+    return structuredResultResponse(customTool, result, id)
   } catch (error) {
     if (error instanceof McpToolError) {
       return createErrorResultResponse(error.message, id)
