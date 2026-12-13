@@ -14,7 +14,7 @@ import {
   formatFieldValidationErrors,
   formatNeedsClosureErrors,
 } from '../commands/generate.js'
-import { loadOpenSaasConfig } from './config-load.js'
+import { loadOpenSaasConfig, loadProjectEnvFile } from './config-load.js'
 import { verifyExtensionSubpaths } from './extension-spaces.js'
 
 export interface ConfigValidationResult {
@@ -28,14 +28,18 @@ function messageOf(err: unknown): string {
 }
 
 export function validateResolvedConfig(config: OpenSaasConfig, cwd: string): string[] {
+  const problems: string[] = []
+
   const fieldErrors = validateConfigFields(config)
-  if (fieldErrors.length > 0) return [formatFieldValidationErrors(fieldErrors)]
+  if (fieldErrors.length > 0) problems.push(formatFieldValidationErrors(fieldErrors))
 
   const needsErrors = validateNeedsDeclarations(config)
-  if (needsErrors.length > 0) return [formatNeedsClosureErrors(needsErrors)]
+  if (needsErrors.length > 0) problems.push(formatNeedsClosureErrors(needsErrors))
 
   const refusals = [...validateDatabaseConfig(config), ...validateRelations(config)]
-  if (refusals.length > 0) return [formatConfigRefusals(refusals)]
+  if (refusals.length > 0) problems.push(formatConfigRefusals(refusals))
+
+  if (problems.length > 0) return problems
 
   try {
     const contractData = deriveContract(config)
@@ -60,6 +64,7 @@ export async function validateProjectConfig(
   }
 
   try {
+    loadProjectEnvFile(cwd)
     const { config: loaded } = await loadOpenSaasConfig(cwd, resolvedPath)
     const config =
       loaded.plugins && loaded.plugins.length > 0
