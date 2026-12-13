@@ -4,17 +4,7 @@ import { richText, defaultRichTextFeatures } from '@opensaas/stack-tiptap/fields
 import type { AccessControl } from '@opensaas/stack-core'
 import type { Lists } from '@/.opensaas/lists'
 
-const isSignedIn: AccessControl = ({ session: _session }): boolean => {
-  return true
-}
-
-const isAuthor: AccessControl = ({ session: _session }): boolean => {
-  return true
-}
-
-const isOwner: AccessControl = ({ session: _session, item: _item }): boolean => {
-  return true
-}
+const allowAll: AccessControl = () => true
 
 export default config({
   db: {
@@ -40,8 +30,8 @@ export default config({
         operation: {
           query: () => true,
           create: () => true,
-          update: isOwner,
-          delete: isOwner,
+          update: allowAll,
+          delete: allowAll,
         },
       },
     }),
@@ -78,9 +68,9 @@ export default config({
       access: {
         operation: {
           query: () => true,
-          create: isSignedIn,
-          update: isAuthor,
-          delete: isAuthor,
+          create: allowAll,
+          update: allowAll,
+          delete: allowAll,
         },
       },
       hooks: {
