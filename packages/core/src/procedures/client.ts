@@ -14,7 +14,8 @@ import type { ProcedureFailure } from './result.js'
  * the lower-case `'transport'`, which no procedure failure code can be: those
  * are upper-case.
  *
- * - `'network'`: the request was not answered, or its answer could not be
+ * - `'network'`: the request was not answered, was answered with a
+ *   redirect, which the client does not follow, or its answer could not be
  *   read. The call may or may not have run.
  * - `'refused'`: the host refused the request before the pipeline ran, and
  *   `message` is its own: an unknown or unexposed name (404), a method other
@@ -82,13 +83,38 @@ export type ProcedureCallArgs<TProcedure> =
 
 type IsUnion<T, TAll = T> = T extends unknown ? ([TAll] extends [T] ? false : true) : never
 
+declare const unionNameGuard: unique symbol
+
+/**
+ * What a call whose name is a union of names must be given in place of its
+ * input. Nothing can be, so the call does not compile, and the compiler's
+ * message names this type.
+ */
+export type ProcedureNameIsAUnion =
+  'The name is a union of procedure names: narrow it to one procedure before the call' & {
+    readonly [unionNameGuard]: never
+  }
+
 /**
  * The arguments after `TName`. A name typed as a union of names takes no
- * input that type-checks: the input one procedure requires cannot be typed
- * for another, so narrow the name to one procedure first.
+ * input that type-checks, and a call over it does not compile with or
+ * without one: the input one procedure requires cannot be typed for another,
+ * so narrow the name to one procedure first.
+ *
+ * A generic wrapper over a client constrains its name to
+ * {@link ProcedureNameOf} and forwards these arguments, rather than
+ * constraining it to `keyof` the registry and typing the input with
+ * {@link ProcedureInputOf}, which does not compile:
+ *
+ * ```typescript
+ * const callLogged = <N extends ProcedureNameOf<R>>(name: N, ...args: ProcedureArgsFor<R, N>) =>
+ *   call(name, ...args)
+ * ```
  */
 export type ProcedureArgsFor<TRegistry, TName extends keyof TRegistry> =
-  true extends IsUnion<TName> ? [input: never] : ProcedureCallArgs<TRegistry[TName]>
+  true extends IsUnion<TName>
+    ? [nameIsAUnion: ProcedureNameIsAUnion]
+    : ProcedureCallArgs<TRegistry[TName]>
 
 /**
  * The names a client of `TRegistry` may call. A registry type that admits any
@@ -118,24 +144,27 @@ export interface ProcedureClientOptions {
    * `/api/procedures`, the host's own default, and a host on the page's own
    * origin needs nothing more.
    *
-   * A host on another origin is not reachable with the host alone. Every call
-   * is a JSON `POST`, so the browser sends a CORS preflight first, and
+   * A host on another origin must answer CORS. Every call is a JSON `POST`, so
+   * the browser sends a preflight first. Create the host with `cors: true`
+   * and this page's origin in its `allowedOrigins`, mount it for `OPTIONS` as
+   * well as `POST`, and pass `credentials: 'include'` here. Without `cors`,
    * `createProcedureHandler` answers `OPTIONS` with 405 and sends no
-   * `Access-Control-*` headers: the browser blocks the call and it resolves to
-   * `'network'`. The application must answer the preflight and add the CORS
-   * headers itself (`Access-Control-Allow-Origin` naming this page's origin,
-   * `Access-Control-Allow-Credentials: true`, and for the preflight the
-   * method and `Content-Type`), in addition to listing this page's origin in
-   * the host's `allowedOrigins` and passing `credentials: 'include'`.
+   * `Access-Control-*` headers, so the browser blocks the call and it
+   * resolves to `'network'` unless the application answers the preflight and
+   * adds the headers itself.
    */
   baseUrl?: string
   /**
    * Whether the session cookie is sent. Default `'same-origin'`. `'include'`
-   * sends it to another origin, which also needs the CORS headers described
-   * under `baseUrl`.
+   * sends it to another origin, whose host also needs `cors: true`, as
+   * described under `baseUrl`.
    */
   credentials?: 'same-origin' | 'include'
-  /** Sends the request. Default the global `fetch`. */
+  /**
+   * Sends the request. Default the global `fetch`. It is handed a `Request`
+   * whose `redirect` is `'error'`; pass that `Request` on, rather than its URL
+   * and options, to keep a redirect from being followed.
+   */
   fetch?: (request: Request) => Promise<Response>
 }
 
@@ -189,10 +218,13 @@ function messageOf(error: unknown, fallback: string): string {
 async function exchange<TData, TCode extends string>(
   send: (request: Request) => Promise<Response>,
   baseUrl: string,
-  name: string,
+  name: unknown,
   credentials: 'same-origin' | 'include',
   input: unknown,
 ): Promise<ProcedureClientResult<TData, TCode>> {
+  if (typeof name !== 'string') {
+    return transport('unsent', `A ${typeof name} is not a procedure name`)
+  }
   if (!PROCEDURE_NAME_PATTERN.test(name)) {
     return transport('unsent', `${JSON.stringify(name)} is not a procedure name`)
   }
@@ -205,20 +237,22 @@ async function exchange<TData, TCode extends string>(
   }
 
   let response: Response
+  let status: number
   try {
     response = await send(
       new Request(`${baseUrl}/${name}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         credentials,
+        redirect: 'error',
         body,
       }),
     )
+    status = response.status
   } catch (error) {
     return transport('network', messageOf(error, 'The request was not answered'))
   }
 
-  const { status } = response
   let text: string
   try {
     text = await response.text()
@@ -254,9 +288,11 @@ async function exchange<TData, TCode extends string>(
  * result's shape under the status the host gives that result, and a refusal
  * only under one of the host's own refusal statuses (404, 405, 413, 415).
  *
- * The platform `fetch` follows redirects: a 307 or 308 sends the `POST` again
- * to the new location, while a 301, 302 or 303 turns it into a `GET`, which
- * the host answers as a `'refused'` 405.
+ * The request is sent with `redirect: 'error'`, so a redirect is never
+ * followed: the platform `fetch` rejects it, and the call resolves to a
+ * `'network'` transport failure rather than sending the `POST` again (a 307
+ * or 308) or turning it into a `GET` (a 301, 302 or 303). A host behind a
+ * redirect needs `baseUrl` set to where it answers.
  *
  * Identity is the session cookie alone. The client sends no `Authorization`
  * header, which the host refuses, and takes no session argument. It sends the

@@ -8,10 +8,13 @@ const resolvedConfig = await config
 function appOrigin(): string {
   const configured = process.env.BETTER_AUTH_URL
   if (configured) return configured
-  if (
-    process.env.NODE_ENV === 'production' &&
-    process.env.NEXT_PHASE !== 'phase-production-build'
-  ) {
+  if (process.env.NEXT_PHASE === 'phase-production-build') {
+    console.warn(
+      'BETTER_AUTH_URL is not set. The build continues, but the app will refuse to start without it: set it to the public origin of this app (https://app.example.com) at runtime.',
+    )
+    return 'http://localhost:3000'
+  }
+  if (process.env.NODE_ENV === 'production') {
     throw new Error(
       "BETTER_AUTH_URL is not set. Set it to this app's public origin (https://app.example.com): the procedure host accepts cookie requests only from that origin.",
     )

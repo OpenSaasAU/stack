@@ -5,7 +5,7 @@ import type { Actor } from '../access/actor.js'
 import type { AccessControlledDB, Session } from '../access/types.js'
 import type { OpenSaasConfig } from '../config/types.js'
 import { InvalidSessionError } from '../context/index.js'
-import { text } from '../fields/index.js'
+import { relationship, text } from '../fields/index.js'
 import { ValidationError } from '../hooks/index.js'
 import { classifyDriverError } from '../lib/database-errors.js'
 import { createTestDatabase, type TestDatabase } from '../testing/context.js'
@@ -47,6 +47,17 @@ function schemaConfig(): OpenSaasConfig {
               handler: async () => ({}),
             },
           ],
+        },
+      },
+      Note: {
+        fields: { body: text(), post: relationship({ ref: 'Post', db: { onDelete: 'noAction' } }) },
+        access: {
+          operation: {
+            query: () => true,
+            create: () => true,
+            update: () => true,
+            delete: () => true,
+          },
         },
       },
     },
@@ -200,6 +211,21 @@ const validateExplicitly = procedure({
   },
 })
 
+const deleteReferencedPost = procedure({
+  description: 'Delete a post a note still references',
+  input: z.object({}),
+  output: z.object({}),
+  access: ({ session }) => session !== null,
+  expose: ['web'],
+  run: async ({ context }) => {
+    const authorId = context.session === null ? '' : String(context.session.userId)
+    const post = rowOf(await context.db.Post.create({ data: { title: 'Kept', authorId } }))
+    await context.db.Note.create({ data: { body: 'note', post: { connect: { id: post.id } } } })
+    await context.db.Post.delete({ where: { id: post.id } })
+    return {}
+  },
+})
+
 const loseRace = procedure({
   description: 'Lose a race the database rolled back',
   input: z.object({}),
@@ -284,6 +310,7 @@ const registry = {
   misreport,
   validateExplicitly,
   loseRace,
+  deleteReferencedPost,
   redirectFromRun,
   redirectFromAccess,
   wrappedRedirect,
@@ -429,6 +456,14 @@ describe('createServerCaller', () => {
         name: 'loseRace',
         input: {},
         call: (caller) => caller.call('loseRace', {}),
+      },
+      {
+        label: 'a foreign-key violation',
+        signedIn: 'INTERNAL',
+        anonymous: 'UNAUTHENTICATED',
+        name: 'deleteReferencedPost',
+        input: {},
+        call: (caller) => caller.call('deleteReferencedPost', {}),
       },
       {
         label: 'an unexpected error',
@@ -639,6 +674,33 @@ describe('createServerCaller', () => {
       expect(getSession).not.toHaveBeenCalled()
       expect(onUnexpectedError).toHaveBeenCalledTimes(3)
       expect(onUnexpectedError).toHaveBeenCalledWith(expect.any(ProcedureHostError), 'agentOnly')
+    })
+  })
+
+  describe('the registry snapshot', () => {
+    test('a procedure added to the registry after the caller is created is not callable', async () => {
+      const late: Record<string, ProcedureRegistry<Ctx>[string]> = {}
+      Object.defineProperty(late, 'hidden', { value: whoAmI, enumerable: false })
+      const caller = createServerCaller({
+        procedures: late,
+        getContext: async (session?: Session) => database.context(session),
+        getSession,
+        onUnexpectedError,
+      })
+      late.whoAmI = whoAmI
+
+      const internal = { success: false, error: { code: 'INTERNAL', message: 'Internal error' } }
+      const added: unknown = await asRequest({ userId: 'ada' }, () =>
+        Reflect.apply(caller.call, undefined, ['whoAmI', {}]),
+      )
+      const hidden: unknown = await asRequest({ userId: 'ada' }, () =>
+        Reflect.apply(caller.call, undefined, ['hidden', {}]),
+      )
+      expect(added).toEqual(internal)
+      expect(hidden).toEqual(internal)
+      expect(getSession).not.toHaveBeenCalled()
+      expect(onUnexpectedError).toHaveBeenCalledWith(expect.any(ProcedureHostError), 'whoAmI')
+      expect(onUnexpectedError).toHaveBeenCalledWith(expect.any(ProcedureHostError), 'hidden')
     })
   })
 

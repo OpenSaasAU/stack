@@ -1,6 +1,6 @@
 {
   "name": "@opensaas/stack-cli",
-  "version": "0.44.0-alpha.14",
+  "version": "0.44.0-alpha.16",
   "description": "CLI tools for OpenSaas Stack",
   "type": "module",
   "engines": {
@@ -72,6 +72,7 @@
     "fs-extra": "^11.4.1",
     "glob": "^14.0.2",
     "jiti": "^2.7.0",
+    "minimatch": "11.0.10",
     "ora": "^9.4.1",
     "pg": "^8.23.1",
     "prisma": "8.0.0-rc.40",

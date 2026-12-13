@@ -1,4 +1,4 @@
-import type { OpenSaasConfig } from './types.js'
+import type { McpCustomTool, OpenSaasConfig } from './types.js'
 import { getPluginData } from './plugin-engine.js'
 
 const CRUD_TOOL_NAME = /^list_([a-z][a-zA-Z0-9]*)_(query|create|update|delete)$/
@@ -7,27 +7,48 @@ export function isReservedMcpToolName(name: string): boolean {
   return CRUD_TOOL_NAME.test(name)
 }
 
-function declaredTools(config: OpenSaasConfig): { name: string; owner: string }[] {
-  const declared: { name: string; owner: string }[] = []
+export interface McpToolSnapshot {
+  readonly listTools: ReadonlyMap<string, readonly McpCustomTool[]>
+  readonly pluginTools: readonly McpCustomTool[]
+}
+
+export function snapshotMcpTools(config: OpenSaasConfig): McpToolSnapshot {
+  const listTools = new Map<string, readonly McpCustomTool[]>()
   for (const [listKey, listConfig] of Object.entries(config.lists)) {
-    for (const tool of listConfig.mcp?.customTools ?? []) {
+    const tools = listConfig.mcp?.customTools
+    if (tools !== undefined) listTools.set(listKey, Object.freeze([...tools]))
+  }
+  return Object.freeze({
+    listTools,
+    pluginTools: Object.freeze([...(getPluginData<McpCustomTool[]>(config, '__mcpTools') ?? [])]),
+  })
+}
+
+function declaredTools(snapshot: McpToolSnapshot): { name: string; owner: string }[] {
+  const declared: { name: string; owner: string }[] = []
+  for (const [listKey, tools] of snapshot.listTools) {
+    for (const tool of tools) {
       declared.push({ name: tool.name, owner: `a custom tool on list "${listKey}"` })
     }
   }
-  for (const tool of getPluginData<{ name: string }[]>(config, '__mcpTools') ?? []) {
+  for (const tool of snapshot.pluginTools) {
     declared.push({ name: tool.name, owner: 'a plugin tool registered with registerMcpTool' })
   }
   return declared
 }
 
 export function findMcpToolOwner(config: OpenSaasConfig, name: string): string | undefined {
-  return declaredTools(config).find((tool) => tool.name === name)?.owner
+  return declaredTools(snapshotMcpTools(config)).find((tool) => tool.name === name)?.owner
 }
 
 export function assertUniqueMcpToolNames(config: OpenSaasConfig): OpenSaasConfig {
-  const owners = new Map<string, string>()
-  for (const tool of declaredTools(config)) claim(owners, tool.name, tool.owner)
+  assertUniqueMcpTools(snapshotMcpTools(config))
   return config
+}
+
+export function assertUniqueMcpTools(snapshot: McpToolSnapshot): void {
+  const owners = new Map<string, string>()
+  for (const tool of declaredTools(snapshot)) claim(owners, tool.name, tool.owner)
 }
 
 function claim(owners: Map<string, string>, name: string, owner: string): void {

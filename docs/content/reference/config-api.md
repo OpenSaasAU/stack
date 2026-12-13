@@ -1392,6 +1392,7 @@ Model Context Protocol server configuration for AI assistant integration.
 mcp: {
   enabled?: boolean,
   basePath?: string,
+  instructions?: string,
   auth?: McpAuthConfig,
   defaultTools?: McpDefaultToolsConfig,
   resource?: string,
@@ -1413,6 +1414,13 @@ Base path for MCP API routes.
 
 **Type:** `string`
 **Default:** `"/api/mcp"`
+
+##### `instructions`
+
+Guidance for a connecting agent on how to use the server as a whole. Returned as `instructions` in the `initialize` result, which MCP clients pass to the model when the server connects. An empty string is treated as unset.
+
+**Type:** `string`
+**Default:** none (the `initialize` result carries no `instructions` key)
 
 ##### `auth`
 
@@ -1775,7 +1783,7 @@ addList(name: string, listConfig: ListConfig): void
 
 ##### `extendList()`
 
-Extend an existing list with additional fields, hooks, or access control. Deep merges configuration.
+Extend an existing list with additional fields, hooks or MCP settings. Fields replace per key (a field another plugin introduced cannot be redeclared), hooks chain, and `access.operation` is refused. `mcp` merges per key: a plugin sets `enabled`, `tools.*` and `scopes.*` keys the list leaves unset, changing a key the list already sets throws, and `customTools` is appended, refusing a name the list already uses (ADR-0103).
 
 **Signature:**
 

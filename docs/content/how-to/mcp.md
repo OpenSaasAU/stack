@@ -2,6 +2,10 @@
 
 Learn how to integrate the Model Context Protocol (MCP) with Stack to enable AI assistants like Claude to interact with your application's data.
 
+## Protocol version and procedure output
+
+`initialize` echoes the client's `protocolVersion` when it is `2025-06-18`, `2025-03-26` or `2024-11-05`, and answers any other value with `2025-06-18`. A procedure tool advertises an `outputSchema` describing its result envelope (`success`, `data` typed from the procedure's `output` schema, and `error`), and each result carries the envelope as `structuredContent` as well as JSON text in `content`. Generated and custom tools have no output schema and advertise none.
+
 ## Overview
 
 The MCP integration in Stack provides:
@@ -67,7 +71,7 @@ export default config({
           loginPage: '/sign-in',
           consentPage: '/consent',
           // Register the scopes the tool gate below requires
-          scopes: ['openid', 'profile', 'email', 'mcp:read', 'mcp:write'],
+          scopes: ['openid', 'profile', 'email', 'mcp:read', 'mcp:write', 'offline_access'],
           resource: `${process.env.BETTER_AUTH_URL || 'http://localhost:3000'}/api/mcp`,
         }),
       ],
@@ -83,6 +87,11 @@ export default config({
 })
 ```
 
+`offline_access` is what makes the provider issue a refresh token. Without it a
+client is signed out when its access token expires (one hour by default) and has
+to repeat the whole OAuth sign-in. A client connected before you added the scope
+must reconnect once to be granted it.
+
 ### 2. Enable MCP in Config
 
 Add MCP configuration to your config:
@@ -94,10 +103,11 @@ export default config({
   mcp: {
     enabled: true,
     basePath: '/api/mcp',
+    instructions: 'Call list tools before writing. Posts are drafts until published.',
     auth: {
       type: 'better-auth',
       loginPage: '/sign-in',
-      scopes: ['openid', 'profile', 'email', 'mcp:read', 'mcp:write'],
+      scopes: ['openid', 'profile', 'email', 'mcp:read', 'mcp:write', 'offline_access'],
     },
     // Enforce OAuth scopes per tool (see "Scopes" below)
     scopes: { read: 'mcp:read', write: 'mcp:write' },
@@ -108,6 +118,8 @@ export default config({
   // ... lists
 })
 ```
+
+`instructions` is returned in the `initialize` result, and MCP clients pass it to the model when it connects. Use it for guidance that spans tools, such as what the lists mean or what order to call things in; leave it out and the result carries no `instructions`.
 
 `defaultTools` takes `read` only. There is no app-wide write default, and a
 config that sets `create`, `update` or `delete` there, even to `false`, is
@@ -205,6 +217,8 @@ lists: {
 }
 ```
 
+A custom or plugin tool can also declare an `outputSchema`, a Zod schema or a JSON Schema object whose root is `type: 'object'`. It is listed in `tools/list`, and the handler's result is returned as `structuredContent` next to the JSON text block. A Zod schema is checked against the handler's result before it is returned, and a result that fails is answered as a tool error. A JSON Schema is advertised but not checked at runtime. A schema that cannot be converted or does not describe an object is ignored with a logged error, and the tool stays text-only. Generated `list_<list>_<operation>` tools declare no `outputSchema`.
+
 ### 5. Expose Procedures as Tools
 
 A [procedure](/docs/reference/core) is an action defined once, with typed input
@@ -282,6 +296,8 @@ How a procedure behaves as a tool:
   is refused, as is a schema the registry check refuses on the web host.
 
 Procedures work whether or not a list enables its generated write tools.
+
+**Known gap:** procedure tools advertise their input schema but not an output schema. The handler speaks MCP protocol 2024-11-05, which has no `outputSchema`; this is tracked with the protocol upgrade in [#2580](https://github.com/OpenSaasAU/stack/issues/2580).
 
 ## Setup Route Handlers
 

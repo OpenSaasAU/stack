@@ -591,7 +591,13 @@ describe('the MCP surface', () => {
       'initialize answers with the protocol version, and the notification is a bare 204',
       async () => {
         const { body } = await rpc('initialize', { protocolVersion: '2024-11-05' })
-        expect(body?.result).toMatchObject({ protocolVersion: expect.any(String) })
+        expect(body?.result).toMatchObject({ protocolVersion: '2024-11-05' })
+
+        const current = await rpc('initialize', { protocolVersion: '2025-06-18' })
+        expect(current.body?.result).toMatchObject({ protocolVersion: '2025-06-18' })
+
+        const unknown = await rpc('initialize', { protocolVersion: '2031-01-01' })
+        expect(unknown.body?.result).toMatchObject({ protocolVersion: '2025-06-18' })
 
         const handlers = handlersFor()
         const response = await handlers.POST(
@@ -602,6 +608,24 @@ describe('the MCP surface', () => {
           }),
         )
         expect(response.status).toBe(204)
+      },
+      BOOT,
+    )
+
+    test(
+      'initialize returns mcp.instructions, and omits the key when unset or empty',
+      async () => {
+        const withInstructions = (instructions?: string) => {
+          const base = schemaConfig()
+          return { ...base, mcp: { ...base.mcp, instructions } }
+        }
+        const initialize = async (instructions?: string) =>
+          (await rpc('initialize', {}, withInstructions(instructions))).body?.result
+        expect(await initialize('Use list_x first.')).toMatchObject({
+          instructions: 'Use list_x first.',
+        })
+        expect(await initialize()).not.toHaveProperty('instructions')
+        expect(await initialize('')).not.toHaveProperty('instructions')
       },
       BOOT,
     )
