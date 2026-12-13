@@ -43,7 +43,7 @@ export interface ListedMcpTool {
   name: string
   description: string
   inputSchema: McpToolInputSchema
-  outputSchema?: McpToolOutputSchema | Record<string, unknown>
+  outputSchema?: McpToolOutputSchema | McpToolInputSchema
 }
 
 const LOCAL_DEFINITION = /^#\/\$defs\/(.+)$/

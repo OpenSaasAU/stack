@@ -25,6 +25,20 @@ const auditPlugin: Plugin = {
             inputSchema: { type: 'object', properties: {} },
             handler: async () => ({ audited: true }),
           },
+          {
+            name: 'jsonAudit',
+            description: 'JSON Schema output',
+            inputSchema: { type: 'object', properties: {} },
+            outputSchema: { type: 'object', properties: { audited: { type: 'boolean' } } },
+            handler: async () => ({ audited: true }),
+          },
+          {
+            name: 'listAudit',
+            description: 'Array root is not allowed',
+            inputSchema: { type: 'object', properties: {} },
+            outputSchema: z.array(z.string()),
+            handler: async () => ['a'],
+          },
         ],
       },
     })
@@ -187,6 +201,24 @@ describe('MCP tools on a list a plugin extends', () => {
       const broken = await callTool('brokenSummary', {})
       expect(broken.isError).toBe(true)
       expect(broken.structuredContent).toBeUndefined()
+    },
+    BOOT,
+  )
+
+  test(
+    'a JSON Schema outputSchema is advertised, and a non-object root is dropped',
+    async () => {
+      const body = await rpc('tools/list')
+      const tools = (body.result as { tools: Array<{ name: string; outputSchema?: unknown }> })
+        .tools
+      expect(tools.find((t) => t.name === 'jsonAudit')?.outputSchema).toMatchObject({
+        type: 'object',
+      })
+      expect(tools.find((t) => t.name === 'listAudit')?.outputSchema).toBeUndefined()
+      expect((await callTool('jsonAudit', {})).structuredContent).toEqual({ audited: true })
+      const list = await callTool('listAudit', {})
+      expect(list.isError).toBeFalsy()
+      expect(list.structuredContent).toBeUndefined()
     },
     BOOT,
   )
