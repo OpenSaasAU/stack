@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { config, list } from '@opensaas/stack-core'
+import { list } from '@opensaas/stack-core'
+import type { OpenSaasConfig } from '@opensaas/stack-core'
 import { relationship } from '@opensaas/stack-core/fields'
 import { FieldRenderer } from '../../src/components/fields/FieldRenderer.js'
 import {
@@ -10,7 +11,7 @@ import {
 
 describe('a relationship with invalid foreign-key ownership', () => {
   it('renders a configuration error, not a disabled control', () => {
-    const cfg = config({
+    const cfg: OpenSaasConfig = {
       db: { provider: 'postgresql' },
       lists: {
         Alpha: list({
@@ -20,7 +21,7 @@ describe('a relationship with invalid foreign-key ownership', () => {
           fields: { alpha: relationship({ ref: 'Alpha.beta', db: { foreignKey: true } }) },
         }),
       },
-    })
+    }
     const fields = cfg.lists.Alpha.fields
     const serialized = projectFieldConfigs(fields)
     markUnwritableRelationships(serialized, 'Alpha', fields, cfg)
