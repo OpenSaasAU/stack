@@ -82,6 +82,29 @@ to a plugin extending it ([ADR-0013](https://github.com/OpenSaasAU/stack/blob/ma
 A list the plugin creates itself with `addList` declares its own access as
 normal.
 
+`mcp` merges per key. A plugin may set `mcp.enabled`, a key of `mcp.tools` or a
+key of `mcp.scopes` that the list leaves unset, and the list's own keys stand
+beside it, so a plugin enabling `delete` leaves the application's `create` and
+`update` on. Setting a key the list already sets to a different value throws,
+naming the plugin, the list and the key; restating the same value is fine, and
+scopes in a different order are the same scopes. `mcp.customTools` is appended
+to the list's own, and a tool name used twice, on the list or in the plugin's
+own extension, throws
+([ADR-0103](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0103-a-plugin-fills-a-lists-mcp-settings-it-never-changes-them.md)).
+
+```typescript
+import type { Plugin } from '@opensaas/stack-core/extend'
+
+export const archivePlugin: Plugin = {
+  name: 'archive',
+  init: async (context) => {
+    // The application's `mcp: { tools: { create: true, update: true } }` on
+    // Post is kept; Post now exposes create, update and delete.
+    context.extendList('Post', { mcp: { tools: { delete: true } } })
+  },
+}
+```
+
 ## Plugin Lifecycle
 
 ### 1. Initialization (`init`)

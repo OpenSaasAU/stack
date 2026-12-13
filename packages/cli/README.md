@@ -261,6 +261,38 @@ gzipped body. Its type is `GraphPublishPayload` from `@opensaas/stack-cli/graph`
 `graph` has the shape `graph index` writes, with every edge whose `resolution` is
 `package` or `builtin` left out. Each edge keeps its imported `names`.
 
+With `--rules <file>`, a rule checked by `{ "eslint": "<rule id>" }` applies to the
+indexed files ESLint checks with that id. The flat config comes from
+`--eslint-config <file>`, else `eslint.config.js`, `.mjs` or `.cjs` in the working
+directory, and is imported only when some rule has an ESLint check;
+`eslint.config.ts` is not supported. Each block enabling the id contributes the
+files matching its `files` (every indexed file when it has none), minus its own
+`ignores` and every global-ignores block. A block's `basePath` scopes it: only
+files under that path count, and its globs match relative to it. A later block setting the id to `off`
+takes its files away, and a still later one enabling it adds them back. An id no
+block enables fails the publish. A rule's `appliesTo` is sorted, with a directory
+written as `dir/` when every indexed file under it is covered; more than 2000
+entries fails the publish naming the rule.
+
+A rule that applies to more than half the indexed files is left out of `rules`,
+since a repo-wide rule would come back for every file. The share is counted before
+collapsing, so a left-out rule is never held to the 2000-entry limit, and a rule
+with no checks is never left out. Each left-out rule prints, in rules-file order,
+before `Published ...`:
+
+```
+Left out <adr> (<rule>): applies to <covered> of <indexed> indexed files, over the repo-wide threshold of 0.5
+```
+
+`--repo-wide-threshold <fraction>` sets the share, default `0.5`; `1` leaves
+nothing out. A value that is not a number greater than 0 and at most 1 exits 1
+before anything runs or is posted.
+
+A rules file of `[]` sends `rules: []`, which replaces the store's rules for the
+repository with none. The publish prints `<file>: no rules; the store's rules for
+this repository will be replaced with none` to stderr and carries on. The same
+happens when every rule is left out as repo-wide.
+
 An edge's `names` are the exported names the importer uses. A dynamic import
 records them when it is destructured (`const { a, b: c } = await import('x')`
 gives `a`, `b`), read in a `.then` callback (`import('x').then(({ a }) => a)`),

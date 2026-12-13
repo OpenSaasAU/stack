@@ -1,7 +1,11 @@
 import * as z from 'zod'
 import type { ListConfig, OpenSaasConfig, McpCustomTool } from '../config/types.js'
-import { getPluginData } from '../config/plugin-engine.js'
 import { assertNoDefaultWriteTools } from '../config/mcp-default-tools.js'
+import {
+  assertUniqueMcpTools,
+  snapshotMcpTools,
+  type McpToolSnapshot,
+} from '../config/mcp-tool-names.js'
 import type { AccessContext } from '../access/types.js'
 import { engineContextOf, type AnyStackContext } from '../context/engine-context.js'
 import { classifyRowIndependentCreateAccess } from '../access/field-access.js'
@@ -21,6 +25,7 @@ import {
   listedProcedureTools,
   mcpProcedureTools,
   procedureErrorReporter,
+  type ListedMcpTool,
   type McpToolInputSchema,
   type McpToolResult,
 } from './procedure-tools.js'
@@ -116,10 +121,6 @@ export function mcpContextSession(session: McpSession): McpContextSession {
   return cleaned
 }
 
-function getPluginMcpTools(config: OpenSaasConfig): McpCustomTool[] {
-  return getPluginData<McpCustomTool[]>(config, '__mcpTools') ?? []
-}
-
 type CrudOperation = 'query' | 'create' | 'update' | 'delete'
 
 function asScopeList(value: string | string[] | undefined): string[] {
@@ -173,6 +174,76 @@ function toolInputSchemaToJson(inputSchema: any): McpTool['inputSchema'] {
     }
   }
   return inputSchema as McpTool['inputSchema']
+}
+
+function toolOutputSchemaToJson(tool: McpCustomTool): McpToolInputSchema | undefined {
+  const declared = tool.outputSchema
+  if (declared === undefined) return undefined
+  let json: unknown
+  if (isZodSchema(declared)) {
+    try {
+      const { $schema: _$schema, ...jsonSchema } = z.toJSONSchema(declared, { io: 'output' })
+      json = jsonSchema
+    } catch (error) {
+      console.error(
+        `[opensaas] MCP tool "${tool.name}" outputSchema is not JSON-representable:`,
+        error,
+      )
+      return undefined
+    }
+  } else {
+    json = declared
+  }
+  if (typeof json !== 'object' || json === null || (json as { type?: unknown }).type !== 'object') {
+    console.error(`[opensaas] MCP tool "${tool.name}" outputSchema must describe a JSON object`)
+    return undefined
+  }
+  return json as McpToolInputSchema
+}
+
+function outputSchemaField(tool: McpCustomTool): Pick<McpTool, 'outputSchema'> {
+  const outputSchema = toolOutputSchemaToJson(tool)
+  return outputSchema === undefined ? {} : { outputSchema }
+}
+
+function structuredResultResponse(
+  tool: McpCustomTool,
+  result: unknown,
+  id?: number | string,
+): Response {
+  if (toolOutputSchemaToJson(tool) === undefined) return createSuccessResponse(result, id)
+  let value = result
+  if (isZodSchema(tool.outputSchema)) {
+    const parsed = tool.outputSchema.safeParse(result)
+    if (!parsed.success) {
+      console.error(
+        `[opensaas] MCP tool "${tool.name}" returned a result that fails its outputSchema: ${parsed.error.message}`,
+      )
+      return createErrorResultResponse(`Tool "${tool.name}" returned an invalid result.`, id)
+    }
+    value = parsed.data
+  }
+  let structuredContent: unknown
+  try {
+    structuredContent = JSON.parse(JSON.stringify(value, mcpJsonReplacer))
+  } catch {
+    structuredContent = undefined
+  }
+  if (
+    typeof structuredContent !== 'object' ||
+    structuredContent === null ||
+    Array.isArray(structuredContent)
+  ) {
+    console.error(`[opensaas] MCP tool "${tool.name}" returned a result that is not a JSON object`)
+    return createErrorResultResponse(`Tool "${tool.name}" returned an invalid result.`, id)
+  }
+  return createToolResultResponse(
+    {
+      content: toToolContent(result),
+      structuredContent: structuredContent as Record<string, unknown>,
+    },
+    id,
+  )
 }
 
 function assertResourceMetadataUrl(value: string): void {
@@ -267,7 +338,9 @@ export interface McpProcedureHandlerOptions<C extends McpProcedureContext> {
    * The registry is checked when the handlers are created, exactly as the
    * HTTP host checks it, and an MCP-exposed procedure whose input is not a
    * JSON object at the top level is refused, since a tool's arguments are one
-   * JSON object.
+   * JSON object. The handlers serve a copy of the registry's own enumerable
+   * entries taken then, and of the config's plugin tools, so a procedure or
+   * plugin tool added afterwards is neither listed nor callable.
    */
   procedures: ProcedureRegistry<C>
   /**
@@ -328,6 +401,8 @@ export function createMcpHandlers(
   assertNoDefaultWriteTools(config)
   assertListMembersResolve(config)
 
+  const mcpTools = snapshotMcpTools(config)
+  assertUniqueMcpTools(mcpTools)
   const procedureTools = mcpProcedureTools<McpProcedureContext>(options.procedures, config)
   const reportProcedureError = procedureErrorReporter(options.onUnexpectedProcedureError)
 
@@ -392,7 +467,7 @@ export function createMcpHandlers(
       const body = parsed
 
       if (body.method === 'initialize') {
-        return handleInitialize(body.params, body.id)
+        return handleInitialize(body.params, body.id, config.mcp?.instructions)
       }
 
       if (body.method === 'notifications/initialized') {
@@ -420,7 +495,7 @@ export function createMcpHandlers(
                 session.scopes ?? [],
                 reportProcedureError,
               )
-        return await handleToolsList(config, context, session, procedureToolList, body.id)
+        return await handleToolsList(config, context, session, mcpTools, procedureToolList, body.id)
       }
 
       if (body.method === 'tools/call') {
@@ -438,7 +513,7 @@ export function createMcpHandlers(
           })
           return createToolResultResponse(result, body.id)
         }
-        return await handleToolsCall(body.params, session, config, getContext, body.id)
+        return await handleToolsCall(body.params, session, config, mcpTools, getContext, body.id)
       }
 
       return new Response(
@@ -524,20 +599,25 @@ function isRpcEnvelope(value: unknown): value is RpcEnvelope {
   )
 }
 
-type McpTool = {
-  name: string
-  description: string
-  inputSchema: McpToolInputSchema
+type McpTool = ListedMcpTool
+
+export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'] as const
+
+function negotiatedVersion(requested: unknown): string {
+  return (
+    SUPPORTED_PROTOCOL_VERSIONS.find((version) => version === requested) ??
+    SUPPORTED_PROTOCOL_VERSIONS[0]
+  )
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Initialize params are from the client
-function handleInitialize(_params?: any, id?: number | string): Response {
+function handleInitialize(params?: any, id?: number | string, instructions?: string): Response {
   return new Response(
     JSON.stringify({
       jsonrpc: '2.0',
       id: id ?? null,
       result: {
-        protocolVersion: '2024-11-05',
+        protocolVersion: negotiatedVersion(params?.protocolVersion),
         capabilities: {
           tools: {},
         },
@@ -545,6 +625,7 @@ function handleInitialize(_params?: any, id?: number | string): Response {
           name: 'opensaas-mcp-server',
           version: '1.0.0',
         },
+        ...(instructions ? { instructions } : {}),
       },
     }),
     {
@@ -581,6 +662,7 @@ async function handleToolsList(
   config: OpenSaasConfig,
   context: AccessContext,
   session: McpSession,
+  mcpTools: McpToolSnapshot,
   procedureTools: readonly McpTool[],
   id?: number | string,
 ): Promise<Response> {
@@ -721,28 +803,27 @@ async function handleToolsList(
       })
     }
 
-    if (listConfig.mcp?.customTools) {
-      for (const customTool of listConfig.mcp.customTools) {
-        if (
-          missingScopes(session, requiredCustomToolScopes(config, listConfig, customTool)).length >
-          0
-        )
-          continue
-        tools.push({
-          name: customTool.name,
-          description: customTool.description,
-          inputSchema: toolInputSchemaToJson(customTool.inputSchema),
-        })
-      }
+    for (const customTool of mcpTools.listTools.get(listKey) ?? []) {
+      if (
+        missingScopes(session, requiredCustomToolScopes(config, listConfig, customTool)).length > 0
+      )
+        continue
+      tools.push({
+        name: customTool.name,
+        description: customTool.description,
+        inputSchema: toolInputSchemaToJson(customTool.inputSchema),
+        ...outputSchemaField(customTool),
+      })
     }
   }
 
-  for (const pluginTool of getPluginMcpTools(config)) {
+  for (const pluginTool of mcpTools.pluginTools) {
     if (missingScopes(session, pluginTool.scopes ?? []).length > 0) continue
     tools.push({
       name: pluginTool.name,
       description: pluginTool.description,
       inputSchema: toolInputSchemaToJson(pluginTool.inputSchema),
+      ...outputSchemaField(pluginTool),
     })
   }
 
@@ -765,6 +846,7 @@ async function handleToolsCall(
   params: any,
   session: McpSession,
   config: OpenSaasConfig,
+  mcpTools: McpToolSnapshot,
   getContext: (session?: ContextSession) => Promise<AccessContext>,
   id?: number | string,
 ): Promise<Response> {
@@ -792,7 +874,7 @@ async function handleToolsCall(
     return await handleCrudTool(toolKey, operation, toolArgs, session, config, getContext, id)
   }
 
-  return await handleCustomTool(toolName, toolArgs, session, config, getContext, id)
+  return await handleCustomTool(toolName, toolArgs, session, config, mcpTools, getContext, id)
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -1107,6 +1189,7 @@ async function handleCustomTool(
   args: any,
   session: McpSession,
   config: OpenSaasConfig,
+  mcpTools: McpToolSnapshot,
   getContext: (session?: ContextSession) => Promise<AccessContext>,
   id?: number | string,
 ): Promise<Response> {
@@ -1116,10 +1199,12 @@ async function handleCustomTool(
   let customTool: McpCustomTool | undefined
   let owningList: ListConfig<any> | undefined // eslint-disable-line @typescript-eslint/no-explicit-any -- List config generics vary per list
   try {
-    for (const [ownerKey, listConfig] of Object.entries(config.lists)) {
-      const found = listConfig.mcp?.customTools?.find((t) => t.name === toolName)
+    for (const [ownerKey, tools] of mcpTools.listTools) {
+      const listConfig = config.lists[ownerKey]
+      const found = tools.find((t) => t.name === toolName)
       if (
         found &&
+        listConfig !== undefined &&
         (await mcpListReachable(config, ownerKey, context, { requireReadTool: false }))
       ) {
         customTool = found
@@ -1134,7 +1219,7 @@ async function handleCustomTool(
       id,
     )
   }
-  customTool ??= getPluginMcpTools(config).find((t) => t.name === toolName)
+  customTool ??= mcpTools.pluginTools.find((t) => t.name === toolName)
 
   if (!customTool) {
     return createErrorResponse(`Unknown tool: ${toolName}`, id)
@@ -1163,7 +1248,7 @@ async function handleCustomTool(
       context,
     })
 
-    return createSuccessResponse(result, id)
+    return structuredResultResponse(customTool, result, id)
   } catch (error) {
     if (error instanceof McpToolError) {
       return createErrorResultResponse(error.message, id)

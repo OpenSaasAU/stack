@@ -581,8 +581,7 @@ export async function ListView({
       .map(([name]) => name),
   )
 
-  const currentPage = Number.isSafeInteger(page) && page >= 1 ? page : 1
-  const skip = (currentPage - 1) * pageSize
+  let currentPage = Number.isSafeInteger(page) && page >= 1 ? page : 1
   let items: Array<Record<string, unknown>> = []
   let total = 0
   let countLinks: Record<string, CountFilterLink> = {}
@@ -627,12 +626,23 @@ export async function ListView({
     ).orderBy(activeSort?.field === 'id' ? [] : { id: 'asc' })
 
     const [rows, totals, links] = await Promise.all([
-      sorted.offset(skip).limit(pageSize).all(),
+      sorted
+        .offset((currentPage - 1) * pageSize)
+        .limit(pageSize)
+        .all(),
       scoped.aggregate((aggregate) => ({ total: aggregate.count() })),
       resolveCountLinks(countedRelations, listConfig, config, context),
     ])
     items = rows
     total = totals.total
+    const lastPage = Math.max(1, Math.ceil(total / pageSize))
+    if (currentPage > lastPage) {
+      currentPage = lastPage
+      items = await sorted
+        .offset((currentPage - 1) * pageSize)
+        .limit(pageSize)
+        .all()
+    }
     countLinks = links
   } catch (error) {
     unstable_rethrow(error)
