@@ -31,6 +31,7 @@ describe('the client-safe entry', () => {
         'parseFilterQuery',
         'quoteFilterValue',
         'recordIdFilterToken',
+        'resolveForeignKeyOwnership',
         'resolveListKeyFromUrl',
         'serializeFilterQuery',
         'supportsFilterRange',

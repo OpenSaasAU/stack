@@ -1,6 +1,7 @@
 import type { FieldConfig, JunctionEdge, OpenSaasConfig } from '@opensaas/stack-core'
 import { resolveJunctionEdge } from '@opensaas/stack-core'
-import { isRelationshipField, shouldHaveForeignKey } from '@opensaas/stack-core/fields'
+import { isRelationshipField } from '@opensaas/stack-core/fields'
+import { resolveForeignKeyOwnership } from '@opensaas/stack-core/client-safe'
 
 /**
  * `resolveJunctionEdge` throws generate's own refusal on a config `generate`
@@ -83,11 +84,10 @@ export function resolveToManyEdgePlan(
   if (backReference.db?.isNullable === false) return null
   if (declaresRequired(backReference)) return null
 
-  try {
-    if (!shouldHaveForeignKey(relatedListKey, backReferenceField, backReference, config)) {
-      return null
-    }
-  } catch {
+  if (
+    resolveForeignKeyOwnership(relatedListKey, backReferenceField, backReference, config).kind !==
+    'owner'
+  ) {
     return null
   }
 
