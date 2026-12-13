@@ -6,13 +6,6 @@ import { fileURLToPath } from 'url'
 import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
-/**
- * `opensaas db plan` driven as a user drives it, through a baseline and two
- * further changes, then applied with `prisma db migrate` (#2294).
- *
- * Escape-only: it skips visibly unless DATABASE_URL (or DIRECT_DATABASE_URL)
- * names a Postgres, and CI sets that on every job.
- */
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const fixtureConfig = path.join(
   packageRoot,

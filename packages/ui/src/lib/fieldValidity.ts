@@ -49,7 +49,6 @@ export function useFieldValidity(
   const markInvalid = useContext(FieldValidityContext)?.markInvalid
   const [refused, setRefused] = useState(false)
 
-  // A layout effect, so the mark is in place before the next event can submit.
   useLayoutEffect(() => {
     if (!invalid || !markInvalid) return
     const clearMark = markInvalid(name, focusTarget, () => setRefused(true))

@@ -10,15 +10,6 @@ import { getDependencyTable } from '../access/declared-dependencies.js'
 import type { StackContext } from '../types/context.js'
 import { getContext, OrmHandleUnresolvableError, TransactionUnavailableError } from './index.js'
 
-/**
- * `context.transaction(fn)` over a real database (#614, ADR-0012, ADR-0042).
- *
- * The harness binds its client to a single-connection pool, so a callback whose
- * writes were not rebound onto the transaction would starve rather than pass —
- * the rebinding is proved by these tests running at all, not by counting
- * connections.
- */
-
 const BOOT = 120_000
 
 const OPEN = { query: () => true, create: () => true, update: () => true, delete: () => true }
@@ -33,7 +24,6 @@ function schemaConfig(): OpenSaasConfig {
   }
 }
 
-/** The shape a driver raises on a serialization conflict, before normalisation. */
 function serializationError(): Error {
   return Object.assign(new Error('could not serialize access'), {
     kind: 'sql_query',
@@ -157,12 +147,6 @@ describe('context.transaction', () => {
     BOOT,
   )
 
-  /**
-   * The caller owns the retry loop (ADR-0042 leaves `retryOnSerializationFailure`
-   * deferred), so what the stack owes is a context still usable after a
-   * rejection and a second attempt that starts clean rather than replaying the
-   * first attempt's deferred hooks.
-   */
   test(
     'a caller-owned retry after a rejection runs a clean second attempt',
     async () => {
@@ -276,10 +260,6 @@ describe('context.transaction', () => {
     test(
       'several writes on one context reuse the shape resolved at construction',
       async () => {
-        // Once the List member resolver's and the dependency table's per-config
-        // memos are warm, `listConfig.db` is read at runtime only by the shape
-        // derivation this test targets, so counting `get('db')` measures how
-        // many times that derivation ran.
         const base = schemaConfig()
         let dbAccesses = 0
         const lists: OpenSaasConfig['lists'] = {}
@@ -311,8 +291,6 @@ describe('context.transaction', () => {
           harness.client,
         )
 
-        // The opener's own up-front validation (`transactionOpenerFor`) derives
-        // the shape once, at construction — one `db` read per declared list.
         const afterConstruction = dbAccesses
         expect(afterConstruction).toBe(Object.keys(base.lists).length)
 
@@ -320,9 +298,6 @@ describe('context.transaction', () => {
         await context.db.User.create({ data: { name: 'b' } })
         await context.db.Post.create({ data: { title: 'c' } })
 
-        // Three writes opened three transactions, each resolving a fresh handle
-        // against that transaction's own `orm` root — but against the shape
-        // derived once above, not by re-walking `config.lists`.
         expect(dbAccesses).toBe(afterConstruction)
       },
       BOOT,

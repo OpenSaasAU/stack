@@ -31,14 +31,6 @@ function listSourceFiles(srcDir) {
   return files.sort()
 }
 
-/**
- * A content hash, not an mtime comparison: `git checkout`/`pull`/`rebase`
- * routinely rewrite a file's mtime to "now" with byte-identical content, which
- * an mtime-based staleness check would report as needing a rebuild that
- * `pnpm build` can never clear (tsc's own incremental build correctly does
- * nothing for unchanged content, so dist's mtime never catches up). Hashing
- * `src/` content directly is immune to that class of false positive.
- */
 function hashSourceTree(srcDir) {
   const hash = createHash('sha256')
   for (const file of listSourceFiles(srcDir)) {
@@ -50,26 +42,10 @@ function hashSourceTree(srcDir) {
   return hash.digest('hex')
 }
 
-/**
- * Call at the end of a package's own `build` script (after `tsc`) to record
- * what `dist/` was built from. `assertDistFresh` below compares against this.
- */
 export function writeBuildHash(packageDir) {
   writeFileSync(join(packageDir, 'dist', HASH_FILE_NAME), hashSourceTree(join(packageDir, 'src')))
 }
 
-/**
- * Throws when a package's `dist/` was not built from its current `src/`
- * (test files excluded — a rebuild is never what makes a test-only edit
- * observable elsewhere). A suite that drives a package's built output — a
- * spawned CLI binary, a plain `import` of another workspace package's
- * published entry point — reads a stale `dist/` silently otherwise, which is
- * exactly the false negative issue #1302 documents: a mutation planted in
- * `src/` to prove a test is falsifiable never reaches the code under test.
- *
- * `packageDirs` are absolute paths to package roots, each holding its own
- * `src/` and (once built) `dist/.build-hash`, written by `writeBuildHash`.
- */
 export function assertDistFresh(packageDirs) {
   const stale = []
   for (const dir of packageDirs) {

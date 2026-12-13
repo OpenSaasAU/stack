@@ -11,7 +11,6 @@ import { DatabaseUrlUnresolvedError } from './url.js'
 
 const CONNECTION_VARIABLES = ['DATABASE_URL', 'DIRECT_DATABASE_URL'] as const
 
-/** The bound handle, narrowed to the pool whose ceiling this decision sets. */
 function boundPool(binding: unknown): Pool {
   if (!(binding instanceof Pool)) throw new Error('the resolved connection carried no pg pool')
   return binding
@@ -50,7 +49,7 @@ describe('resolveRuntimeConnection', () => {
 
     expect(connection).toEqual({ url: 'postgres://someone@example.test:5432/app' })
     expect(connection.pg).toBeUndefined()
-    expect(connection.verifyMarker).toBeUndefined()
+    expect(connection.verifyContractSignature).toBeUndefined()
   })
 
   test('an env URL carries db.client.poolOptions through to the runtime’s own pool', () => {
@@ -69,7 +68,7 @@ describe('resolveRuntimeConnection', () => {
 
     const connection = resolveRuntimeConnection(undefined, { cwd: projectRoot })
 
-    expect(connection.verifyMarker).toBe(false)
+    expect(connection.verifyContractSignature).toBe(false)
     expect(connection.url).toBeUndefined()
     expect(boundPool(connection.pg).options.max).toBe(1)
   })
@@ -106,7 +105,7 @@ describe('resolveRuntimeConnection', () => {
     expect(calls).toBe(1)
     expect(connection.pg).toBe(handle)
     expect(connection.url).toBeUndefined()
-    expect(connection.verifyMarker).toBeUndefined()
+    expect(connection.verifyContractSignature).toBeUndefined()
   })
 
   test('a supplied pool displacing the dev database’s binding says so', () => {

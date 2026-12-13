@@ -6,6 +6,7 @@ import { createTestContext, type TestContext } from '@opensaas/stack-core/testin
 import { AdminShell } from '../../src/components/AdminShell.js'
 import { AdminUI } from '../../src/components/AdminUI.js'
 import { ItemForm } from '../../src/components/ItemForm.js'
+import { ItemNotFound } from '../../src/components/ItemNotFound.js'
 
 const notFoundError = new Error('NEXT_NOT_FOUND')
 
@@ -28,7 +29,6 @@ const UUID = '019606b0-1f36-7000-8000-0000000000ab'
 
 const OPEN = { query: () => true, create: () => true, update: () => true, delete: () => true }
 
-/** `Post` is integer-keyed; `Author` takes the config default. */
 function config(): OpenSaasConfig {
   return {
     db: { provider: 'postgresql' },
@@ -43,7 +43,6 @@ function config(): OpenSaasConfig {
   }
 }
 
-/** Recover the routed element from AdminUI's shell, past the Suspense boundary. */
 function routedContent(tree: React.ReactNode): React.ReactElement<Record<string, unknown>> {
   const fragment = tree as React.ReactElement<{ children: React.ReactNode }>
   const shell = React.Children.toArray(fragment.props.children).find(
@@ -80,8 +79,9 @@ describe('admin routing parses an item id through the boundary coercion (ADR-004
     })
   }
 
-  it('404s a malformed id on an integer-keyed list', async () => {
-    await expect(route(['post', 'not-an-int'])).rejects.toThrow(notFoundError)
+  it('renders the in-shell not-found for a malformed id on an integer-keyed list', async () => {
+    const content = routedContent(await route(['post', 'not-an-int']))
+    expect(content.type).toBe(ItemNotFound)
   })
 
   it('routes a well-formed integer id to the edit form at its own type', async () => {
@@ -90,8 +90,9 @@ describe('admin routing parses an item id through the boundary coercion (ADR-004
     expect(content.props.itemId).toBe(12)
   })
 
-  it('404s a malformed id on a uuid-keyed list', async () => {
-    await expect(route(['author', 'not-a-uuid'])).rejects.toThrow(notFoundError)
+  it('renders the in-shell not-found for a malformed id on a uuid-keyed list', async () => {
+    const content = routedContent(await route(['author', 'not-a-uuid']))
+    expect(content.type).toBe(ItemNotFound)
   })
 
   it('routes a well-formed uuid to the edit form', async () => {

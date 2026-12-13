@@ -116,13 +116,10 @@ export { getPluginData }
 export function list<TTypeInfo extends import('./types.js').TypeInfo>(
   config: ListConfigInput<TTypeInfo>,
 ): ListConfig<TTypeInfo> {
-  const normalizedConfig = {
+  return {
     ...config,
     access: normalizeListAccess(config.access),
   }
-
-  // Runtime shape is unchanged; the cast only narrows the TS type to inject TTypeInfo.
-  return normalizedConfig as ListConfig<TTypeInfo>
 }
 
 export type {

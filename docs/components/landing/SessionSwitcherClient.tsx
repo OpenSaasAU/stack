@@ -7,7 +7,6 @@ export type Persona = 'anonymous' | 'alice' | 'bob'
 export type Operation = 'query' | 'update'
 
 interface SessionSwitcherClientProps {
-  /** Shiki-highlighted HTML keyed by `${persona}:${operation}` */
   snippets: Record<string, string>
 }
 
@@ -36,14 +35,6 @@ const ROWS: Row[] = [
   { id: 'p4', title: 'Incident notes', status: 'draft', author: 'bob' },
 ]
 
-/**
- * Precomputed outcomes of the access rules shown in the config snippet above
- * this block on the landing page:
- *
- *   query:  signed-in users see published posts plus their own; anonymous
- *           visitors see published only.
- *   update: only the author — as a row filter, so non-authors match nothing.
- */
 const VISIBLE_ROWS: Record<Persona, string[]> = {
   anonymous: ['p1', 'p3'],
   alice: ['p1', 'p2', 'p3'],
@@ -74,7 +65,6 @@ export function SessionSwitcherClient({ snippets }: SessionSwitcherClientProps) 
 
   return (
     <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 overflow-hidden">
-      {/* Persona tabs */}
       <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
         <span className="text-xs uppercase tracking-wide text-zinc-500 font-mono mr-1">
           Who&apos;s asking
@@ -100,7 +90,6 @@ export function SessionSwitcherClient({ snippets }: SessionSwitcherClientProps) 
         })}
       </div>
 
-      {/* Operation tabs */}
       <div className="flex items-center gap-2 px-4 pt-3 pb-4 border-b border-zinc-800">
         <span className="text-xs uppercase tracking-wide text-zinc-500 font-mono mr-1">
           Operation
@@ -124,7 +113,6 @@ export function SessionSwitcherClient({ snippets }: SessionSwitcherClientProps) 
       </div>
 
       <div className="grid lg:grid-cols-2">
-        {/* Code panel */}
         <div className="border-b lg:border-b-0 lg:border-r border-zinc-800">
           <div className="px-4 py-2 text-xs font-mono text-zinc-500 border-b border-zinc-800">
             your-feature.ts
@@ -135,7 +123,6 @@ export function SessionSwitcherClient({ snippets }: SessionSwitcherClientProps) 
           />
         </div>
 
-        {/* Result panel */}
         <div className="bg-zinc-950/50">
           <div className="px-4 py-2 text-xs font-mono text-zinc-500 border-b border-zinc-800">
             result

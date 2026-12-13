@@ -392,7 +392,7 @@ describe('Better Auth MCP Adapter', () => {
   describe('isSessionExpired', () => {
     it('should return true when session is expired', () => {
       const pastDate = new Date()
-      pastDate.setHours(pastDate.getHours() - 1) // 1 hour ago
+      pastDate.setHours(pastDate.getHours() - 1)
 
       const session: McpSession = {
         userId: 'user-123',
@@ -405,7 +405,7 @@ describe('Better Auth MCP Adapter', () => {
 
     it('should return false when session is not expired', () => {
       const futureDate = new Date()
-      futureDate.setHours(futureDate.getHours() + 1) // 1 hour from now
+      futureDate.setHours(futureDate.getHours() + 1)
 
       const session: McpSession = {
         userId: 'user-123',

@@ -29,11 +29,11 @@ describe('ormModel', () => {
     expect(() => ormModel(ormHandle, 'AuthUser')).toThrow(OrmModelMissingError)
   })
 
-  it('accepts a partial delegate, since a test double implements only what it reaches', () => {
+  it('rejects a delegate missing an operation the engine calls', () => {
     const countOnly = { count: async () => 0 }
     const ormHandle: OrmClient = { Post: countOnly }
 
-    expect(ormModel(ormHandle, 'Post')).toBe(countOnly)
+    expect(() => ormModel(ormHandle, 'Post')).toThrow(OrmModelMissingError)
   })
 
   it('resolves through a client that also carries $transaction', () => {

@@ -4,8 +4,6 @@ import userEvent from '@testing-library/user-event'
 import { RelationshipTableClient } from '../../src/components/RelationshipTableClient.js'
 import type { RelationshipTableClientProps } from '../../src/components/RelationshipTableClient.js'
 
-// Mock Next.js navigation (client component uses useRouter for row navigation
-// and refresh after a removal).
 const mockPush = vi.fn()
 const mockRefresh = vi.fn()
 vi.mock('next/navigation.js', () => ({
@@ -105,18 +103,14 @@ describe('RelationshipTableClient', () => {
 
     const footer = document.querySelector('[data-slot="relationship-table-footer"]')
     expect(footer).not.toBeNull()
-    // Count always shown (N of M, unbounded here → 2 of 2); summed column
-    // rendered through its Cell (5 + 10 = 15).
     expect(footer).toHaveTextContent('Showing 2 of 2 rows')
     expect(footer).toHaveTextContent('15')
   })
 
   it('shows "showing N of M" when the fetch is bounded below the access-scoped total', () => {
-    // Bounded fetch (issue #752): 2 rows rendered, 42 total access-scoped rows.
     render(<RelationshipTableClient {...baseProps()} total={42} />)
 
     const footer = document.querySelector('[data-slot="relationship-table-footer"]')
-    // N is the rendered count (always shown), M the full access-scoped total.
     expect(footer).toHaveTextContent('Showing 2 of 42 rows')
   })
 
@@ -158,11 +152,8 @@ describe('RelationshipTableClient', () => {
 
     const footer = document.querySelector('[data-slot="relationship-table-footer"]')
     expect(footer).not.toBeNull()
-    // The always-shown N-of-M count must survive the zero-column footer path.
     expect(within(footer as HTMLElement).getByText('Showing 3 of 12 rows')).toBeInTheDocument()
   })
-
-  // ---- Row removal (issue #739) ----
 
   it('renders no removal control when removeMode is null', () => {
     render(<RelationshipTableClient {...baseProps()} removeMode={null} />)
@@ -183,9 +174,6 @@ describe('RelationshipTableClient', () => {
     const removeButtons = screen.getAllByRole('button', { name: /^unlink row 1$/i })
     await user.click(removeButtons[0])
 
-    // Disconnect is an UPDATE on the RELATED list, assigning `null` to the
-    // back-reference — never a delete, and never the parent's list. The parent
-    // id names no part of that write (ADR-0050).
     expect(serverAction).toHaveBeenCalledWith({
       listKey: 'Post',
       action: 'removeRelated',
@@ -194,10 +182,8 @@ describe('RelationshipTableClient', () => {
       field: 'author',
       parentId: 'u1',
     })
-    // Optimistically hidden, then the table refreshes so the re-fetch is source of truth.
     expect(screen.queryByText('First')).not.toBeInTheDocument()
     expect(mockRefresh).toHaveBeenCalled()
-    // The removal click must not also navigate the row.
     expect(mockPush).not.toHaveBeenCalled()
   })
 
@@ -238,13 +224,10 @@ describe('RelationshipTableClient', () => {
 
     await user.click(screen.getAllByRole('button', { name: /^unlink row 1$/i })[0])
 
-    // Denied: the row stays and the reason is shown (no leak of denied-vs-missing).
     expect(screen.getByText('First')).toBeInTheDocument()
     expect(screen.getByRole('alert').textContent).toMatch(/access denied/i)
     expect(mockRefresh).not.toHaveBeenCalled()
   })
-
-  // ---- Pre-linked create drawer (issue #738) ----
 
   it('renders no "+ Add" control when create is not allowed (default)', () => {
     render(<RelationshipTableClient {...baseProps()} />)
@@ -290,9 +273,6 @@ describe('RelationshipTableClient', () => {
     await user.type(within(dialog).getByLabelText(/title/i), 'Third')
     await user.click(within(dialog).getByRole('button', { name: 'Create' }))
 
-    // mockRefresh is a no-op stub in this unit test (it does not actually
-    // re-render with server props), yet the row is visible: its appearance
-    // does not depend on that call having any effect.
     expect(screen.getByText('Third')).toBeInTheDocument()
     expect(mockRefresh).toHaveBeenCalled()
   })
@@ -316,8 +296,6 @@ describe('RelationshipTableClient', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Create' }))
     expect(screen.getAllByText('Third')).toHaveLength(1)
 
-    // The refresh lands: the parent re-renders with the real row in `rows`.
-    // The optimistic entry must not also render — one "Third", not two.
     rerender(
       <RelationshipTableClient
         {...baseProps()}
@@ -341,12 +319,10 @@ describe('RelationshipTableClient', () => {
 
     await user.click(screen.getAllByRole('button', { name: /^delete row 1$/i })[0])
 
-    // A confirmation dialog appears; no action runs until confirmed.
     expect(serverAction).not.toHaveBeenCalled()
     const dialog = screen.getByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
 
-    // Confirmed → a delete on the related list (the secured context path).
     expect(serverAction).toHaveBeenCalledWith({
       listKey: 'Post',
       action: 'removeRelated',
@@ -355,8 +331,6 @@ describe('RelationshipTableClient', () => {
     })
     expect(mockRefresh).toHaveBeenCalled()
   })
-
-  // ---- Inline cell edit wiring (issue #737) ----
 
   it('renders no edit affordance when editableColumns is empty (fully read-only)', () => {
     render(<RelationshipTableClient {...baseProps()} />)
@@ -367,10 +341,8 @@ describe('RelationshipTableClient', () => {
     render(<RelationshipTableClient {...baseProps()} editableColumns={['title']} />)
     const user = userEvent.setup()
 
-    // The title cell is now an edit trigger (its accessible name is the value).
     await user.click(screen.getAllByRole('button', { name: 'First' })[0])
 
-    // Edit mode: an input appears; the row did NOT navigate.
     expect(screen.getByRole('textbox')).toBeInTheDocument()
     expect(mockPush).not.toHaveBeenCalled()
   })
@@ -379,7 +351,6 @@ describe('RelationshipTableClient', () => {
     render(<RelationshipTableClient {...baseProps()} editableColumns={['title']} />)
     const user = userEvent.setup()
 
-    // viewCount is not editable → read-only; the click bubbles to the row.
     await user.click(screen.getByText('5', { exact: true }))
     expect(mockPush).toHaveBeenCalledWith('/admin/post/p1')
   })

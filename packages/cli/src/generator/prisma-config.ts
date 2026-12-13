@@ -3,10 +3,6 @@ import * as path from 'path'
 import type { ContractData } from '@opensaas/stack-core'
 import { quote } from './source-text.js'
 
-/**
- * The pack's `/control` subpath — the descriptor flavour `defineConfig` takes,
- * as distinct from the `/pack` flavour the Contract module imports (ADR-0049).
- */
 function controlSubpath(from: string): string {
   return `${from}/control`
 }

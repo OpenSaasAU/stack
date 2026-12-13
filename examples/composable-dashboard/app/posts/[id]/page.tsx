@@ -10,7 +10,6 @@ export default async function PostDetailPage(props: { params: Promise<{ id: stri
   const params = await props.params
   const context = await getContext(await demoSession())
 
-  // `null` is not-found or denied — the two are deliberately indistinguishable
   const post = await context.db.Post.where({ id: { equals: params.id } })
     .include('author', (author) => author.select('name'))
     .first()
@@ -27,7 +26,6 @@ export default async function PostDetailPage(props: { params: Promise<{ id: stri
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
       <header className="border-b border-border bg-card">
         <div className="container mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
@@ -47,7 +45,6 @@ export default async function PostDetailPage(props: { params: Promise<{ id: stri
         </div>
       </header>
 
-      {/* Main Content */}
       <main className="container mx-auto px-6 py-8 max-w-4xl">
         <div className="mb-6">
           <Link href="/posts">

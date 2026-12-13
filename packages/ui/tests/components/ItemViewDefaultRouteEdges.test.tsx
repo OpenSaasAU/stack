@@ -27,13 +27,6 @@ type Rule = () => boolean | Record<string, unknown>
 
 const OPEN = { query: () => true, create: () => true, update: () => true, delete: () => true }
 
-/**
- * The DEFAULT edit route: `User.posts` declares no `ui.itemView`, so
- * `deriveItemViewLayout` renders it as a Relationship table and the details
- * form never sees the field at all. The edge-writing control therefore has to
- * be on the table — a test that calls `prepareItemForm` directly is on the
- * `displayMode: 'picker'` route and cannot see this.
- */
 function blogConfig(postUpdate: Rule = () => true): OpenSaasConfig {
   return {
     db: { provider: 'postgresql' },
@@ -77,11 +70,6 @@ async function linkedPostTitles(harness: TestContext, userId: string): Promise<s
   return posts.map((post) => String((post as { title: unknown }).title)).sort()
 }
 
-/**
- * Drive the default route: derive the layout the edit page derives, resolve the
- * table's controls the way `RelationshipTable` does, and render the client half
- * against the real secured server action.
- */
 async function renderDefaultItemView(harness: TestContext, config: OpenSaasConfig, userId: string) {
   const layout = deriveItemViewLayout(config, 'User')
   const section = layout.sections[0]

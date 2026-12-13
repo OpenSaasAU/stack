@@ -1,15 +1,3 @@
-// Package exports for scripts/check-doc-typescript-blocks.mjs.
-//
-// A nested excerpt — `content: searchable(text(), { ... })` — has no room for an
-// import statement, so the check supplies the names it uses. Every binding here
-// is `typeof import(...)` of the real export, so the shipped signature still
-// applies in full: a block passing a bad `chunkSize` still fails.
-//
-// What this file must never do is let a self-contained example get away with a
-// missing import. The check compiles each block twice, with and without this
-// file, and a block that has imports of its own yet still needs a name from
-// here is reported as using that name without importing it.
-
 declare const config: typeof import('@opensaas/stack-core').config
 declare const list: typeof import('@opensaas/stack-core').list
 declare const text: typeof import('@opensaas/stack-core/fields').text

@@ -1,11 +1,13 @@
 import type { EmbeddingProvider } from './types.js'
 import type {
   EmbeddingProviderConfig,
+  GatewayEmbeddingConfig,
   OllamaEmbeddingConfig,
   OpenAIEmbeddingConfig,
 } from '../config/types.js'
 import { createOpenAIProvider } from './openai.js'
 import { createOllamaProvider } from './ollama.js'
+import { createGatewayProvider } from './gateway.js'
 
 const providerFactories = new Map<string, (config: EmbeddingProviderConfig) => EmbeddingProvider>()
 
@@ -20,6 +22,12 @@ providerFactories.set('ollama', (config) => {
     throw new Error('Invalid config type for Ollama provider')
   }
   return createOllamaProvider(config as import('../config/types.js').OllamaEmbeddingConfig)
+})
+providerFactories.set('gateway', (config) => {
+  if (config.type !== 'gateway') {
+    throw new Error('Invalid config type for Gateway provider')
+  }
+  return createGatewayProvider(config as GatewayEmbeddingConfig)
 })
 
 /**
@@ -39,22 +47,13 @@ export function registerEmbeddingProvider(
   providerFactories.set(type, factory)
 }
 
-/**
- * The config a literal naming a built-in provider must satisfy, whatever else
- * it declares.
- *
- * `EmbeddingProviderConfig`'s third member is `CustomEmbeddingConfig`, an open
- * `{ type: string }`, so `{ type: 'ollama', model }` is assignable to the union
- * through it even though `OllamaEmbeddingConfig.dimensions` is required.
- * TypeScript has no way to subtract `'ollama'` from `string`, so the union
- * itself cannot close that; intersecting the argument here does, for every
- * literal that reaches this funnel.
- */
 type BuiltInConfigFor<TConfig> = TConfig extends { type: 'openai' }
   ? OpenAIEmbeddingConfig
   : TConfig extends { type: 'ollama' }
     ? OllamaEmbeddingConfig
-    : EmbeddingProviderConfig
+    : TConfig extends { type: 'gateway' }
+      ? GatewayEmbeddingConfig
+      : EmbeddingProviderConfig
 
 /**
  * @example
@@ -88,3 +87,8 @@ export function createEmbeddingProvider<TConfig extends EmbeddingProviderConfig>
 export * from './types.js'
 export { OpenAIEmbeddingProvider, createOpenAIProvider, OPENAI_MODEL_DIMENSIONS } from './openai.js'
 export { OllamaEmbeddingProvider, createOllamaProvider } from './ollama.js'
+export {
+  GatewayEmbeddingProvider,
+  createGatewayProvider,
+  GATEWAY_MODEL_DIMENSIONS,
+} from './gateway.js'

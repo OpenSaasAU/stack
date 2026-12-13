@@ -1,7 +1,3 @@
-// The aggregate vocabulary: what `.aggregate()` may ask for, as data. Nothing
-// here reaches the ORM — a resolved spec meets a collection in `read.ts`.
-// See ADR-0041.
-
 import { ValidationError } from '../hooks/index.js'
 
 /**

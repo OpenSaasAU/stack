@@ -4,19 +4,9 @@ import type { FieldConfig, ValidationDefaults } from '../config/types.js'
 import { validateWithZod } from '../validation/schema.js'
 import { checkFieldAccess, writeRuleRow } from '../access/field-access.js'
 import type { ListMembers } from '../members/list-members.js'
+import { ValidationError } from '../lib/validation-error.js'
 
-export class ValidationError extends Error {
-  public errors: string[]
-  public fieldErrors: Record<string, string>
-
-  constructor(errors: string[], fieldErrors: Record<string, string> = {}) {
-    super(`Validation failed: ${errors.join(', ')}`)
-    this.name = 'ValidationError'
-    this.errors = errors
-    this.fieldErrors = fieldErrors
-  }
-}
-
+export { ValidationError } from '../lib/validation-error.js'
 export { DatabaseError } from '../lib/database-errors.js'
 
 export async function executeResolveInput<
@@ -489,19 +479,16 @@ export async function executeFieldResolveInputHooks(
     if (!(fieldKey in result)) continue
     if (!fieldConfig.hooks?.resolveInput) continue
 
-    // Type assertion is safe here because hooks are typed correctly in field definitions
-    // and we're working with runtime values that match those types
     const resolvedValue = await fieldConfig.hooks.resolveInput({
       listKey,
       fieldKey,
       operation,
       inputData,
       item,
-      resolvedData: { ...result }, // Pass a copy to avoid mutation affecting recorded args
+      resolvedData: { ...result },
       context,
     } as Parameters<typeof fieldConfig.hooks.resolveInput>[0])
 
-    // Create new object with updated field to avoid mutating the passed reference
     result = { ...result, [fieldKey]: resolvedValue }
   }
 
@@ -568,7 +555,6 @@ export async function splitMultiColumnFields(
       throw new ValidationError([`Cannot ${operation} "${fieldKey}": field-level access denied.`])
     }
 
-    // Drop the logical key — it is not a real column.
     const next = { ...result }
     delete next[fieldKey]
     result = next
@@ -604,11 +590,9 @@ export async function executeFieldValidateHooks(
   }
 
   for (const [fieldKey, fieldConfig] of Object.entries(fields)) {
-    // validate / deprecated validateInput fallback — see executeValidate
     const validateHook = fieldConfig.hooks?.validate ?? fieldConfig.hooks?.validateInput
     if (!validateHook) continue
 
-    // Type assertion is safe here because hooks are typed correctly in field definitions
     if (operation === 'delete') {
       await validateHook({
         listKey,

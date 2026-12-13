@@ -13,10 +13,8 @@ function generatePluginDataInterface(config: OpenSaasConfig): string {
 
   if (config._pluginData && Object.keys(config._pluginData).length > 0) {
     for (const pluginName of Object.keys(config._pluginData)) {
-      // Skip internal keys
       if (pluginName.startsWith('__')) continue
 
-      // TODO: In the future, plugins could export their data types for proper typing
       lines.push(`  ${pluginName}?: Record<string, unknown>`)
     }
   }
@@ -69,26 +67,6 @@ function generatePluginServicesInterface(config: OpenSaasConfig): string {
   return lines.join('\n')
 }
 
-/**
- * We cannot augment `_pluginData` or `plugins` directly due to type
- * constraints — users must cast to `PluginServices` when accessing
- * `context.plugins`.
- */
-function generateModuleAugmentation(): string {
-  const lines: string[] = []
-
-  lines.push('')
-  lines.push('/**')
-  lines.push(' * Declare this module to make interfaces available globally')
-  lines.push(' * Import this file to get typed plugin access')
-  lines.push(' */')
-  lines.push('declare global {')
-  lines.push('  // Plugin types are available as PluginServices interface')
-  lines.push('}')
-
-  return lines.join('\n')
-}
-
 export function generatePluginTypes(config: OpenSaasConfig): string {
   const lines: string[] = []
 
@@ -104,8 +82,6 @@ export function generatePluginTypes(config: OpenSaasConfig): string {
 
   lines.push(generatePluginDataInterface(config))
   lines.push(generatePluginServicesInterface(config))
-
-  lines.push(generateModuleAugmentation())
 
   return lines.join('\n')
 }

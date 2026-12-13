@@ -52,12 +52,6 @@ function scriptKindOf(file) {
   return file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
 }
 
-/**
- * Every module specifier a source names, with the value names it takes from it.
- * `typeOnly` imports are skipped unless `includeTypes` is set, in which case
- * `import('x')` type nodes are reported too (for declaration files). `dynamic:
- * false` leaves out `import()` and `require()` calls, leaving static edges only.
- */
 export function importsOf(source, file, { includeTypes = false, dynamic = true } = {}) {
   const parsed = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, scriptKindOf(file))
   const found = []
@@ -112,7 +106,6 @@ export function runtimeSpecifiersOf(source, file, options) {
   return importsOf(source, file, options).map((entry) => entry.specifier)
 }
 
-/** Every specifier a declaration file names, type positions included. */
 export function declaredSpecifiersOf(source, file) {
   return importsOf(source, file, { includeTypes: true }).map((entry) => entry.specifier)
 }
@@ -125,7 +118,6 @@ function isFile(candidate) {
   }
 }
 
-/** Maps a relative-import base path to a source file: `.js`→`.ts`, then `/index`. */
 export function resolveSourceFile(base) {
   const candidates = []
   const stem = base.replace(/\.(?:[cm]?js|jsx)$/, '')
@@ -141,11 +133,6 @@ export function resolveRelativeImport(from, specifier) {
   return resolveSourceFile(path.resolve(path.dirname(from), specifier))
 }
 
-/**
- * Walks the runtime import graph from `entry` over relative specifiers.
- * `bare` collects every non-relative specifier; `unresolved` every relative
- * one that maps to no file, as `<file>: <specifier>`.
- */
 export function runtimeImportGraph(entry) {
   const files = new Set()
   const bare = new Set()

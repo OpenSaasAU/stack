@@ -34,10 +34,7 @@ export function resolvePrismaBinary(cwd: string): string {
       const binary = path.join(path.dirname(packageJson), entry)
       if (fs.existsSync(binary)) return binary
     }
-  } catch {
-    // A resolution failure and a missing file are the same problem for the
-    // caller: fall through to the shim, then to the error below.
-  }
+  } catch {}
 
   if (process.platform !== 'win32') {
     const shim = path.join(cwd, 'node_modules', '.bin', 'prisma')

@@ -1,6 +1,3 @@
-// The reserved failure codes, the host's refusal statuses and the name and code
-// patterns. Imports nothing, so the browser client shares them with the host.
-
 /** The failure codes the stack owns. A procedure cannot declare one of these. */
 export const RESERVED_FAILURE_CODES = [
   'UNAUTHENTICATED',

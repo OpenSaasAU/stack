@@ -1,5 +1,3 @@
-// Filter engine (ADR-0017, ADR-0083): query string ⇄ structured query → Where.
-
 export {
   parseFilterQuery,
   filterTermTokens,

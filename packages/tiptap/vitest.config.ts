@@ -5,8 +5,6 @@ export default defineConfig({
   plugins: [react()],
   test: {
     globals: true,
-    // TiptapField's behaviour lives in an effect against a real ProseMirror
-    // document, so the component tests need a DOM rather than a node env.
     environment: 'happy-dom',
     globalSetup: ['./vitest.global-setup.mjs'],
     setupFiles: ['./tests/setup.ts'],

@@ -14,10 +14,6 @@ function makeFields(fields: Record<string, Record<string, unknown>>): Record<str
   return fields as unknown as Record<string, FieldConfig>
 }
 
-/**
- * `Profile.user` holds the one-to-one column (`Profile` sorts before `User`),
- * so `User.profile` is the non-owning end — a fact no field config carries.
- */
 function makeConfig(): OpenSaasConfig {
   return {
     db: { provider: 'postgresql' },
@@ -64,15 +60,6 @@ describe('projectFieldConfig nullability', () => {
   })
 })
 
-/**
- * The read-only marking `projectFieldConfig` makes from the field alone.
- *
- * This is the only thing standing behind the STANDALONE forms when they are
- * given no config: they serialize their own field configs and never reach
- * `prepareItemForm`. So it is asserted here, against this function, rather
- * than through a caller that runs `markUnwritableRelationships` over the
- * result and would keep passing without it.
- */
 describe('projectFieldConfig relationship writability', () => {
   it('marks a to-many read-only', () => {
     const { tags } = projectFieldConfigs(
@@ -125,11 +112,6 @@ describe('markUnwritableRelationships', () => {
   })
 })
 
-/**
- * `Post.tags` is an edge across the explicit junction `PostTag`; `Author.books`
- * is an ordinary to-many whose far end is a child row. Both are `many: true`,
- * so nothing but the whole config separates them.
- */
 function junctionConfig(): OpenSaasConfig {
   return {
     db: { provider: 'postgresql' },
@@ -164,9 +146,6 @@ function junctionConfig(): OpenSaasConfig {
           author: relationship({ ref: 'Author.books' }),
         },
       },
-      // A child row with TWO parents and an unmarked column of its own. Every
-      // structural test a junction passes, this passes too — only `body`
-      // separates them, and nothing requires it.
       Article: {
         fields: {
           title: text(),
@@ -190,11 +169,6 @@ function junctionConfig(): OpenSaasConfig {
   }
 }
 
-/**
- * An edge across a junction gained a control (#1329) but did NOT gain a place
- * in this record's write payload, so the mark stays and only the reason moves.
- * Dropping the mark here is the silent data loss the marking exists to stop.
- */
 describe('the reason a to-many is read-only names the control that can write it', () => {
   it('points an edge across a junction at its own table, still read-only', () => {
     const config = junctionConfig()
@@ -226,9 +200,6 @@ describe('the reason a to-many is read-only names the control that can write it'
   })
 
   it('leaves an edge demoted to the picker pointing at the other list', () => {
-    // Same junction, same two endpoints — only the display mode differs, and
-    // with no table on the item view there is no control for the message to
-    // name.
     const config = junctionConfig()
     config.lists.Post.fields.tags.ui = { itemView: { displayMode: 'picker' } }
     const fields = projectFieldConfigs(config.lists.Post.fields)

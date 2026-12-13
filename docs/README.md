@@ -113,19 +113,3 @@ EMBEDDING_PROVIDER=ollama pnpm generate:embeddings
 Regenerating overwrites `.embeddings/docs.json` for whichever provider you ran
 it under — don't commit an Ollama-generated index over the OpenAI one used in
 production.
-
-## Screenshots
-
-Screenshots are generated from the blog example using Playwright MCP and stored in `public/screenshots/`.
-
-To regenerate screenshots:
-
-```bash
-# Start the blog demo
-cd examples/blog
-pnpm dev
-
-# In another terminal, generate screenshots
-cd docs
-pnpm generate-screenshots
-```

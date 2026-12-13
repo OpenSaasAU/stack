@@ -3,13 +3,6 @@ import { render } from '@testing-library/react'
 
 import { Badge } from '../../src/primitives/badge.js'
 
-/**
- * Status rendering contract (issue #709): the Badge primitive renders
- * `success` / `warning` / `destructive` states through theme-token utilities
- * only — no hardcoded status colours. Assertions are on external behaviour: the
- * `data-slot` attribute and the token-based classes present on the rendered
- * node.
- */
 describe('Badge status tokens', () => {
   it('carries the stable data-slot', () => {
     const { container } = render(<Badge>New</Badge>)

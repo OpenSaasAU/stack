@@ -1,5 +1,107 @@
 # @opensaas/stack-ui
 
+## 0.44.0-alpha.16
+
+No changes in this release.
+
+## 0.44.0-alpha.15
+
+### Patch Changes
+
+- [#2728](https://github.com/OpenSaasAU/stack/pull/2728) [`778bbad`](https://github.com/OpenSaasAU/stack/commit/778bbad77fb79791992a17ba03569f0fe7489470) Thanks [@borisno2](https://github.com/borisno2)! - A list page past the last one now clamps to the last page instead of showing the empty state.
+
+## 0.44.0-alpha.14
+
+### Patch Changes
+
+- [#2702](https://github.com/OpenSaasAU/stack/pull/2702) [`49c4c52`](https://github.com/OpenSaasAU/stack/commit/49c4c52d7cb0767785ba38e90db24cdb5324fd0b) Thanks [@borisno2](https://github.com/borisno2)! - Filter builder: regression tests pin that a to-many field offers only presence-count conditions and an empty row is not applied.
+
+- [#2711](https://github.com/OpenSaasAU/stack/pull/2711) [`4020182`](https://github.com/OpenSaasAU/stack/commit/402018204c201f814d513e003aa45e5055ff0a35) Thanks [@borisno2](https://github.com/borisno2)! - A malformed item id now renders the in-shell "Item not found" page, like an unknown well-formed id, instead of Next's bare 404.
+
+- [#2700](https://github.com/OpenSaasAU/stack/pull/2700) [`1ed7a39`](https://github.com/OpenSaasAU/stack/commit/1ed7a39aabda4975647d8f4e1547188d3c47bd9b) Thanks [@borisno2](https://github.com/borisno2)! - A self-referential relationship picker no longer offers the row being edited as its own target. `ui.labelField` is now documented for lists without a `name` or `title` field.
+
+## 0.44.0-alpha.13
+
+No changes in this release.
+
+## 0.44.0-alpha.12
+
+No changes in this release.
+
+## 0.44.0-alpha.11
+
+No changes in this release.
+
+## 0.44.0-alpha.10
+
+### Minor Changes
+
+- [#2555](https://github.com/OpenSaasAU/stack/pull/2555) [`a420d28`](https://github.com/OpenSaasAU/stack/commit/a420d28916d32a52e489b862d87de76fc95fe6ac) Thanks [@dependabot](https://github.com/apps/dependabot)! - Upgrade to Prisma ORM 8.0.0-rc.28 and the `prisma` CLI 8.0.0-rc.40
+
+  The generated contract module now lists the capabilities it requires (`requiredCapabilities: [...postgres15, ...postgresDriver]`), and an include of a list with more than 50 columns now returns its rows instead of failing with `ColumnLimitExceeded`.
+
+  To upgrade an app:
+
+  1. Pin every `@prisma/orm-*` package to `8.0.0-rc.28` and `prisma` to `8.0.0-rc.40`, and list Prisma's platform packages and the driver beside `@prisma/orm-postgres`, which now takes them as peers:
+
+     ```json
+     {
+       "dependencies": {
+         "@prisma/orm-family-sql": "8.0.0-rc.28",
+         "@prisma/orm-framework": "8.0.0-rc.28",
+         "@prisma/orm-postgres": "8.0.0-rc.28",
+         "@prisma/orm-target-postgres": "8.0.0-rc.28",
+         "pg": "^8.23.1"
+       },
+       "devDependencies": { "@types/pg": "^8.23.1", "prisma": "8.0.0-rc.40" }
+     }
+     ```
+
+  2. Run `pnpm generate` to re-emit `prisma/contract.ts`, `contract.json` and `contract.d.ts`.
+  3. Committed `migrations/` written by an earlier release are refused (`MIGRATION.CONTRACT_SNAPSHOT_CONTENT_MISMATCH`), because contract hashes are computed differently. Run Prisma's `contract-hash-inputs` upgrade script (from the 8.0.0-rc.25 → rc.26 upgrade guide in the `prisma-8` skill), or, for a project whose `migrations/app` holds only `refs/db.json`, point that ref at the new `storageHash` from `prisma/contract.json`, delete `migrations/snapshots/` and any `migrations/pgvector/`, then run `pnpm generate` and `pnpm dev` once to write them again.
+  4. Before upgrading, deploy every pending migration with the release you are on. In the first deploy on the new release, sign each existing database once before `prisma db migrate`, since its signature still carries the old hash: `prisma db sign --no-advance-ref`, guarded as the "Upgrading from Prisma 8.0.0-rc.25 or earlier" section of the deploy guide shows.
+  5. On PostgreSQL, Prisma's own tables move from `prisma_contract` to `prisma` on the next `db update` or `db migrate`, and `prisma_contract.marker` becomes `prisma.signatures`. A custom pool option `verifyMarker` is now `verifyContractSignature`.
+
+### Patch Changes
+
+- [#2609](https://github.com/OpenSaasAU/stack/pull/2609) [`8e35ee2`](https://github.com/OpenSaasAU/stack/commit/8e35ee219a00c975f7b014a5de106e8bd29a30cf) Thanks [@borisno2](https://github.com/borisno2)! - Form usability: whitespace-only required text is refused, a missing required password says "is required", a foreign-key violation no longer reads "The database refused this operation", `select({ ui: { displayMode: 'segmented-control' | 'radio' } })` renders its options, a non-image dropped on an image field says so, required passwords are marked before "Set Password", the error banner drops the "Validation failed:" prefix and the repeat of field errors, and `bigInt` defaults show on create forms.
+
+- [#2671](https://github.com/OpenSaasAU/stack/pull/2671) [`e3bbd94`](https://github.com/OpenSaasAU/stack/commit/e3bbd9438f494797400e5712b0eec3d7675d818d) Thanks [@borisno2](https://github.com/borisno2)! - Upgrade `@testing-library/jest-dom` to 8.x and drop the local Vitest `Assertion` augmentations.
+
+## 0.44.0-alpha.9
+
+### Patch Changes
+
+- [#2650](https://github.com/OpenSaasAU/stack/pull/2650) [`765ec69`](https://github.com/OpenSaasAU/stack/commit/765ec69899f562f846846ded842d3ba583107b66) Thanks [@borisno2](https://github.com/borisno2)! - Narrow the stored row selection with a type guard instead of a cast.
+
+## 0.44.0-alpha.8
+
+### Minor Changes
+
+- [#2590](https://github.com/OpenSaasAU/stack/pull/2590) [`fc7c981`](https://github.com/OpenSaasAU/stack/commit/fc7c981ae3f76e58bfed48095af10d402fd0dc26) Thanks [@borisno2](https://github.com/borisno2)! - The Relationship table resolves inline edit and removal per row
+
+  A cell is editable only on rows the related list's row-dependent `update` rule allows, and the remove/disconnect control follows each row's `delete` (or `update`) answer. The answers come from one batched stored-row read per render, so the table and the edit form no longer disagree.
+
+### Patch Changes
+
+- [#2585](https://github.com/OpenSaasAU/stack/pull/2585) [`fa27141`](https://github.com/OpenSaasAU/stack/commit/fa271411ae0df550a1fd1a98f6977cd97ad68549) Thanks [@borisno2](https://github.com/borisno2)! - The admin's list and item reads now follow the Session vocabulary: a field whose read rule throws is left out of the read, and a relationship to a list whose `query` rule throws renders as unavailable, so a throwing rule no longer takes the list and related screens down.
+
+  A to-many count over a list the session cannot query is now unknown (empty cell) rather than `0`.
+
+- [#2599](https://github.com/OpenSaasAU/stack/pull/2599) [`5bb73d8`](https://github.com/OpenSaasAU/stack/commit/5bb73d8e7f4e36423ec475dd8473e26b73ba5179) Thanks [@borisno2](https://github.com/borisno2)! - The Filter builder keeps an open field draft and its hint when Enter is pressed on an invalid value, instead of turning it into a free-text search. "greater than", "at least", "less than" and "at most" now work as typed phrases.
+
+- [#2604](https://github.com/OpenSaasAU/stack/pull/2604) [`65813a1`](https://github.com/OpenSaasAU/stack/commit/65813a1a14e3a97b7896f1ceacf99058f63e6778) Thanks [@borisno2](https://github.com/borisno2)! - Create forms start from each field's scalar `defaultValue` (so a checkbox default and a defaulted number or select show what will be saved), and emptying a non-nullable number field reports "<Field> is required" instead of "The database refused this operation".
+
+- [#2612](https://github.com/OpenSaasAU/stack/pull/2612) [`9cf3359`](https://github.com/OpenSaasAU/stack/commit/9cf33598084e68dfeae447d822c562a22538c946) Thanks [@borisno2](https://github.com/borisno2)! - Keep table semantics for the admin list view's phone cards: explicit table roles, an accessible (clipped, not hidden) header row, and a presentational `data-label` pseudo-element.
+
+- [#2587](https://github.com/OpenSaasAU/stack/pull/2587) [`1335a35`](https://github.com/OpenSaasAU/stack/commit/1335a35e029be56522c9db1a01f4936dcb042d7c) Thanks [@borisno2](https://github.com/borisno2)! - List cells for image, file and custom-fieldType JSON columns no longer show "Unsupported value".
+
+- [#2640](https://github.com/OpenSaasAU/stack/pull/2640) [`18b7a2d`](https://github.com/OpenSaasAU/stack/commit/18b7a2dd51a66b552f4f6c81ce21ba668e979b52) Thanks [@borisno2](https://github.com/borisno2)! - Remove non-API source comments; behaviour is unchanged.
+
+- [#2611](https://github.com/OpenSaasAU/stack/pull/2611) [`9d1917b`](https://github.com/OpenSaasAU/stack/commit/9d1917b05fff6601bad1e9d78d6255d0a84bc534) Thanks [@borisno2](https://github.com/borisno2)! - A list row-menu Delete refused by a `ValidationError` now shows that message in the status line. Access denials and missing rows still report "not deleted" with no reason.
+
+- [#2597](https://github.com/OpenSaasAU/stack/pull/2597) [`8b32839`](https://github.com/OpenSaasAU/stack/commit/8b32839fc4c3dcbc659da52684f9e3bd72e6b5f4) Thanks [@borisno2](https://github.com/borisno2)! - `ImageField` and `FileField` now check the field's `maxFileSize`, `acceptedMimeTypes` and `acceptedExtensions` when a file is picked and show a field error, so an oversized file no longer uploads before failing.
+
 ## 0.44.0-alpha.7
 
 ### Minor Changes

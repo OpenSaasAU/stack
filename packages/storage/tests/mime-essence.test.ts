@@ -1,7 +1,3 @@
-// Issue #2148: the active-content check and the stored extension must read the
-// same type. Uploads here arrive through `Request.formData()`, because undici
-// hands a multipart part's Content-Type through nearly verbatim where
-// `new File()` would blank part of this input.
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { mkdtemp, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'

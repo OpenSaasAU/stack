@@ -17,22 +17,19 @@ describe('MigrationWizard config-generation failure', () => {
   })
 
   it('points users at the canonical Keystone migration guide when generation fails', async () => {
-    // Force the underlying generator to throw so we exercise the catch branch.
     vi.spyOn(MigrationGenerator.prototype, 'generate').mockRejectedValue(new Error('boom'))
 
     const wizard = new MigrationWizard()
 
-    // Keystone fast-path: db_provider, enable_auth, (auth_methods skipped), confirm.
     const start = await wizard.startMigration('keystone')
     const sessionId = getSessionId(start.content[0].text)
 
-    await wizard.answerQuestion(sessionId, 'postgresql') // db_provider
-    await wizard.answerQuestion(sessionId, false) // enable_auth (skips auth_methods)
-    const final = await wizard.answerQuestion(sessionId, true) // confirm -> generates
+    await wizard.answerQuestion(sessionId, 'postgresql')
+    await wizard.answerQuestion(sessionId, false)
+    const final = await wizard.answerQuestion(sessionId, true)
 
     const text = final.content[0].text
     expect(text).toContain('Failed to generate config')
-    // Uses the shared canonical constant, not the stale (404) path.
     expect(text).toContain(MIGRATION_GUIDE_URL)
     expect(text).not.toContain('https://stack.opensaas.au/guides/migration')
   })

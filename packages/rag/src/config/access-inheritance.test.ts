@@ -1,10 +1,3 @@
-// A read-denied source field must not leak through its companion embedding:
-// not the vector, not the sourceHash bundled in its metadata, and not a
-// nearest() ranking (issue #1627, ADR-0045 amended). Exercised against a real
-// pgvector column so the read denial, the predicate-time refusal and the RAG
-// plugin's own MCP search tool are each proven against the real engine, not a
-// double.
-
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import pg from 'pg'
 import { config as defineConfig } from '@opensaas/stack-core'
@@ -24,7 +17,6 @@ import { ragPlugin } from './plugin.js'
 
 const BOOT = 120_000
 
-/** A provider whose output is a pure function of its text. */
 const VECTORS: Record<string, number[]> = {
   'alice salary 200k': [1, 0, 0],
   'bob salary 50k': [0, 1, 0],
@@ -58,8 +50,6 @@ const source: OpenSaasConfig = {
   db: { provider: 'postgresql' },
   plugins: [ragPlugin({ provider: { type: 'access-fake', dimensions: 3 } })],
   lists: {
-    // searchable()-injected embedding, over a source field with a
-    // row-independent read rule.
     Secret: {
       fields: {
         title: text(),
@@ -67,8 +57,6 @@ const source: OpenSaasConfig = {
       },
       access: { operation: { query: () => true, create: () => true, update: () => true } },
     },
-    // Same shape, but embedding({ sourceField }) declared directly rather
-    // than through searchable().
     Direct: {
       fields: {
         content: text({ access: { read: isAdmin } }),
@@ -76,7 +64,6 @@ const source: OpenSaasConfig = {
       },
       access: { operation: { query: () => true, create: () => true } },
     },
-    // A row-dependent source rule.
     Owned: {
       fields: {
         ownerId: text(),
@@ -87,7 +74,6 @@ const source: OpenSaasConfig = {
       },
       access: { operation: { query: () => true, create: () => true } },
     },
-    // The embedding's own `read: () => true` must not widen past a denied source.
     WidenAttempt: {
       fields: {
         content: text({ access: { read: isAdmin } }),
@@ -99,7 +85,6 @@ const source: OpenSaasConfig = {
       },
       access: { operation: { query: () => true, create: () => true } },
     },
-    // The embedding's own `read: () => false` must still narrow a readable source.
     NarrowAttempt: {
       fields: {
         content: text(),
@@ -111,7 +96,6 @@ const source: OpenSaasConfig = {
       },
       access: { operation: { query: () => true, create: () => true } },
     },
-    // A source field with no read rule at all: unaffected by the change.
     Open: {
       fields: {
         content: text(),
@@ -125,14 +109,12 @@ const source: OpenSaasConfig = {
 let database: TestDatabase
 let resolvedConfig: OpenSaasConfig
 
-/** What `database.context(session)` hands back, over the default untyped harness. */
 type Context = ReturnType<TestDatabase['context']>
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-/** A value nested under a row's field, reached without dot-typing a generic row. */
 function fieldOf(row: unknown, key: string): unknown {
   return isRecord(row) ? Reflect.get(row, key) : undefined
 }
@@ -146,7 +128,6 @@ function isCustomMcpTool(value: unknown): value is CustomMcpTool {
   return isRecord(value) && typeof value.name === 'string' && typeof value.handler === 'function'
 }
 
-/** A plugin-registered MCP tool off the resolved config, the way the handler reaches it. */
 function customTool(config: OpenSaasConfig, name: string): CustomMcpTool {
   const pluginData: unknown = config._pluginData
   const tools: unknown = isRecord(pluginData) ? pluginData.__mcpTools : undefined
@@ -156,7 +137,6 @@ function customTool(config: OpenSaasConfig, name: string): CustomMcpTool {
   return found
 }
 
-/** See `embedding-write.test.ts`: PGlite bundles pgvector; an escape server may not. */
 const escape = readDatabaseEscape()
 const available =
   escape.kind !== 'postgres' ||

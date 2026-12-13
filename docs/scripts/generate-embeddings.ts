@@ -1,10 +1,3 @@
-/**
- * Generate embeddings for documentation content
- *
- * This script demonstrates how to use @opensaas/stack-rag utilities
- * to generate embeddings for documentation at build time.
- */
-
 import { writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { getAllDocSlugs, getDocBySlug } from '../lib/content.js'
@@ -15,31 +8,21 @@ import {
   stripMarkdown,
 } from '@opensaas/stack-rag/runtime'
 
-/**
- * Configuration
- */
-const CHUNK_SIZE = 500 // characters
-const CHUNK_OVERLAP = 50 // characters
+const CHUNK_SIZE_CHARS = 500
+const CHUNK_OVERLAP_CHARS = 50
 const OUTPUT_PATH = '.embeddings/docs.json'
 
-/**
- * Main function
- */
 async function main() {
   console.log('🚀 Generating documentation embeddings...\n')
 
-  // Create embedding provider from environment variables
-  // Reads EMBEDDING_PROVIDER and OPENAI_API_KEY/OLLAMA_BASE_URL
   const provider = createProviderFromEnv()
   console.log(
     `Using ${provider.type} provider (model: ${provider.model}, dimensions: ${provider.dimensions})\n`,
   )
 
-  // Get all documentation slugs
   const allSlugs = getAllDocSlugs()
   console.log(`Found ${allSlugs.length} documents\n`)
 
-  // Process each document
   const documents: EmbeddingsIndex['documents'] = {}
 
   for (const slug of allSlugs) {
@@ -53,13 +36,12 @@ async function main() {
       const documentId = slug.join('/')
       console.log(`Processing: ${documentId}`)
 
-      // Strip markdown and generate embeddings using stack utilities
       const cleanText = stripMarkdown(doc.content)
 
       const embeddedDoc = await generateDocumentEmbeddings(documentId, cleanText, provider, {
         title: doc.title,
-        chunkSize: CHUNK_SIZE,
-        chunkOverlap: CHUNK_OVERLAP,
+        chunkSize: CHUNK_SIZE_CHARS,
+        chunkOverlap: CHUNK_OVERLAP_CHARS,
         metadata: {
           slug: documentId,
           section: doc.title,
@@ -73,21 +55,19 @@ async function main() {
     }
   }
 
-  // Create embeddings index
   const index: EmbeddingsIndex = {
     version: '1.0',
     config: {
       provider: provider.type,
       model: provider.model,
       dimensions: provider.dimensions,
-      chunkSize: CHUNK_SIZE,
-      chunkOverlap: CHUNK_OVERLAP,
+      chunkSize: CHUNK_SIZE_CHARS,
+      chunkOverlap: CHUNK_OVERLAP_CHARS,
     },
     documents,
     generatedAt: new Date().toISOString(),
   }
 
-  // Write to file
   const outputPath = resolve(process.cwd(), OUTPUT_PATH)
   const outputDir = dirname(outputPath)
 

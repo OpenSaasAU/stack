@@ -3,11 +3,6 @@ import fs from 'fs-extra'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-/**
- * `examples/starter-auth` is the `with-auth` template (`copy-templates.ts`), and
- * the built `templates/` directory is not committed, so the assertion runs
- * against the examples.
- */
 const here = path.dirname(fileURLToPath(import.meta.url))
 const examplesDir = path.resolve(here, '../../../examples')
 

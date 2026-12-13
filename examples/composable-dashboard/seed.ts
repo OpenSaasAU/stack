@@ -1,14 +1,3 @@
-/**
- * Seed the dashboard with a demo author and a few posts.
- *
- * Run with `pnpm seed`, which is `opensaas dev -- tsx seed.ts`: the Dev
- * database is up and reconciled before this starts and stopped again when it
- * exits. `DATABASE_URL` set points it at a Postgres of your own instead.
- *
- * Re-runnable: it clears what it owns first, so a second run produces the same
- * three posts under fresh ids rather than duplicating them.
- */
-
 import { getContext } from './.opensaas/context.ts'
 import type { PostCreateInput } from './.opensaas/types.ts'
 
@@ -39,8 +28,6 @@ const POSTS: Omit<PostCreateInput, 'author' | 'authorId'>[] = [
 ]
 
 async function main(): Promise<void> {
-  // The rows belong to a user this script invented, and no session it holds
-  // may delete another's, so the teardown runs elevated.
   const elevated = (await getContext()).sudo()
   for (const post of await elevated.db.Post.all()) {
     await elevated.db.Post.delete({ where: { id: post.id } })

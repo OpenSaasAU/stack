@@ -2,8 +2,6 @@ import { describe, it, expect } from 'vitest'
 import { getDependencyTable, resolveDeclaredDependencies } from './declared-dependencies.js'
 import type { OpenSaasConfig, FieldConfig } from '../config/types.js'
 
-/** The dependency sets a read is widened by come from the emitted table (ADR-0051). */
-
 function relField(ref: string, many = false): FieldConfig {
   return { type: 'relationship', ref, many } as unknown as FieldConfig
 }
@@ -54,15 +52,8 @@ describe('the emitted table backs the read', () => {
     }
 
     expect(getDependencyTable(config)).toBe(emitted)
-    // The bundle's table is authoritative wherever it speaks — `Order` reads
-    // from it, not from the config.
     expect([...resolveDeclaredDependencies(config, 'Order').relations]).toEqual(['lineItems'])
-    // `LineItem` is absent from it, which means a bundle older than the
-    // config rather than a list with no declarations. Answering with an empty
-    // set would silently stop `product` reaching the hook, so that one row is
-    // derived from the config instead.
     expect([...resolveDeclaredDependencies(config, 'LineItem').relations]).toEqual(['product'])
-    // A key neither the table nor the config has still yields nothing.
     expect(resolveDeclaredDependencies(config, 'Nonexistent').relations.size).toBe(0)
   })
 

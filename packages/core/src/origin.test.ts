@@ -17,11 +17,6 @@ const plan = (lane = 'orm', kind = 'select'): DraftPlanIdentity => ({
   ast: { kind },
 })
 
-/**
- * A stand-in for Prisma's `AsyncIterableResult`: lazy in exactly the way that
- * matters here — it records the origin at the moment a row is produced, not at
- * the moment it is constructed.
- */
 function lazyRows(rows: readonly string[], seen: (QueryOrigin | undefined)[]) {
   let consumed = false
   async function* generate(): AsyncGenerator<string, void, undefined> {

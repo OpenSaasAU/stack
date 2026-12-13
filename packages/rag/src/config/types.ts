@@ -32,7 +32,7 @@ export type ChunkingConfig = {
   overlap?: number
 }
 
-export type EmbeddingProviderName = 'openai' | 'ollama' | string
+export type EmbeddingProviderName = 'openai' | 'ollama' | 'gateway' | string
 
 export type OpenAIEmbeddingModel =
   'text-embedding-3-small' | 'text-embedding-3-large' | 'text-embedding-ada-002'
@@ -45,6 +45,22 @@ export type OpenAIEmbeddingConfig = {
   organization?: string
   /** For Azure or other custom-compatible endpoints. */
   baseURL?: string
+}
+
+export type GatewayEmbeddingModel =
+  | 'openai/text-embedding-3-small'
+  | 'openai/text-embedding-3-large'
+  | 'openai/text-embedding-ada-002'
+
+export type GatewayEmbeddingConfig = {
+  type: 'gateway'
+  /** A gateway model id, e.g. `openai/text-embedding-3-small`. */
+  model: GatewayEmbeddingModel | (string & {})
+  /**
+   * The model's output dimension. Required for a model not in the built-in
+   * table, because generation must never depend on a network call to learn it.
+   */
+  dimensions?: number
 }
 
 export type OllamaEmbeddingConfig = {
@@ -70,7 +86,7 @@ export type CustomEmbeddingConfig = {
 }
 
 export type EmbeddingProviderConfig =
-  OpenAIEmbeddingConfig | OllamaEmbeddingConfig | CustomEmbeddingConfig
+  OpenAIEmbeddingConfig | OllamaEmbeddingConfig | GatewayEmbeddingConfig | CustomEmbeddingConfig
 
 export type RAGConfig = {
   /** Can be overridden per field via `providers`. */

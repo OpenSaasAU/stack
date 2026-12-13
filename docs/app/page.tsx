@@ -129,7 +129,6 @@ function SectionHeading({ kicker, title, lede }: { kicker: string; title: string
 export default function HomePage() {
   return (
     <div className="landing min-h-screen bg-zinc-950 text-zinc-200">
-      {/* Header */}
       <header className="sticky top-0 z-40 border-b border-zinc-800/80 bg-zinc-950/80 backdrop-blur">
         <div className="container mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-baseline gap-2">
@@ -169,7 +168,6 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* 1 — Hero */}
       <section className="container mx-auto px-4 pt-20 pb-16 md:pt-28 md:pb-24">
         <div className="max-w-3xl">
           <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight text-zinc-50 mb-6">
@@ -206,7 +204,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 2 — The pain */}
       <section className="border-t border-zinc-800/80">
         <div className="container mx-auto px-4 py-16 md:py-24">
           <SectionHeading
@@ -228,7 +225,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3 — The turn */}
       <section className="border-t border-zinc-800/80">
         <div className="container mx-auto px-4 py-16 md:py-24">
           <SectionHeading
@@ -256,7 +252,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 4 — Session switcher */}
       <section className="border-t border-zinc-800/80">
         <div className="container mx-auto px-4 py-16 md:py-24">
           <SectionHeading
@@ -270,7 +265,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 5 — How it works */}
       <section className="border-t border-zinc-800/80">
         <div className="container mx-auto px-4 py-16 md:py-24">
           <SectionHeading
@@ -302,7 +296,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 6 — Admin UI */}
       <section className="border-t border-zinc-800/80">
         <div className="container mx-auto px-4 py-16 md:py-24">
           <SectionHeading
@@ -337,7 +330,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 7 — Claude-first workflow */}
       <section className="border-t border-zinc-800/80">
         <div className="container mx-auto px-4 py-16 md:py-24">
           <SectionHeading
@@ -382,7 +374,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 8 — Keystone strip */}
       <section className="border-t border-zinc-800/80">
         <div className="container mx-auto px-4 py-10">
           <div className="max-w-5xl flex flex-col sm:flex-row sm:items-center gap-4 px-6 py-5 rounded-2xl border border-zinc-800 bg-zinc-900/40">
@@ -401,7 +392,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 9 — Get started */}
       <section className="border-t border-zinc-800/80">
         <div className="container mx-auto px-4 py-16 md:py-24">
           <div className="max-w-3xl">
@@ -438,7 +428,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Footer */}
       <footer className="border-t border-zinc-800/80 py-10">
         <div className="container mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-zinc-500">
           <p>

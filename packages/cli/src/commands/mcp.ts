@@ -1,7 +1,3 @@
-/**
- * MCP command group for AI-assisted development
- */
-
 import { Command } from 'commander'
 import { spawn } from 'child_process'
 import { fileURLToPath } from 'url'
@@ -87,7 +83,6 @@ function uninstallMCPServer(): Promise<void> {
 }
 
 function startMCPServer(): void {
-  // stdout carries the MCP stdio JSON-RPC stream — status output must go to stderr
   console.error('🚀 Starting OpenSaaS Stack MCP server...\n')
 
   const serverPath = getServerPath()

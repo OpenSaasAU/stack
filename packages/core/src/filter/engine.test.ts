@@ -45,9 +45,6 @@ const config: OpenSaasConfig = {
       },
       access: { operation: { query: ({ session }) => String(session?.role ?? '') === 'auditor' } },
     },
-    // No free-text field at all (#1356) — an undegradable token here has
-    // nowhere to search, and must narrow the read to nothing rather than
-    // silently dropping the token and returning every row.
     Setting: {
       fields: { priority: integer(), due: calendarDay(), at: timestamp() },
       access: { operation: { query: () => true } },
@@ -81,9 +78,6 @@ async function filtered(
   session: Session = ada,
 ): Promise<Record<string, unknown>[]> {
   const context = database.context(session)
-  // `getContext` returns the narrower `StackContext` view of the same object
-  // the access seam takes as an `AccessContext` — the bridge every other core
-  // test over the Test context makes (`access/multi-column-read-write.test.ts`).
   const accessContext = context as unknown as AccessContext
   const where = await buildListFilterWhere(query, config.lists[listKey], listKey, config, {
     context: accessContext,
@@ -171,9 +165,6 @@ describe('the filter engine over the secured surface', () => {
   test(
     'a relationship filter over a list the session cannot query returns no rows and no error',
     async () => {
-      // The row the token matches exists and is reachable: an auditor's read of
-      // the same filter finds it. Everything that makes it invisible to `ada` is
-      // the engine folding Ledger's `query` rule into the relation filter.
       expect((await filtered('Post', 'ledger:private', auditor)).map((row) => row.title)).toEqual([
         'On Ledgers',
       ])
@@ -194,8 +185,6 @@ describe('the filter engine over the secured surface', () => {
   test(
     'any other count comparison degrades to free text rather than breaking the page',
     async () => {
-      // `posts:>5` cannot lower — the degraded token is searched as free text
-      // over `name`, which matches nothing rather than throwing.
       await expect(filtered('User', 'posts:>5')).resolves.toEqual([])
     },
     BOOT,
@@ -204,12 +193,7 @@ describe('the filter engine over the secured surface', () => {
   test(
     'an undegradable token on a list with no free-text field narrows to no rows, not every row',
     async () => {
-      // `Setting` has no free-text field: `priority` isn't one, and `label`
-      // doesn't exist. Both rows seeded above would come back if the token
-      // were silently dropped instead of narrowing the read (#1356).
       await expect(filtered('Setting', 'label:urgent')).resolves.toEqual([])
-      // Renders without error rather than throwing — the #1127 story 13
-      // "never break the page on a bookmarked filter" guarantee still holds.
       await expect(filtered('Setting', 'priority:>lots')).resolves.toEqual([])
     },
     BOOT,

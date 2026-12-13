@@ -9,12 +9,10 @@ export default config({
   lists: {
     Product: list<Lists.Product.TypeInfo>({
       fields: {
-        // Basic fields
         name: text({
           validation: { isRequired: true },
         }),
 
-        // Default JSON field (uses textarea)
         metadata: json({
           validation: { isRequired: false },
           ui: {
@@ -24,7 +22,6 @@ export default config({
           },
         }),
 
-        // Custom JSON field (uses fieldType to reference registered JsonEditor)
         settings: json({
           validation: { isRequired: false },
           ui: {
@@ -34,7 +31,6 @@ export default config({
           },
         }),
 
-        // Required JSON field
         configuration: json({
           validation: { isRequired: true },
           ui: {
@@ -59,7 +55,6 @@ export default config({
           validation: { isRequired: true },
         }),
 
-        // JSON field for rich content structure
         content: json({
           validation: { isRequired: false },
           ui: {
@@ -69,7 +64,6 @@ export default config({
           },
         }),
 
-        // JSON field for tags/categories with custom UI
         taxonomy: json({
           validation: { isRequired: false },
           ui: {

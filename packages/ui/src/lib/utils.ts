@@ -40,10 +40,6 @@ export function resolveFieldLabel(
   return fieldConfig?.label || formatFieldName(fieldName)
 }
 
-/**
- * Field types whose values are numeric. Numeric columns render right-aligned
- * with tabular numerals so digits line up down the column (issue #710).
- */
 const NUMERIC_FIELD_TYPES = new Set(['integer', 'float', 'decimal', 'bigint', 'bigInt'])
 
 export function isNumericField(fieldType: string | undefined): boolean {

@@ -96,3 +96,13 @@ export interface IntrospectedSchema {
   models: IntrospectedModel[]
   enums: Array<{ name: string; values: string[] }>
 }
+
+export class SchemaNotFoundError extends Error {
+  constructor(
+    message: string,
+    readonly searched: readonly string[],
+  ) {
+    super(message)
+    this.name = 'SchemaNotFoundError'
+  }
+}

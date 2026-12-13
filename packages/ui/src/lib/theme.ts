@@ -93,7 +93,6 @@ export const presetThemes: Record<ThemePreset, PresetDefinition> = {
     },
   },
   classic: {
-    // Squared-off corners and no elevation — hierarchy from borders alone.
     radius: 0.375,
     shadows: { sm: 'none', md: 'none', lg: 'none' },
     light: {
@@ -120,7 +119,6 @@ export const presetThemes: Record<ThemePreset, PresetDefinition> = {
       border: 'hsl(214 32% 91%)',
       input: 'hsl(214 32% 91%)',
       ring: 'hsl(221 83% 53%)',
-      // No gradient: both stops are the primary, so it renders as a flat fill.
       gradientFrom: 'hsl(221 83% 53%)',
       gradientTo: 'hsl(221 83% 53%)',
     },
@@ -153,7 +151,6 @@ export const presetThemes: Record<ThemePreset, PresetDefinition> = {
     },
   },
   neon: {
-    // Rounder, playful corners; keeps the stylesheet's soft elevation.
     radius: 0.75,
     light: {
       background: 'hsl(0 0% 100%)',
@@ -168,7 +165,6 @@ export const presetThemes: Record<ThemePreset, PresetDefinition> = {
       secondaryForeground: 'hsl(240 10% 5%)',
       muted: 'hsl(240 5% 96%)',
       mutedForeground: 'hsl(240 5% 45%)',
-      // Purple accent — the middle of the cyan/purple/pink signature.
       accent: 'hsl(280 100% 60%)',
       accentForeground: 'hsl(0 0% 100%)',
       destructive: 'hsl(0 100% 50%)',
@@ -180,7 +176,6 @@ export const presetThemes: Record<ThemePreset, PresetDefinition> = {
       border: 'hsl(240 6% 90%)',
       input: 'hsl(240 6% 90%)',
       ring: 'hsl(330 100% 50%)',
-      // Cyan → pink signature gradient (sweeps through purple).
       gradientFrom: 'hsl(190 100% 50%)',
       gradientTo: 'hsl(320 100% 55%)',
     },
@@ -214,18 +209,12 @@ export const presetThemes: Record<ThemePreset, PresetDefinition> = {
   },
 }
 
-/**
- * A bare HSL triplet like `220 20% 97%` (the old shadcn value format). No longer
- * a valid theme value — it must be wrapped in `hsl(...)` or replaced with any
- * other CSS color string (ADR-0015).
- */
 const BARE_HSL_TRIPLET = /^[\d.]+\s+[\d.]+%\s+[\d.]+%$/
 
 function isProduction(): boolean {
   return typeof process !== 'undefined' && process.env?.NODE_ENV === 'production'
 }
 
-/** Dev-only warning when a color override is a bare HSL triplet (the old shadcn format) — silent in production. */
 function warnOnBareTriplet(tokenKey: string, value: string): void {
   if (isProduction()) return
   if (BARE_HSL_TRIPLET.test(value.trim())) {
@@ -237,7 +226,6 @@ function warnOnBareTriplet(tokenKey: string, value: string): void {
   }
 }
 
-/** camelCase token key → kebab-case CSS variable segment. */
 function toKebabCase(key: string): string {
   return key.replace(/([A-Z])/g, '-$1').toLowerCase()
 }
@@ -266,7 +254,6 @@ export function compileTheme(theme: ThemeConfig): string {
   const radius = theme.radius ?? base.radius
   const shadows: ThemeShadows = { ...base.shadows, ...theme.shadows }
 
-  // Warn only on developer-supplied overrides — preset values are always valid.
   for (const [key, value] of Object.entries(theme.colors ?? {})) {
     if (typeof value === 'string') warnOnBareTriplet(key, value)
   }

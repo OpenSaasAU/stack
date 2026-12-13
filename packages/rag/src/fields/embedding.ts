@@ -46,15 +46,9 @@ export type ResolvedEmbeddingIndex = {
   parameters: Record<string, number>
 }
 
-/**
- * pgvector's `hnsw` and `ivfflat` access methods index `vector` to 2,000
- * dimensions and `halfvec` to 4,000. Both caps are the index's, not the
- * column's — an unindexed column stays `vector` at any dimension.
- */
 const VECTOR_INDEX_DIMENSION_CAP = 2_000
 const HALFVEC_INDEX_DIMENSION_CAP = 4_000
 
-/** The dimension of a field neither the author nor its provider gave one. */
 const DEFAULT_DIMENSIONS = 1536
 
 const OPERATOR_CLASS_SUFFIX: Record<VectorDistanceFunction, string> = {
@@ -181,10 +175,6 @@ function where(fieldName: string, listKey: string | undefined): string {
   return listKey === undefined ? `"${fieldName}"` : `"${listKey}.${fieldName}"`
 }
 
-/**
- * The column type an indexed field of `dimensions` must use, or a refusal when
- * no pgvector index can be built over it at all.
- */
 function resolveColumnType(
   fieldName: string,
   listKey: string | undefined,
@@ -307,9 +297,6 @@ export function embedding<
       showVector,
       showMetadata,
       allowManualWrites,
-      // A vector is unreadable in a table and costs a row's worth of floats to
-      // put there, so it stays out of the default column set the way `password`
-      // does. Naming the field in `initialColumns` still shows it.
       listView: {
         defaultColumn: false,
         ...options?.ui?.listView,
@@ -334,16 +321,11 @@ export function embedding<
         }),
       })
 
-      // Stays optional even when sourceField/autoGenerate is set: ragPlugin
-      // writes it after the write's transaction settles, not on input.
       return embeddingSchema.nullable().optional() as unknown as z.ZodTypeAny
     },
 
     getContractField: (fieldName: string, listKey: string): ContractFieldDescriptor => {
       const columnType = resolveColumnType(fieldName, listKey, dimensions, index)
-      // Resolved for its refusal: an operator class that disagrees with the
-      // distance function has to stop generation, and this is the seam core
-      // reports a field descriptor's throw through.
       resolveIndex(fieldName, listKey)
       return {
         kind: 'columns',

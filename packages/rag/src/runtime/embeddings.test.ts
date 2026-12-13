@@ -10,14 +10,12 @@ import {
 import type { EmbeddingProvider } from '../providers/types.js'
 import type { StoredEmbedding } from '../config/types.js'
 
-// Mock embedding provider
 function createMockProvider(): EmbeddingProvider {
   return {
     type: 'mock',
     model: 'mock-model',
     dimensions: 3,
     embed: vi.fn(async (text: string) => {
-      // Return simple mock vector based on text length
       return [text.length / 10, text.length / 20, text.length / 30]
     }),
     embedBatch: vi.fn(async (texts: string[]) => {
@@ -79,7 +77,7 @@ describe('generateEmbedding', () => {
 
     expect(embedding.metadata.sourceHash).toBeDefined()
     expect(typeof embedding.metadata.sourceHash).toBe('string')
-    expect(embedding.metadata.sourceHash).toHaveLength(64) // SHA-256 hex
+    expect(embedding.metadata.sourceHash).toHaveLength(64)
   })
 
   it('should exclude source hash when disabled', async () => {
@@ -162,7 +160,6 @@ describe('generateEmbeddings', () => {
       batchSize: 10,
     })
 
-    // Should be called 3 times (10 + 10 + 5)
     expect(provider.embedBatch).toHaveBeenCalledTimes(3)
   })
 
@@ -244,7 +241,7 @@ describe('shouldRegenerateEmbedding', () => {
     }
 
     const result = shouldRegenerateEmbedding('Any text', embedding)
-    expect(result).toBe(false) // Conservative: don't regenerate if we can't tell
+    expect(result).toBe(false)
   })
 })
 
@@ -316,7 +313,7 @@ describe('validateEmbeddingDimensions', () => {
       metadata: {
         model: 'test',
         provider: 'test',
-        dimensions: 5, // Wrong metadata
+        dimensions: 5,
         generatedAt: new Date().toISOString(),
       },
     }
@@ -352,7 +349,7 @@ describe('mergeEmbeddings', () => {
 
     const merged = mergeEmbeddings(embeddings, 'average')
 
-    expect(merged.vector).toEqual([2, 3, 4]) // Average of [1,2,3] and [3,4,5]
+    expect(merged.vector).toEqual([2, 3, 4])
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     expect((merged.metadata as any).mergedFrom).toBe(2)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -383,7 +380,7 @@ describe('mergeEmbeddings', () => {
 
     const merged = mergeEmbeddings(embeddings, 'max')
 
-    expect(merged.vector).toEqual([4, 5, 6]) // Max of each dimension
+    expect(merged.vector).toEqual([4, 5, 6])
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     expect((merged.metadata as any).mergeMethod).toBe('max')
   })
@@ -424,7 +421,7 @@ describe('mergeEmbeddings', () => {
         },
       },
       {
-        vector: [1, 2], // Different dimensions
+        vector: [1, 2],
         metadata: {
           model: 'test',
           provider: 'test',

@@ -1,7 +1,3 @@
-/**
- * Migration Generator Tests
- */
-
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import fs from 'fs-extra'
 import path from 'path'
@@ -65,8 +61,6 @@ describe('MigrationGenerator', () => {
         },
         currentQuestionIndex: 0,
         answers: {
-          // The wizard's `db_provider` question only ever offers 'postgresql'
-          // now, but a stale session answer must not resurrect a dead provider.
           db_provider: 'sqlite',
           enable_auth: false,
         },
@@ -213,13 +207,11 @@ describe('MigrationGenerator', () => {
 
       const output = await generator.generate(session)
 
-      // Should have isOwner helper
       expect(output.configContent).toContain('const isOwner')
       expect(output.configContent).toContain('session.userId')
     })
 
     it('should respect default access patterns', async () => {
-      // Test that different access patterns are used based on answers
       const authOnlySession: MigrationSession = {
         id: 'test',
         projectType: 'prisma',
@@ -239,13 +231,11 @@ describe('MigrationGenerator', () => {
 
       const output = await generator.generate(authOnlySession)
 
-      // Verify the default_access answer is captured (it will be used when actual schema is provided)
       expect(output.configContent).toBeDefined()
       expect(output.dependencies).toContain('@opensaas/stack-core')
     })
 
     it('should handle different access control strategies', async () => {
-      // Test that admin-only access pattern is registered
       const adminOnlySession: MigrationSession = {
         id: 'test',
         projectType: 'prisma',
@@ -265,7 +255,6 @@ describe('MigrationGenerator', () => {
 
       const output = await generator.generate(adminOnlySession)
 
-      // Verify the config is generated
       expect(output.configContent).toBeDefined()
       expect(output.dependencies).toContain('@opensaas/stack-core')
     })
@@ -296,7 +285,6 @@ describe('MigrationGenerator', () => {
       expect(envFile).toBeDefined()
       expect(envFile?.content).toContain('DATABASE_URL')
       expect(envFile?.content).toContain('postgresql://')
-      // Commented out: `opensaas dev` runs the Dev database unless it is set.
       expect(envFile?.content).toContain('# DATABASE_URL=')
     })
 
@@ -587,12 +575,9 @@ model Product {
 
       const output = await generator.generate(session)
 
-      // References the real decimal() builder, not the non-existent float()
       expect(output.configContent).toContain('price: decimal(')
       expect(output.configContent).not.toContain('float(')
-      // decimal is imported from the fields entry point
       expect(output.configContent).toContain('decimal')
-      // Warns about the Float -> Decimal type change
       expect(output.warnings.some((w) => w.includes('Float') && w.includes('decimal()'))).toBe(true)
     })
   })
@@ -692,6 +677,143 @@ model Product {
       expect(output.configContent).not.toContain('precision')
       expect(output.configContent).not.toContain('scale')
       expect(output.warnings.some((w) => w.includes('Decimal'))).toBe(false)
+    })
+  })
+
+  describe('Migration source failures', () => {
+    let tempDir: string
+
+    beforeEach(async () => {
+      tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'migration-source-'))
+    })
+
+    afterEach(async () => {
+      await fs.remove(tempDir)
+    })
+
+    const sessionFor = (projectType: 'prisma' | 'keystone'): MigrationSession => ({
+      id: 'test',
+      projectType,
+      analysis: { projectTypes: [projectType], cwd: tempDir },
+      currentQuestionIndex: 0,
+      answers: { enable_auth: false },
+      isComplete: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+
+    it('falls back to an example config, and says so, when there is no Prisma schema', async () => {
+      const output = await generator.generate(sessionFor('prisma'))
+
+      expect(output.configContent).toContain('// Add your lists here')
+      expect(
+        output.warnings.some(
+          (w) => w.includes('Schema file not found') && w.includes('example config'),
+        ),
+      ).toBe(true)
+    })
+
+    it('refuses to generate when the Prisma schema exists but cannot be read', async () => {
+      await fs.ensureDir(path.join(tempDir, 'prisma', 'schema.prisma'))
+
+      await expect(generator.generate(sessionFor('prisma'))).rejects.toThrow(
+        /Could not read your prisma schema/,
+      )
+    })
+
+    it('refuses to generate when the Keystone config cannot be loaded', async () => {
+      await fs.writeFile(path.join(tempDir, 'keystone.config.js'), 'export default {{{')
+      await expect(generator.generate(sessionFor('keystone'))).rejects.toThrow(
+        /Could not read your keystone schema/,
+      )
+    })
+  })
+
+  describe('Default values', () => {
+    let tempDir: string
+
+    beforeEach(async () => {
+      tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'migration-defaults-'))
+      await fs.ensureDir(path.join(tempDir, 'prisma'))
+    })
+
+    afterEach(async () => {
+      await fs.remove(tempDir)
+    })
+
+    async function generateFrom(model: string) {
+      await fs.writeFile(
+        path.join(tempDir, 'prisma', 'schema.prisma'),
+        `datasource db {\n  provider = "postgresql"\n  url      = env("DATABASE_URL")\n}\n\n${model}\n`,
+      )
+      return generator.generate({
+        id: 'test',
+        projectType: 'prisma',
+        analysis: { projectTypes: ['prisma'], cwd: tempDir, provider: 'postgresql' },
+        currentQuestionIndex: 0,
+        answers: { enable_auth: false, default_access: 'public-read-auth-write' },
+        isComplete: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+    }
+
+    it('carries string, integer and decimal literal defaults over', async () => {
+      const output = await generateFrom(`model Product {
+  id     String  @id @default(cuid())
+  status String  @default("draft")
+  stock  Int     @default(0)
+  price  Decimal @default(9.99)
+}`)
+
+      expect(output.configContent).toContain('status: text({ defaultValue: "draft" })')
+      expect(output.configContent).toContain('stock: integer({ defaultValue: 0 })')
+      expect(output.configContent).toContain("price: decimal({ defaultValue: '9.99' })")
+    })
+
+    it('warns, naming the field and the default, when a default cannot be carried over', async () => {
+      const output = await generateFrom(`model Product {
+  id   String @id @default(cuid())
+  code String @default(uuid())
+}`)
+
+      expect(output.configContent).toContain('code: text({ validation: { isRequired: true } })')
+      expect(output.warnings.some((w) => w.includes('"code"') && w.includes('uuid()'))).toBe(true)
+    })
+
+    it('does not warn about the id default, which the stack generates itself', async () => {
+      const output = await generateFrom(`model Product {
+  id   String @id @default(cuid())
+  name String
+}`)
+
+      expect(output.warnings.some((w) => w.includes('cuid()'))).toBe(false)
+    })
+  })
+
+  describe('Float warning', () => {
+    it('describes decimal() as a numeric string, not a decimal.js Decimal', async () => {
+      const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'migration-floatmsg-'))
+      await fs.ensureDir(path.join(tempDir, 'prisma'))
+      await fs.writeFile(
+        path.join(tempDir, 'prisma', 'schema.prisma'),
+        'datasource db {\n  provider = "postgresql"\n  url = env("DATABASE_URL")\n}\n\nmodel P {\n  id String @id @default(cuid())\n  price Float\n}\n',
+      )
+      const output = await generator.generate({
+        id: 'test',
+        projectType: 'prisma',
+        analysis: { projectTypes: ['prisma'], cwd: tempDir, provider: 'postgresql' },
+        currentQuestionIndex: 0,
+        answers: { enable_auth: false },
+        isComplete: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      await fs.remove(tempDir)
+
+      const warning = output.warnings.find((w) => w.includes('Float'))
+      expect(warning).toContain('string')
+      expect(warning).not.toContain('decimal.js')
     })
   })
 })

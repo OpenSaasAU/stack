@@ -1,5 +1,6 @@
 import * as React from 'react'
 import Link from 'next/link.js'
+import { ItemNotFound } from './ItemNotFound.js'
 import { ItemFormClient } from './ItemFormClient.js'
 import { RelationshipTable } from './RelationshipTable.js'
 import { formatListName, formatListPlural } from '../lib/utils.js'
@@ -34,7 +35,6 @@ export interface ItemFormProps {
   /** The record's id at its list's own key type (ADR-0048) — a number on an integer-keyed list. */
   itemId?: string | number
   basePath?: string
-  // See AdminUIProps.serverAction for why this is Promise<unknown>.
   serverAction: (input: ServerActionInput) => Promise<unknown>
   /** The item page's query, which carries each Relationship table's page. */
   searchParams?: { [key: string]: string | string[] | undefined }
@@ -107,7 +107,6 @@ export function composeItemViewRead(
   )
 }
 
-/** The keys {@link composeItemViewRead}'s `combine` puts the two branches under. */
 const SECTION_ROWS = 'items'
 const SECTION_TOTAL = 'total'
 
@@ -157,12 +156,6 @@ export function buildDetailsItemData(
   return detailsItemData
 }
 
-/**
- * Edit-mode item view whose layout is DERIVED from the list shape (issue #734):
- * scalar/to-one fields (and picker-demoted relationships) in a details card
- * with the existing whole-form Save/Cancel, and each to-many relationship as a
- * Relationship table.
- */
 async function ItemViewLayoutView({
   context,
   config,
@@ -202,9 +195,6 @@ async function ItemViewLayoutView({
     ]),
   )
 
-  // One secured read: the bounded rows each table renders and the total its
-  // footer shows come back from the SAME call, both scoped by the related
-  // list's own `query` access (mirrors the list view's #732 count columns).
   let itemData: Record<string, unknown> | null = null
   try {
     const plan = await planAdminRead(
@@ -225,29 +215,9 @@ async function ItemViewLayoutView({
   }
 
   if (!itemData) {
-    return (
-      <div className="p-4 md:p-8">
-        <div className="bg-destructive/10 border border-destructive text-destructive rounded-lg p-6">
-          <h1 className="text-lg font-semibold mb-2">Item not found</h1>
-          <p>
-            The item you&apos;re trying to edit doesn&apos;t exist or you don&apos;t have access to
-            it.
-          </p>
-          <Link
-            href={`${basePath}/${urlKey}`}
-            className="inline-block mt-4 text-primary hover:underline"
-          >
-            ← Back to {formatListPlural(listKey, config.lists[listKey]?.ui?.plural)}
-          </Link>
-        </div>
-      </div>
-    )
+    return <ItemNotFound config={config} listKey={listKey} basePath={basePath} />
   }
 
-  // The details card owns only the scalar/to-one/picker fields. Restricting the
-  // form's fields (and data) to that subset keeps the whole-form Save/Cancel
-  // behaviour identical to the pre-#734 edit page: one update, one hook pass —
-  // the Relationship tables are never part of the form payload.
   const detailsFieldEntries = layout.detailsFields
     .map((fieldName): [string, FieldConfig] | null => {
       const field = listConfig.fields[fieldName]
@@ -301,7 +271,6 @@ async function ItemViewLayoutView({
         config={config}
         section={section}
         rows={rows}
-        // M for "showing N of M" — see {@link readAccessScopedTotal}.
         total={total}
         pagination={relationshipPagination({
           itemHref: `${basePath}/${urlKey}/${itemId}`,
@@ -332,7 +301,6 @@ async function ItemViewLayoutView({
       />
 
       {layout.arrangement === 'split' ? (
-        // One Relationship table → two-column split (details card beside it).
         <div
           data-slot="item-view-layout"
           className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2"
@@ -341,7 +309,6 @@ async function ItemViewLayoutView({
           {tables}
         </div>
       ) : (
-        // Several Relationship tables → details card on top, tables stacked.
         <div data-slot="item-view-layout" className="space-y-6">
           {detailsCard}
           {tables}
@@ -433,23 +400,7 @@ export async function ItemForm({
     }
 
     if (!itemData) {
-      return (
-        <div className="p-4 md:p-8">
-          <div className="bg-destructive/10 border border-destructive text-destructive rounded-lg p-6">
-            <h1 className="text-lg font-semibold mb-2">Item not found</h1>
-            <p>
-              The item you&apos;re trying to edit doesn&apos;t exist or you don&apos;t have access
-              to it.
-            </p>
-            <Link
-              href={`${basePath}/${urlKey}`}
-              className="inline-block mt-4 text-primary hover:underline"
-            >
-              ← Back to {formatListPlural(listKey, config.lists[listKey]?.ui?.plural)}
-            </Link>
-          </div>
-        </div>
-      )
+      return <ItemNotFound config={config} listKey={listKey} basePath={basePath} />
     }
   }
 
@@ -466,7 +417,6 @@ export async function ItemForm({
   const canDelete = !hideDelete && canDeleteRow
   const fieldMode = canUpdate ? resolvedUi.fieldMode : 'read'
 
-  // Also used by SingletonView so both editors serialize identically.
   const { serializableFields, initialData, relationshipData } = await prepareItemForm(
     context,
     config,

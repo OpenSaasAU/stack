@@ -6,15 +6,6 @@ import { createTestContext, ormClientFor, type TestContext } from '../testing/co
 import type { StackContext } from '../types/context.js'
 import { getContext } from './index.js'
 
-/**
- * `withSession(session)` — a context derived at another identity, over a real
- * database (ADR-0057).
- *
- * The property under test is that a derived context can do neither more nor
- * less than one built at that session directly, so every assertion compares
- * the two rather than asserting the derived one alone.
- */
-
 const BOOT = 120_000
 
 function schemaConfig(): OpenSaasConfig {
@@ -140,11 +131,6 @@ describe('withSession', () => {
     BOOT,
   )
 
-  /**
-   * The harness binds its client to a single-connection pool, so a derived
-   * context that opened its own would starve rather than answer — reading a
-   * row the receiver wrote is what proves the connection is shared.
-   */
   test(
     'the derived context reuses the receiver’s storage and its connection',
     async () => {

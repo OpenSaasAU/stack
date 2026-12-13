@@ -10,11 +10,9 @@ import { connection } from 'next/server'
 
 export default async function HomePage() {
   await connection()
-  // Use context for access-controlled queries
   const session = await demoSession()
   const context = await getContext(session)
 
-  // Each count is an aggregate over the rows this session may see
   const [posts, published, drafts, users] = await Promise.all([
     context.db.Post.aggregate((aggregate) => ({ total: aggregate.count() })),
     context.db.Post.where({ status: { equals: 'published' } }).aggregate((aggregate) => ({
@@ -30,7 +28,6 @@ export default async function HomePage() {
   const draftPosts = drafts.total
   const totalUsers = users.total
 
-  // Get recent posts using context (access control applied)
   const recentPosts = await context.db.Post.orderBy({ createdAt: 'desc' })
     .limit(5)
     .include('author', (author) => author.select('name'))
@@ -38,7 +35,6 @@ export default async function HomePage() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
       <header className="border-b border-border bg-card">
         <div className="container mx-auto px-6 py-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -58,9 +54,7 @@ export default async function HomePage() {
         </div>
       </header>
 
-      {/* Main Content */}
       <main className="container mx-auto px-6 py-8">
-        {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           <Card>
             <CardHeader className="pb-2">
@@ -101,9 +95,7 @@ export default async function HomePage() {
           </Card>
         </div>
 
-        {/* Quick Actions & Recent Posts */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Quick Actions */}
           <Card>
             <CardHeader>
               <CardTitle>Quick Actions</CardTitle>
@@ -126,7 +118,6 @@ export default async function HomePage() {
             </CardContent>
           </Card>
 
-          {/* Recent Posts */}
           <Card className="lg:col-span-2">
             <CardHeader>
               <CardTitle>Recent Posts</CardTitle>

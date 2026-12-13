@@ -18,7 +18,6 @@ describe('isComputedField', () => {
   it('is true for the `virtual` flag, with no descriptor read at all', () => {
     const field: FieldConfig = { type: 'text', virtual: true }
     expect(isComputedField(field, 'x', 'List', CONFIG)).toBe(true)
-    // No getContractField to throw from — the flag alone decides.
     expect(isComputedField(field, 'x', undefined, undefined)).toBe(true)
   })
 
@@ -65,9 +64,6 @@ describe('isComputedField', () => {
         return { kind: 'column', name: 'x', type: { pack: 'pg', type: 'text' }, nullable: true }
       },
     }
-    // The pre-fetched kind says "computed" even though the field's own
-    // descriptor (were it re-read) would say otherwise — proves the fast
-    // path is taken rather than re-invoking getContractField.
     expect(isComputedField(field, 'x', 'List', CONFIG, { kind: 'computed' })).toBe(true)
     expect(calls).toBe(0)
   })
@@ -86,14 +82,6 @@ describe('isComputedField', () => {
   })
 
   it('trusts an already-read descriptor whose kind came back `undefined` too — no second call', () => {
-    // A caller that pre-fetched the descriptor and got `undefined` back (no
-    // descriptor declared, or a swallowed throw) already has its answer: the
-    // field isn't computed by descriptor, full stop. `{ kind: undefined }` is
-    // how that gets passed through — distinct from omitting the argument
-    // entirely, which must still self-fetch (proved by the next test). A
-    // bare `descriptorKind: Kind | undefined` parameter could not make this
-    // distinction, because a JS default fires on `undefined` whether it was
-    // passed explicitly or omitted — this is why the argument is wrapped.
     let calls = 0
     const field: FieldConfig = {
       type: 'thirdParty',
@@ -140,15 +128,6 @@ describe('readContractDescriptorKind', () => {
   })
 })
 
-/**
- * Issue #1531: the "does this field store nothing" question — the `virtual`
- * flag/type OR a `{ kind: 'computed' }` descriptor — used to be answered by
- * three independent, hand-copied implementations (the CLI's type generator,
- * core's field-config validation, core's plugin-field-write path). This walks
- * every package's `src/` for a file that combines the flag check with a
- * `'computed'` comparison outside this module — the fingerprint of a
- * reimplementation rather than a call to {@link isComputedField}.
- */
 describe('the flag-vs-descriptor predicate has exactly one implementation', () => {
   function sourceFiles(dir: string): string[] {
     return readdirSync(dir, { recursive: true })

@@ -32,7 +32,6 @@ export function getRelatedListConfig(
   config: OpenSaasConfig,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): { listName: string; listConfig: ListConfig<any> } | null {
-  // Parse ref format: "ListName.fieldName" or "ListName"
   const parts = relationshipRef.split('.')
   if (parts.length !== 1 && parts.length !== 2) {
     return null
@@ -75,7 +74,6 @@ export async function checkAccess<T = Record<string, unknown>>(
     context: AccessContext
   },
 ): Promise<boolean | PrismaFilter<T>> {
-  // No access control means deny by default
   if (!accessControl) {
     return false
   }
@@ -116,11 +114,6 @@ export async function checkCreateAccess<T = Record<string, unknown>>(
   throw new InvalidCreateAccessResultError(listKey, result)
 }
 
-/**
- * The path to the first `undefined` condition in an access filter, or `null`
- * when it carries none. Walks arrays too, so an `undefined` inside an `AND`
- * or `OR` branch is found rather than folded in.
- */
 function findUndefinedCondition(value: unknown, trail: readonly string[]): string[] | null {
   if (Array.isArray(value)) {
     for (const [index, entry] of value.entries()) {
@@ -145,7 +138,6 @@ const RELATION_PREDICATE_KEYS: ReadonlySet<string> = new Set([
   'is',
   'isNot',
 ])
-// An empty predicate under `some`/`none`/`is`/`isNot` is an existence test; only `every` makes it allow-all.
 const EMPTY_IS_VACUOUS_UNDER = 'every'
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -227,9 +227,7 @@ For ${query}, you can also check:
             })
           }
         }
-      } catch {
-        // Skip files that can't be read
-      }
+      } catch {}
     }
 
     results.sort((a, b) => b.score - a.score)

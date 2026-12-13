@@ -186,12 +186,6 @@ describe('deriveContract — columns', () => {
     ).toEqual(['avatar_id', 'avatar_width'])
   })
 
-  /**
-   * The secured surface always types a multi-column field's assembled logical
-   * key as optional on create (#1195) — there is no all-parts-required case
-   * for it to satisfy a NOT NULL part with, so a non-nullable part is refused
-   * rather than left writable through no typed path at all.
-   */
   test('a non-nullable part on a multi-column field is refused', () => {
     const image: BaseFieldConfig<TypeInfo> = {
       type: 'image',

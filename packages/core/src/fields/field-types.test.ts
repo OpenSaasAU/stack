@@ -15,7 +15,6 @@ import type { ContractColumnDescriptor, FieldConfig, OpenSaasConfig } from '../c
 
 const config: OpenSaasConfig = { db: { provider: 'postgresql' }, lists: {} }
 
-/** The single column a stored scalar contributes to the contract. */
 function columnOf(
   field: FieldConfig,
   fieldName: string,
@@ -1016,15 +1015,12 @@ describe('Field Types', () => {
         const field = json({ validation: { isRequired: true } })
         const schema = schemaOf(field, 'metadata', 'create')
 
-        // Any present non-null JSON value is accepted, including falsy values
         expect(schema.safeParse({ key: 'value' }).success).toBe(true)
         expect(schema.safeParse([1, 2, 3]).success).toBe(true)
         expect(schema.safeParse(0).success).toBe(true)
         expect(schema.safeParse('').success).toBe(true)
         expect(schema.safeParse(false).success).toBe(true)
-        // A required json field must reject undefined on create (issue #597)
         expect(schema.safeParse(undefined).success).toBe(false)
-        // A required json field means non-null: reject a present null (issue #604)
         expect(schema.safeParse(null).success).toBe(false)
       })
 
@@ -1033,13 +1029,10 @@ describe('Field Types', () => {
         const schema = schemaOf(field, 'metadata', 'update')
 
         expect(schema.safeParse({ key: 'value' }).success).toBe(true)
-        // Omitted/undefined still passes on update (issue #570)
         expect(schema.safeParse(undefined).success).toBe(true)
-        // Present non-null falsy values pass
         expect(schema.safeParse(0).success).toBe(true)
         expect(schema.safeParse('').success).toBe(true)
         expect(schema.safeParse(false).success).toBe(true)
-        // A present null is rejected — required json means non-null (issue #604)
         expect(schema.safeParse(null).success).toBe(false)
       })
     })

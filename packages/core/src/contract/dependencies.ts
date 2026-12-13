@@ -66,26 +66,6 @@ export interface GeneratedTables {
   constraints: ConstraintMap
 }
 
-/*
- * How a constraint over the 63-byte identifier limit ends up named.
- *
- * The two constraint kinds this map covers take DIFFERENT routes, so one
- * truncation rule for both is wrong for one of them. `@prisma/orm-target-postgres`
- * emits a table's primary key as a bare `PRIMARY KEY (…)` with no name, and
- * every unique as `CONSTRAINT "<table>_<column…>_key" UNIQUE (…)` — a name it
- * assembles itself and only warns about when it is too long. So:
- *
- * - a **primary key** is named by PostgreSQL's `makeObjectName`, which reserves
- *   the `_pkey` label and shrinks the table component to fit;
- * - a **unique** is named by Prisma and merely clipped by PostgreSQL's
- *   `truncate_identifier`, which takes the leading 63 bytes and loses `_key`.
- *
- * The PGlite case in `tests/contract-engine.test.ts` carries a fixture whose
- * names overflow both ways and asserts the map's key set equals PostgreSQL's
- * own `conname` set, so the database — not this comment — is what pins them.
- */
-
-/** PostgreSQL's `NAMEDATALEN - 1`. */
 const MAX_IDENTIFIER_BYTES = 63
 
 const encoder = new TextEncoder()
@@ -94,7 +74,6 @@ function byteLength(value: string): number {
   return encoder.encode(value).length
 }
 
-/** PostgreSQL's `truncate_identifier`/`pg_mbcliplen`: the longest prefix fitting in `bytes`, never splitting a character. */
 function clipToBytes(value: string, bytes: number): string {
   if (byteLength(value) <= bytes) return value
   let clipped = ''
@@ -108,11 +87,6 @@ function clipToBytes(value: string, bytes: number): string {
   return clipped
 }
 
-/**
- * PostgreSQL's `makeObjectName` (`src/backend/commands/indexcmds.c`) for the
- * one-component case: the label is reserved and never truncated, and the name
- * component shrinks to make room for it.
- */
 function makeObjectName(name: string, label: string): string {
   const available = MAX_IDENTIFIER_BYTES - (byteLength(label) + 1)
   return `${clipToBytes(name, available)}_${label}`
@@ -245,7 +219,6 @@ function dependencyTableFrom(config: OpenSaasConfig, members: ListMemberTable): 
   return table
 }
 
-/** Model field name → the OpenSaas field key it belongs to, for every stored column of one list. */
 function columnOwners(members: ListMembers | undefined): Map<string, string> {
   const owners = new Map<string, string>()
   for (const member of members?.members.values() ?? []) {
@@ -279,27 +252,22 @@ function columnOwners(members: ListMembers | undefined): Map<string, string> {
   return owners
 }
 
-/** The physical column a model's contract column maps to (`db.map`), which is what a constraint name is built from. */
 function physicalColumn(model: ContractModel, name: string): string {
   const column = model.columns.find((candidate) => candidate.name === name)
   return column?.map ?? name
 }
 
-/** The name Prisma gives an undeclared unique, as PostgreSQL stores it (see the naming note above). */
 function defaultUniqueName(table: string, columns: string[]): string {
   return clipToBytes(`${table}_${columns.join('_')}_key`, MAX_IDENTIFIER_BYTES)
 }
 
-/** The name PostgreSQL derives for the unnamed primary key Prisma emits (see the naming note above). */
 function primaryKeyName(table: string): string {
   return makeObjectName(table, 'pkey')
 }
 
-/** A primary key's name is derived from the table alone, so only `db.map` can move it. */
 const PRIMARY_KEY_REMEDY =
   'A primary key takes its name from the table, so it cannot be renamed directly: give one of the two lists a distinct table name with db.map.'
 
-/** An unnamed unique can adopt a name, replacing the field-level `isIndexed` that emitted it where there is one. */
 const UNIQUE_REMEDY =
   'Give one of them an explicit name with a db.indexes entry (replacing the field-level isIndexed that emitted it, where there is one).'
 
@@ -381,10 +349,7 @@ function constraintMapFrom(
       if (!index.unique) continue
       const name =
         index.name !== undefined
-          ? // PostgreSQL's `truncate_identifier`: an adopted name over the
-            // limit is clipped, not rejected, so the map must be keyed by
-            // what the server stored rather than what the config wrote.
-            clipToBytes(index.name, MAX_IDENTIFIER_BYTES)
+          ? clipToBytes(index.name, MAX_IDENTIFIER_BYTES)
           : defaultUniqueName(
               table,
               index.columns.map((column) => physicalColumn(model, column)),

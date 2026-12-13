@@ -1,41 +1,3 @@
-/**
- * The Dev database: an in-process PGlite the stack runs itself (ADR-0063).
- *
- * Known limits of this primitive:
- *
- * - Every TCP connection is multiplexed onto **one** PGlite session, so a
- *   client with a multi-connection pool corrupts its own session state.
- *   Clients bind a single connection; `maxConnections` only buys headroom for
- *   the several single-connection clients that share one sidecar. That
- *   headroom counts distinct PROCESSES (the app, the CLI, a seed, a `psql`) —
- *   the generated context's own client is one process-wide singleton
- *   regardless of how many times a bundler duplicates its module (ADR-0070),
- *   so one running app never claims more than one of these slots on its own.
- * - A connection holding an open transaction holds the whole query queue.
- * - PGlite opens a data directory in one process at a time. `startDevDatabase`
- *   enforces this against itself — a second call against the same `dataDir`
- *   fails naming the first — but the guard is a lock file inside that
- *   directory: a bare `new PGlite({ dataDir })` bypassing this primitive, or
- *   the lock file being deleted out from under a running sidecar, is not
- *   caught.
- * - There is no daemon, registry or cross-process lookup: the database dies
- *   with the process that started it, and other processes find it through the
- *   state file.
- * - Stale-sidecar detection (the state file's pid, and the `dataDir` lock's)
- *   compares process start times to tell a live pid from an unrelated process
- *   that inherited it after a reboot or pid wrap. The comparison is
- *   approximate — Linux assumes a 100 Hz clock, macOS's `ps` only carries
- *   one-second resolution — and unavailable on any other platform, where a
- *   live pid is trusted outright exactly as it was before this check existed.
- * - An IPv6 `host` is bracketed into the published URL, which is the RFC 3986
- *   form; node-postgres does not strip those brackets when it parses a
- *   connection string, so such a client takes `host` and `port` off the handle
- *   instead of the URL.
- * - PGlite is served on a unix socket in a 0700 temp directory; the TCP port
- *   is a cleartext-password front carrying a per-boot password in the URL.
- *   Platforms without unix-domain sockets are not supported.
- */
-
 import type { Extension } from '@electric-sql/pglite'
 import { randomBytes } from 'node:crypto'
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -110,7 +72,6 @@ export interface DevDatabase {
  */
 export const DEFAULT_MAX_CONNECTIONS = 20
 
-/** PGlite's one database, and therefore the name every URL carries. */
 const DATABASE_NAME = 'postgres'
 
 const EXTENSION_LOADERS: Record<DevDatabaseExtension, () => Promise<Extension>> = {
@@ -142,13 +103,6 @@ async function release(steps: readonly (() => Promise<void>)[]): Promise<void> {
   }
 }
 
-/**
- * pglite-socket 0.2.x (https://github.com/electric-sql/pglite/tree/main/packages/pglite-socket,
- * `PGLiteSocketHandler.handleClose`) runs a closed socket's detach (transaction rollback
- * included) on `setImmediate`, and `server.stop()` resolves without awaiting
- * it. One turn of the check phase runs every detach already scheduled, and
- * the exclusive lock queues behind any rollback they started.
- */
 async function settleSocketCleanup(pglite: {
   runExclusive<T>(fn: () => Promise<T>): Promise<T>
 }): Promise<void> {
@@ -187,11 +141,6 @@ export class DevDatabaseInUseError extends Error {
   }
 }
 
-/**
- * The lock file's name inside the data directory it claims. Distinct from
- * anything PGlite itself writes there, so this primitive's own bookkeeping
- * cannot collide with the emulated Postgres data directory it sits beside.
- */
 const DATA_DIR_LOCK_FILE_NAME = '.opensaas-dev-database.lock'
 
 function restrictDataDir(dataDir: string): void {
@@ -234,7 +183,6 @@ function writeDataDirLock(lockFile: string, claim: ProcessClaim): void {
   })
 }
 
-/** Removes the lock only while it still names the claim that took it. */
 function releaseDataDirLock(lockFile: string, claim: ProcessClaim): void {
   const existing = readDataDirLock(lockFile)
   if (
@@ -246,26 +194,8 @@ function releaseDataDirLock(lockFile: string, claim: ProcessClaim): void {
   rmSync(lockFile, { force: true })
 }
 
-/** Bounds the stale-lock replacement loop below — a cost limit, not a real ceiling on contention. */
 const MAX_DATA_DIR_LOCK_ATTEMPTS = 5
 
-/**
- * Claims `dataDir` for this process before PGlite ever opens it, so a second
- * `startDevDatabase` against the same directory fails naming the first
- * instead of racing it over the same files. A lock a dead or recycled pid
- * left behind is replaced rather than honoured, mirroring the state file's
- * own stale-record handling (`identifiesLiveProcess`).
- *
- * Replacing a stale lock is read-then-write, not atomic on its own — the
- * `wx` create on the next loop iteration is what actually resolves two
- * starters racing the same replacement: at most one of them can create the
- * file, and the other's next `EEXIST` observes ITS live claim and throws
- * below rather than both believing they hold the directory. `release` is
- * likewise ownership-checked, so a starter that lost that race can never
- * delete the winner's lock out from under it at `stop()`.
- *
- * @throws {DevDatabaseInUseError} when a live sidecar already holds `dataDir`.
- */
 function acquireDataDirLock(dataDir: string): () => void {
   mkdirSync(dataDir, { recursive: true, mode: 0o700 })
   restrictDataDir(dataDir)
@@ -285,9 +215,6 @@ function acquireDataDirLock(dataDir: string): () => void {
       throw new DevDatabaseInUseError(dataDir, existing.pid)
     }
 
-    // Stale: the pid that wrote this lock is gone, or a reboot/wrap has
-    // handed it to an unrelated process. Clear it and loop back to the `wx`
-    // create above.
     rmSync(lockFile, { force: true })
   }
 
@@ -345,8 +272,6 @@ export async function startDevDatabase(
 
   try {
     const pglite = new PGlite({ ...(dataDir !== undefined && { dataDir }), extensions })
-    // Registered before the `await` below, not after: a rejected `waitReady`
-    // must still close the handle it rejected on, not just release the lock.
     teardown.unshift(() => pglite.close())
     try {
       await pglite.waitReady

@@ -4,19 +4,8 @@ import { image, file } from '../src/fields/index.js'
 import { FILE_COLUMN_PARTS } from '../src/utils/multi-column.js'
 import type { ImageMetadata, FileMetadata } from '../src/config/types.js'
 
-/** `getContractField`'s third argument. Neither field builder reads it. */
 const CONFIG: OpenSaasConfig = { db: { provider: 'postgresql' }, lists: {} }
 
-/**
- * Field-level behaviour of image()/file() in multi-column (Keystone-parity)
- * mode, plus the no-re-upload guarantee in BOTH modes. See ADR-0006 / issue #477.
- */
-
-/**
- * A File-like stub that triggers an upload. It carries every member the upload
- * path reads — `name`, `type`, `size` and `arrayBuffer()` — because that is
- * what `isFileLike` establishes before narrowing to `File`.
- */
 function fakeFile(bytes = [1, 2, 3]): File {
   return {
     name: 'photo.png',
@@ -26,7 +15,6 @@ function fakeFile(bytes = [1, 2, 3]): File {
   } as unknown as File
 }
 
-/** A context whose storage records every upload call so we can assert on it. */
 function makeContext() {
   const uploadImage = vi.fn(async (): Promise<ImageMetadata> => ({
     filename: 'new.png',
@@ -186,9 +174,6 @@ describe('image() / file() multi-column mode', () => {
       )
     })
 
-    // The descriptor and getColumnNames() are two computations over the same
-    // opted-in `parts`; a subset that is NOT the default is the only case where
-    // one can ignore `parts` while the other honours it.
     it.each([
       ['all five parts', FILE_COLUMN_PARTS],
       ['a custom subset', ['url', 'contentType'] as const],
@@ -245,7 +230,6 @@ describe('image() / file() multi-column mode', () => {
         'doc_mime',
       ])
       expect(described.map((column) => column.name)).toEqual(field.getColumnNames?.('doc'))
-      // A part left out of `parts` contributes no column even when renamed.
       expect(described.map((column) => column.name)).not.toContain('doc_filename')
     })
   })
@@ -278,7 +262,6 @@ describe('image() / file() multi-column mode', () => {
       expect(columns).toHaveLength(3)
       expect(columns.every((c) => c.nullable)).toBe(true)
       expect(columns.map((c) => c.name)).toEqual(['doc_filename', 'doc_filesize', 'doc_url'])
-      // filesize is an int column; filename/url are text.
       const byName = Object.fromEntries(columns.map((c) => [c.name, c.type]))
       expect(byName.doc_filesize).toEqual({ pack: 'pg', type: 'int' })
       expect(byName.doc_filename).toEqual({ pack: 'pg', type: 'text' })
@@ -293,7 +276,6 @@ describe('image() / file() multi-column mode', () => {
       })
       const names = field.getColumnNames?.('doc')
       expect(names).toContain('doc_href')
-      // Un-overridden parts keep Keystone defaults.
       expect(names).toContain('doc_filename')
       expect(names).not.toContain('doc_url')
     })
@@ -306,7 +288,6 @@ describe('image() / file() multi-column mode', () => {
       const names = field.getColumnNames?.('image')
       expect(names).toContain('image_link')
       expect(names).toContain('image_key')
-      // Un-overridden parts keep Keystone defaults.
       expect(names).toContain('image_width')
     })
   })
@@ -376,7 +357,6 @@ describe('image() / file() multi-column mode', () => {
         doc_url: 'https://cdn/only.pdf',
       }) as FileMetadata
       expect(meta.url).toBe('https://cdn/only.pdf')
-      // Missing filename falls back to the URL; missing filesize defaults to 0.
       expect(meta.filename).toBe('https://cdn/only.pdf')
       expect(meta.size).toBe(0)
     })
@@ -414,7 +394,6 @@ describe('image() / file() multi-column mode', () => {
       const row = { doc_filename: 'a.bin', doc_filesize: 12, doc_href: 'https://cdn/a.bin' }
       const meta = field.assembleColumns?.('doc', row)
       expect((meta as FileMetadata).url).toBe('https://cdn/a.bin')
-      // Split back lands on the overridden physical column, not doc_url.
       expect(field.splitColumns?.('doc', meta)).toEqual(row)
     })
 
@@ -429,12 +408,6 @@ describe('image() / file() multi-column mode', () => {
   })
 
   describe('field-level write access is preserved alongside the column split', () => {
-    // The core write pipeline gates the multi-column split on the field's own
-    // write access (so a denied multi-column field writes NONE of its per-part
-    // columns — see packages/core/.../multi-column-read-write.test.ts). For that
-    // gate to fire, the field builder must surface the user-provided `access` on
-    // the config (the same object key the single-column path reads). These tests
-    // lock that wiring for the real image()/file() fields. See ADR-0006 / #477.
     it('image() in multi-column mode carries user access AND splitColumns together', () => {
       const denyUpdate = () => false
       const field = image({
@@ -443,7 +416,6 @@ describe('image() / file() multi-column mode', () => {
         access: { update: denyUpdate },
       })
       expect(field.access?.update).toBe(denyUpdate)
-      // The gate has both inputs it needs: the access object and the splitter.
       expect(typeof field.splitColumns).toBe('function')
     })
 
@@ -496,9 +468,6 @@ describe('image() / file() multi-column mode', () => {
     })
 
     it('image() does NOT upload when given an existing ImageMetadata on a sudo create (multi-column mode)', async () => {
-      // A non-privileged create with metadata-shaped input is refused (see
-      // metadata-trust.test.ts) — this is the legitimate sudo seed/migration
-      // case ADR-0006's no-re-upload guarantee covers.
       const field = image({ storage: 'images', db: { columns: 'keystone' } })
       const { context, uploadImage } = makeContext()
       const existing: ImageMetadata = {
@@ -546,10 +515,6 @@ describe('image() / file() multi-column mode', () => {
     it('file() does NOT upload existing metadata but DOES upload a File-like input', async () => {
       const field = file({ storage: 'documents', db: { columns: 'keystone' } })
       const { context, uploadFile } = makeContext()
-      // The default multi-column `file()` parts carry no `contentType` column,
-      // so a real read of this row always assembles `mimeType` as the generic
-      // fallback below — matching that is what makes this the row's genuine
-      // currently-stored value rather than a forged one.
       const existing: FileMetadata = {
         filename: 'd.pdf',
         originalFilename: 'd.pdf',
@@ -559,8 +524,6 @@ describe('image() / file() multi-column mode', () => {
         uploadedAt: '',
         storageProvider: 'documents',
       }
-      // The raw multi-column row `resolveInput` actually sees in production —
-      // the physical per-part columns, not a `{ doc: existing }` shorthand.
       const item = field.splitColumns?.('doc', existing) as Record<string, unknown>
       const kept = await field.hooks?.resolveInput?.({
         listKey: 'Post',
@@ -588,10 +551,6 @@ describe('image() / file() multi-column mode', () => {
       expect(uploadFile).toHaveBeenCalledTimes(1)
     })
 
-    // `isFileLike` narrows to `File`, and the upload path then reads `name`,
-    // `type` and `size` as well as `arrayBuffer()`. A value carrying only
-    // `arrayBuffer` used to satisfy the check and be stored with an
-    // `originalFilename` of `undefined`.
     it.each([
       ['name', { type: 'image/png', size: 3, arrayBuffer: async () => new ArrayBuffer(3) }],
       ['type', { name: 'photo.png', size: 3, arrayBuffer: async () => new ArrayBuffer(3) }],

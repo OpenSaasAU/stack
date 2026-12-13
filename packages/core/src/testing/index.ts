@@ -1,10 +1,3 @@
-// @opensaas/stack-core/testing
-//
-// The Test context (ADR-0057): a real, fully secured context over an
-// in-process Postgres, and the recording middleware that lets a test assert on
-// the plan the engine built. The only double the stack offers — nothing here
-// fakes the secured surface.
-
 export {
   createTestContext,
   createTestDatabase,

@@ -1,16 +1,20 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, it, expect, vi } from 'vitest'
 import * as React from 'react'
-import type { AccessContext, OpenSaasConfig } from '@opensaas/stack-core'
+import type { AnyStackContext, OpenSaasConfig } from '@opensaas/stack-core'
 import { list } from '@opensaas/stack-core'
 import { text, timestamp } from '@opensaas/stack-core/fields'
-import { createTestDatabase, type TestDatabase } from '@opensaas/stack-core/testing'
+import {
+  createTestContext,
+  createTestDatabase,
+  type TestContext,
+  type TestDatabase,
+} from '@opensaas/stack-core/testing'
 import { AdminShell } from '../../src/components/AdminShell.js'
 import { AdminUI } from '../../src/components/AdminUI.js'
 import { ListView, type ListViewProps } from '../../src/components/ListView.js'
 import { ListViewClient, type ListViewClientProps } from '../../src/components/ListViewClient.js'
 
-// Mock Next.js navigation — client components call useRouter().
 const mockPush = vi.fn()
 const mockRefresh = vi.fn()
 vi.mock('next/navigation.js', () => ({
@@ -23,31 +27,20 @@ vi.mock('next/link.js', () => ({
   ),
 }))
 
-/**
- * The routing assertions below inspect the element AdminUI selected without
- * ever rendering it, so no list is read through this context.
- */
-function makeContext(): AccessContext {
-  const context = {
-    db: {},
-    session: null,
-    ormHandle: {},
-    storage: {},
-    plugins: {},
-    _isSudo: false,
-    _resolveOutputChain: [],
-  }
-  return context as unknown as AccessContext
+const harnesses: TestContext[] = []
+
+async function makeContext(config: OpenSaasConfig): Promise<AnyStackContext> {
+  const harness = await createTestContext(config, null)
+  harnesses.push(harness)
+  return harness.context
 }
+
+afterAll(async () => {
+  await Promise.all(harnesses.map((harness) => harness.close()))
+})
 
 const noopServerAction = vi.fn(async () => ({ success: true }))
 
-/**
- * AdminUI returns <> {style?} <div><Navigation/><main>{content}</main></div> </>.
- * Drill into <main> to recover the routed content element (the <ListView /> the
- * router chose for the bare [list] route) so we can inspect the props AdminUI
- * passed to it.
- */
 function routedContent(tree: React.ReactNode): React.ReactElement<Record<string, unknown>> {
   const fragment = tree as React.ReactElement<{ children: React.ReactNode }>
   const children = React.Children.toArray(fragment.props.children)
@@ -56,8 +49,6 @@ function routedContent(tree: React.ReactNode): React.ReactElement<Record<string,
       React.isValidElement(child) && child.type === AdminShell,
   )
   if (!shell) throw new Error('AdminShell not found')
-  // The shell wraps the routed content in a <Suspense> skeleton boundary; unwrap it
-  // to reach the routed screen component the router selected.
   const boundary = shell.props.children as React.ReactElement<{ children: React.ReactNode }>
   if (React.isValidElement(boundary) && boundary.type === React.Suspense) {
     return boundary.props.children as React.ReactElement<Record<string, unknown>>
@@ -97,7 +88,7 @@ describe('ListView sort resolution over the Test context', () => {
     props: Omit<Parameters<typeof ListView>[0], 'context' | 'config' | 'basePath'>,
   ): Promise<string[]> {
     const tree = await ListView({
-      context: database.context(null) as unknown as AccessContext,
+      context: database.context(null),
       config: sortConfig,
       basePath: '/admin',
       ...props,
@@ -182,7 +173,7 @@ describe('AdminUI ui.listView wiring', () => {
       },
     }
 
-    const context = makeContext()
+    const context = await makeContext(config)
 
     const tree = await AdminUI({
       context,
@@ -194,9 +185,7 @@ describe('AdminUI ui.listView wiring', () => {
 
     const content = routedContent(tree)
     expect(content.type).toBe(ListView)
-    // initialColumns drives the `columns` prop (selection + order).
     expect(content.props.columns).toEqual(['title', 'status'])
-    // initialSort flows through as the default sort.
     expect(content.props.initialSort).toEqual({ field: 'createdAt', direction: 'desc' })
   })
 
@@ -212,7 +201,7 @@ describe('AdminUI ui.listView wiring', () => {
       },
     }
 
-    const context = makeContext()
+    const context = await makeContext(config)
 
     const tree = await AdminUI({
       context,
@@ -224,7 +213,6 @@ describe('AdminUI ui.listView wiring', () => {
 
     const content = routedContent(tree)
     expect(content.type).toBe(ListView)
-    // Absent config → current behaviour unchanged (no column override, no default sort).
     expect(content.props.columns).toBeUndefined()
     expect(content.props.initialSort).toBeUndefined()
   })
@@ -235,10 +223,11 @@ describe('AdminUI ui.listView wiring', () => {
       lists: { Post: list({ fields: { title: text(), status: text() } }) },
     }
 
+    const context = await makeContext(config)
     const routed = async (searchParams: Record<string, string | string[]>) =>
       routedContent(
         await AdminUI({
-          context: makeContext(),
+          context,
           config,
           params: ['post'],
           searchParams,
@@ -259,7 +248,7 @@ describe('AdminUI ui.listView wiring', () => {
 
     const content = routedContent(
       await AdminUI({
-        context: makeContext(),
+        context: await makeContext(config),
         config,
         params: ['post'],
         searchParams: { columns: ['status', 'title,views'] },

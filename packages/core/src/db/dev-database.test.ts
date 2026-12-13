@@ -24,13 +24,6 @@ import { readDevDatabaseState, writeDevDatabaseState, type DevDatabaseState } fr
 import { resolveDatabaseUrl } from './url.js'
 import { readDatabaseEscape } from '../testing/escape.js'
 
-/**
- * The claim fields `readDevDatabaseState` returns for this process, for an
- * exact-match assertion. `startedAt` is asserted as "a number" rather than a
- * precise value — its exact computation is `process-identity.test.ts`'s and
- * `state-file.test.ts`'s job — and omitted where this platform cannot supply
- * one at all.
- */
 function ownClaim(): { pid: number; startedAt?: number } {
   return processStartTime(process.pid) === undefined
     ? { pid: process.pid }
@@ -67,10 +60,6 @@ async function isPortFree(port: number, host: string): Promise<boolean> {
   })
 }
 
-/**
- * A single connection, which is all the socket server's multiplexed session
- * tolerates (ADR-0063).
- */
 async function ask(url: string, sql: string): Promise<QueryResult> {
   const client = new pg.Client({ connectionString: url })
   await client.connect()
@@ -254,11 +243,8 @@ describe('startDevDatabase', () => {
 
   test('a state file recorded by a live pid with a stale start time is ignored (simulated reboot/pid wrap)', () => {
     const observed = processStartTime(process.pid)
-    if (observed === undefined) return // this platform cannot supply one: nothing to simulate
+    if (observed === undefined) return
 
-    // Not written through writeDevDatabaseState, which would stamp the real,
-    // current startedAt — this reproduces a record left by an EARLIER boot of
-    // this same pid, which the real (unmocked) comparator must catch.
     const stateDir = path.join(projectRoot, '.opensaas')
     mkdirSync(stateDir, { recursive: true })
     writeFileSync(
@@ -446,7 +432,7 @@ describe('startDevDatabase', () => {
     'a dataDir lock recorded by a live pid with a stale start time is replaced (simulated reboot/pid wrap)',
     async () => {
       const observed = processStartTime(process.pid)
-      if (observed === undefined) return // this platform cannot supply one: nothing to simulate
+      if (observed === undefined) return
 
       const dataDir = path.join(projectRoot, 'dev-db')
       mkdirSync(dataDir, { recursive: true })
@@ -480,15 +466,6 @@ describe('startDevDatabase', () => {
   )
 })
 
-/**
- * The escape: with a Postgres `DATABASE_URL`/`DIRECT_DATABASE_URL` set this
- * suite exercises whatever server it names, so CI can run on a real one while
- * a developer machine runs with nothing installed. Set to anything else the
- * variable is a misconfiguration, and this suite says so rather than dialling
- * it. `readDatabaseEscape()` is the harness's own classification — reusing it
- * here is what keeps this suite's notion of "the escape" from drifting away
- * from `resolveDatabaseUrl()`'s, the bug issue #1210 fixed.
- */
 describe('the resolved database', () => {
   const escape = readDatabaseEscape()
   let projectRoot: string

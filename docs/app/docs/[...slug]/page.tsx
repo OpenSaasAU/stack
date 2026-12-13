@@ -29,13 +29,11 @@ export default async function DocPage({ params }: DocPageProps) {
     notFound()
   }
 
-  // Parse and render markdown with Markdoc
   const ast = Markdoc.parse(doc.content)
   const content = Markdoc.transform(ast, markdocConfig)
 
   const publishedCoreVersion = getPublishedCoreVersion()
 
-  // Custom components for Markdoc
   const components = {
     CodeBlock: CodeBlockServer,
     Callout,

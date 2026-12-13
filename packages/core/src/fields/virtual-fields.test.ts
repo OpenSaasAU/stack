@@ -1,7 +1,6 @@
 import { describe, test, expect } from 'vitest'
 import { virtual } from './index.js'
 
-// Mock Decimal class for testing
 class Decimal {
   value: number
 
@@ -28,7 +27,6 @@ class Decimal {
   }
 }
 
-// Mock custom class for testing
 class CustomType {
   data: string
 
@@ -216,7 +214,6 @@ describe('Virtual Fields with TypeDescriptor', () => {
         type: { value: Decimal, from: 'decimal.js' },
         hooks: {
           resolveOutput: ({ item }) => {
-            // Calculate total from price and quantity with decimal precision
             return new Decimal(item.price).times(item.quantity)
           },
         },
@@ -231,7 +228,6 @@ describe('Virtual Fields with TypeDescriptor', () => {
         type: { value: Decimal, from: 'decimal.js' },
         hooks: {
           resolveOutput: ({ item }) => {
-            // Calculate tax amount
             const subtotal = new Decimal(item.subtotal)
             const taxRate = new Decimal(item.taxRate)
             return subtotal.times(taxRate)
@@ -258,7 +254,6 @@ describe('Virtual Fields with TypeDescriptor', () => {
         type: 'string[]',
         hooks: {
           resolveOutput: ({ item }) => {
-            // Split comma-separated tags into array
             return item.tags ? item.tags.split(',').map((t: string) => t.trim()) : []
           },
         },

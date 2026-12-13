@@ -5,12 +5,6 @@ import type { RichTextField } from '../config/types.js'
 import { resolveFeatures } from '../features/features.js'
 import { createFeatureCheck } from '../features/validate.js'
 
-/**
- * Tiptap's document type, referenced through this package rather than
- * `@tiptap/react`: the generated types are compiled in the consuming app,
- * where `@tiptap/react` is this package's own dependency and not resolvable
- * under a strict node_modules layout.
- */
 const JSON_CONTENT = "import('@opensaas/stack-tiptap').JSONContent"
 
 const MAX_DOCUMENT_LENGTH = 1_000_000

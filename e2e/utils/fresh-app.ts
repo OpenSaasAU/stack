@@ -58,11 +58,6 @@ function externalPostgresUrl(): string | undefined {
   return base !== undefined && /^postgres(ql)?:\/\//.test(base) ? base : undefined
 }
 
-/**
- * `next dev` finds a Dev database only through the project's own state file,
- * which the shared server may already hold, so under it a fresh database needs
- * a Postgres named by `DATABASE_URL`.
- */
 export function canStartFreshApp(mode: FreshAppMode): boolean {
   return mode === 'production' || externalPostgresUrl() !== undefined
 }
@@ -118,11 +113,6 @@ async function provisionSidecar(): Promise<Provisioned> {
   }
 }
 
-/**
- * A starter-auth server on `port` over a database no request has touched, so
- * the first thing a test sends is the process's first database touch. Production
- * mode serves the build the Playwright webServer already made.
- */
 export async function startFreshApp(mode: FreshAppMode, port: number): Promise<FreshApp> {
   const external = externalPostgresUrl()
   const database =

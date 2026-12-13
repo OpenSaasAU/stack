@@ -6,7 +6,6 @@ import { Menu, X } from 'lucide-react'
 import { GithubIcon } from './icons/GithubIcon'
 import { SidebarNav } from './Sidebar'
 
-/** Hamburger-triggered navigation drawer for viewports below `md`. */
 export function MobileNav() {
   const [isOpen, setIsOpen] = useState(false)
 

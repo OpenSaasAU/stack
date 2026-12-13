@@ -7,7 +7,6 @@ import {
 } from '../src/utils/image.js'
 import type { ImageTransformationConfig, StorageProvider } from '../src/config/types.js'
 
-// Type for mocked sharp instances
 interface MockSharpInstance {
   metadata?: ReturnType<typeof vi.fn>
   resize?: ReturnType<typeof vi.fn>
@@ -18,7 +17,6 @@ interface MockSharpInstance {
   toBuffer?: ReturnType<typeof vi.fn>
 }
 
-// Mock sharp
 vi.mock('sharp', () => {
   const mockSharp = vi.fn(() => ({
     metadata: vi.fn().mockResolvedValue({ width: 800, height: 600 }),
@@ -360,7 +358,6 @@ describe('Image Utilities', () => {
         getUrl: vi.fn(),
       }
 
-      // Mock sharp instances for each transformation
       const mockInstance1: MockSharpInstance = {
         resize: vi.fn().mockReturnThis(),
         webp: vi.fn().mockReturnThis(),
@@ -512,7 +509,6 @@ describe('Image Utilities', () => {
         getUrl: vi.fn(),
       }
 
-      // Mock multiple sharp instances
       for (let i = 0; i < 6; i++) {
         const mockInstance: MockSharpInstance = {
           webp: vi.fn().mockReturnThis(),

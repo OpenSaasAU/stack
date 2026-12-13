@@ -198,7 +198,6 @@ function PageLinks({
   )
 }
 
-/** Read the `{ removed, error? }` outcome a row-removal server action returns. */
 function readRemoveOutcome(result: unknown): { ok: boolean; error?: string } {
   if (typeof result === 'object' && result !== null && 'removed' in result) {
     const record = result as { removed?: unknown; error?: unknown }
@@ -207,7 +206,6 @@ function readRemoveOutcome(result: unknown): { ok: boolean; error?: string } {
       error: typeof record.error === 'string' ? record.error : undefined,
     }
   }
-  // An unrecognised shape is treated as a failure so the row is never silently lost.
   return { ok: false }
 }
 
@@ -323,9 +321,6 @@ export function RelationshipTableClient({
   const router = useRouter()
   const sumColumnSet = React.useMemo(() => new Set(sumColumns), [sumColumns])
 
-  // Rows optimistically hidden after a successful removal (until the refresh
-  // re-fetch settles), per-row failure reasons, the in-flight row, and the row
-  // awaiting a delete confirmation.
   const [removedIds, setRemovedIds] = React.useState<Set<string>>(() => new Set())
   const [errors, setErrors] = React.useState<Record<string, string>>({})
   const [pendingId, setPendingId] = React.useState<string | null>(null)
@@ -338,10 +333,6 @@ export function RelationshipTableClient({
     return () => clearTimeout(timer)
   }, [notice])
 
-  // Rows optimistically shown after a successful pre-linked create (#1376),
-  // before `rows` (the server-confirmed prop) has caught up with them. Once a
-  // real row with the same id arrives, it takes over and the optimistic one
-  // is dropped rather than shown twice.
   const [createdRows, setCreatedRows] = React.useState<Array<Record<string, unknown>>>([])
   const realRowIds = React.useMemo(() => new Set(rows.map((row) => String(row.id))), [rows])
   const pendingCreatedRows = createdRows.filter((row) => !realRowIds.has(String(row.id)))
@@ -402,8 +393,6 @@ export function RelationshipTableClient({
         )
         router.refresh()
       } else {
-        // Silent failure: leave the row and show why (never leak "denied vs
-        // does not exist" — the reason is the generic access message).
         setErrors((prev) => ({
           ...prev,
           [rowId]: outcome.error ?? 'Access denied or removal failed',
@@ -627,7 +616,6 @@ export function RelationshipTableClient({
                           aria-label={`${removeVerb} ${rowLabelOf(rowId)}`}
                           disabled={pendingId === rowId}
                           onClick={(event) => {
-                            // Don't let the removal click also navigate the row.
                             event.stopPropagation()
                             onRemoveClick(rowId)
                           }}
@@ -655,8 +643,6 @@ export function RelationshipTableClient({
         <TableFooter>
           <TableRow data-slot="relationship-table-footer">
             {columns.length === 0 ? (
-              // No columns (related list curates to nothing but the back-reference):
-              // still always show the row count, mirroring the empty-body colSpan.
               <TableCell
                 colSpan={Math.max(totalColumns, 1)}
                 className="text-sm text-muted-foreground"

@@ -122,12 +122,6 @@ describe('validateFieldConfig', () => {
       expect(errors.some((e) => e.missingMember === 'getContractField')).toBe(false)
     })
 
-    /**
-     * A virtual field with no `outputType` has no column for the contract to
-     * type it from, so the remainder's `computed` entry would be missing and
-     * every consumer would see the field as `unknown` (#1292). The gate names
-     * it instead.
-     */
     it('names outputType, not the type it would have been inferred from', () => {
       const field: FieldConfig = {
         type: 'virtual',
@@ -145,12 +139,6 @@ describe('validateFieldConfig', () => {
   })
 
   describe('contract-era fields', () => {
-    /**
-     * Two columns of different types, which no single column type describes.
-     * `getColumnNames` is deliberately absent: the obligation follows the
-     * descriptor's `kind`, and a fixture declaring both markers would let the
-     * gate read either one and still pass.
-     */
     const twoColumns: FieldConfig = {
       type: 'embedding',
       outputType: "import('@opensaas/stack-rag').StoredEmbedding | null",
@@ -169,12 +157,6 @@ describe('validateFieldConfig', () => {
       assembleColumns: (_fieldName, row) => row.embedding,
     }
 
-    /**
-     * The converse: one column, but `getColumnNames` present anyway — the
-     * shape a builder takes when it declares the member unconditionally and
-     * narrows to a single column in some mode. Its codec types it, so no
-     * `outputType` is owed.
-     */
     const oneColumnWithColumnNames: FieldConfig = {
       type: 'embedding',
       getZodSchema: () => json().getZodSchema!('embedding', 'create'),
@@ -200,10 +182,6 @@ describe('validateFieldConfig', () => {
       expect(errors.map((e) => e.missingMember)).toEqual(['getZodSchema'])
     })
 
-    /**
-     * A field spanning several columns has no single column to be typed from,
-     * so an absent `outputType` leaves it `unknown` everywhere (#1292).
-     */
     it('requires outputType from a field whose descriptor spans several columns', () => {
       const field: FieldConfig = { ...twoColumns }
       delete field.outputType
@@ -245,13 +223,6 @@ describe('validateFieldConfig', () => {
       expect(validateFieldConfig(text() as FieldConfig, 'title', 'Post', CONFIG)).toEqual([])
     })
 
-    /**
-     * The two fixtures above make the descriptor's `kind` and the optional
-     * `getColumnNames` disagree in opposite directions, so a gate reading
-     * either one gives a different verdict on each. Reading the proxy would
-     * miss `twoColumns` (#1292's hole) and wrongly flag
-     * `oneColumnWithColumnNames`.
-     */
     it('reads the descriptor rather than getColumnNames, which disagrees with it', () => {
       expect(twoColumns.getColumnNames).toBeUndefined()
       expect(oneColumnWithColumnNames.getColumnNames).toBeTypeOf('function')
@@ -267,16 +238,6 @@ describe('validateFieldConfig', () => {
       )
     })
 
-    /**
-     * A `kind: 'computed'` descriptor with no `virtual: true` beside it. Core's
-     * `virtual()` sets both, so the two markers agree on every shipped field
-     * and neither can be told from the other there; a third-party builder owes
-     * only the descriptor. `outputType` is absent, which is the whole question
-     * — under a check reading the flag this field falls into the stored branch,
-     * is never asked for one, and then emits no column (`deriveContract`'s
-     * `case 'computed'`) and lands in none of `computed`/`output`/`input`,
-     * vanishing from every consumer's row type (#1292's shape).
-     */
     const computedWithoutVirtualFlag: FieldConfig = {
       type: 'fullName',
       getZodSchema: () => json().getZodSchema!('fullName', 'create'),
@@ -300,12 +261,6 @@ describe('validateFieldConfig', () => {
       expect(validateFieldConfig(field, 'fullName', 'User', CONFIG)).toEqual([])
     })
 
-    /**
-     * The stored branch's own obligation is not owed by a computed field: it
-     * has no column, so demanding `getContractField` from a field that returned
-     * `computed` from it would be incoherent. Pinned so the fix cannot be
-     * mistaken for routing computed fields through the scalar branch.
-     */
     it('does not ask a computed field for the stored-scalar members', () => {
       const field: FieldConfig = { ...computedWithoutVirtualFlag }
       delete field.outputType
@@ -316,12 +271,6 @@ describe('validateFieldConfig', () => {
       ).toEqual(['outputType', 'getZodSchema'])
     })
 
-    /**
-     * `getContractField` is a field's refusal seam (`embedding()` throws out of
-     * it for an impossible `dimensions`). This gate is the first step
-     * `opensaas generate` runs, ahead of the config-surface step that reports
-     * such a throw, so it must not propagate one.
-     */
     describe('a field whose descriptor throws', () => {
       const refusing: FieldConfig = {
         type: 'embedding',
@@ -408,10 +357,6 @@ describe('validateConfigFields', () => {
     expect(byField['Post.title'].missingMember).toBe('getContractField')
   })
 
-  /**
-   * The config is what makes the descriptor readable, so the `columns`
-   * requirement is only reachable through this entry point.
-   */
   it('reads the descriptor it is given the config for', () => {
     const spanning: FieldConfig = {
       type: 'spanning',

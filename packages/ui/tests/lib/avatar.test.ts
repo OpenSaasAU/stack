@@ -1,11 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { getInitials, getAvatarTone, AVATAR_TONES } from '../../src/lib/avatar.js'
 
-/**
- * Avatar helpers (issue #735) — initials and tone must derive deterministically
- * from the row's label, so a row renders the same bubble everywhere and across
- * reloads. Tones are Theme-token classes, never raw hex.
- */
 describe('getInitials', () => {
   it('takes the first letter of the first and last word for multi-word names', () => {
     expect(getInitials('Ada Lovelace')).toBe('AL')

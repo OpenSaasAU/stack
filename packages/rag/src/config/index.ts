@@ -3,6 +3,7 @@ import type {
   NormalizedRAGConfig,
   OpenAIEmbeddingConfig,
   OllamaEmbeddingConfig,
+  GatewayEmbeddingConfig,
 } from './types.js'
 
 export function normalizeRAGConfig(config: RAGConfig): NormalizedRAGConfig {
@@ -60,3 +61,21 @@ export function ollamaEmbeddings(
 
 export type { RAGConfig, NormalizedRAGConfig }
 export * from './types.js'
+
+/**
+ * Helper to create Vercel AI Gateway embedding provider configuration.
+ * Auth is the AI SDK's own: the Vercel OIDC token on Vercel, `AI_GATEWAY_API_KEY` elsewhere.
+ *
+ * @example
+ * ```typescript
+ * const provider = gatewayEmbeddings({ model: 'openai/text-embedding-3-small' })
+ * ```
+ */
+export function gatewayEmbeddings(
+  config: Omit<GatewayEmbeddingConfig, 'type'>,
+): GatewayEmbeddingConfig {
+  return {
+    type: 'gateway',
+    ...config,
+  }
+}

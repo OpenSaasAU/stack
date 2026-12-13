@@ -1,7 +1,3 @@
-// The `item` a field's `read` rule is handed: the row as the rule's view has it,
-// behind a membrane that records a reach for a relation the row does not carry.
-// See ADR-0082.
-
 import type { FieldConfig, OpenSaasConfig } from '../config/types.js'
 import {
   resolveListMembers,
@@ -37,7 +33,6 @@ export const NO_RULE_VIEWS: RuleViews = Object.freeze({
   viewFor: () => EMPTY_RULE_VIEW,
 })
 
-/** A list's relation keys, each with the list it reaches when that is known. */
 type RelationKeys = ReadonlyMap<string, string | undefined>
 
 const NO_RELATIONS: RelationKeys = new Map()
@@ -81,7 +76,6 @@ function relationKeysOfFields(fieldConfigs: Record<string, FieldConfig>): Relati
   return keys
 }
 
-/** The keys a row's list reaches relations through. */
 interface RowScope {
   readonly relations: RelationKeys
   readonly config: OpenSaasConfig | undefined
@@ -133,7 +127,6 @@ function isPlainObject(value: object): value is Record<string, unknown> {
   return proto === Object.prototype || proto === null
 }
 
-/** What one evaluation of one rule has done to the row it was handed. */
 interface Evaluation {
   tripped: boolean
   guards?: WeakMap<object, object>
@@ -151,19 +144,6 @@ function scopeUnder(scope: RowScope, key: string | symbol): RowScope {
   return { relations, config: scope.config }
 }
 
-/**
- * The membrane's traps, for a row or for an array of rows, where `scope`
- * describes its elements. Rows below the one a rule was handed need no view of
- * their own: they withhold every relation, because one that is there was put
- * there by a declaration the rule does not own (ADR-0085).
- *
- * On the row itself a key is withheld only while the value under it is `undefined`. Every way of
- * asking about a key has a trap here, and on the row a rule was handed
- * enumeration answers for all of them at once: a spread copy would otherwise
- * carry the row's absence out from under the membrane, so a `root` withholding
- * anything trips on `ownKeys`. A `related` row enumerates without its relations
- * instead: it never offers them, so their absence has nothing to say.
- */
 class Guard<T extends object> implements ProxyHandler<T> {
   constructor(
     private readonly evaluation: Evaluation,
@@ -246,11 +226,6 @@ class Guard<T extends object> implements ProxyHandler<T> {
   }
 }
 
-/**
- * Anything a rule could write through. A `Date` is copied because its methods
- * need the real object; any other class instance — a `Decimal`, a `Buffer` — is
- * handed over as it stands.
- */
 function guardValue(value: unknown, scope: RowScope, evaluation: Evaluation): unknown {
   if (typeof value !== 'object' || value === null) return value
   const guards = (evaluation.guards ??= new WeakMap())

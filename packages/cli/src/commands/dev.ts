@@ -32,38 +32,19 @@ import {
   STAGING_DIR,
 } from '../dev/staged-reconcile.js'
 
-/**
- * How long the config file must sit unwritten before a save counts as one
- * save. `fs.writeFileSync` truncates then writes, which Linux inotify can
- * deliver as two change events; macOS FSEvents coalesces them. The loop pays
- * this much latency on every save before it reacts.
- */
 const CONFIG_WRITE_SETTLE_MS = 200
 
 const DEFAULT_APP_COMMAND = ['next', 'dev'] as const
 
-/**
- * What to do with a save the loop skipped. The guard compares bytes — the
- * config's own, and every module it resolved as of the last generation
- * (#1414) — so the only save this route is for is a deliberate retry of the
- * exact bytes the loop already has: after a reconcile that failed.
- */
 const NOTHING_TO_RECONCILE_ROUTE =
   'To regenerate and reconcile anyway — after a failed reconcile — run `pnpm db:update` ' +
   '(`opensaas db update`) in another terminal.\n'
 
-/** How a parked destructive change is applied, named wherever one is waiting. */
 const parkedRoute = (id: string): string =>
   `To apply it, run \`pnpm db:update --plan ${id}\` in another terminal.\n`
 
-/** The Dev database's data directory, inside the Generated bundle (ADR-0063). */
 const DEV_DATABASE_DIR = path.join('.opensaas', 'dev-db')
 
-/**
- * What a declared extension pack needs loaded into the Dev database's PGlite,
- * keyed by both the binding name a config gives it and the package it comes
- * from. A pack with nothing to load has no entry.
- */
 const DEV_DATABASE_EXTENSIONS: Readonly<Record<string, DevDatabaseExtension>> = {
   pgvector: 'vector',
   vector: 'vector',
@@ -105,9 +86,6 @@ function assertExtensionsLoaded(
 async function reconcile(cwd: string): Promise<boolean> {
   console.log(chalk.gray('\nReconciling the database with the emitted contract...\n'))
 
-  // Interactive, so a destructive plan reaches the user as Prisma's own
-  // consent prompt rather than failing or applying unasked — the loop goes no
-  // further until that is answered (ADR-0063).
   const refs = snapshotMigrationRefs(cwd)
   const run = await runPrismaCli(cwd, ['db', 'update'], 'interactive')
   restoreRefsAfterReconcile(cwd, refs)
@@ -210,51 +188,15 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
   let interrupted = false
   let loadedExtensions: readonly DevDatabaseExtension[] = []
 
-  /** The id of the plan the watcher printed and parked, for the no-change message to repeat. */
   let parkedPlanId: string | undefined
-  /** The plan a `db update` applied but could not promote: the database is ahead of the bundle. */
   let unpromotedPlanId: string | undefined
-  /** One reconcile at a time: a burst of writes must not race itself. */
   let queue = Promise.resolve()
-  /**
-   * The config source the loop has already generated from, held only while a
-   * reconcile that ran to a promote or a deliberate park stands behind it.
-   * Everything the loop emits is derived from these bytes, so a save that
-   * reproduces them has nothing to reconcile — and promoting a fresh
-   * generation over the live bundle on the strength of one would rewrite files
-   * the user did not change.
-   *
-   * Compared as bytes, not as meaning: a reformat or a comment tweak reconciles
-   * and promotes in full. That is the safe direction — this must never skip a
-   * save that changed something — and comparing generated output instead would
-   * make the guard depend on every generator and plugin `afterGenerate` being
-   * byte-deterministic, which nothing enforces.
-   *
-   * A module the config imports is covered the same way, through
-   * {@link reconciledModules} below (#1414).
-   */
   let reconciledSource: string | undefined
 
-  /**
-   * The project-local modules the config imported as of the last generation
-   * the loop ran from — the paths the watcher adds beside `opensaas.config.ts`
-   * itself, so an edit inside a split config lands the same way an edit to
-   * the config file does.
-   */
   let watchedModules: string[] = []
 
-  /**
-   * The bytes of every module in {@link watchedModules} as the watcher last read
-   * them around a generation — `null` for one that could not be read (deleted
-   * mid-session). Paired with `reconciledSource` to decide whether a watcher
-   * event has anything new to reconcile: a save that reproduces both is the race
-   * #1260 closed, still closed here because the two are compared as bytes, never
-   * as generated output. Only that skip reads it: it is not a record of what a
-   * generation read, and `db update` never consults it.
-   */
   let reconciledModules: Map<string, string | null> = new Map()
 
-  /** Reads each path's current bytes, `null` for one that cannot be read. */
   const snapshotModules = (paths: readonly string[]): Map<string, string | null> => {
     const snapshot = new Map<string, string | null>()
     for (const modulePath of paths) {
@@ -267,13 +209,6 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
     return snapshot
   }
 
-  /**
-   * The bytes the watcher's skip compares a later save with: `before`, read ahead
-   * of a generation, for every module already in the graph, so an edit landing
-   * while it generates or plans still reads as unreconciled. A module the
-   * generation newly reached had no earlier read, so its bytes are read here,
-   * which may be after generation read it.
-   */
   const modulesGeneratedFrom = (
     generation: GenerationResult,
     before: ReadonlyMap<string, string | null>,
@@ -299,7 +234,6 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
     return true
   }
 
-  /** Reconciles the watcher's set with a fresh `resolvedModules` list. */
   const syncWatchedModules = (nextModules: readonly string[]): void => {
     const next = new Set(nextModules)
     const stale = watchedModules.filter((modulePath) => !next.has(modulePath))
@@ -322,24 +256,16 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
   const onSigint = (): void => onSignal('SIGINT')
   const onSigterm = (): void => onSignal('SIGTERM')
 
-  // `process.exit` skips `finally`, so this listener is the only shutdown left
-  // on that path, and it is confined to what can be done synchronously:
-  // orphan neither the app child nor the files pointing other processes at a
-  // loop and a database that are about to disappear.
   const onExit = (): void => {
     app?.kill('SIGTERM')
     control?.clearFile()
     if (database !== undefined) fs.rmSync(database.stateFile, { force: true })
   }
 
-  // Registered before the database starts: Ctrl-C at Prisma's consent prompt
-  // is the natural way to decline a destructive plan, and default SIGINT
-  // handling would kill this process with PGlite still open.
   process.once('SIGINT', onSigint)
   process.once('SIGTERM', onSigterm)
   process.once('exit', onExit)
 
-  /** How the loop reports that it could not get as far as a staged generation. */
   const sayNothingStaged = (say: (message: string) => void, error: unknown): undefined => {
     say(
       `Generation failed, so nothing was staged: ${
@@ -352,10 +278,6 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
     return undefined
   }
 
-  /**
-   * Generates into staging. The app keeps running on the contract it has if
-   * this refuses — a half-saved config must not take the loop down with it.
-   */
   const stage = async (say: (message: string) => void): Promise<GenerationResult | undefined> => {
     parkedPlanId = undefined
     fs.rmSync(stagingDir, { recursive: true, force: true })
@@ -373,7 +295,6 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
     }
   }
 
-  /** Returns whether this finished a promote that failed after its apply landed. */
   const promote = (generation: GenerationResult): boolean => {
     promoteStagedGeneration(generation.paths, generation.livePaths, stagingDir)
     parkedPlanId = undefined
@@ -398,9 +319,6 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
   const onConfigChange = async (): Promise<void> => {
     const say = (message: string): void => console.log(chalk.gray(message))
 
-    // Inside the refusal this file already has: a config removed or renamed
-    // between the watcher event and this read is a config the loop cannot
-    // stage from, which is what that refusal says.
     let source: string
     try {
       source = fs.readFileSync(configPath, 'utf-8')
@@ -425,10 +343,6 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
 
     console.log(chalk.yellow('\nConfig changed: staging the new contract...\n'))
 
-    // Before staging, not after: generation seeds each declared pack's
-    // extension contract space into the project's own `migrations/`, so a
-    // snapshot taken afterwards restores the post-seed refs rather than the
-    // ones the loop found.
     const refs = snapshotMigrationRefs(cwd)
 
     const generation = await stage(say)
@@ -453,10 +367,6 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
       restoreMigrationRefs(cwd, refs)
       const id = planId(planned.plan)
       parkedPlanId = id
-      // Only now, not right after staging: a rejected generation must never
-      // have already moved the live watch onto its module graph — the bundle
-      // and the database are still the previous generation's until this one
-      // is at least parked.
       syncWatchedModules(generation.resolvedModules)
       reconciledModules = generatedModules
       console.log(
@@ -500,9 +410,6 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
     const startedAt = filesystemNow(cwd)
     const refs = snapshotMigrationRefs(cwd)
 
-    // Always from disk, so a plan id is only ever compared with what the config
-    // wants now. What the watcher last saw says nothing about this generation,
-    // so its next event reconciles rather than skips.
     reconciledSource = undefined
 
     const generation = await stage(say)
@@ -541,8 +448,6 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
       return
     }
 
-    // The apply already landed, so the plan is empty and its id can no longer
-    // match; what is left to do is the promote that failed.
     const retryingPromote =
       planned.plan.operations.length === 0 && requestedPlanId === unpromotedPlanId
 
@@ -563,10 +468,6 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
       return
     }
 
-    // Only ever refuses: the id check above is what makes a plan valid. This
-    // catches a save between the start of the request and here, whatever
-    // generation happened to read. `resolvedModules` comes from this request's
-    // own load, so it includes a module only this request reached.
     if (changedSince([configPath, ...generation.resolvedModules], startedAt)) {
       refuse(
         'The config changed while this request was planning, so nothing was applied. Run the command again to plan from the config as it stands.',
@@ -641,8 +542,6 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
       const { config, aliasWarnings } = await loadOpenSaasConfig(cwd, configPath)
       for (const warning of aliasWarnings) console.log(chalk.yellow(`⚠️  ${warning}`))
 
-      // PGlite's own `mkdir` of the data directory is not recursive, so the
-      // Generated bundle directory has to exist before it runs.
       const dataDir = path.join(cwd, DEV_DATABASE_DIR)
       fs.mkdirSync(path.dirname(dataDir), { recursive: true })
 
@@ -670,8 +569,6 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
 
     fs.rmSync(stagingDir, { recursive: true, force: true })
 
-    // Read before generating, so an edit landing during startup leaves bytes
-    // the watcher will not recognise as already reconciled.
     reconciledSource = fs.readFileSync(configPath, 'utf-8')
 
     let parkedAtBoot = false
@@ -733,10 +630,6 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
         return
       }
 
-      // Read as soon as generation names them, same reasoning as reconciledSource
-      // above: `reconcile()` below is interactive and can sit at a destructive
-      // plan's consent prompt indefinitely, and an edit to a watched module made
-      // while it waits must not be mistaken for one already reconciled.
       watchedModules = bootGeneration.resolvedModules
       reconciledModules = snapshotModules(watchedModules)
 
@@ -759,9 +652,6 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
       }
     }
 
-    // Armed only now: `queue` serialises reconciles against each other, not
-    // against this startup generate and reconcile, so a save landing earlier
-    // would run a second `db update` against the same database concurrently.
     watcher = chokidar.watch([configPath, ...watchedModules], {
       persistent: true,
       ignoreInitial: true,
@@ -769,8 +659,6 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
     })
     watcher.on('change', () => {
       queue = queue.then(onConfigChange).catch((error: unknown) => {
-        // Whatever threw, it was not a promote and not a park, so the bytes it
-        // was working from have not reached the database or the live bundle.
         reconciledSource = undefined
         reconciledModules = new Map()
         console.error(chalk.red('\nStaged reconcile failed:'), error)

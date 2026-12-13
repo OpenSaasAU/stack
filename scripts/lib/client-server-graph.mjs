@@ -1,0 +1,308 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { builtinModules } from 'node:module'
+import { fileURLToPath } from 'node:url'
+import path from 'node:path'
+import { SOURCE_EXTENSIONS, resolveSourceFile, runtimeImportsOf } from './runtime-imports.mjs'
+
+export { SOURCE_EXTENSIONS }
+
+export const repoRoot = path.resolve(fileURLToPath(import.meta.url), '../../..')
+
+const DECLARATION_FILE = /\.d\.[cm]?ts$/
+export const ASSET_EXTENSIONS = new Set([
+  '.css',
+  '.scss',
+  '.sass',
+  '.less',
+  '.json',
+  '.svg',
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.gif',
+  '.webp',
+  '.avif',
+  '.ico',
+  '.bmp',
+  '.woff',
+  '.woff2',
+  '.ttf',
+  '.otf',
+  '.eot',
+])
+export const SKIP_DIRECTORIES = new Set(['node_modules', 'dist', '__tests__', 'tests', 'e2e'])
+export const APPLICATION_ROOTS = ['examples']
+export const CLIENT_ENTRIES = [
+  'packages/core/src/client-safe.ts',
+  'packages/core/src/procedures/client.ts',
+  'packages/ui/src/components/fields/index.ts',
+  'packages/ui/src/components/cells/index.ts',
+  'packages/ui/src/primitives/index.ts',
+  'packages/ui/src/components/standalone/index.ts',
+]
+const PACKAGE_SPECIFIER = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*(?:\/.*)?$/
+export const TEST_FILE = /\.(test|spec|browser\.test)\.[cm]?[jt]sx?$/
+const BUILTINS = new Set(builtinModules.flatMap((name) => [name, name.split('/')[0]]))
+export const SERVER_ONLY_PACKAGES = [
+  'pg',
+  'server-only',
+  'better-auth/adapters',
+  '@prisma/',
+  '@electric-sql/',
+]
+
+function collectSourceFiles(dir, found = []) {
+  let entries
+  try {
+    entries = readdirSync(dir, { withFileTypes: true })
+  } catch {
+    return found
+  }
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) {
+      if (SKIP_DIRECTORIES.has(entry.name) || entry.name.startsWith('.')) continue
+      collectSourceFiles(full, found)
+    } else if (SOURCE_EXTENSIONS.includes(path.extname(entry.name))) {
+      if (!TEST_FILE.test(entry.name) && !DECLARATION_FILE.test(entry.name)) found.push(full)
+    }
+  }
+  return found
+}
+
+function leadingDirective(source) {
+  const body = source.replace(/^(?:\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/)*/, '')
+  const match = /^(['"])use (client|server)\1/.exec(body)
+  return match ? match[2] : null
+}
+
+function isFile(candidate) {
+  try {
+    return statSync(candidate).isFile()
+  } catch {
+    return false
+  }
+}
+
+function isDirectory(candidate) {
+  try {
+    return statSync(candidate).isDirectory()
+  } catch {
+    return false
+  }
+}
+
+const resolveFile = resolveSourceFile
+
+function loadWorkspacePackages(packagesDir) {
+  const byName = new Map()
+  for (const entry of readdirSync(packagesDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue
+    const dir = path.join(packagesDir, entry.name)
+    const manifestPath = path.join(dir, 'package.json')
+    if (!isFile(manifestPath)) continue
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+    byName.set(manifest.name, { dir, manifest })
+  }
+  return byName
+}
+
+function exportTarget(entry) {
+  if (typeof entry === 'string') return entry
+  if (entry && typeof entry === 'object') {
+    for (const condition of ['browser', 'import', 'default']) {
+      const target = exportTarget(entry[condition])
+      if (target) return target
+    }
+  }
+  return null
+}
+
+function packageOf(specifier, packages) {
+  for (const [name, pkg] of packages) {
+    if (specifier === name || specifier.startsWith(name + '/')) {
+      return { name, pkg, subpath: '.' + specifier.slice(name.length) }
+    }
+  }
+  return null
+}
+
+function resolveWorkspaceImport(specifier, packages) {
+  const owner = packageOf(specifier, packages)
+  if (!owner) return undefined
+  const target = exportTarget(owner.pkg.manifest.exports?.[owner.subpath])
+  if (!target) return null
+  const source = target.replace(/^\.\/dist\//, './src/')
+  return resolveFile(path.join(owner.pkg.dir, source))
+}
+
+export const BUILTIN = 'a Node builtin'
+export const SERVER_ONLY = 'a server-only package'
+
+export function isServerOnlyPackage(specifier) {
+  return SERVER_ONLY_PACKAGES.some(
+    (p) => specifier === p || specifier.startsWith(p.endsWith('/') ? p : p + '/'),
+  )
+}
+
+function classifyExternal(specifier) {
+  if (specifier.startsWith('node:') || BUILTINS.has(specifier)) return BUILTIN
+  if (isServerOnlyPackage(specifier)) return SERVER_ONLY
+  return null
+}
+
+const sourceCache = new Map()
+
+function valueImportsOf(file) {
+  const cached = sourceCache.get(file)
+  if (cached) return cached
+  const text = readFileSync(file, 'utf8')
+  const imports = runtimeImportsOf(text, file)
+  const result = { directive: leadingDirective(text), imports }
+  sourceCache.set(file, result)
+  return result
+}
+
+function projectRootOf(file) {
+  for (let dir = path.dirname(file); ; dir = path.dirname(dir)) {
+    if (isFile(path.join(dir, 'package.json'))) return dir
+    if (path.dirname(dir) === dir) return null
+  }
+}
+
+export const UNRESOLVED = 'a module this checker cannot resolve'
+export const UNWALKED = 'a file type this checker neither walks nor knows as an asset'
+
+function localEdge(file) {
+  return file ? { file } : { external: UNRESOLVED }
+}
+
+function resolveEdge(specifier, importer, packages) {
+  if (specifier.startsWith('.')) {
+    return localEdge(resolveFile(path.resolve(path.dirname(importer), specifier)))
+  }
+  if (specifier.startsWith('@/')) {
+    const root = projectRootOf(importer)
+    const rest = specifier.slice(2)
+    return localEdge(
+      root && (resolveFile(path.join(root, 'src', rest)) ?? resolveFile(path.join(root, rest))),
+    )
+  }
+  const workspace = resolveWorkspaceImport(specifier, packages)
+  if (workspace !== undefined) return { file: workspace }
+  const builtinOrServer = classifyExternal(specifier)
+  if (builtinOrServer) return { external: builtinOrServer }
+  return PACKAGE_SPECIFIER.test(specifier) ? {} : { external: UNRESOLVED }
+}
+
+function isWalkedOrAsset(file) {
+  const ext = path.extname(file)
+  return SOURCE_EXTENSIONS.includes(ext) || ASSET_EXTENSIONS.has(ext)
+}
+
+function walk(root, packages, inventory) {
+  const parent = new Map([[root, null]])
+  const queue = [root]
+  const chainTo = (file) => {
+    const chain = []
+    for (let at = file; at; at = parent.get(at)) chain.unshift(path.relative(repoRoot, at))
+    return chain
+  }
+  while (queue.length > 0) {
+    const file = queue.shift()
+    if (ASSET_EXTENSIONS.has(path.extname(file))) continue
+    const { directive, imports } = valueImportsOf(file)
+    if (directive === 'server' && file !== root) continue
+    for (const { specifier, names } of imports) {
+      if (specifier.startsWith('@opensaas/stack-core')) {
+        for (const name of names) inventory.add(`${specifier} :: ${name}`)
+      }
+      const edge = resolveEdge(specifier, file, packages)
+      if (edge.external) {
+        return [{ root, reached: specifier, why: edge.external, chain: chainTo(file) }]
+      }
+      if (edge.file && !isWalkedOrAsset(edge.file)) {
+        return [{ root, reached: specifier, why: UNWALKED, chain: chainTo(file) }]
+      }
+      if (edge.file && !parent.has(edge.file)) {
+        parent.set(edge.file, file)
+        queue.push(edge.file)
+      }
+    }
+  }
+  return []
+}
+
+export function check(packagesDir, applicationDirs = [], entries = []) {
+  const packages = loadWorkspacePackages(packagesDir)
+  for (const dir of applicationDirs) {
+    if (!isDirectory(dir)) throw new Error(`Configured root ${dir} is not a directory`)
+  }
+  const scanned = [
+    ...[...packages.values()].map(({ dir }) => path.join(dir, 'src')),
+    ...applicationDirs,
+  ]
+  const roots = [...entries]
+  for (const dir of scanned) {
+    for (const file of collectSourceFiles(dir)) {
+      if (valueImportsOf(file).directive === 'client') roots.push(file)
+    }
+  }
+  roots.sort()
+  const inventory = new Set()
+  const findings = roots
+    .flatMap((root) => walk(root, packages, inventory))
+    .sort((a, b) => a.root.localeCompare(b.root))
+  return { roots, findings, inventory }
+}
+
+export function report(findings) {
+  console.error("A 'use client' module reaches server-only code:\n")
+  for (const f of findings) {
+    console.error(`  ${path.relative(repoRoot, f.root)} reaches ${f.reached} (${f.why})`)
+    for (const step of f.chain.slice(1)) console.error(`    -> ${step}`)
+    console.error(`    -> ${f.reached}`)
+  }
+  if (findings.some((f) => f.why !== UNWALKED)) {
+    console.error(
+      '\nwebpack cannot bundle that graph for the browser. Import the value from\n' +
+        "'@opensaas/stack-core/client-safe' (or the narrowest subpath that does not reach\n" +
+        'a server module), or move the code that needs it behind the server boundary.',
+    )
+  }
+  if (findings.some((f) => f.why === UNWALKED)) {
+    console.error(
+      '\nAn unwalked file type: add its extension to ASSET_EXTENSIONS if it is a true asset, or teach the checker to walk it.',
+    )
+  }
+}
+
+export const SELF_TEST_BAD = [
+  'bad-builtin.tsx',
+  'bad-cjs.tsx',
+  'bad-dynamic.tsx',
+  'bad-import-attributes.tsx',
+  'bad-import-equals.ts',
+  'bad-import-options.tsx',
+  'bad-mixed-type.tsx',
+  'bad-re-export.ts',
+  'bad-require.ts',
+  'bad-root-import.tsx',
+  'bad-server-package.tsx',
+  'bad-transitive.tsx',
+  'bad-unknown-alias.tsx',
+  'bad-unknown-extension.tsx',
+  'bad-uppercase-asset.tsx',
+]
+export const SELF_TEST_REASONS = {
+  'bad-cjs.tsx': { reached: 'node:fs', why: 'a Node builtin' },
+  'bad-unknown-extension.tsx': { reached: './lib/query.graphql', why: UNWALKED },
+  'bad-uppercase-asset.tsx': { reached: './lib/widget.CSS', why: UNWALKED },
+}
+export const SELF_TEST_GOOD = [
+  'good-asset.tsx',
+  'good-client-safe.tsx',
+  'good-server-action.tsx',
+  'good-third-party.tsx',
+  'good-type-only.tsx',
+]

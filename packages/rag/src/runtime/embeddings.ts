@@ -158,7 +158,7 @@ export function shouldRegenerateEmbedding(
   }
 
   if (!currentEmbedding.metadata.sourceHash) {
-    return false // Conservative: don't regenerate if we can't tell
+    return false
   }
 
   const currentHash = hashText(sourceText)

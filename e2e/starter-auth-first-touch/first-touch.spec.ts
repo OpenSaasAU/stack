@@ -14,13 +14,6 @@ import {
   type FreshAppMode,
 } from '../utils/fresh-app.js'
 
-/**
- * The first database touch of a server process decides which bundle instance
- * builds the shared context (#2240, fixed by #2346). Each case starts a server
- * nobody has touched and makes its first touch either a route handler
- * (`POST /api/auth/sign-up/email`) or a page render, then does a write from the
- * admin that goes through the secured row lock.
- */
 const orders = ['route-handler-first', 'page-first'] as const
 const modes: readonly { mode: FreshAppMode; port: number }[] = [
   { mode: 'production', port: 3101 },

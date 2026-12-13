@@ -143,7 +143,6 @@ export async function planDatabaseUpdate(
   return { ok: true, plan }
 }
 
-/** A `refs/*.json` file and the bytes it held before the loop planned anything. */
 interface RefSnapshot {
   readonly file: string
   readonly contents: string
@@ -174,7 +173,6 @@ export function snapshotMigrationRefs(cwd: string): readonly RefSnapshot[] {
   return snapshots
 }
 
-/** The space directory a `refs/*.json` path belongs to. */
 function spaceOf(file: string): string {
   return path.basename(path.dirname(path.dirname(file)))
 }
@@ -253,11 +251,6 @@ export class PartialPromotionError extends Error {
   }
 }
 
-/**
- * Copies through a sibling temp name and renames into place, so the app's dev
- * server never reads a half-written file: a rename within one filesystem is
- * atomic, a `copyFileSync` onto a watched path is not.
- */
 function swapIntoPlace(from: string, to: string): void {
   fs.mkdirSync(path.dirname(to), { recursive: true })
   const staging = `${to}.promoting-${process.pid}`

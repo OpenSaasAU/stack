@@ -16,7 +16,6 @@ const statusField: SerializableFieldConfig = {
   options: [
     { label: 'Draft', value: 'draft', ui: { variant: 'secondary' } },
     { label: 'Published', value: 'published', ui: { variant: 'success' } },
-    // No `ui.variant` — must fall back to the neutral badge.
     { label: 'Archived', value: 'archived' },
   ],
 }
@@ -26,14 +25,12 @@ describe('SelectCell', () => {
     render(<SelectCell value="published" field={statusField} fieldName="status" />)
     const badge = screen.getByText('Published')
     expect(badge).toHaveAttribute('data-slot', 'cell-select')
-    // `success` variant maps to the success token class.
     expect(badge.className).toContain('text-success')
   })
 
   it('renders the neutral badge for an option without variant metadata', () => {
     render(<SelectCell value="archived" field={statusField} fieldName="status" />)
     const badge = screen.getByText('Archived')
-    // Neutral = secondary variant.
     expect(badge.className).toContain('bg-secondary')
     expect(badge.className).not.toContain('text-success')
   })
@@ -118,9 +115,6 @@ describe('RelationshipCell', () => {
     expect(screen.getByText('-')).toBeInTheDocument()
   })
 
-  // A to-one relation reads as nullable by arity, not by column (ADR-0058), so
-  // `null` is the ordinary answer for a related row the session may not see —
-  // not a shape the table may crash on.
   it('renders an unreadable related row without error (ADR-0058)', () => {
     const manyField: SerializableFieldConfig = {
       type: 'relationship',
@@ -133,8 +127,6 @@ describe('RelationshipCell', () => {
     )
     expect(screen.getByText('-')).toBeInTheDocument()
 
-    // A row that came back with no readable label field is rendered unlinked
-    // rather than as a link to nowhere.
     rerender(
       <RelationshipCell
         value={{ id: 'user-3' }}
@@ -145,7 +137,6 @@ describe('RelationshipCell', () => {
     )
     expect(screen.getByRole('link', { name: 'user-3' })).toBeInTheDocument()
 
-    // A to-many the read withheld has no count, and that is not a zero.
     rerender(<RelationshipCell value={null} field={manyField} fieldName="posts" />)
     expect(container.querySelector('[data-slot="cell-relationship-count"]')).toBeNull()
     expect(screen.getByText('-')).toBeInTheDocument()
@@ -162,14 +153,11 @@ describe('RelationshipCell', () => {
     )
     const cell = container.querySelector('[data-slot="cell-relationship-count"]')
     expect(cell).toHaveTextContent('4')
-    // No related-label links are rendered for a count column.
     expect(screen.queryByRole('link')).toBeNull()
 
-    // A zero count still renders (a closed related list shows 0, not a leak).
     rerender(<RelationshipCell value={0} field={manyField} fieldName="posts" />)
     expect(container.querySelector('[data-slot="cell-relationship-count"]')).toHaveTextContent('0')
 
-    // Tolerates a resolved-refs array fallback by counting its length.
     rerender(
       <RelationshipCell
         value={[
@@ -190,9 +178,6 @@ describe('TextCell', () => {
     expect(screen.getByText('-')).toBeInTheDocument()
   })
 
-  // issue #1418: a field type with no registered Cell falls back to TextCell,
-  // and `String(anObject)` reads as `[object Object]` — worse than an explicit
-  // placeholder.
   it('renders an explicit placeholder for an object value instead of stringifying it', () => {
     render(<TextCell value={{ foo: 'bar' }} field={{ type: 'someUnknownType' }} fieldName="t" />)
     expect(screen.queryByText('[object Object]')).not.toBeInTheDocument()
@@ -204,10 +189,6 @@ describe('TextCell', () => {
     expect(screen.getByText('Unsupported value')).toBeInTheDocument()
   })
 
-  // A `virtual()` field can declare a custom class type (CLAUDE.md's own
-  // `Decimal` example) with no registered Cell of its own. It must keep
-  // rendering through its own `toString()` rather than being caught by the
-  // plain-object/array placeholder above.
   it('renders a class instance with a custom toString via String(), not the placeholder', () => {
     class Money {
       constructor(private cents: number) {}

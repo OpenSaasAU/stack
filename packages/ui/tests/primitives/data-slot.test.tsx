@@ -30,33 +30,11 @@ import { Combobox, ComboboxTrigger } from '../../src/primitives/combobox.js'
 import { Calendar } from '../../src/primitives/calendar.js'
 import { TimePicker } from '../../src/primitives/time-picker.js'
 
-/**
- * Contract test suite for the `data-slot` public compatibility promise
- * (issue #708, ADR-0016). Each primitive and composite part must expose a
- * stable `data-slot` name and merge a caller `className` via tailwind-merge so
- * that instance overrides win. These tests assert external behaviour only —
- * the rendered DOM node's `data-slot` attribute and its resolved class list —
- * never internal component structure.
- *
- * Portalled / open-state parts (Dialog content, Select content, Popover /
- * Combobox content, and the plain-CSS override demonstration) are covered by
- * the browser-mode suite in `tests/browser/primitives/data-slot.browser.test.tsx`.
- */
-
 type Case = {
-  /** Documented, stable data-slot name (the public contract). */
   slot: string
-  /** Render the component with the given className applied to this slot. */
   render: (className: string) => ReactElement
-  /** A default utility on the slot that a same-group override must replace. */
   defaultClass?: string
-  /** A caller override in the same utility group as `defaultClass`. */
   overrideClass?: string
-  /**
-   * Structural parts (the checkbox indicator, the table scroll container) carry
-   * a stable data-slot for plain-CSS targeting but are not independently
-   * rendered with their own `className` prop — only their attribute is asserted.
-   */
   slotOnly?: boolean
 }
 
@@ -338,13 +316,11 @@ describe('primitive data-slot contract (happy-dom)', () => {
         it('lets a caller className override a default (tailwind-merge)', () => {
           const withDefault = render(renderCase('unrelated-marker'))
           const defaultNode = withDefault.container.querySelector(`[data-slot="${slot}"]`)
-          // Sanity: the default utility is present when not overridden.
           expect(defaultNode).toHaveClass(defaultClass)
 
           const withOverride = render(renderCase(overrideClass))
           const overriddenNode = withOverride.container.querySelector(`[data-slot="${slot}"]`)
           expect(overriddenNode).toHaveClass(overrideClass)
-          // tailwind-merge drops the same-group default so the override wins.
           expect(overriddenNode).not.toHaveClass(defaultClass)
         })
       }

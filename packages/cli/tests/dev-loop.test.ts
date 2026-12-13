@@ -6,14 +6,6 @@ import { fileURLToPath } from 'url'
 import { afterAll, describe, expect, test } from 'vitest'
 import { startDevDatabase, type DevDatabase } from '@opensaas/stack-core/dev-database'
 
-/**
- * The dev loop as a user runs it: the real `opensaas dev` binary on a real
- * project, observed through the database it brings up and the app it spawns —
- * never through the watcher's internals (ADR-0063).
- *
- * The scratch tree lives inside this package so the fixture's imports and the
- * probes' `pg` resolve, and outside `node_modules` so type stripping applies.
- */
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const fixtureConfig = path.join(
   packageRoot,
@@ -27,7 +19,6 @@ const scratchRoot = fs.mkdtempSync(path.join(packageRoot, 'tests', 'tmp-dev-loop
 
 const CONNECTION_VARIABLES = ['DATABASE_URL', 'DIRECT_DATABASE_URL'] as const
 
-/** Reports the lookup's verdict, then reads and writes rows over one connection. */
 const ROW_PROBE = `import pg from 'pg'
 import { resolveDatabaseUrl } from '@opensaas/stack-core'
 
@@ -51,14 +42,12 @@ try {
 }
 `
 
-/** Reports the port the loop's sidecar bound, and that the app ran at all. */
 const PORT_PROBE = `import { resolveDatabaseUrl } from '@opensaas/stack-core'
 
 const { url, provenance } = resolveDatabaseUrl()
 console.log(\`PORT \${new URL(url).port} \${provenance}\`)
 `
 
-/** Leaves a file behind, so a run that never starts the app is visible on disk. */
 const MARKER_PROBE = `import { writeFileSync } from 'node:fs'
 
 writeFileSync('app-started', 'yes')
@@ -78,10 +67,6 @@ function createProject(name: string, probe: string): string {
   return projectDir
 }
 
-/**
- * Run `opensaas dev -- node probe.mjs` to completion. The loop stops when its
- * app child exits, so the probe is both the app and the end of the run.
- */
 async function runDevLoop(
   projectDir: string,
   env: typeof process.env = {},

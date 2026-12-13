@@ -71,7 +71,6 @@ describe('createUserList', () => {
 
     expect(userList.fields).toHaveProperty('role')
     expect(userList.fields).toHaveProperty('company')
-    // Should also have base fields
     expect(userList.fields).toHaveProperty('email')
   })
 

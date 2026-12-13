@@ -1,11 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { signUp, generateTestUser } from '../utils/auth.js'
 
-/**
- * Filtering from the table (issue #2257): header and value funnels, the
- * auto-shown column of a filtered field, and the zero-results empty state that
- * names the filter to remove.
- */
 test.describe('Filter from the table', () => {
   async function createPost(page: Page, title: string, slug: string) {
     await page.goto('/admin/post/create')

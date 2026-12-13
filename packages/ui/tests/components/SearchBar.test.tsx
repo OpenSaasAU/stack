@@ -3,7 +3,6 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { SearchBar } from '../../src/components/standalone/SearchBar.js'
 
-// Mock Next.js navigation
 const mockPush = vi.fn()
 const mockPathname = '/admin/posts'
 
@@ -190,7 +189,6 @@ describe('SearchBar', () => {
       const clearButton = screen.getByText('✕')
       await user.click(clearButton)
 
-      // Should not throw error
       expect(input).toHaveValue('')
     })
 
@@ -232,7 +230,6 @@ describe('SearchBar', () => {
       const input = screen.getByPlaceholderText('Search...')
       await user.type(input, 'test{Enter}')
 
-      // Form should not reload the page
       expect(onSearch).toHaveBeenCalled()
     })
 

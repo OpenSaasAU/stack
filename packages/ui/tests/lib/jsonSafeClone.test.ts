@@ -24,8 +24,6 @@ describe('jsonSafeClone', () => {
   })
 
   it('does not misinterpret an ordinary object shaped like the internal bigint tag', () => {
-    // A field legitimately named `$bigint` with a non-string value must not
-    // be revived — only the exact shape this function itself produces should be.
     const cloned = jsonSafeClone({ $bigint: 42 })
 
     expect(cloned).toEqual({ $bigint: 42 })

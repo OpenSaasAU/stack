@@ -36,6 +36,8 @@ export interface SelectFieldProps {
   nullable?: boolean
   mode?: 'read' | 'edit'
   helpText?: string
+  /** `radio` renders every option at once instead of a dropdown. `segmented-control` still renders the dropdown. */
+  displayMode?: 'select' | 'segmented-control' | 'radio'
 }
 
 export function SelectField({
@@ -51,6 +53,7 @@ export function SelectField({
   nullable,
   mode = 'edit',
   helpText,
+  displayMode = 'select',
 }: SelectFieldProps) {
   const triggerRef = useRef<HTMLButtonElement>(null)
 
@@ -64,13 +67,64 @@ export function SelectField({
     )
   }
 
+  if (displayMode === 'radio') {
+    return (
+      <FieldRoot>
+        <FieldLabel id={`${id}-label`} required={required}>
+          {label}
+        </FieldLabel>
+        <div
+          role="radiogroup"
+          id={id}
+          aria-labelledby={`${id}-label`}
+          aria-required={required}
+          className="flex flex-col gap-2"
+          {...describeField(id, { error, helpText })}
+        >
+          {options.map((option) => (
+            <label
+              key={option.value}
+              className={cn(
+                'flex cursor-pointer items-center gap-2 text-sm',
+                disabled && 'cursor-not-allowed opacity-50',
+              )}
+            >
+              <input
+                type="radio"
+                name={name}
+                value={option.value}
+                checked={value === option.value}
+                disabled={disabled}
+                onChange={() => onChange(option.value)}
+              />
+              {option.label}
+            </label>
+          ))}
+        </div>
+        {nullable && !required && value && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={`Clear ${label}`}
+            disabled={disabled}
+            onClick={() => onChange(null)}
+          >
+            Clear
+          </Button>
+        )}
+        {helpText && <FieldHelp id={fieldHelpId(id)}>{helpText}</FieldHelp>}
+        {error && <FieldError id={fieldErrorId(id)}>{error}</FieldError>}
+      </FieldRoot>
+    )
+  }
+
   return (
     <FieldRoot>
       <FieldLabel htmlFor={id} required={required}>
         {label}
       </FieldLabel>
       <div className="flex items-center gap-2">
-        {/* Radix treats `undefined` as uncontrolled and would show the value last picked from empty. */}
         <Select
           value={value ?? ''}
           onValueChange={(val) => onChange(val || null)}
@@ -93,7 +147,6 @@ export function SelectField({
             ))}
           </SelectContent>
         </Select>
-        {/* Not a list item: Radix's typeahead on the closed trigger would reach it, so one keypress could clear the value. */}
         {nullable && !required && value && (
           <Button
             type="button"

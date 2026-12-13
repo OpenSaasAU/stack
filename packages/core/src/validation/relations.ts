@@ -13,12 +13,6 @@ type RelationshipEnd = {
   field: RelationshipField
 }
 
-/**
- * The other end of a bidirectional `ref` (`'List.field'`), or `undefined` for
- * a list-only ref, an unknown target, or a target that is not a relationship
- * field — the last two are reported by relationship resolution elsewhere, not
- * here.
- */
 function resolveOtherEnd(
   config: OpenSaasConfig,
   field: RelationshipField,
@@ -38,10 +32,6 @@ function sameEnd(a: RelationshipEnd, b: RelationshipEnd): boolean {
   return endKey(a) === endKey(b)
 }
 
-/**
- * Whether `a` sorts before `b`, so a pairwise refusal is reported once, from
- * the end that sorts first. Equal keys (a self-referential field) report.
- */
 function reportsForPair(a: RelationshipEnd, b: RelationshipEnd): boolean {
   return endKey(a).localeCompare(endKey(b)) <= 0
 }
@@ -52,11 +42,6 @@ function isOneToOne(config: OpenSaasConfig, end: RelationshipEnd): boolean {
 
 type Ownership = 'owner' | 'non-owner' | 'contested'
 
-/**
- * Which side of a one-to-one `end` is, by the generator's own rule
- * (`shouldHaveForeignKey`). Both ends claiming it is `contested`, its own
- * refusal.
- */
 function resolveOwnership(
   config: OpenSaasConfig,
   end: RelationshipEnd,
@@ -66,11 +51,6 @@ function resolveOwnership(
   return shouldHaveForeignKey(end.listKey, end.fieldKey, end.field, config) ? 'owner' : 'non-owner'
 }
 
-/**
- * The spelling a composite primary key would take on `db.idField`. Composite
- * keys are out of scope (ADR-0048); a relationship at a list carrying one is
- * refused in advance rather than growing a multi-column foreign key.
- */
 function isCompositeKeyed(listConfig: ListConfig<TypeInfo> | undefined): boolean {
   const idField: unknown = listConfig?.db?.idField
   return (

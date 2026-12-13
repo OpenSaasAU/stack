@@ -1,11 +1,5 @@
 #!/usr/bin/env node
 
-// Narrow smoke test for issue #1219: proves `opensaas dev`, given no
-// command, actually starts `next dev` on Windows — the two spawn defects
-// the issue fixes (PATH casing, launching the `.cmd` shim) previously left
-// the app child never running at all. Run from an example project's
-// directory with DATABASE_URL already set to a reachable Postgres.
-
 import { spawn } from 'node:child_process'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
@@ -30,12 +24,8 @@ const deadline = Date.now() + timeoutMs
 let ready = false
 while (!ready && !exited && Date.now() < deadline) {
   await delay(pollIntervalMs)
-  try {
-    const response = await fetch(url)
-    if (response.status < 500) ready = true
-  } catch {
-    // Not listening yet.
-  }
+  const response = await fetch(url).catch(() => null)
+  if (response !== null && response.status < 500) ready = true
 }
 
 if (exited) {

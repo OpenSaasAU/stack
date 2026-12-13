@@ -10,8 +10,6 @@ import { ItemForm } from '../../src/components/ItemForm.js'
 import { SingletonView } from '../../src/components/SingletonView.js'
 import { Dashboard } from '../../src/components/Dashboard.js'
 
-// Mock Next.js navigation — AdminUI calls redirect() (server-side) for singleton
-// sub-routes, and the form/table client components call useRouter().
 const mockPush = vi.fn()
 const mockRefresh = vi.fn()
 const mockRedirect = vi.fn()
@@ -23,18 +21,12 @@ vi.mock('next/navigation.js', () => ({
   },
 }))
 
-// next/link renders an anchor; happy-dom can render it directly.
 vi.mock('next/link.js', () => ({
   default: ({ children, href }: { children: React.ReactNode; href: string }) => (
     <a href={href}>{children}</a>
   ),
 }))
 
-/**
- * A config with one singleton list (Settings) and one ordinary list (Post).
- * Built with the real `list()` + field builders so the components see the same
- * field shapes they would in a real app.
- */
 const OPEN = { query: () => true, create: () => true, update: () => true, delete: () => true }
 
 const config: OpenSaasConfig = {
@@ -132,7 +124,6 @@ describe('AdminUI singleton sub-route redirects', () => {
   })
 
   it('does NOT redirect non-singleton create/edit routes (routing unchanged)', async () => {
-    // Non-singleton create
     await AdminUI({
       context,
       config,
@@ -142,7 +133,6 @@ describe('AdminUI singleton sub-route redirects', () => {
     })
     expect(mockRedirect).not.toHaveBeenCalled()
 
-    // Non-singleton edit
     await AdminUI({
       context,
       config,
@@ -159,11 +149,9 @@ describe('Dashboard create suppression for singletons', () => {
     const element = await Dashboard({ context, config, basePath: '/admin' })
     render(element)
 
-    // The Quick Actions block offers "Create" only for the standard list.
     expect(screen.getByText('Create Post')).toBeInTheDocument()
     expect(screen.queryByText('Create Settings')).not.toBeInTheDocument()
 
-    // There is no create link pointing at the singleton anywhere on the dashboard.
     const createLinks = screen.getAllByRole('link', { name: /Create/ })
     for (const link of createLinks) {
       expect(link).not.toHaveAttribute('href', '/admin/settings/create')
@@ -197,7 +185,6 @@ describe('Delete suppression in the singleton editor', () => {
     })
     render(element)
 
-    // The edit form renders (Save present) but the Delete affordance is gone.
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
   })
@@ -214,7 +201,6 @@ describe('Delete suppression in the singleton editor', () => {
     })
     render(element)
 
-    // Non-singleton edit forms keep the delete affordance.
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument()
   })

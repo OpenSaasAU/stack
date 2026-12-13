@@ -47,7 +47,6 @@ export function searchable<T extends BaseFieldConfig<any>>(
   return {
     ...field,
     _searchable: {
-      // '' isn't a bug — ragPlugin falls back to a name based on the field when this is empty.
       embeddingFieldName: embeddingFieldName || '',
       provider,
       dimensions,

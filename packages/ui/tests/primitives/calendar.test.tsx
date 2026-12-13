@@ -30,7 +30,6 @@ function runInZone(zone: string) {
   })
 }
 
-// Computed in UTC, away from both date-fns and the zone under test.
 function expectedGrid(year: number, month: number): string[][] {
   const first = Date.UTC(year, month, 1)
   const last = Date.UTC(year, month + 1, 0)

@@ -1,9 +1,3 @@
-// @opensaas/stack-core/contract
-//
-// The contract derivation (ADR-0057) and its Prisma 8 builder feed. The
-// derivation and the relation-graph assertion are also on the root; this
-// subpath adds `buildPrismaContract`, which imports `@prisma/orm-postgres`.
-
 export { deriveContract } from './derive.js'
 export { listIdColumn, parseListId, type ListIdParse, type ListIdValue } from './id-boundary.js'
 export {

@@ -1,5 +1,170 @@
 # @opensaas/stack-core
 
+## 0.44.0-alpha.16
+
+### Minor Changes
+
+- [#2729](https://github.com/OpenSaasAU/stack/pull/2729) [`44c4411`](https://github.com/OpenSaasAU/stack/commit/44c4411bf4401b422f191fff8792ad4a3a3d7ad6) Thanks [@borisno2](https://github.com/borisno2)! - Add `mcp.instructions`, returned as `instructions` in the MCP `initialize` result so a connecting agent knows how to use the server.
+
+  ```ts
+  config({ mcp: { enabled: true, instructions: 'Call list tools before writing.' } })
+  ```
+
+## 0.44.0-alpha.15
+
+### Minor Changes
+
+- [#2713](https://github.com/OpenSaasAU/stack/pull/2713) [`6bf2a0d`](https://github.com/OpenSaasAU/stack/commit/6bf2a0d2028cb0380988413d0bff6d2bb5a974cf) Thanks [@borisno2](https://github.com/borisno2)! - Contexts report their transaction state publicly: `context.isTransactionBound` is true inside `context.transaction()` and in a write's hook context, and `context.transactionId` is an opaque `TransactionId` comparable with `===` (a nested `transaction()` joins the outer one and reports the same id).
+
+  ```ts
+  if (context.isTransactionBound) throw new Error('refusing to run inside a transaction')
+  if (grant.transactionId !== context.transactionId) throw new Error('grant issued elsewhere')
+  ```
+
+- [#2727](https://github.com/OpenSaasAU/stack/pull/2727) [`075866f`](https://github.com/OpenSaasAU/stack/commit/075866fea981164feef7f436e4f4fdf0223ec832) Thanks [@borisno2](https://github.com/borisno2)! - The MCP handler negotiates its protocol version (`2025-06-18`, `2025-03-26` or `2024-11-05`, answering an unknown request with the newest) and procedure tools now advertise an `outputSchema` for the result envelope and return it as `structuredContent` alongside the text content.
+
+- [#2749](https://github.com/OpenSaasAU/stack/pull/2749) [`9d2bbea`](https://github.com/OpenSaasAU/stack/commit/9d2bbea702e54f45e547189be13a616e503c65d6) Thanks [@borisno2](https://github.com/borisno2)! - Add opt-in CORS to `createProcedureHandler`
+
+  A page on another origin can now call procedures with the typed client. Pass `cors: true` and list the page's origin in `allowedOrigins`, mount the handler for `OPTIONS` as well as `POST`, and give the client the host's absolute URL with `credentials: 'include'`:
+
+  ```typescript
+  export const handleProcedureRequest = createProcedureHandler({
+    procedures,
+    getContext,
+    getSession: (request) => getSessionFromHeaders(request.headers),
+    allowedOrigins: ['https://app.example.com'],
+    cors: true,
+  })
+
+  // app/api/procedures/[name]/route.ts
+  export const POST = handleProcedureRequest
+  export const OPTIONS = handleProcedureRequest
+
+  // on https://app.example.com
+  const call = createProcedureClient<typeof procedures>({
+    baseUrl: 'https://api.example.com/api/procedures',
+    credentials: 'include',
+  })
+  ```
+
+  With `cors: true`, a preflight from a listed origin for a procedure exposed to `'web'` is answered 204 with `Access-Control-Allow-Methods: POST` and `Access-Control-Allow-Headers: content-type`, and every answer to a listed origin carries `Access-Control-Allow-Origin`, `Access-Control-Allow-Credentials: true` and `Vary: Origin`. Any other origin, or none, is answered exactly as before, and unknown or unexposed names stay 404. `cors` is off by default, and with it off the host behaves as it did.
+
+### Patch Changes
+
+- [#2745](https://github.com/OpenSaasAU/stack/pull/2745) [`63d8d90`](https://github.com/OpenSaasAU/stack/commit/63d8d909261f72cd2963bcfe25bdd1565c592a6f) Thanks [@borisno2](https://github.com/borisno2)! - Fix `extendList` replacing a list's `mcp.tools`, `mcp.scopes` and `mcp.customTools` whole: they now merge per key, and a plugin changing a key the list already sets throws (ADR-0103).
+
+- [#2746](https://github.com/OpenSaasAU/stack/pull/2746) [`f194b5d`](https://github.com/OpenSaasAU/stack/commit/f194b5db0f47da501e1323beb680628083b6d131) Thanks [@borisno2](https://github.com/borisno2)! - A procedure's database error other than a unique violation or a serialization failure is now `INTERNAL` (500) and redacted instead of `CONFLICT` (409). It is still reported to `onUnexpectedError` with the procedure's name.
+
+- [#2747](https://github.com/OpenSaasAU/stack/pull/2747) [`8a706d0`](https://github.com/OpenSaasAU/stack/commit/8a706d0c6ab28c19c9f4c4121fe2fbde457dbdda) Thanks [@borisno2](https://github.com/borisno2)! - Procedure hosts and the MCP handler serve a snapshot of the registry and plugin tools taken at creation; the typed client never rejects or follows a redirect.
+
+- [#2752](https://github.com/OpenSaasAU/stack/pull/2752) [`b2aae65`](https://github.com/OpenSaasAU/stack/commit/b2aae652f937eab5cccf33153275ccc0fe0f49b0) Thanks [@borisno2](https://github.com/borisno2)! - `createMcpHandlers` snapshots list `mcp.customTools` at creation, so a custom tool added to the config later is neither listed nor callable; the name checks run on that snapshot.
+
+## 0.44.0-alpha.14
+
+### Minor Changes
+
+- [#2701](https://github.com/OpenSaasAU/stack/pull/2701) [`4689429`](https://github.com/OpenSaasAU/stack/commit/468942978af8cff1465b80032ee6b66968ca60de) Thanks [@borisno2](https://github.com/borisno2)! - Narrow `FieldAccess` `create` and `update` slots to their own single-operation args, so a field `update` rule sees `item` as present with no `item!`. `FieldAccessRuleArgs<'read' | 'update'>` is exported for shared helpers.
+
+- [#2712](https://github.com/OpenSaasAU/stack/pull/2712) [`789cafc`](https://github.com/OpenSaasAU/stack/commit/789cafcabfe8c96b6a2727f7283773d2a3134330) Thanks [@borisno2](https://github.com/borisno2)! - Add `getOrThrow()` to singleton lists: same arguments as `get()`, typed non-null, and throws the exported `SingletonRowUnavailableError` where `get()` would answer `null`.
+
+  ```ts
+  const settings = await context.db.Settings.getOrThrow()
+  ```
+
+### Patch Changes
+
+- [#2710](https://github.com/OpenSaasAU/stack/pull/2710) [`1da91aa`](https://github.com/OpenSaasAU/stack/commit/1da91aa8ba2f2b514c5b7c62dc89555b73797a60) Thanks [@borisno2](https://github.com/borisno2)! - MCP query tools: a refused `where` entry now names the unrecognised key and, on a relation, gives the `some` and foreign-key spellings that work; the advertised `where` description includes a relation example.
+
+- [#2700](https://github.com/OpenSaasAU/stack/pull/2700) [`1ed7a39`](https://github.com/OpenSaasAU/stack/commit/1ed7a39aabda4975647d8f4e1547188d3c47bd9b) Thanks [@borisno2](https://github.com/borisno2)! - A self-referential relationship picker no longer offers the row being edited as its own target. `ui.labelField` is now documented for lists without a `name` or `title` field.
+
+## 0.44.0-alpha.13
+
+No changes in this release.
+
+## 0.44.0-alpha.12
+
+No changes in this release.
+
+## 0.44.0-alpha.11
+
+No changes in this release.
+
+## 0.44.0-alpha.10
+
+### Minor Changes
+
+- [#2555](https://github.com/OpenSaasAU/stack/pull/2555) [`a420d28`](https://github.com/OpenSaasAU/stack/commit/a420d28916d32a52e489b862d87de76fc95fe6ac) Thanks [@dependabot](https://github.com/apps/dependabot)! - Upgrade to Prisma ORM 8.0.0-rc.28 and the `prisma` CLI 8.0.0-rc.40
+
+  The generated contract module now lists the capabilities it requires (`requiredCapabilities: [...postgres15, ...postgresDriver]`), and an include of a list with more than 50 columns now returns its rows instead of failing with `ColumnLimitExceeded`.
+
+  To upgrade an app:
+
+  1. Pin every `@prisma/orm-*` package to `8.0.0-rc.28` and `prisma` to `8.0.0-rc.40`, and list Prisma's platform packages and the driver beside `@prisma/orm-postgres`, which now takes them as peers:
+
+     ```json
+     {
+       "dependencies": {
+         "@prisma/orm-family-sql": "8.0.0-rc.28",
+         "@prisma/orm-framework": "8.0.0-rc.28",
+         "@prisma/orm-postgres": "8.0.0-rc.28",
+         "@prisma/orm-target-postgres": "8.0.0-rc.28",
+         "pg": "^8.23.1"
+       },
+       "devDependencies": { "@types/pg": "^8.23.1", "prisma": "8.0.0-rc.40" }
+     }
+     ```
+
+  2. Run `pnpm generate` to re-emit `prisma/contract.ts`, `contract.json` and `contract.d.ts`.
+  3. Committed `migrations/` written by an earlier release are refused (`MIGRATION.CONTRACT_SNAPSHOT_CONTENT_MISMATCH`), because contract hashes are computed differently. Run Prisma's `contract-hash-inputs` upgrade script (from the 8.0.0-rc.25 → rc.26 upgrade guide in the `prisma-8` skill), or, for a project whose `migrations/app` holds only `refs/db.json`, point that ref at the new `storageHash` from `prisma/contract.json`, delete `migrations/snapshots/` and any `migrations/pgvector/`, then run `pnpm generate` and `pnpm dev` once to write them again.
+  4. Before upgrading, deploy every pending migration with the release you are on. In the first deploy on the new release, sign each existing database once before `prisma db migrate`, since its signature still carries the old hash: `prisma db sign --no-advance-ref`, guarded as the "Upgrading from Prisma 8.0.0-rc.25 or earlier" section of the deploy guide shows.
+  5. On PostgreSQL, Prisma's own tables move from `prisma_contract` to `prisma` on the next `db update` or `db migrate`, and `prisma_contract.marker` becomes `prisma.signatures`. A custom pool option `verifyMarker` is now `verifyContractSignature`.
+
+### Patch Changes
+
+- [#2609](https://github.com/OpenSaasAU/stack/pull/2609) [`8e35ee2`](https://github.com/OpenSaasAU/stack/commit/8e35ee219a00c975f7b014a5de106e8bd29a30cf) Thanks [@borisno2](https://github.com/borisno2)! - Form usability: whitespace-only required text is refused, a missing required password says "is required", a foreign-key violation no longer reads "The database refused this operation", `select({ ui: { displayMode: 'segmented-control' | 'radio' } })` renders its options, a non-image dropped on an image field says so, required passwords are marked before "Set Password", the error banner drops the "Validation failed:" prefix and the repeat of field errors, and `bigInt` defaults show on create forms.
+
+## 0.44.0-alpha.9
+
+### Patch Changes
+
+- [#2654](https://github.com/OpenSaasAU/stack/pull/2654) [`d18ed78`](https://github.com/OpenSaasAU/stack/commit/d18ed789e1ae3442335ca43dbd30b061a2bbe87c) Thanks [@borisno2](https://github.com/borisno2)! - Remove shortcuts that removed comments used to excuse: bulk delete logs every failing row, the unreachable Prisma 7 transaction branch is gone, ORM collection guards check the members the engine calls, and several casts and `any` constraints are replaced by real types.
+
+## 0.44.0-alpha.8
+
+### Minor Changes
+
+- [#2590](https://github.com/OpenSaasAU/stack/pull/2590) [`fc7c981`](https://github.com/OpenSaasAU/stack/commit/fc7c981ae3f76e58bfed48095af10d402fd0dc26) Thanks [@borisno2](https://github.com/borisno2)! - The Session vocabulary can answer its row-dependent write questions for many stored rows in one read
+
+  The engine context gains `_sessionVocabularyForItems(listKey, ids)`, which reads every stored row in a single identity query and resolves each row's vocabulary exactly as `_sessionVocabularyForItem` does. It is internal plumbing, read by `@opensaas/stack-ui`.
+
+### Patch Changes
+
+- [#2603](https://github.com/OpenSaasAU/stack/pull/2603) [`a71b9bd`](https://github.com/OpenSaasAU/stack/commit/a71b9bd256821d5be53a805f70c247d8eb84a236) Thanks [@borisno2](https://github.com/borisno2)! - A bulk action is now refused, with the generic denial and no handler call, for a session denied the list's `query` access, even when the action has no `hasAccess`.
+
+- [#2594](https://github.com/OpenSaasAU/stack/pull/2594) [`a3d6c85`](https://github.com/OpenSaasAU/stack/commit/a3d6c85a44d84204def2b88fc970ef3ae9bd711c) Thanks [@borisno2](https://github.com/borisno2)! - A Dev database data directory PGlite cannot open now fails with `DevDatabaseCorruptError`, which says to delete it, instead of a raw wasm stack. The examples' `pnpm clean` no longer deletes `.opensaas/dev-db`.
+
+- [#2593](https://github.com/OpenSaasAU/stack/pull/2593) [`579717e`](https://github.com/OpenSaasAU/stack/commit/579717ed37d4c33d989e3785591bd9758cc791c9) Thanks [@borisno2](https://github.com/borisno2)! - A `db.indexNaming: 'prisma7'` name collision on a foreign key now names a remedy that works (a shorter `db.map`, or renaming a relationship field) instead of `db.indexes`.
+
+- [#2600](https://github.com/OpenSaasAU/stack/pull/2600) [`8286cca`](https://github.com/OpenSaasAU/stack/commit/8286cca554eb7a1700faf9faa186dd03a2117647) Thanks [@borisno2](https://github.com/borisno2)! - Writing `null` to a to-one edge whose target the session cannot query is now a silent no-op, so writing a read row back no longer clears an edge the session could not see.
+
+- [#2583](https://github.com/OpenSaasAU/stack/pull/2583) [`cff9269`](https://github.com/OpenSaasAU/stack/commit/cff92692c875b088d51bc1b1043f260615aad86f) Thanks [@borisno2](https://github.com/borisno2)! - `createMcpHandlers` now caps the request body (`maxBodyBytes`, default 1 MiB, answered as a JSON-RPC error with 413), and procedure field errors are truncated to 200 characters so an unknown key is not echoed back in full.
+
+- [#2582](https://github.com/OpenSaasAU/stack/pull/2582) [`ca879cc`](https://github.com/OpenSaasAU/stack/commit/ca879ccfcb19336f9f2fb377537310ffc1df6a0b) Thanks [@borisno2](https://github.com/borisno2)! - Procedure host refusals: a described `z.json()` is reported at its own path, a recursive union with an enum-keyed record is no longer mistaken for `z.json()`, and a null list in `config` is a `ProcedureHostError`.
+
+- [#2581](https://github.com/OpenSaasAU/stack/pull/2581) [`8890a28`](https://github.com/OpenSaasAU/stack/commit/8890a28578c32504c51897462cf672051076290e) Thanks [@borisno2](https://github.com/borisno2)! - Remove an unused `checkAccess` import from the MCP handler
+
+- [#2632](https://github.com/OpenSaasAU/stack/pull/2632) [`1156e6e`](https://github.com/OpenSaasAU/stack/commit/1156e6ea933573dcf0265281273e46e16b6c779c) Thanks [@borisno2](https://github.com/borisno2)! - Remove non-API source comments; behaviour is unchanged. Scaffolded starter templates no longer carry explanatory comments.
+
+- [#2601](https://github.com/OpenSaasAU/stack/pull/2601) [`bedc0cb`](https://github.com/OpenSaasAU/stack/commit/bedc0cbae5888e8b66399f3679f692b40c581d53) Thanks [@borisno2](https://github.com/borisno2)! - `TransactionRolledBackError`'s message no longer says a failure "was caught" when a write that returned `null` caused the rollback.
+
+- [#2611](https://github.com/OpenSaasAU/stack/pull/2611) [`9d1917b`](https://github.com/OpenSaasAU/stack/commit/9d1917b05fff6601bad1e9d78d6255d0a84bc534) Thanks [@borisno2](https://github.com/borisno2)! - A list row-menu Delete refused by a `ValidationError` now shows that message in the status line. Access denials and missing rows still report "not deleted" with no reason.
+
+- [#2584](https://github.com/OpenSaasAU/stack/pull/2584) [`e8edc48`](https://github.com/OpenSaasAU/stack/commit/e8edc4804fbd8b149f0ac5fd8f9d0563f22103b9) Thanks [@borisno2](https://github.com/borisno2)! - Share one runtime-import-graph helper across the no-Node-builtin tests and the client/server graph check.
+
+- [#2591](https://github.com/OpenSaasAU/stack/pull/2591) [`ac4a424`](https://github.com/OpenSaasAU/stack/commit/ac4a42499e942f6f2dd69b6de38bb0be045639c8) Thanks [@borisno2](https://github.com/borisno2)! - Values a column cannot hold now fail as a `ValidationError` naming the field: a required foreign key or non-null column omitted or cleared, deep JSON, lone surrogates in text and JSON, and decimals with more fractional digits than their scale. A malformed id in `where` matches nothing, and in `update`, `delete` and `connect` gives the result a missing row gives. Timestamps with an offset are accepted, and a number of 1e21 or more fits a wide decimal.
+
+- [#2614](https://github.com/OpenSaasAU/stack/pull/2614) [`72d18ec`](https://github.com/OpenSaasAU/stack/commit/72d18ec14be996153a3273298bd20a0e145a6ad8) Thanks [@borisno2](https://github.com/borisno2)! - Including a list with more than 50 columns in an `all()` or `first()` read now fails with `ColumnLimitExceeded`, naming the list and the limit, instead of the generic database error.
+
 ## 0.44.0-alpha.7
 
 ### Minor Changes

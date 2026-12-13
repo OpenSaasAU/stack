@@ -6,21 +6,11 @@ import { createJiti } from 'jiti'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ConfigLoadError, loadOpenSaasConfig, loadProjectEnvFile } from './config-load.js'
 
-/**
- * `loadOpenSaasConfig` through real jiti, never mocked: the module graph it
- * reports (#1414) is read off jiti's own module cache, and the dev loop's
- * freshness guarantee — a second load of the same path must see the file's
- * current bytes, not a stale copy — depends on internals no mock would catch
- * a regression in.
- */
 describe('loadOpenSaasConfig', () => {
   let tempDir: string
   let configPath: string
 
   beforeEach(() => {
-    // realpath'd: jiti reports the resolved module graph canonicalized, and on
-    // macOS os.tmpdir() is under a symlink (/var -> /private/var) — comparing
-    // against the un-resolved path would fail on every mac, never on CI's Linux.
     tempDir = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'config-load-test-'))
     configPath = path.join(tempDir, 'opensaas.config.ts')
   })
@@ -145,11 +135,6 @@ describe('loadOpenSaasConfig', () => {
   })
 
   it('sees an edit to a node_modules dependency still on raw TypeScript form between two loads — excluded from the watch list is not exempt from the freshness guarantee', async () => {
-    // Stands in for a workspace-linked package or a git dependency with no
-    // prebuilt dist: jiti has to run its own transform to load it, exactly as
-    // it does for a project file, so it ends up in the same cache — and this
-    // load's own bytes must still win over what a previous load cached, same
-    // as for a project file.
     const packageDir = path.join(tempDir, 'node_modules', 'a-dependency')
     fs.mkdirSync(packageDir, { recursive: true })
     fs.writeFileSync(

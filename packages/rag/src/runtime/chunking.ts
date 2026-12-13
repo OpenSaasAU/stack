@@ -160,12 +160,12 @@ function recursiveChunk(
 function sentenceChunk(text: string, chunkSize: number, overlap: number): TextChunk[] {
   const chunks: TextChunk[] = []
 
-  // Simple regex — can be improved
-  const sentenceRegex = /[^.!?]+[.!?]+/g
+  const sentenceRegex = /[^.!?]+[.!?]+|[^.!?]+$/g
   const sentences: { text: string; start: number; end: number }[] = []
 
   let match: RegExpExecArray | null
   while ((match = sentenceRegex.exec(text)) !== null) {
+    if (match[0].trim() === '') continue
     sentences.push({
       text: match[0],
       start: match.index,
@@ -261,7 +261,6 @@ function slidingWindowChunk(text: string, chunkSize: number, overlap: number): T
 }
 
 function tokenAwareChunk(text: string, tokenLimit: number, overlap: number): TextChunk[] {
-  // ~4 chars/token is a rough estimate — actual token count depends on the tokenizer.
   const CHARS_PER_TOKEN = 4
   const chunkSize = tokenLimit * CHARS_PER_TOKEN
   const overlapChars = overlap * CHARS_PER_TOKEN

@@ -140,15 +140,11 @@ export function Navigation({
   const allLists = Object.keys(config.lists || {}).filter(
     (listKey) => !hiddenLists.includes(listKey),
   )
-  // Split lists into standard lists (under "Lists") and singletons (under
-  // "Settings"). A singleton edits a single record, so it belongs in a distinct
-  // Settings group rather than the standard list grid.
   const lists = allLists.filter((listKey) => !config.lists[listKey]?.isSingleton)
   const singletons = allLists.filter((listKey) => config.lists[listKey]?.isSingleton)
 
   return (
     <nav className="sticky top-0 flex h-dvh w-64 flex-col border-r border-border bg-card">
-      {/* Solid wordmark — same gradient-reservation rule as NavLink's active state. */}
       <div className="border-b border-border p-6">
         <Link href={basePath} className="block">
           <p className="font-heading text-xl font-bold tracking-tight text-foreground">
@@ -218,11 +214,6 @@ export function Navigation({
         </div>
       </div>
 
-      {/* Footer - User Menu (authenticated) or a bare theme toggle (anonymous).
-          The ThemeToggle lives in the user menu when signed in; when there is
-          no session (e.g. the starter example) it still appears in the footer
-          so the color-scheme control is always reachable. Custom chrome that
-          builds its own Navigation opts out simply by not rendering it. */}
       {context.session ? (
         <UserMenu
           userName={

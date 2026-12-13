@@ -1,0 +1,257 @@
+import { execFileSync } from 'node:child_process'
+import { existsSync, statSync, writeFileSync } from 'node:fs'
+import { Command } from 'commander'
+import { indexRepository, serialiseGraph } from '../graph/index-repo.js'
+import {
+  formatReports,
+  loadPatterns,
+  readGraph,
+  runPatterns,
+  type PatternReport,
+} from '../graph/pattern.js'
+import type { Graph } from '../graph/index-repo.js'
+import { loadEslintConfig } from '../graph/eslint-config.js'
+import {
+  DEFAULT_REPO_WIDE_THRESHOLD,
+  buildPublishPayload,
+  buildPublishRules,
+  needsEslintConfig,
+  postPublishPayload,
+} from '../graph/publish.js'
+import { readRulesFile } from '../graph/rules-file.js'
+
+class GraphCommandError extends Error {}
+
+function isDirectory(target: string): boolean {
+  try {
+    return statSync(target).isDirectory()
+  } catch {
+    return false
+  }
+}
+
+/** Options for {@link graphIndexCommand}. */
+export interface GraphIndexOptions {
+  out?: string
+}
+
+/** `opensaas graph index <repo>`: write the repository's module and import graph as JSON. */
+export function graphIndexCommand(repoPath: string, options: GraphIndexOptions = {}): void {
+  if (!isDirectory(repoPath)) throw new GraphCommandError(`Not a directory: ${repoPath}`)
+  const graph = indexRepository(repoPath)
+  const output = serialiseGraph(graph)
+  if (options.out) {
+    writeFileSync(options.out, output)
+    process.stderr.write(
+      `${graph.nodes.length} files, ${graph.edges.length} imports -> ${options.out}\n`,
+    )
+  } else {
+    process.stdout.write(output)
+  }
+}
+
+/**
+ * `opensaas graph run <graph> <patterns>`: run every pattern over the graph.
+ * Resolves `false` when any pattern reports a violation.
+ */
+export async function graphRunCommand(graphFile: string, patternsPath: string): Promise<boolean> {
+  const { reports } = await runPatternFiles(graphFile, patternsPath)
+  process.stdout.write(formatReports(reports))
+  return reports.every((r) => r.violations.length === 0)
+}
+
+async function runPatternFiles(
+  graphFile: string,
+  patternsPath: string,
+): Promise<{ graph: Graph; reports: PatternReport[] }> {
+  if (!existsSync(graphFile)) throw new GraphCommandError(`No such graph file: ${graphFile}`)
+  if (!existsSync(patternsPath)) {
+    throw new GraphCommandError(`No such patterns path: ${patternsPath}`)
+  }
+  const graph = readGraph(graphFile)
+  const { patterns, skipped } = await loadPatterns(patternsPath)
+  for (const file of skipped) {
+    process.stderr.write(`skipped ${file}: exports no name and query\n`)
+  }
+  if (patterns.length === 0) throw new GraphCommandError(`No patterns found in ${patternsPath}`)
+  return { graph, reports: runPatterns(graph, patterns) }
+}
+
+/** Options for {@link graphPublishCommand}. A flag wins over its environment variable. */
+export interface GraphPublishOptions {
+  url?: string
+  token?: string
+  repository?: string
+  rules?: string
+  eslintConfig?: string
+  repoWideThreshold?: string
+}
+
+const REPOSITORY = /^[\w.-]+\/[\w.-]+$/
+
+function nonEmpty(...values: (string | undefined)[]): string | undefined {
+  return values.find((value) => value !== undefined && value !== '')
+}
+
+function repoWideThreshold(value: string | undefined): number {
+  if (value === undefined) return DEFAULT_REPO_WIDE_THRESHOLD
+  const threshold = Number(value)
+  if (value.trim() === '' || !Number.isFinite(threshold) || threshold <= 0 || threshold > 1) {
+    throw new GraphCommandError(
+      `--repo-wide-threshold must be a number greater than 0 and at most 1, got ${value}`,
+    )
+  }
+  return threshold
+}
+
+function headCommit(): string {
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], {
+      encoding: 'utf-8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim()
+  } catch {
+    throw new GraphCommandError('No commit: set GITHUB_SHA or run inside a git repository')
+  }
+}
+
+/**
+ * `opensaas graph publish <graph> <patterns>`: run every pattern over the graph
+ * and POST the results to a results store. Violations alone do not fail it.
+ */
+export async function graphPublishCommand(
+  graphFile: string,
+  patternsPath: string,
+  options: GraphPublishOptions = {},
+): Promise<void> {
+  const threshold = repoWideThreshold(options.repoWideThreshold)
+  const url = nonEmpty(options.url, process.env.OPENSAAS_GRAPH_PUBLISH_URL)
+  if (!url) {
+    throw new GraphCommandError('No publish URL: pass --url or set OPENSAAS_GRAPH_PUBLISH_URL')
+  }
+  const token = nonEmpty(options.token, process.env.OPENSAAS_GRAPH_PUBLISH_TOKEN)
+  if (!token) {
+    throw new GraphCommandError(
+      'No publish token: set OPENSAAS_GRAPH_PUBLISH_TOKEN or pass --token',
+    )
+  }
+  const repository = nonEmpty(options.repository, process.env.GITHUB_REPOSITORY)
+  if (!repository) {
+    throw new GraphCommandError(
+      'No repository: pass --repository owner/name or set GITHUB_REPOSITORY',
+    )
+  }
+  if (!REPOSITORY.test(repository)) {
+    throw new GraphCommandError(`Not an owner/name repository: ${repository}`)
+  }
+  const commit = nonEmpty(process.env.GITHUB_SHA) ?? headCommit()
+  const entries = options.rules === undefined ? undefined : readRulesFile(options.rules)
+  const eslint =
+    entries !== undefined && needsEslintConfig(entries)
+      ? await loadEslintConfig(options.eslintConfig, process.cwd())
+      : undefined
+  const { graph, reports } = await runPatternFiles(graphFile, patternsPath)
+  const built =
+    entries === undefined ? undefined : buildPublishRules(entries, graph, eslint, threshold)
+  const rules = built?.rules
+  process.stdout.write(formatReports(reports))
+  for (const left of built?.leftOut ?? []) {
+    process.stdout.write(
+      `Left out ${left.adr} (${left.rule}): applies to ${left.covered} of ${left.indexed} indexed files, over the repo-wide threshold of ${threshold}\n`,
+    )
+  }
+  if (options.rules !== undefined && rules?.length === 0) {
+    process.stderr.write(
+      `${options.rules}: no rules; the store's rules for this repository will be replaced with none\n`,
+    )
+  }
+  await postPublishPayload(
+    url,
+    token,
+    buildPublishPayload(repository, commit, reports, graph, rules),
+  )
+  const sentRules = rules === undefined ? '' : ` and ${plural(rules.length, 'rule')}`
+  process.stdout.write(
+    `Published ${plural(reports.length, 'pattern')}${sentRules} for ${repository}@${commit}\n`,
+  )
+}
+
+function plural(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`
+}
+
+async function reportFailure(action: () => Promise<void> | void): Promise<void> {
+  try {
+    await action()
+  } catch (error) {
+    if (!(error instanceof Error)) throw error
+    process.stderr.write(`${error.message}\n`)
+    process.exitCode = 1
+  }
+}
+
+/** The `graph` command group. */
+export function createGraphCommand(): Command {
+  const graph = new Command('graph').description(
+    'Index a repository into a module and import graph, and run patterns over it',
+  )
+
+  graph
+    .command('index')
+    .description('Write the module and import graph of a repository as JSON')
+    .argument('<repo>', 'The repository to index')
+    .option('--out <file>', 'Write the graph to this file instead of stdout')
+    .action(async (repo: string, options: GraphIndexOptions) => {
+      await reportFailure(() => graphIndexCommand(repo, options))
+    })
+
+  graph
+    .command('run')
+    .description('Run pattern modules over a graph and exit 1 on any violation')
+    .argument('<graph>', 'A graph file written by `opensaas graph index`')
+    .argument('<patterns>', 'A pattern module, or a directory of them')
+    .action(async (graphFile: string, patternsPath: string) => {
+      await reportFailure(async () => {
+        if (!(await graphRunCommand(graphFile, patternsPath))) process.exitCode = 1
+      })
+    })
+
+  graph
+    .command('publish')
+    .description(
+      'Run pattern modules over a graph and POST the results and the graph, gzipped, to a results store. Violations alone do not fail it',
+    )
+    .argument('<graph>', 'A graph file written by `opensaas graph index`')
+    .argument('<patterns>', 'A pattern module, or a directory of them')
+    .option('--url <url>', 'The results store URL, else OPENSAAS_GRAPH_PUBLISH_URL')
+    .option(
+      '--token <token>',
+      'The bearer token, else OPENSAAS_GRAPH_PUBLISH_TOKEN. Prefer the variable in CI: a flag can show in logs and process lists',
+    )
+    .option(
+      '--repository <owner/name>',
+      'The repository the results are for, else GITHUB_REPOSITORY',
+    )
+    .option(
+      '--rules <file>',
+      'A JSON array of rules to send, each { adr, rule, class, checks: [{ eslint: <rule id> } | { file: <repo path> }] }',
+    )
+    .option(
+      '--eslint-config <file>',
+      'The ESLint flat config an { eslint } check reads, else eslint.config.js, .mjs or .cjs in the working directory',
+    )
+    .option(
+      '--repo-wide-threshold <fraction>',
+      'With --rules, leave out a rule that applies to more than this share of the indexed files',
+      String(DEFAULT_REPO_WIDE_THRESHOLD),
+    )
+    .addHelpText(
+      'after',
+      '\nThe commit is GITHUB_SHA, else `git rev-parse HEAD`. A flag wins over its variable.',
+    )
+    .action(async (graphFile: string, patternsPath: string, options: GraphPublishOptions) => {
+      await reportFailure(() => graphPublishCommand(graphFile, patternsPath, options))
+    })
+
+  return graph
+}

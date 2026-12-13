@@ -61,7 +61,6 @@ export function enumerateInvolvedLists(args: {
   ]
 }
 
-/** Runs one involved list's `beforeTransaction` hooks. A throw propagates to the caller (which aborts the write). */
 async function runBeforeTransactionForList(
   involved: InvolvedList,
   context: AccessContext,
@@ -245,11 +244,6 @@ export async function reportAfterTransactionFailures(
   }
 }
 
-/**
- * Resolves a joined write's final outcome once the owner's settle is known
- * (ADR-0028): the write's own error always wins; otherwise committed iff the
- * owner's transaction also committed.
- */
 function resolveDeferredOutcome(
   writeOutcome: TransactionOutcome,
   settle: TransactionSettleOutcome,
@@ -334,10 +328,6 @@ export async function runWithTransactionBoundary(args: {
     runTransaction,
   } = args
 
-  // A list counts as "ran" the moment its beforeTransaction BEGINS (pushed
-  // before the try below), not on success — so a list whose beforeTransaction
-  // itself throws still gets its afterTransaction, in case it took a partial
-  // external action that needs compensating.
   const ran: InvolvedList[] = []
 
   let beforeError: unknown
@@ -351,8 +341,6 @@ export async function runWithTransactionBoundary(args: {
     }
   }
 
-  // Abort path: never open the transaction; compensate the lists that ran,
-  // then rethrow the original error.
   if (beforeError !== undefined) {
     const outcome: TransactionOutcome = { status: 'rolled-back', error: beforeError }
     if (joinedOwner) {
@@ -373,16 +361,11 @@ export async function runWithTransactionBoundary(args: {
     throw beforeError
   }
 
-  // Open (or join) the transaction and capture this write's own settle outcome.
   let outcome: TransactionOutcome
   let written: Awaited<ReturnType<typeof runTransaction>> = null
   let txError: unknown
   try {
     written = await runTransaction()
-    // `null` is the write that did not happen — its predicate matched no row.
-    // The transaction still commits (a joined write below it may well have
-    // persisted), but this bracket must not tell its own list's compensator
-    // that a write committed when none did.
     outcome =
       written === null
         ? {
@@ -397,8 +380,6 @@ export async function runWithTransactionBoundary(args: {
   }
 
   if (joinedOwner) {
-    // Deferred (ADR-0028) — only afterTransaction waits; this write's own
-    // result/throw is returned/thrown normally below.
     await enqueueOrFlush(config, joinedOwner, async (settle, errors) => {
       const finalOutcome = resolveDeferredOutcome(outcome, settle)
       for (const involved of ran) {
@@ -409,14 +390,11 @@ export async function runWithTransactionBoundary(args: {
     return written?.visible ?? null
   }
 
-  // All compensators run even if one throws.
   const afterErrors: AfterTransactionFailure[] = []
   for (const involved of ran) {
     await runAfterTransactionForList(involved, outcome, afterTransactionContext, afterErrors)
   }
 
-  // Owner: drain joined writes' deferred brackets with this write's own settle
-  // outcome (ADR-0028).
   try {
     if (ownedRegistry) {
       const settle: TransactionSettleOutcome =

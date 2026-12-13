@@ -10,7 +10,6 @@ import { ListView } from '../../src/components/ListView.js'
 import { ItemForm } from '../../src/components/ItemForm.js'
 import { Dashboard } from '../../src/components/Dashboard.js'
 
-// Mock Next.js navigation — client components call useRouter().
 const mockPush = vi.fn()
 const mockRefresh = vi.fn()
 vi.mock('next/navigation.js', () => ({
@@ -28,11 +27,6 @@ vi.mock('next/link.js', () => ({
 
 const noopServerAction = vi.fn(async () => ({ success: true }))
 
-/**
- * AdminUI returns <> {style?} <div><Navigation/><main>{content}</main></div> </>.
- * Drill into <main> to recover the routed content element so we can inspect
- * the props AdminUI passed to it.
- */
 function routedContent(tree: React.ReactNode): React.ReactElement<Record<string, unknown>> {
   const fragment = tree as React.ReactElement<{ children: React.ReactNode }>
   const children = React.Children.toArray(fragment.props.children)

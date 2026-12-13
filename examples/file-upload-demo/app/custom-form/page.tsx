@@ -7,15 +7,8 @@ import type { FileMetadata, ImageMetadata } from '@opensaas/stack-storage'
 import Link from 'next/link'
 import { createPost } from './actions'
 
-// Disable static prerendering for this page
 export const dynamic = 'force-dynamic'
 
-/**
- * Custom form demonstrating file and image upload fields
- *
- * This shows how to use the FileField and ImageField components
- * in a custom form with your own upload handler.
- */
 export default function CustomFormPage() {
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
@@ -24,16 +17,12 @@ export default function CustomFormPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitMessage, setSubmitMessage] = useState<string | null>(null)
 
-  /**
-   * Form submission handler
-   */
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsSubmitting(true)
     setSubmitMessage(null)
 
     try {
-      // Create the post using server action
       const result = await createPost({
         title,
         content,
@@ -44,7 +33,6 @@ export default function CustomFormPage() {
       if (result.success) {
         setSubmitMessage('Post created successfully! View it in the admin dashboard.')
 
-        // Reset form
         setTitle('')
         setContent('')
         setCoverImage(null)
@@ -75,7 +63,6 @@ export default function CustomFormPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Title */}
             <div className="space-y-2">
               <Label htmlFor="title">
                 Title <span className="text-red-500">*</span>
@@ -89,7 +76,6 @@ export default function CustomFormPage() {
               />
             </div>
 
-            {/* Content */}
             <div className="space-y-2">
               <Label htmlFor="content">Content</Label>
               <textarea
@@ -102,7 +88,6 @@ export default function CustomFormPage() {
               />
             </div>
 
-            {/* Cover Image */}
             <ImageField
               name="coverImage"
               value={coverImage}
@@ -113,7 +98,6 @@ export default function CustomFormPage() {
               previewSize={300}
             />
 
-            {/* Attachment */}
             <FileField
               name="attachment"
               value={attachment}
@@ -122,7 +106,6 @@ export default function CustomFormPage() {
               helpText="Upload a document (PDF or Word, max 10MB) - will upload on save"
             />
 
-            {/* Submit Button */}
             <div className="flex gap-4 pt-4">
               <Button type="submit" disabled={isSubmitting || !title}>
                 {isSubmitting ? 'Creating...' : 'Create Post'}
@@ -141,7 +124,6 @@ export default function CustomFormPage() {
               </Button>
             </div>
 
-            {/* Submit Message */}
             {submitMessage && (
               <div
                 className={`p-4 rounded-md ${
@@ -155,7 +137,6 @@ export default function CustomFormPage() {
             )}
           </form>
 
-          {/* Debug Info */}
           <div className="mt-8 pt-8 border-t">
             <h3 className="font-semibold mb-4">Form Data (Debug):</h3>
             <pre className="bg-gray-100 p-4 rounded-md overflow-auto text-xs">

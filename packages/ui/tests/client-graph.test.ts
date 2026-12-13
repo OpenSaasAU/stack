@@ -12,18 +12,6 @@ function entry(path: string): string {
   return fileURLToPath(new URL(`../src/${path}`, import.meta.url))
 }
 
-/**
- * The Node builtins imported by any module that reaches a browser bundle of
- * `entryPoint`. A `'use client'` module importing `@opensaas/stack-ui` puts this
- * whole index in the client graph, where `next dev` refuses a builtin and `next
- * build` does not.
- *
- * It reads each included module's own imports rather than the bundle's, because
- * `next dev` keeps a module whole where esbuild shakes an unused builtin import
- * away. It starts from what contributes code rather than walking every import,
- * because core's root barrel re-exports server modules that only `sideEffects:
- * false` keeps out.
- */
 async function builtinsReachedFrom(entryPoint: string): Promise<string[]> {
   const { metafile } = await build({
     entryPoints: [entryPoint],

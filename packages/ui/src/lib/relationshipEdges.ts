@@ -19,14 +19,6 @@ export function junctionEdgeForRender(
   }
 }
 
-/**
- * Whether a field declares `validation: { isRequired: true }`.
- *
- * `RelationshipField` does not declare `validation`, so this reads it
- * structurally: a config can still carry it (the builder spreads its options
- * through), and a back-reference the author calls required must not get a
- * control whose deselect the author means to refuse.
- */
 function declaresRequired(field: FieldConfig): boolean {
   if (!('validation' in field)) return false
   const validation: unknown = field.validation
@@ -91,9 +83,6 @@ export function resolveToManyEdgePlan(
   if (backReference.db?.isNullable === false) return null
   if (declaresRequired(backReference)) return null
 
-  // `shouldHaveForeignKey` throws on a config `generate` would have refused.
-  // This runs while rendering a page, so an unvalidated config leaves the
-  // field read-only rather than failing the render.
   try {
     if (!shouldHaveForeignKey(relatedListKey, backReferenceField, backReference, config)) {
       return null

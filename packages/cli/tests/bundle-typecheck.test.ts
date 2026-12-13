@@ -16,22 +16,6 @@ import { writePrismaConfig } from '../src/generator/prisma-config.js'
 import { writeTables } from '../src/generator/tables.js'
 import { writeTypes } from '../src/generator/types.js'
 
-/**
- * The whole generated bundle has to compile, not just the Contract module.
- *
- * The equivalence suite type-checks `prisma/contract.ts` alone, which is why a
- * `.opensaas/types.ts` importing a Prisma client tree the pipeline no longer
- * writes could sit on green CI (#1134 review). This runs `tsc --noEmit` over
- * every one of the eight files `opensaas generate` writes for the contract
- * fixture — `prisma/contract.ts`, `prisma.config.ts`, and the bundle's
- * `types.ts`, `lists.ts`, `context.ts`, `plugin-types.ts`, `procedures.ts`,
- * `tables.ts` —
- * against the committed `prisma/contract.d.ts` and `contract.json` they
- * resolve into.
- *
- * The scratch tree lives inside this package so node resolution reaches its
- * `node_modules` for `@opensaas/stack-core` and `@prisma/orm-postgres`.
- */
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const fixtureRoot = path.join(packageRoot, 'tests', 'fixtures', 'contract-project')
 const tscBinary = path.join(packageRoot, 'node_modules', '.bin', 'tsc')
@@ -41,11 +25,6 @@ afterAll(() => {
   fs.rmSync(scratchRoot, { recursive: true, force: true })
 })
 
-/**
- * The project's own compiler settings (the root `tsconfig.json`), plus the two
- * ADR-0054 gates the bundle has to hold: it loads natively under Node, so
- * nothing in it may need a transform beyond stripping types.
- */
 const TSCONFIG = {
   compilerOptions: {
     target: 'ES2022',
@@ -78,10 +57,6 @@ describe('the generated bundle type-checks', () => {
       path.join(fixtureRoot, 'opensaas.config.ts'),
       path.join(projectDir, 'opensaas.config.ts'),
     )
-    // `prisma contract emit` writes these two, they are committed, and CI
-    // proves they are current — so this reuses them rather than paying for
-    // another emit. Everything else in the tree is written by the generator
-    // below, so the scratch project is what `opensaas generate` produces.
     for (const artifact of ['contract.json', 'contract.d.ts']) {
       fs.copyFileSync(
         path.join(fixtureRoot, 'prisma', artifact),
@@ -97,10 +72,6 @@ describe('the generated bundle type-checks', () => {
     const contractData = deriveContract(config)
 
     const { paths, crossReferences } = resolveOutputPaths(projectDir, config.output)
-    // The Contract MODULE lands beside the emitted declarations deliberately:
-    // it does so in a real project, and `./contract.d.ts` resolves to IT rather
-    // than to `contract.d.ts`, so a scratch tree missing it would let that
-    // import land on the wrong file and still pass (#1136).
     writeContractModule(contractData, paths.contractModule)
     writePrismaConfig(contractData, paths.prismaConfig, {
       contractModule: crossReferences.prismaConfigContract,
@@ -131,11 +102,6 @@ describe('the generated bundle type-checks', () => {
     expect(fs.existsSync(path.join(projectDir, 'prisma', 'contract.ts'))).toBe(true)
   })
 
-  /**
-   * The tsconfig above has to reach all seven. `prisma.config.ts` sits at the
-   * project root rather than under `.opensaas/` or `prisma/`, and went
-   * unchecked for exactly that reason (#1190 review).
-   */
   test('the tsconfig include covers all seven', () => {
     fs.writeFileSync(
       path.join(projectDir, 'tsconfig.json'),
@@ -163,13 +129,6 @@ describe('the generated bundle type-checks', () => {
     }
   }, 180_000)
 
-  /**
-   * The `tsc` pass below is only worth what the bundle puts in front of it. The
-   * third-party field faces are the ones that resolve outside the generated
-   * tree — into `@opensaas/stack-storage` and `@opensaas/stack-tiptap` — so a
-   * fixture that quietly lost them would leave the compile green and the faces
-   * unchecked (#1167 review).
-   */
   test('the remainder carries the third-party field faces the tsc pass has to resolve', () => {
     const types = fs.readFileSync(path.join(projectDir, '.opensaas', 'types.ts'), 'utf-8')
     for (const face of [
@@ -189,9 +148,6 @@ describe('the generated bundle type-checks', () => {
     }
   })
 
-  // `skipLibCheck` means this proves the BUNDLE compiles against the emitted
-  // `contract.d.ts`'s types, not that `contract.d.ts` itself is error-free —
-  // a `.d.ts` is never type-checked under that option.
   test('tsc --noEmit reports nothing for the bundle', () => {
     fs.writeFileSync(
       path.join(projectDir, 'tsconfig.json'),
@@ -209,11 +165,6 @@ describe('the generated bundle type-checks', () => {
     expect(result.status).toBe(0)
   }, 180_000)
 
-  /**
-   * The check above only proves the bundle is clean today; these prove the
-   * check would catch it if it stopped being. Each construct is one plain Node
-   * refuses to strip, injected into a throwaway copy of the same bundle.
-   */
   describe.each([
     ['an enum', 'export enum Sentinel {\n  A,\n}\n', /TS1294/],
     ['a runtime namespace', 'export namespace Sentinel {\n  export const a = 1\n}\n', /TS1294/],
@@ -228,9 +179,6 @@ describe('the generated bundle type-checks', () => {
       /TS1484/,
     ],
   ])('%s in generator output', (_label, construct, diagnostic) => {
-    // The diagnostic is asserted, not just a non-zero status: the last case
-    // would otherwise keep passing as TS2305 if the generator renamed `Post`,
-    // and stop guarding `verbatimModuleSyntax` without going red.
     test('fails the same check', () => {
       const injectedDir = fs.mkdtempSync(path.join(scratchRoot, 'injected-'))
       fs.cpSync(projectDir, injectedDir, { recursive: true })

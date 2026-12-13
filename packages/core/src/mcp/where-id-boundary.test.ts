@@ -3,7 +3,6 @@ import type { OpenSaasConfig } from '../config/types.js'
 import { relationship, text } from '../fields/index.js'
 import { coerceWhereIds, idBoundaryRefusal } from './where-id-boundary.js'
 
-/** A minimal config: an int-keyed list, a string-keyed list relating to it both ways. */
 function config(): OpenSaasConfig {
   return {
     db: { provider: 'postgresql' },
@@ -88,7 +87,6 @@ describe('coerceWhereIds', () => {
     expect(coerceWhereIds({ OR: [{ id: '3' }, { id: '4' }] }, config(), 'Counter')).toEqual({
       OR: [{ id: 3 }, { id: 4 }],
     })
-    // NOT's value is a single predicate object, not an array.
     expect(coerceWhereIds({ NOT: { id: '3' } }, config(), 'Counter')).toEqual({ NOT: { id: 3 } })
     expect(coerceWhereIds({ AND: [{ OR: [{ NOT: { id: '3' } }] }] }, config(), 'Counter')).toEqual({
       AND: [{ OR: [{ NOT: { id: 3 } }] }],
@@ -107,8 +105,6 @@ describe('coerceWhereIds', () => {
   })
 
   test("a relation quantifier's nested predicate is coerced against the RELATED list's id strategy", () => {
-    // Tally itself is string-keyed, but its `counter` relation targets the
-    // int-keyed Counter — the nested predicate filters Counter's own rows.
     expect(coerceWhereIds({ counter: { some: { id: '3' } } }, config(), 'Tally')).toEqual({
       counter: { some: { id: 3 } },
     })

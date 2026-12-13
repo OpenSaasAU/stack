@@ -7,8 +7,6 @@ import { Button } from '../primitives/button.js'
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '../primitives/dialog.js'
 import { AdminFrame } from './AdminFrame.js'
 
-// Tailwind's `md` breakpoint. The markup switches on it in CSS; this only tells
-// an open drawer that the window has grown past it.
 const DESKTOP_QUERY = '(min-width: 48rem)'
 
 function navigatesThisTab(target: EventTarget): boolean {
@@ -42,7 +40,6 @@ export function AdminShell({ brand, sidebar, children }: AdminShellProps) {
     const close = () => setOpenedOn(null)
     const desktop = window.matchMedia(DESKTOP_QUERY)
     desktop.addEventListener('change', close)
-    // Going back to the same pathname under a different query moves no `pathname`.
     window.addEventListener('popstate', close)
     return () => {
       desktop.removeEventListener('change', close)
@@ -80,8 +77,6 @@ export function AdminShell({ brand, sidebar, children }: AdminShellProps) {
         data-slot="admin-nav-drawer"
         aria-describedby={undefined}
         onOpenAutoFocus={(event) => {
-          // Radix skips links when it picks the first tabbable, which lands on the
-          // theme toggle at the bottom of the sidebar.
           if (!(event.currentTarget instanceof Element)) return
           const firstLink = event.currentTarget.querySelector<HTMLElement>('a[href]')
           if (!firstLink) return

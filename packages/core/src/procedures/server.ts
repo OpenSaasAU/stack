@@ -11,7 +11,7 @@ import type { SessionOf } from './http.js'
 import type { Procedure, ProcedureHostContext, ProcedureRegistry } from './procedure.js'
 import { failure, isReservedFailureCode, type ProcedureResult } from './result.js'
 import { guardReporter, runProcedure, type UnexpectedErrorReporter } from './run.js'
-import { assertProcedureRegistry, ProcedureHostError } from './validate.js'
+import { ProcedureHostError, snapshotProcedureRegistry } from './validate.js'
 import { webProcedureOf, webSessionOf } from './web-session.js'
 
 /** The application context the procedures of `TRegistry` are typed to. */
@@ -27,7 +27,11 @@ export type RegistryContextOf<TRegistry> =
 
 /** Options for {@link createServerCaller}. */
 export interface ServerCallerOptions<TRegistry extends ProcedureRegistry<ProcedureHostContext>> {
-  /** The application's procedure registry. Only procedures exposing `'web'` are callable. */
+  /**
+   * The application's procedure registry. Only procedures exposing `'web'`
+   * are callable. Its own enumerable entries are copied and checked when the
+   * caller is created, and only the copy is served.
+   */
   procedures: TRegistry
   /**
    * The resolved config, checked against the registry as `createProcedureHandler`
@@ -148,6 +152,8 @@ function isOutcomeOf<TData, TCode extends string>(
  *   name keeps its own procedure type.
  *
  * @throws {ProcedureHostError} for a registry a host refuses. See {@link assertProcedureRegistry}.
+ *   The caller serves a copy of the registry taken then, so a procedure added
+ *   afterwards answers `INTERNAL`, as an unknown name does.
  *
  * @example
  * ```typescript
@@ -171,10 +177,10 @@ function isOutcomeOf<TData, TCode extends string>(
 export function createServerCaller<TRegistry extends ProcedureRegistry<ProcedureHostContext>>(
   options: ServerCallerOptions<TRegistry>,
 ): ServerCaller<TRegistry> {
-  const { procedures, getContext, getSession } = options
+  const { getContext, getSession } = options
   const onUnexpectedError = guardReporter(options.onUnexpectedError ?? defaultUnexpectedError)
   const isFrameworkControlFlow = options.config?.isFrameworkControlFlow
-  assertProcedureRegistry(procedures, { config: options.config })
+  const procedures = snapshotProcedureRegistry(options.procedures, { config: options.config })
 
   const contextFor = (
     session: SessionOf<RegistryContextOf<TRegistry>> | null,

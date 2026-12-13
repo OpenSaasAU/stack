@@ -6,20 +6,6 @@ import type { ContractColumnDescriptor, ContractFieldDescriptor } from '@opensaa
 import { image, file } from '../src/fields/index.js'
 import type { ImageMetadata, FileMetadata } from '../src/config/types.js'
 
-/**
- * Regression tests for issue #618: file()/image() fields were erroneously
- * required on create/update because getZodSchema() returned
- * `z.union([metadataSchema, z.null(), z.undefined()])`. In Zod 4, a union that
- * merely accepts an `undefined` *value* does NOT make the object KEY optional —
- * an omitted key fails with "expected nonoptional, received undefined". The fix
- * returns `metadataSchema.nullish()` so the key is genuinely optional.
- *
- * Core composes create/update input via `z.object({ <field>: getZodSchema(...) })`
- * with no extra wrapping (see packages/core/src/validation/schema.ts), so these
- * tests reproduce that composition exactly.
- */
-
-/** A correctly-shaped ImageMetadata value. */
 const validImageMetadata: ImageMetadata = {
   filename: 'photo.png',
   originalFilename: 'photo.png',
@@ -32,7 +18,6 @@ const validImageMetadata: ImageMetadata = {
   storageProvider: 'images',
 }
 
-/** A correctly-shaped FileMetadata value. */
 const validFileMetadata: FileMetadata = {
   filename: 'doc.pdf',
   originalFilename: 'doc.pdf',
@@ -43,7 +28,6 @@ const validFileMetadata: FileMetadata = {
   storageProvider: 'documents',
 }
 
-/** Wrap a single field schema the way core's generateZodSchema does. */
 function objectFor(
   field: { getZodSchema?: (name: string, op: 'create' | 'update') => z.ZodTypeAny },
   fieldName: string,
@@ -62,7 +46,6 @@ describe('image()/file() getZodSchema key-optionality (issue #618)', () => {
         const result = obj.safeParse({})
         expect(result.success).toBe(true)
         if (result.success) {
-          // Omitted optional key reads back as undefined.
           expect(result.data.avatar).toBeUndefined()
         }
       })
@@ -122,24 +105,17 @@ describe('image()/file() getZodSchema key-optionality (issue #618)', () => {
 
       it(`image(): a malformed metadata object still fails`, () => {
         const obj = objectFor(image({ storage: 'images' }), 'avatar', operation)
-        // Missing required sub-fields (width/height/size/...).
         expect(obj.safeParse({ avatar: { filename: 'x.png' } }).success).toBe(false)
       })
 
       it(`file(): a malformed metadata object still fails`, () => {
         const obj = objectFor(file({ storage: 'documents' }), 'resume', operation)
-        // size should be a number, not a string.
         expect(obj.safeParse({ resume: { ...validFileMetadata, size: 'big' } }).success).toBe(false)
       })
     })
   }
 })
 
-/**
- * `db.isNullable: false` emits a NOT NULL column. The declared TypeScript face
- * and the Zod schema must follow it, or `{ field: null }` type-checks and
- * validates its way to a database not-null violation.
- */
 describe('image()/file() nullability is one decision', () => {
   const CONFIG: OpenSaasConfig = { db: { provider: 'postgresql' }, lists: {} }
 
@@ -234,8 +210,6 @@ describe('image()/file() nullability is one decision', () => {
     }
   })
 
-  // Multi-column mode has no single column for `isNullable` to constrain: every
-  // part column is nullable and an all-NULL row assembles to null.
   it('multi-column mode is nullable, and stays so under an explicit `isNullable: true`', () => {
     const avatar = image({ storage: 'images', db: { columns: 'keystone' } })
     const resume = file({
@@ -252,11 +226,6 @@ describe('image()/file() nullability is one decision', () => {
   })
 })
 
-/**
- * `db.isNullable: false` cannot be honoured in multi-column mode, so it is
- * refused rather than dropped — an option taken and silently ignored is the
- * shape that let the single-column nullability bug reach a release.
- */
 describe('image()/file() refuse `db.isNullable: false` in multi-column mode', () => {
   function configWith(field: FieldConfig): OpenSaasConfig {
     return { db: { provider: 'postgresql' }, lists: { Post: { fields: { hero: field } } } }

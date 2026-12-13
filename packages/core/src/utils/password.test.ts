@@ -1,9 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { hashPassword, comparePassword, isHashedPassword, HashedPassword } from './password.js'
 
-// TypeScript rejects `==`/`===` between `HashedPassword` and `string` as a
-// comparison with no overlap (TS2367); the `valueOf` coercion those operators
-// perform is exactly what these tests assert, so the operands widen here.
 function looseEquals(a: unknown, b: unknown): boolean {
   return a == b
 }
@@ -29,7 +26,7 @@ describe('Password Utilities', () => {
       const hash1 = await hashPassword(plain, 4)
       const hash2 = await hashPassword(plain, 4)
 
-      expect(hash1).not.toBe(hash2) // Different salts
+      expect(hash1).not.toBe(hash2)
       expect(await comparePassword(plain, hash1)).toBe(true)
       expect(await comparePassword(plain, hash2)).toBe(true)
     })
@@ -49,9 +46,9 @@ describe('Password Utilities', () => {
 
     it('should accept custom cost factor', async () => {
       const plain = 'mypassword123'
-      const hashed = await hashPassword(plain, 4) // Low cost for testing
+      const hashed = await hashPassword(plain, 4)
 
-      expect(hashed).toMatch(/^\$2[aby]\$04\$/) // Cost factor 04
+      expect(hashed).toMatch(/^\$2[aby]\$04\$/)
       expect(await comparePassword(plain, hashed)).toBe(true)
     })
   })
@@ -125,8 +122,8 @@ describe('Password Utilities', () => {
 
     it('should return false for plaintext passwords', () => {
       expect(isHashedPassword('mypassword123')).toBe(false)
-      expect(isHashedPassword('$2a$')).toBe(false) // Too short
-      expect(isHashedPassword('$3a$10$...')).toBe(false) // Wrong version
+      expect(isHashedPassword('$2a$')).toBe(false)
+      expect(isHashedPassword('$3a$10$...')).toBe(false)
       expect(isHashedPassword('')).toBe(false)
     })
 
@@ -214,11 +211,9 @@ describe('Password Utilities', () => {
       const hash = await hashPassword('test', 4)
       const wrapped = new HashedPassword(hash)
 
-      // Should be usable as a string
       expect(looseEquals(wrapped, hash)).toBe(true)
-      expect(strictEquals(wrapped, hash)).toBe(false) // Not strictly equal (different types)
+      expect(strictEquals(wrapped, hash)).toBe(false)
 
-      // Should work in object spread
       const obj = { password: wrapped }
       expect(obj.password.toString()).toBe(hash)
     })
@@ -226,24 +221,20 @@ describe('Password Utilities', () => {
 
   describe('Integration: Full password lifecycle', () => {
     it('should hash, store, retrieve, and verify password', async () => {
-      // 1. Hash password (would happen in create operation)
       const plainPassword = 'userPassword123!'
       const hashedPassword = await hashPassword(plainPassword, 4)
 
-      // 2. Store in database (simulated)
       const storedUser = {
         id: '1',
         email: 'test@example.com',
         password: hashedPassword,
       }
 
-      // 3. Retrieve from database and wrap with HashedPassword
       const retrievedUser = {
         ...storedUser,
         password: new HashedPassword(storedUser.password),
       }
 
-      // 4. Verify password on login
       const loginAttempt1 = await retrievedUser.password.compare(plainPassword)
       expect(loginAttempt1).toBe(true)
 
@@ -255,12 +246,9 @@ describe('Password Utilities', () => {
       const plain = 'password123'
       const hash = await hashPassword(plain, 4)
 
-      // If password is already hashed, don't hash again
       if (isHashedPassword(hash)) {
         expect(isHashedPassword(hash)).toBe(true)
-        // Would skip hashing in actual implementation
       } else {
-        // Would hash in actual implementation
         await hashPassword(plain, 4)
       }
     })

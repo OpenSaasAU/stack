@@ -14,8 +14,8 @@ describe('normalizeAuthConfig', () => {
     expect(result.emailAndPassword.minPasswordLength).toBe(8)
     expect(result.emailVerification.enabled).toBe(false)
     expect(result.passwordReset.enabled).toBe(false)
-    expect(result.session.expiresIn).toBe(604800) // 7 days
-    expect(result.session.updateAge).toBe(86400) // 1 day, matching better-auth's own default
+    expect(result.session.expiresIn).toBe(604800)
+    expect(result.session.updateAge).toBe(86400)
     expect(result.sessionFields).toEqual(['userId', 'email', 'name'])
     expect(result.socialProviders).toEqual({})
     expect(result.betterAuthPlugins).toEqual([])
@@ -83,7 +83,7 @@ describe('normalizeAuthConfig', () => {
   it('should normalize session config', () => {
     const result = normalizeAuthConfig({
       session: {
-        expiresIn: 86400, // 1 day
+        expiresIn: 86400,
         updateAge: false,
       },
     })
@@ -321,7 +321,6 @@ describe('authPlugin', () => {
       },
     })
 
-    // Should have both user lists and auth lists
     expect(result.lists).toHaveProperty('Post')
     expect(result.lists).toHaveProperty('User')
     expect(result.lists).toHaveProperty('Session')
@@ -462,7 +461,6 @@ describe('authPlugin', () => {
     expect(userList).toBeDefined()
     expect(userList.fields).toHaveProperty('role')
     expect(userList.fields).toHaveProperty('company')
-    // Should also have base auth fields
     expect(userList.fields).toHaveProperty('email')
     expect(userList.fields).toHaveProperty('name')
   })
@@ -563,7 +561,6 @@ describe('authPlugin', () => {
       },
     })
 
-    // Should have both auth lists and user lists
     expect(result.lists).toHaveProperty('User')
     expect(result.lists).toHaveProperty('Session')
     expect(result.lists).toHaveProperty('Account')
@@ -620,7 +617,6 @@ describe('authPlugin', () => {
   })
 
   it('should process Better Auth plugins with schemas', async () => {
-    // Mock Better Auth plugin with schema (using snake_case like Better Auth does)
     const mockPlugin = {
       id: 'test-plugin',
       schema: {
@@ -646,11 +642,9 @@ describe('authPlugin', () => {
       lists: {},
     })
 
-    // Should have auth lists plus the plugin's list (converted to PascalCase)
     expect(result.lists).toHaveProperty('User')
     expect(result.lists).toHaveProperty('TestTable')
 
-    // Verify the converted list has correct fields
     const testTableList = result.lists.TestTable
     expect(testTableList.fields).toHaveProperty('name')
     expect(testTableList.fields).toHaveProperty('isActive')
@@ -713,9 +707,6 @@ describe('authPlugin', () => {
         lists: {},
       })
 
-      // The passthrough carries the full list access shape (operation + fields);
-      // this test locks in that the plugin forwards it verbatim rather than
-      // only reading `.operation`.
       expect(result.lists.Account.access?.operation?.query).toBeDefined()
     })
 

@@ -7,30 +7,6 @@ import {
   type TypeFixture,
 } from '../../tests/emit-type-fixture.js'
 
-/**
- * `.select()` on the surface a generated project actually gets.
- *
- * The engine's own view of a composed read (`SecuredQuery`) is untyped by
- * design, so a member added there alone is a feature that is tested and not
- * delivered: an application types `context.db.<List>` as
- * `SecuredList<Contract, Remainder, K>` and reaches `ListQuery` instead
- * (#1249 review). Everything below therefore drives `./.opensaas/types.ts`
- * rather than core's internals.
- *
- * What is asserted:
- *  - `.select()` exists on the query and on a refinement, and its keys are
- *    the list's own — a misspelling and a relation are both compile errors;
- *  - a projected read's row type is exactly the named keys plus the list's
- *    system fields, so an unselected column is absent from the TYPE and not
- *    merely from the value;
- *  - the columns the engine widens the query by — a computed field's `needs`
- *    — are absent from the type, which is what makes widen-and-strip visible
- *    to the compiler;
- *  - `select()` and `include()` compose, and a refinement's own projection
- *    narrows the included rows;
- *  - the example `docs/content/concepts/queries.md` publishes compiles.
- */
-
 const config: OpenSaasConfig = {
   db: { provider: 'postgresql', timestamps: true },
   lists: {
@@ -185,11 +161,6 @@ void run
     expect(output).toBe('')
   })
 
-  /**
-   * The published example, verbatim. It did not compile when `.select()` was
-   * added to the engine's view alone, and nothing in the suite caught that —
-   * which is the whole reason this file exists.
-   */
   it('compiles the example the docs publish', { timeout: 300_000 }, () => {
     const output = fixture.check(`${CONSUMER_PRELUDE}
 import type { Context } from './.opensaas/types.ts'

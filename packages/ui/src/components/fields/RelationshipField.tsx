@@ -25,6 +25,8 @@ export interface RelationshipFieldProps {
   listKey?: string
   /** Generic server action used to resolve `relationshipOptions`. */
   serverAction?: (input: ServerActionInput) => Promise<unknown>
+  /** The edited row's id, left out of the options on a self-referential field. */
+  excludeId?: string
 }
 
 export function RelationshipField({
@@ -45,6 +47,7 @@ export function RelationshipField({
   basePath,
   listKey,
   serverAction,
+  excludeId,
 }: RelationshipFieldProps) {
   if (many) {
     return (
@@ -65,6 +68,7 @@ export function RelationshipField({
         basePath={basePath}
         listKey={listKey}
         serverAction={serverAction}
+        excludeId={excludeId}
       />
     )
   }
@@ -85,6 +89,7 @@ export function RelationshipField({
       helpText={helpText}
       listKey={listKey}
       serverAction={serverAction}
+      excludeId={excludeId}
     />
   )
 }

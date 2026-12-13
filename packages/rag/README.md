@@ -172,6 +172,16 @@ ollama pull nomic-embed-text
 ollama serve
 ```
 
+## Vercel AI Gateway
+
+```typescript
+import { ragPlugin, gatewayEmbeddings } from '@opensaas/stack-rag'
+
+ragPlugin({ provider: gatewayEmbeddings({ model: 'openai/text-embedding-3-small' }) })
+```
+
+Requires the `ai` package (`npm install ai`). Auth is the AI SDK's own: the Vercel OIDC token on a Vercel deployment, `AI_GATEWAY_API_KEY` elsewhere. Dimensions are known for `openai/text-embedding-3-small`, `-3-large` and `-ada-002`; any other model needs `dimensions`.
+
 ## Storage
 
 Embeddings live in a native pgvector column beside the row, with their metadata
@@ -463,6 +473,7 @@ for (const { chunk, embedding } of chunkedEmbeddings) {
 - `ragPlugin(config)` - RAG plugin for OpenSaas Stack (v0.2.0+)
 - `openaiEmbeddings(config)` - OpenAI embedding provider helper
 - `ollamaEmbeddings(config)` - Ollama embedding provider helper (`dimensions` is required)
+- `gatewayEmbeddings(config)` - Vercel AI Gateway embedding provider helper
 
 ### Field Types (`@opensaas/stack-rag/fields`)
 

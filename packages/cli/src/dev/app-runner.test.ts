@@ -171,8 +171,6 @@ describe('the dev loop app child', () => {
 
     app.kill('SIGTERM')
 
-    // The wrapper (cmd.exe) is never signaled directly — only its whole
-    // process tree, via a separate `taskkill` spawn.
     expect(children[0]?.killCalls).toEqual([])
     expect(spawnCalls).toHaveLength(2)
     expect(spawnCalls[1]?.file).toBe('taskkill')
@@ -197,9 +195,6 @@ describe('the dev loop app child', () => {
     const firstPid = children[0]?.pid
     app.restart()
 
-    // `restart()`'s taskkill goes through the same mocked `spawn`, so it
-    // lands in `children` too (index 1) — the respawned app is index 2,
-    // not 1.
     expect(children[0]?.killCalls).toEqual([])
     const taskkillCall = spawnCalls.find((call) => call.file === 'taskkill')
     expect(taskkillCall?.args).toEqual(['/pid', String(firstPid), '/t', '/f'])

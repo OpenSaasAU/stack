@@ -18,17 +18,6 @@ import { richText } from '@opensaas/stack-tiptap/fields'
 import { generateTypes } from '../src/generator/types.js'
 import { fieldPackageConfig } from './fixtures/field-package-configs.js'
 
-/**
- * `@opensaas/stack-storage` and `@opensaas/stack-tiptap` on the contract-shaped
- * field-builder surface (#1167). The equivalence snapshot in
- * `contract-equivalence.test.ts` carries the same fixture through the rendered
- * module and the `tsc` pass; these assertions name what each package's
- * descriptor is supposed to say.
- *
- * Both packages depend on core, so this file — not core's own suite — is where
- * a fixture may import them without closing a workspace cycle.
- */
-
 function modelOf(config: OpenSaasConfig, name: string): ContractModel {
   const model = deriveContract(config).models.find((candidate) => candidate.name === name)
   if (!model) throw new Error(`No model "${name}" in the derived contract`)
@@ -120,8 +109,6 @@ describe('the multi-column backing', () => {
   })
 
   test('the logical key still owns its physical columns, so a db.indexes entry naming it is refused', () => {
-    // `deriveIndexes` resolves an entry against the list's own field keys, and
-    // a multi-column field has no single column to point one at.
     expect(() =>
       deriveContract({
         db: { provider: 'postgresql' },
@@ -160,17 +147,6 @@ describe('the TypeScript face', () => {
   })
 })
 
-/**
- * A field package's multi-column field under exact selection, through a real
- * table (spec 8, story 4). A `.select()` naming a computed field alone must
- * still deliver that field's declared dependency to its `resolveOutput` hook,
- * and here the declaration names a FIELD KEY the contract has no column for —
- * the widening has to resolve it to the part columns (ADR-0051).
- *
- * `blind` is the control: the same hook, declaring nothing. A read that handed
- * every hook the row's whole width would make `badge` pass on its own, so the
- * pair is what makes either assertion mean anything.
- */
 describe('a projection naming only a computed field that declares a multi-column one', () => {
   function heroOf(item: Record<string, unknown>): string {
     const hero = item.hero
@@ -208,7 +184,6 @@ describe('a projection naming only a computed field that declares a multi-column
     return typeof value === 'object' && value !== null
   }
 
-  /** Seeded through the Unsafe origin: the write surface is another spec's. */
   async function seedLegacy(): Promise<void> {
     const namespace: unknown = Reflect.get(database.client.orm, 'public')
     if (!isRecord(namespace)) throw new Error('no public namespace')
@@ -229,7 +204,6 @@ describe('a projection naming only a computed field that declares a multi-column
     })
   }
 
-  /** Every column the recorded plan projects, in the alias the decoder reads it back under. */
   function projectedColumns(plan: RecordedPlan | undefined): string[] {
     const ast: unknown = plan?.ast
     if (!isRecord(ast)) return []

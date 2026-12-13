@@ -11,19 +11,6 @@ import { bigInt, password, relationship, select, text } from '@opensaas/stack-co
 import { createTestContext, type TestContext } from '@opensaas/stack-core/testing'
 import { prepareItemForm } from '../../src/lib/prepareItemForm.js'
 
-/**
- * `getRelationshipOptions` itself — its bounded window, its projection, and
- * its second, id-scoped union query for a currently-selected id that fell
- * outside that window — is pinned exhaustively against a composed-read double
- * in `packages/core/src/query/relationship-options.test.ts` (a legitimate
- * seam: `QueryRunnerContext` is the primitive's own documented structural
- * interface, not a stand-in for the full secured surface). What belongs here
- * is `prepareItemForm`'s OWN orchestration — that it calls the primitive once
- * per relationship field, forwards the right `selectedIds`, runs the fetches
- * concurrently, and shapes the results into `relationshipData` — so the
- * primitive is mocked at the function boundary rather than the whole
- * `AccessContext` being hand-faked (#1373).
- */
 const mockedGetRelationshipOptions = vi.mocked(getRelationshipOptions)
 
 const BOOT = 120_000
@@ -79,8 +66,6 @@ function makeConfig(): OpenSaasConfig {
         },
         access: { operation: { query: () => true, create: () => true, update: () => true } },
       },
-      // A one-to-one: both ends are `many: false` and exactly one holds the
-      // column. `Profile` sorts before `User`, so `Profile.user` owns it.
       User: {
         fields: { name: text(), profile: relationship({ ref: 'Profile.user' }) },
         access: { operation: { query: () => true, create: () => true } },
@@ -203,11 +188,6 @@ describe('prepareItemForm', () => {
   })
 
   it('fetches relationship options for multiple fields concurrently, not serially', async () => {
-    // Neither terminal ever resolves in this test. If the fetches are kicked
-    // off serially (an `await` inside a `for` loop), the Tag read is never
-    // even started until the Author one resolves — which it never does here —
-    // so `tagCalled` would stay `false` forever. Fetching concurrently starts
-    // both before either resolves.
     let authorCalled = false
     let tagCalled = false
     let resolveAuthor!: (value: Array<{ id: string; label: string }>) => void
@@ -254,13 +234,6 @@ describe('prepareItemForm', () => {
   })
 })
 
-/**
- * Which relationships the form may collect a value for (ADR-0050): only the
- * end that holds the foreign-key column. Everything else is marked read-only
- * here, which is what stops a control rendering for it — the alternative,
- * dropping the value later in the submit transform, reports success on input
- * that never reached the database.
- */
 describe('prepareItemForm relationship writability', () => {
   it('marks a to-many read-only and leaves the foreign-key-owning to-one editable', async () => {
     const config = makeConfig()
@@ -280,8 +253,6 @@ describe('prepareItemForm relationship writability', () => {
   })
 
   it('marks only the non-owning end of a one-to-one read-only', async () => {
-    // Both ends are `many: false`, so arity cannot tell them apart; only
-    // ownership of the column can. `Profile.user` holds it.
     const config = makeConfig()
 
     const { serializableFields: userFields } = await prepareItemForm(

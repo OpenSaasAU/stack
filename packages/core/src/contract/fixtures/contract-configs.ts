@@ -365,8 +365,6 @@ export const hostileNamesConfig: OpenSaasConfig = {
         indexes: [{ fields: ['weird-key', 'plain'], name: "weird'index name" }],
       },
     },
-    // A model whose name is exactly the enum's, and one whose name is what the
-    // enum binding used to be spelled as.
     Status: {
       fields: { label: text() },
     },

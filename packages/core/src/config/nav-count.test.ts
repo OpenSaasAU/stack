@@ -175,9 +175,6 @@ describe('resolveNavCounts', () => {
 
         const counts = await resolveNavCounts(accessContext(), schemaConfig())
 
-        // The badge is the reducer run under the same filter a list read gets,
-        // so the hidden row is absent from the total rather than hidden from
-        // the page but counted in the chrome.
         expect(counts.Scoped).toBe(2)
       } finally {
         error.mockRestore()

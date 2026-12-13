@@ -6,9 +6,6 @@ import ts from 'typescript'
 import { afterAll, describe, expect, it } from 'vitest'
 import { MigrationGenerator } from './migration-generator.js'
 import type { MigrationSession } from '../types.js'
-// Core is reached through its source, not its package name (see
-// `emitted-migration-surface.test.ts` for why): `@opensaas/stack-core`
-// resolves to `dist`, and this suite must run against the tree it is testing.
 import { config as defineConfig } from '../../../../core/src/config/index.js'
 import { deriveContract } from '../../../../core/src/contract/index.js'
 import type { OpenSaasConfig } from '../../../../core/src/config/types.js'
@@ -41,7 +38,6 @@ function prismaSession(cwd: string): MigrationSession {
   }
 }
 
-/** The body of the emitted `lists: { ... }` block, as source text. */
 function listsBody(source: string): string {
   const file = ts.createSourceFile('config.tsx', source, ts.ScriptTarget.ESNext, true)
   let found: string | null = null
@@ -65,7 +61,6 @@ function listsBody(source: string): string {
 
 let evalCounter = 0
 
-/** Load the emitted `lists` block as a real config, and derive its contract. */
 async function deriveEmittedContract(configContent: string): Promise<OpenSaasConfig> {
   const dir = path.join(scratchRoot, `eval-${++evalCounter}`)
   mkdirSync(dir, { recursive: true })
@@ -90,7 +85,7 @@ ${listsBody(configContent)}
     lists: module.lists as OpenSaasConfig['lists'],
   })) as OpenSaasConfig
 
-  deriveContract(config) // throws on refusal — the same pre-write check `opensaas generate` runs
+  deriveContract(config)
   return config
 }
 

@@ -65,11 +65,8 @@ export function planJunctionIds(
     }
     const physical = (name: string) => model.columns.find((c) => c.name === name)?.map ?? name
     const pair = model.foreignKeys.map((fk) => physical(fk.column))
-    if (pair.length === 2 && sameColumns(key.columns, pair)) {
-      // fall through to the replacement below
-    } else if (key.columns.length > 1) {
-      throw new CompositeKeyError(table, key.columns)
-    } else {
+    if (!(pair.length === 2 && sameColumns(key.columns, pair))) {
+      if (key.columns.length > 1) throw new CompositeKeyError(table, key.columns)
       continue
     }
     const declared = model.indexes.find(

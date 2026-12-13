@@ -3,9 +3,9 @@ import { validateProjectName } from '../src/lib/project-name.js'
 
 describe('validateProjectName', () => {
   it('accepts lowercase, numbers, and hyphens', () => {
-    expect(validateProjectName('my-app')).toEqual({ ok: true })
-    expect(validateProjectName('my-saas-2024')).toEqual({ ok: true })
-    expect(validateProjectName('app')).toEqual({ ok: true })
+    expect(validateProjectName('my-app')).toEqual({ ok: true, name: 'my-app' })
+    expect(validateProjectName('my-saas-2024')).toEqual({ ok: true, name: 'my-saas-2024' })
+    expect(validateProjectName('app')).toEqual({ ok: true, name: 'app' })
   })
 
   it('rejects an empty or missing name', () => {

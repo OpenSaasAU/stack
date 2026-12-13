@@ -15,7 +15,6 @@
     "start": "next start",
     "lint": "next lint",
     "format": "prettier --write .",
-    "generate-screenshots": "tsx scripts/generate-screenshots.ts",
     "generate:embeddings": "tsx --env-file-if-exists=.env scripts/generate-embeddings.ts"
   },
   "dependencies": {

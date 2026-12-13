@@ -13,25 +13,6 @@ import {
 import type { SecuredQuery } from './read.js'
 import type { SecuredRefinement } from './include.js'
 
-/**
- * The bridge between the surface a generated project is typed against and the
- * engine that answers it.
- *
- * An application reaches `context.db.<List>` as `SecuredList<Contract,
- * Remainder, K>` and composes a {@link ListQuery}; the engine hands out a
- * {@link SecuredQuery}, and the generated context joins the two through
- * `as unknown as Context` — a seam no compiler crosses. `aggregate`,
- * `nearest`, `combine`, `count`, `distinct`, `distinctOn`, `cursor` and
- * top-level `offset` shipped on one side of it only, so every one of them was
- * unreachable from a generated project while 1300 lines of engine tests stayed
- * green (#1253, QA defect D1 on spec #1123).
- *
- * The type-level half of the join is checked from the generated bundle itself
- * in `packages/cli/src/generator/types-read-terminals.test.ts`. What is
- * checked here is the other half: that the engine carries every member the
- * generated surface promises, and answers when each is called.
- */
-
 const BOOT = 120_000
 
 function embedding(dimensions: number): BaseFieldConfig<TypeInfo> {
@@ -51,13 +32,6 @@ function embedding(dimensions: number): BaseFieldConfig<TypeInfo> {
   }
 }
 
-/**
- * PGlite bundles pgvector, so the default harness always has it. A server
- * reached through the escape must have been provisioned with it (ADR-0065);
- * one that was not skips only `Article` and the one test that searches it,
- * leaving this file's coverage of the rest of the read surface intact —
- * unlike `nearest.test.ts`, nothing else here needs the extension.
- */
 const escape = readDatabaseEscape()
 const pgvectorAvailable =
   escape.kind !== 'postgres' || (await probePgvectorAvailability(escape.url))
@@ -110,20 +84,8 @@ const config: OpenSaasConfig = {
   },
 }
 
-// ── the type-level half: no member is promised that the engine lacks ───────
-
-/**
- * Instantiated over the base constraints rather than a real contract: what is
- * being compared is the MEMBER SET, which is the same at every instantiation,
- * and a real one would need an emitted contract this package does not carry.
- */
 type PromisedQueryMember = keyof ListQuery<unknown, RemainderBase, string>
 type PromisedRefinementMember = keyof ListRefinement<unknown, RemainderBase, string>
-/**
- * The transaction-bound face promises one member more (ADR-0047), and the
- * engine has to answer that one too — `forUpdate()` reached a generated
- * project through `SecuredQuery`, not through a second implementation.
- */
 type PromisedLockingMember = keyof ListQuery<unknown, RemainderBase, string, unknown, never, true>
 
 type UnansweredQueryMember = Exclude<PromisedLockingMember, keyof SecuredQuery>
@@ -132,11 +94,6 @@ type UnansweredRefinementMember = Exclude<PromisedRefinementMember, keyof Secure
 const queryBridged: [UnansweredQueryMember] extends [never] ? true : false = true
 const refinementBridged: [UnansweredRefinementMember] extends [never] ? true : false = true
 
-/**
- * The generated surface's members, spelled out so the runtime can walk them.
- * The `Exact` pair below fails to compile if this list and {@link ListQuery}
- * ever disagree, so a member added there cannot quietly skip the walk.
- */
 const PROMISED_QUERY_MEMBERS = [
   'where',
   'orderBy',
@@ -168,7 +125,6 @@ type Exact<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false
 
 const queryListed: Exact<PromisedQueryMember, (typeof PROMISED_QUERY_MEMBERS)[number]> = true
-/** The locking face is the plain one plus `forUpdate`, and nothing else. */
 const lockListed: Exact<Exclude<PromisedLockingMember, PromisedQueryMember>, 'forUpdate'> = true
 const refinementListed: Exact<
   PromisedRefinementMember,
@@ -190,7 +146,6 @@ function collection(model: string): Record<string, unknown> {
   return found
 }
 
-/** Seed through the Unsafe origin: writes are spec 4's. */
 async function seed(model: string, row: object): Promise<Record<string, unknown>> {
   const target = collection(model)
   const create: unknown = target.create
@@ -232,7 +187,6 @@ describe('the members the generated surface promises', () => {
       true,
       true,
     ])
-    // Not vacuous: the walk below has something to walk.
     expect(PROMISED_QUERY_MEMBERS.length).toBeGreaterThan(0)
   })
 
@@ -245,8 +199,6 @@ describe('the members the generated surface promises', () => {
   })
 
   test('and every refinement member is callable on the value a refinement is handed', async () => {
-    // A sentinel rather than `[]`: the assertion below is on the absent
-    // members, and `[]` is also what "the callback never ran" looks like.
     let seen: readonly string[] = ['<the refinement callback never ran>']
     await database
       .context(ada)
@@ -269,7 +221,6 @@ describe('each promised member answers', () => {
 
     expect(titles(await db.orderBy({ title: 'asc' }).offset(1).all())).toEqual(['beta', 'gamma'])
     expect(titles(await db.orderBy({ title: 'asc' }).offset(1).limit(1).all())).toEqual(['beta'])
-    // Replaces rather than accumulates, exactly as `limit` does.
     expect(titles(await db.orderBy({ title: 'asc' }).offset(2).offset(1).all())).toEqual([
       'beta',
       'gamma',
@@ -281,7 +232,6 @@ describe('each promised member answers', () => {
     expect((await db.orderBy({ title: 'asc' }).first())?.title).toBe('alpha')
     expect((await db.orderBy({ title: 'asc' }).offset(1).first())?.title).toBe('beta')
     expect((await db.orderBy({ title: 'asc' }).offset(2).first())?.title).toBe('gamma')
-    // Past the end of the scoped set is absent, not the last row.
     expect(await db.orderBy({ title: 'asc' }).offset(3).first()).toBeNull()
   })
 
@@ -289,8 +239,6 @@ describe('each promised member answers', () => {
     const other = await seed('User', { handle: 'bob' })
     await seed('Post', { title: 'delta', kind: 'essay', views: 9, authorId: other.id })
 
-    // Four rows exist and `delta` sorts second, so an offset of one over the
-    // whole table would answer with it rather than with ada's own `beta`.
     expect(
       (await database.context(ada).db.Post.orderBy({ title: 'asc' }).offset(1).first())?.title,
     ).toBe('beta')
@@ -303,8 +251,6 @@ describe('each promised member answers', () => {
     await expect(db.offset(1).aggregate((a) => ({ total: a.count() }))).rejects.toThrow(
       /composed "offset"/,
     )
-    // The same class, and the same refusal: neither bounds the rows an
-    // aggregate counts.
     await expect(db.limit(1).aggregate((a) => ({ total: a.count() }))).rejects.toThrow(
       /composed "limit"/,
     )
@@ -319,8 +265,6 @@ describe('each promised member answers', () => {
   test('a denied read answers 0 rather than that refusal', async () => {
     await seed('Locked', { title: 'sealed' })
     const locked = database.context(ada).db.Locked
-    // The refusal runs after the access check, so a caller who may not read at
-    // all never learns which members the read composed (#912, #915).
     expect(await locked.aggregate((a) => ({ total: a.count() }))).toEqual({ total: 0 })
     expect(await locked.offset(1).aggregate((a) => ({ total: a.count() }))).toEqual({ total: 0 })
     expect(await locked.offset(1).first()).toBeNull()
@@ -331,8 +275,6 @@ describe('each promised member answers', () => {
     const other = await seed('User', { handle: 'bob' })
     await seed('Post', { title: 'delta', kind: 'essay', views: 9, authorId: other.id })
 
-    // Four rows exist; ada may see three, so an offset of three is empty for
-    // her and would return `delta` if the skip ran over the whole table.
     expect(await database.context(ada).db.Post.orderBy({ title: 'asc' }).offset(3).all()).toEqual(
       [],
     )
@@ -366,7 +308,6 @@ describe('each promised member answers', () => {
   test('aggregate counts the rows the session may see', async () => {
     const scoped = await database.context(ada).db.Post.aggregate((a) => ({ total: a.count() }))
     expect(scoped).toEqual({ total: 3 })
-    // Anonymous sees only published rows, of which the seed has none.
     expect(await database.context(null).db.Post.aggregate((a) => ({ total: a.count() }))).toEqual({
       total: 0,
     })

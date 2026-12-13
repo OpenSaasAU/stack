@@ -1,10 +1,6 @@
 import fs from 'fs-extra'
 import path from 'path'
 
-/**
- * Directory names an example never contributes to a template, matched as a
- * whole path segment at any depth below the example's root.
- */
 const EXCLUDED_DIRECTORIES = [
   'node_modules',
   '.next',
@@ -26,7 +22,6 @@ export async function restoreGitignore(projectDir: string): Promise<void> {
   }
 }
 
-/** File names an example never contributes to a template, at any depth. */
 const EXCLUDED_FILES = [
   'prisma.config.ts',
   'tsconfig.tsbuildinfo',

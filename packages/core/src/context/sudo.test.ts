@@ -7,14 +7,6 @@ import { createTestContext, ormClientFor, type TestContext } from '../testing/co
 import type { StackContext } from '../types/context.js'
 import { getContext } from './index.js'
 
-/**
- * `sudo()` — the one trusted bypass — over a real database (ADR-0057).
- *
- * Each bypass is asserted as a pair: the same call on the same rows through a
- * context that is denied, and through its `sudo()`. A test that only asserted
- * the sudo half would pass against a context that never denied anything.
- */
-
 const BOOT = 120_000
 
 function schemaConfig(): OpenSaasConfig {
@@ -29,7 +21,6 @@ function schemaConfig(): OpenSaasConfig {
   }
 }
 
-/** The same schema, with every rule closed and `secret` unreadable. */
 function closedConfig(): OpenSaasConfig {
   return {
     db: { provider: 'postgresql', timestamps: true },
@@ -212,14 +203,6 @@ describe('Sudo context', () => {
     )
   })
 
-  /**
-   * A plugin's `runtime(context, sudo)` factory receives `sudo` as a plain
-   * second argument rather than a method on `AccessContext`. A self-referential
-   * `sudo(): AccessContext` member on that widely instantiated interface broke
-   * TypeScript's structural checking of unrelated generated types in a
-   * downstream app; the separate argument avoids the recursion while still
-   * giving a plugin the identity-lookup path ADR-0013 needs.
-   */
   test(
     'a plugin runtime is handed a working sudo()',
     async () => {
@@ -254,13 +237,6 @@ describe('Sudo context', () => {
     BOOT,
   )
 
-  /**
-   * `context.plugins` is a registry keyed by author-supplied plugin names
-   * (issue #1341). Built as a plain `{}`, a lookup of a name nobody
-   * registered (`constructor`, `toString`, …) would silently resolve to an
-   * inherited `Object.prototype` member instead of `undefined` — reading as a
-   * corrupt registry rather than the absent plugin it actually is.
-   */
   test(
     'a plugin services lookup that finds nothing does not fall through to Object.prototype',
     async () => {

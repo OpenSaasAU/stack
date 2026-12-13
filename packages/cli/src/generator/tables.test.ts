@@ -71,7 +71,6 @@ describe('generateTables', () => {
 
   it('emits each list’s actual system fields', () => {
     expect(rendered).toContain(`systemFields: ["id", "createdAt", "updatedAt"],`)
-    // `Tag` opts out of timestamps, so it has only `id`.
     expect(rendered).toMatch(/"Tag": \{\n\s+systemFields: \["id"\],/)
   })
 

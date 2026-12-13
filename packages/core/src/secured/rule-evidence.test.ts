@@ -24,8 +24,6 @@ const visibleToOwner = ({ session }: { session: Session | null }) => ({
 const config: OpenSaasConfig = {
   db: { provider: 'postgresql' },
   lists: {
-    // A rule that catches the poison: it reads the row, whatever it answers
-    // without one.
     Vault: {
       fields: { name: text(), secrets: relationship({ ref: 'Secret.vault', many: true }) },
       access: { operation: open },
@@ -61,7 +59,6 @@ const config: OpenSaasConfig = {
       access: { operation: open },
     },
 
-    // A to-one the related list's Access Filter can scope away.
     Person: {
       fields: { owner: text(), banned: checkbox() },
       access: { operation: { ...open, query: visibleToOwner } },
@@ -82,7 +79,6 @@ const config: OpenSaasConfig = {
       access: { operation: open },
     },
 
-    // The inverse side of a one-to-one: no column to tell hidden from empty.
     Badge: {
       fields: {
         owner: text(),
@@ -115,8 +111,6 @@ const config: OpenSaasConfig = {
       access: { operation: open },
     },
 
-    // The remedies the docs offer, on a related list the session cannot wholly
-    // see: remarks are public, or visible only to their author.
     Dossier: {
       fields: {
         name: text(),
@@ -202,7 +196,6 @@ const config: OpenSaasConfig = {
         },
       },
     },
-    // The column shape exactly as `access-control.md` documents it.
     Ticket: {
       fields: {
         name: text(),

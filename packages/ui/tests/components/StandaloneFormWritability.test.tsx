@@ -16,10 +16,6 @@ const openOperations = {
   update: () => true,
 }
 
-/**
- * `Profile.user` holds the column, so `User.profile` is the non-owning end and
- * a picker rendered for it would offer an edit the engine refuses at save.
- */
 function makeConfig(): OpenSaasConfig {
   return {
     db: { provider: 'postgresql' },

@@ -31,6 +31,8 @@ describe('Hooks', () => {
     },
     plugins: {},
     _isSudo: false,
+    isTransactionBound: false,
+    transactionId: undefined,
     _resolveOutputChain: [],
   }
 
@@ -439,7 +441,6 @@ describe('Hooks', () => {
           email: text({ validation: { isRequired: true } }),
         }
 
-        // Only updating name, not email
         const result = validateFieldRules({ name: 'John' }, fieldConfigs, 'update')
 
         expect(result.errors).toHaveLength(0)

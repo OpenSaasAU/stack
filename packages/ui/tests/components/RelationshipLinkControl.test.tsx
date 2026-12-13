@@ -12,12 +12,6 @@ vi.mock('next/navigation.js', () => ({
 
 type Option = { id: string; label: string }
 
-/**
- * The control defers its far-endpoint fetch to first open (#1365) and loads
- * it through the same `relationshipOptions` op the live search uses, so the
- * fixture's mock must answer that op distinctly from whatever edge-write
- * outcome a given test is probing.
- */
 function serverActionReturning(writeResult: unknown, options: Option[]) {
   return vi.fn(async (input: { action?: unknown }) => {
     if (input.action === 'relationshipOptions') {
@@ -27,7 +21,6 @@ function serverActionReturning(writeResult: unknown, options: Option[]) {
   })
 }
 
-/** The edge-write calls a mock received, excluding the options-load probe. */
 function writeCallsOf(serverAction: { mock: { calls: [{ action?: unknown }][] } }) {
   return serverAction.mock.calls.filter(([input]) => input.action !== 'relationshipOptions')
 }
@@ -87,8 +80,6 @@ describe('the to-many section can add an edge across a junction', () => {
 
     const writes = writeCallsOf(serverAction)
     expect(writes).toHaveLength(1)
-    // The whole payload, not a subset: a junction list the client could name,
-    // or a column of the edge row it could set, would show up here.
     expect(writes[0][0]).toEqual({
       listKey: 'Post',
       action: 'addRelated',
@@ -127,9 +118,6 @@ describe('the to-many section can add an edge across a junction', () => {
   })
 
   it('sends one create while one is in flight, however many times it is clicked', async () => {
-    // The popover stays open until the create succeeds, so a second click
-    // lands on a live item. A junction with no unique pair index would store
-    // the edge twice.
     let settle: (value: { added: boolean; id: string }) => void = () => {}
     const serverAction = vi.fn(async (input: { action?: unknown }) => {
       if (input.action === 'relationshipOptions') {
@@ -143,8 +131,6 @@ describe('the to-many section can add an edge across a junction', () => {
     render(<RelationshipTableClient {...junctionProps(serverAction)} />)
 
     await user.click(screen.getByRole('button', { name: /Link Tag/i }))
-    // The table's own row already shows "alpha" (the existing linked tag), so
-    // scope to the popover's own items rather than `findByText`.
     await screen.findByText('beta')
     const [alpha, beta] = await waitFor(() => {
       const items = document.querySelectorAll('[data-slot="combobox-item"]')
@@ -153,7 +139,6 @@ describe('the to-many section can add an edge across a junction', () => {
     })
     await user.click(beta)
     await user.click(beta)
-    // A different endpoint too — the guard is on the flight, not on the id.
     await user.click(alpha)
 
     expect(writeCallsOf(serverAction)).toHaveLength(1)

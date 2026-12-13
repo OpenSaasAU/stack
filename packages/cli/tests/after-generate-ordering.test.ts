@@ -4,19 +4,6 @@ import * as path from 'path'
 import { fileURLToPath } from 'url'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
-/**
- * A plugin's `afterGenerate` rewrite of the Contract module has to reach the
- * emitted artifacts.
- *
- * The hook is public API, and the module it rewrites is the one
- * `prisma contract emit` reads. Running the hook after emission would write the
- * rewrite to `prisma/contract.ts` while `contract.json` and `contract.d.ts`
- * kept describing the pre-hook module — the runtime executing a contract the
- * checked-in source does not describe, with nothing failing (#1134 review).
- *
- * This drives the real CLI over a scratch project, so it covers the pipeline
- * ordering rather than the individual writers.
- */
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const cliEntry = path.join(packageRoot, 'bin', 'opensaas.js')
 const scratchRoot = fs.mkdtempSync(path.join(packageRoot, 'tests', 'tmp-aftergen-'))

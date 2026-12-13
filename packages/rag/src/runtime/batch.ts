@@ -1,7 +1,3 @@
-/**
- * Batch processing utilities with rate limiting and progress tracking
- */
-
 import type { EmbeddingProvider } from '../providers/types.js'
 import type { StoredEmbedding } from '../config/types.js'
 import { generateEmbeddings } from './embeddings.js'
@@ -206,7 +202,6 @@ export class RateLimiter {
 }
 
 function calculateBatchDelay(requestsPerMinute: number): number {
-  // Each batch counts as one request
   const requestsPerSecond = requestsPerMinute / 60
   const delayPerRequest = 1000 / requestsPerSecond
 

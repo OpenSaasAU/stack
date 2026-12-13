@@ -99,7 +99,6 @@ describe('Dialog (Browser)', () => {
       expect(screen.getByRole('dialog')).toBeInTheDocument()
     })
 
-    // Click the X close button
     const closeButton = screen.getByRole('button', { name: 'Close' })
 
     await act(async () => {
@@ -266,12 +265,10 @@ describe('Dialog (Browser)', () => {
       expect(screen.getByRole('dialog')).toBeInTheDocument()
     })
 
-    // Tab through focusable elements
     await act(async () => {
       await userEvent.keyboard('{Tab}')
     })
 
-    // Focus should be within the dialog
     const dialog = screen.getByRole('dialog')
     const activeElement = document.activeElement
     expect(dialog.contains(activeElement)).toBe(true)

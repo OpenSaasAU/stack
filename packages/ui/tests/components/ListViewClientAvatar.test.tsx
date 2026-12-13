@@ -31,15 +31,10 @@ const baseProps = {
   total: 2,
 }
 
-/**
- * The label column of an avatar-opted-in list renders through the AvatarLabelCell
- * (issue #735); a per-field cell override on that field still wins.
- */
 describe('ListViewClient avatar column', () => {
   it('renders the avatar label Cell for the configured avatar column', () => {
     const { container } = render(<ListViewClient {...baseProps} avatarColumn="name" />)
 
-    // Both label rows render as avatar cells with their deterministic initials.
     const cells = container.querySelectorAll('[data-slot="cell-avatar-label"]')
     expect(cells).toHaveLength(2)
     expect(screen.getByText('Ada Lovelace')).toBeInTheDocument()
@@ -54,10 +49,8 @@ describe('ListViewClient avatar column', () => {
 
   it('does not apply the avatar to a non-label column', () => {
     const { container } = render(<ListViewClient {...baseProps} avatarColumn="name" />)
-    // The `role` column cells are plain text, not avatar cells.
     const roleCell = screen.getByText('admin')
     expect(roleCell.closest('[data-slot="cell-avatar-label"]')).toBeNull()
-    // Exactly the two label cells are avatars.
     expect(container.querySelectorAll('[data-slot="cell-avatar-label"]')).toHaveLength(2)
   })
 
@@ -73,7 +66,6 @@ describe('ListViewClient avatar column', () => {
       <ListViewClient {...baseProps} fields={fields} avatarColumn="name" />,
     )
 
-    // The override renders; the avatar treatment is suppressed for that column.
     expect(container.querySelector('[data-slot="cell-avatar-label"]')).toBeNull()
     expect(screen.getByText('override:Ada Lovelace')).toBeInTheDocument()
   })

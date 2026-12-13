@@ -1,5 +1,6 @@
 import type { AccessControlledDB, Session, StackDb, StorageUtils } from '../access/types.js'
 import type { ServerActionProps } from '../context/index.js'
+import type { TransactionId } from '../access/transaction-registry.js'
 import type { UnsafeCapableClient, UnsafeSurface } from '../unsafe.js'
 
 export type { StackDb }
@@ -45,6 +46,10 @@ export interface StackBaseContext<
   storage: StorageUtils
   plugins: P
   _isSudo: boolean
+  /** True inside `context.transaction()`. */
+  isTransactionBound: boolean
+  /** The identity of the bound transaction, comparable with `===`; `undefined` when unbound. */
+  transactionId: TransactionId | undefined
 }
 
 /**

@@ -1,11 +1,3 @@
-// The id boundary coercion (`parseListId`, ADR-0048), walked across every
-// position a `where` predicate can carry an `id`: the top level, every
-// AND/OR/NOT branch at any depth, and every relation quantifier's own nested
-// predicate. Nothing here decides vocabulary legality — `whereArgument` and
-// the engine's own `resolveWhere` still own that — this only turns a wire id
-// into the type its list's primary key actually carries, wherever one
-// appears (issue #1368).
-
 import type { OpenSaasConfig } from '../config/types.js'
 import type { AccessContext, Session } from '../access/types.js'
 import { classifyRowIndependentRead } from '../access/field-access.js'
@@ -43,7 +35,6 @@ export async function foreignKeyVisibility(
 
 const ID_VALUE_OPERATORS: ReadonlySet<string> = new Set(['equals', 'not', 'lt', 'lte', 'gt', 'gte'])
 
-/** One `id` key's condition — a bare value, `in`/`notIn`, or a scalar operator object. `null` means it names a value the column cannot hold. `nullable` admits a literal `null` (a foreign-key column). */
 function coerceIdCondition(
   raw: unknown,
   config: OpenSaasConfig,
@@ -91,7 +82,6 @@ function coerceIdCondition(
   return operators
 }
 
-/** AND/OR/NOT's own value: one predicate, or a list of them (the same normalisation `whereArgument`'s `branches` applies). */
 function coerceBranches(
   raw: unknown,
   config: OpenSaasConfig,

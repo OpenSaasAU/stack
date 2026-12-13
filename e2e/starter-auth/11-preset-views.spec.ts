@@ -1,11 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { signUp, generateTestUser } from '../utils/auth.js'
 
-/**
- * Preset views (issue #2256): the starter-auth `Post` list's "My drafts" tab,
- * resolved on the server against each session, so one shared link shows each
- * person their own drafts.
- */
 test.describe('Preset views', () => {
   async function createPost(page: Page, title: string, slug: string) {
     await page.goto('/admin/post/create')

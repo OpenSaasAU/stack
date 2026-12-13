@@ -135,7 +135,6 @@ export class S3StorageProvider implements StorageProvider {
       throw new Error(`File not found: ${filename}`)
     }
 
-    // Convert stream to buffer
     const chunks: Uint8Array[] = []
     const stream = response.Body as AsyncIterable<Uint8Array>
 

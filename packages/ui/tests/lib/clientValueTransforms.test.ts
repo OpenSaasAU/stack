@@ -24,8 +24,6 @@ describe('applyClientValueTransforms', () => {
     })
   })
 
-  // The list table serialises whole rows, so a field it never renders still
-  // reaches the browser unless its transform runs here.
   it('redacts a field that is not among the displayed columns', () => {
     const config = fields({
       contentEmbedding: {

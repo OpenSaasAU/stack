@@ -34,8 +34,6 @@ describe('generateContext', () => {
     expect(context).toContain(
       "import contractJson from '../prisma/contract.json' with { type: 'json' }",
     )
-    // `.d.js`, not `.d.ts`: the Contract module sits in the same directory and
-    // `./contract.d.ts` resolves to IT, not to the emitted declarations.
     expect(context).toContain("import type { Contract } from '../prisma/contract.d.js'")
     expect(context).toContain("import { contractFromJson } from '@prisma/orm-postgres/static'")
     expect(context).toContain('contract: contractFromJson<Contract>(contractJson),')
@@ -56,8 +54,6 @@ describe('generateContext', () => {
       "import { resolveRuntimeConnection } from '@opensaas/stack-core/db-client'",
     )
     expect(context).toContain('...resolveRuntimeConnection(config.db.client),')
-    // The factory may only run under the client singleton: the publish and the
-    // replacement on a contract change, both behind the resolved config.
     expect(context.match(/createClient\(config\)/g)).toHaveLength(2)
     expect(context).toMatch(/const config = await getConfig\(\)\s[\s\S]*?createClient\(config\)/)
     expect(context).not.toContain('binding?.pg?.()')
@@ -107,7 +103,6 @@ describe('generateContext', () => {
     expect(context).toContain('contractJson.storage.storageHash')
     expect(context).toContain('contractJson.domain')
     expect(context).toContain('stale.close()')
-    // The earlier, dev-only asymmetry this replaced (ADR-0070) must not come back.
     expect(context).not.toContain('NODE_ENV')
     expect(context).not.toContain('globalForClient')
   })
@@ -156,9 +151,6 @@ describe('generateContext', () => {
       if (!line.startsWith('import ')) continue
       const relative = line.match(/from '(\.[^']*)'/)
       if (!relative) continue
-      // A type-only import is erased, so no loader ever sees its specifier;
-      // `contract.d.js` is the spelling that reaches the emitted declarations
-      // past the Contract module beside them.
       if (line.startsWith('import type ')) {
         expect(relative[1]).toMatch(/\.(ts|d\.js)$/)
         continue

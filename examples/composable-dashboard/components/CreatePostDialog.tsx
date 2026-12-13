@@ -58,7 +58,6 @@ export function CreatePostDialog({
             onCancel={() => setOpen(false)}
             submitLabel="Create Post"
             className="space-y-6"
-            // Structured per-part classNames slots (issue #709).
             classNames={{ actions: 'justify-end' }}
           />
         </DialogContent>

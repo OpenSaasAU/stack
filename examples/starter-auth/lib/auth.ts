@@ -6,17 +6,8 @@ import config from '../opensaas.config'
 import { headers } from 'next/headers'
 import { rawOpensaasContext } from '@/.opensaas/context'
 
-/**
- * Better-auth server instance
- * This handles all authentication on the server side
- */
 export const auth = createAuth(config, rawOpensaasContext)
 
-/**
- * Get a request's session in OpenSaas format. Reads `sessionFields` from the
- * resolved config at runtime, so changing it doesn't require regenerating
- * this file.
- */
 export async function getSessionFromHeaders(requestHeaders: Headers): Promise<Session | null> {
   const resolvedConfig = await config
   const authConfig = getPluginData<NormalizedAuthConfig>(resolvedConfig, 'auth')
@@ -24,15 +15,10 @@ export async function getSessionFromHeaders(requestHeaders: Headers): Promise<Se
   return getSessionFromAuth(auth, sessionFields, requestHeaders)
 }
 
-/** The current request's session, read from its own cookies. */
 export async function getSession(): Promise<Session | null> {
   return getSessionFromHeaders(await headers())
 }
 
-/**
- * Get the raw Better Auth session (full object with session and user)
- * Use this when you need access to Better Auth-specific properties
- */
 export async function getBetterAuthSession() {
   const session = await auth.api.getSession({
     headers: await headers(),
@@ -40,8 +26,5 @@ export async function getBetterAuthSession() {
   return session
 }
 
-/**
- * Export auth handlers for API routes
- */
 export const GET = auth.handler
 export const POST = auth.handler

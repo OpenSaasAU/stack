@@ -1,15 +1,3 @@
-/**
- * Shared vocabulary for the user-controllable color scheme.
- *
- * The admin's dark-mode mechanism lives in `styles/globals.css`: a
- * `data-theme="light" | "dark"` attribute on the document root pins
- * `color-scheme` (which drives every `light-dark()` token), while the
- * attribute's absence follows the OS preference. This module centralises the
- * storage key, the three-state choice type, and the helpers that read/apply/
- * persist it, so the pre-hydration inline script and the `ThemeToggle`
- * component can never disagree about how the choice is stored or applied.
- */
-
 import { createStoredChoice } from './storedChoice.js'
 
 /** The three states a user can pick: pin light, pin dark, or follow the OS. */

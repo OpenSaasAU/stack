@@ -2,7 +2,7 @@ import type { RowLockLane } from '../secured/lock.js'
 import type { Actor } from './actor.js'
 import type { SecuredQuery } from '../secured/read.js'
 import type { UnsafeTransactionScope } from '../unsafe.js'
-import type { TransactionRegistry } from './transaction-registry.js'
+import type { TransactionId, TransactionRegistry } from './transaction-registry.js'
 
 /**
  * Session interface - can be augmented by developers to add custom fields
@@ -170,9 +170,9 @@ export interface AccessControlledDelegate extends SecuredQuery {
   delete: (args: OrmOperationArgs) => Promise<OrmRow | null>
   /** Present only on a list declared `isSingleton` (ADR-0039). */
   get?: (args?: OrmOperationArgs) => Promise<OrmRow | null>
+  getOrThrow?: (args?: OrmOperationArgs) => Promise<OrmRow>
 }
 
-/** The keys that mark an ORM client rather than a secured `db` surface. */
 type OrmClientMarker =
   | '$connect'
   | '$disconnect'
@@ -234,16 +234,6 @@ export type StorageUtils = {
   deleteImage: (metadata: unknown) => Promise<void>
 }
 
-// Uses `interface` rather than `type` so consumers can extend it via module augmentation.
-//
-// `DB` is unconstrained here (unlike `StackContext`/`StackBaseContext`'s
-// `DB extends StackDb<DB>`): the generated `DB` is an `interface` with no
-// index signature (ADR-0032), and TypeScript cannot re-verify a bound like
-// `StackDb<DB>` — or even a plain `DB extends AccessControlledDB` — through
-// the indexed-access aliases (`HookDb<TTypeInfo>`, config/types.ts's `TDb`)
-// every hook-args type below keys its `context` to, applied to an
-// as-yet-unresolved `TTypeInfo`. Re-adding either bound here fails every one
-// of them with "index signature is missing in type 'DB'".
 export interface AccessContext<DB = AccessControlledDB> {
   session: Session | null
   /**
@@ -288,6 +278,14 @@ export interface AccessContext<DB = AccessControlledDB> {
    * @internal
    */
   _transactionOwner?: TransactionRegistry
+  /** True inside `context.transaction()` and inside a write's hook context. */
+  isTransactionBound: boolean
+  /**
+   * The identity of the transaction this context is bound to, `undefined` when
+   * it is not bound to one. A nested `transaction()` joins its enclosing
+   * transaction, so it reports the same identity.
+   */
+  transactionId: TransactionId | undefined
   /**
    * The nearest ancestor context that is itself base-client-bound — never a
    * transaction client — or `undefined` when this context already is one
@@ -406,27 +404,13 @@ export type PrismaFilter<T = Record<string, unknown>> = Partial<Record<keyof T, 
  */
 export type AccessControl<T = Record<string, unknown>> = (args: {
   session: Session | null
-  item?: T // Present for update/delete operations
+  item?: T
   context: AccessContext
 }) => boolean | PrismaFilter<T> | Promise<boolean | PrismaFilter<T>>
 
-/**
- * The per-operation argument shapes a `FieldAccessControl` function is called
- * with — the discriminated union `FieldAccessControl` wraps, and the source
- * of truth `FieldAccess`'s individual `read`/`create`/`update` members are
- * picked from (via `Extract`) below. Keeping this as its own named type is
- * what lets both sides reference the exact same three call shapes instead of
- * two independently-maintained descriptions drifting apart.
- */
 type FieldAccessControlArgs<TItem, TCreateInput, TUpdateInput> =
   | {
       session: Session | null
-      // Field Visibility (phase 2 of the two-phase read) always evaluates
-      // `read` rules against an already-fetched row — see
-      // `resolveReadableFieldValue` in `field-visibility.ts`, the sole
-      // caller of `checkFieldAccess` for this operation. Unlike `create`
-      // (where no row exists yet), there is no case where `item` is absent
-      // here, so it is required rather than optional.
       item: TItem
       context: AccessContext
       inputData?: undefined
@@ -446,6 +430,17 @@ type FieldAccessControlArgs<TItem, TCreateInput, TUpdateInput> =
       inputData: TUpdateInput
       operation: 'update'
     }
+
+/**
+ * The arguments a field rule receives for one or more operations, e.g.
+ * `FieldAccessRuleArgs<'read' | 'update'>` for a helper shared by those slots.
+ */
+export type FieldAccessRuleArgs<
+  TOperation extends 'read' | 'create' | 'update',
+  TItem = Record<string, unknown>,
+  TCreateInput = Record<string, unknown>,
+  TUpdateInput = Record<string, unknown>,
+> = Extract<FieldAccessControlArgs<TItem, TCreateInput, TUpdateInput>, { operation: TOperation }>
 
 /**
  * For create/update operations, receives inputData to validate incoming values.
@@ -474,52 +469,26 @@ export type FieldAccessControl<
   TUpdateInput = Record<string, unknown>,
 > = (args: FieldAccessControlArgs<TItem, TCreateInput, TUpdateInput>) => boolean | Promise<boolean>
 
-/**
- * `read` is typed from the single `operation: 'read'` member of
- * `FieldAccessControlArgs`, not the full `FieldAccessControl` union — so a
- * rule written directly for this slot sees `item` as always present (never
- * `TItem | undefined`) with no narrowing, cast, or `any` needed. A function
- * typed as the broader `FieldAccessControl` union remains assignable here
- * (and to `create`/`update`) — accepting more call shapes than the slot
- * requires is a valid substitute, same as anywhere else function parameters
- * are contravariant.
- */
 type FieldAccessBase<
   TItem = Record<string, unknown>,
   TCreateInput = Record<string, unknown>,
   TUpdateInput = Record<string, unknown>,
 > = {
-  /**
-   * Whether this session may read the field on this row. A rule that reaches
-   * for a relation the read did not deliver whole, enumerates a row withholding
-   * one, or writes through `item` denies, whatever it returns. Everything a rule
-   * can see of a related list is what this session can see, so never grant on an
-   * absence there: grant on a row the session can see, or read a column on the
-   * row (ADR-0082).
-   */
   read?: (
     args: Extract<FieldAccessControlArgs<TItem, TCreateInput, TUpdateInput>, { operation: 'read' }>,
   ) => boolean | Promise<boolean>
-  create?: FieldAccessControl<TItem, TCreateInput, TUpdateInput>
-  update?: FieldAccessControl<TItem, TCreateInput, TUpdateInput>
-  /**
-   * Exempts this field's OWN declared `defaultValue` from the `create` rule
-   * above, when the caller and every `resolveInput` hook left the field
-   * omitted (`applyCreateDefaults` filled it, not a write anyone made). Off
-   * by default: a `create` denial ordinarily blocks the whole create for any
-   * session it denies, even one relying on the field's default (deliberate —
-   * see `packages/core/src/access/field-access.test.ts`'s
-   * `defaultedFields` suite for the `total`-style counter-example this
-   * default preserves).
-   *
-   * Set this only when a `create` denial is UNCONDITIONAL — denies every
-   * session, sudo aside — and the field's own default is meant to always
-   * settle regardless (a plugin-derived column better-auth itself never
-   * accepts as client input is the motivating case, ADR-0073). A
-   * session-dependent `create` rule (allows one session, denies another)
-   * should leave this unset: the denied session should not create the row
-   * at all, the same as any other required field it cannot write.
-   */
+  create?: (
+    args: Extract<
+      FieldAccessControlArgs<TItem, TCreateInput, TUpdateInput>,
+      { operation: 'create' }
+    >,
+  ) => boolean | Promise<boolean>
+  update?: (
+    args: Extract<
+      FieldAccessControlArgs<TItem, TCreateInput, TUpdateInput>,
+      { operation: 'update' }
+    >,
+  ) => boolean | Promise<boolean>
   allowCreateDefault?: boolean
 }
 

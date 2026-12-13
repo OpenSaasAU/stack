@@ -209,24 +209,14 @@ function isFiniteNumber(value: unknown): value is number {
 }
 
 const HTTP_TOKEN = "[A-Za-z0-9!#$%&'*+.^_`|~-]+"
-// Keep this anchored at `^`: the input is an attacker-controlled part header,
-// and an unanchored whitespace run goes quadratic on it (PR #2198).
 const STRICT_ESSENCE = new RegExp(`^[\\t\\n\\r ]*(${HTTP_TOKEN}/${HTTP_TOKEN})[\\t\\n\\r ]*(?:;|$)`)
 
-// A browser treats these as no type at all and sniffs the bytes, so no opt-in
-// can make them safe: https://mimesniff.spec.whatwg.org/#mime-type-sniffing-algorithm
 const SNIFFED_ESSENCES: ReadonlySet<string> = new Set([
   'unknown/unknown',
   'application/unknown',
   '*/*',
 ])
 
-/**
- * The lowercased `token/token` essence of a MIME type, or `null` for anything
- * else, including an essence a browser would sniff past. Every reader of a type
- * goes through this: `mime.extension` cuts at whitespace and `;` and would call
- * `text/html x` html, while a browser reads `text/html,x` as html too.
- */
 function mimeEssence(type: string): string | null {
   const essence = STRICT_ESSENCE.exec(type)?.[1]?.toLowerCase()
   return essence === undefined || SNIFFED_ESSENCES.has(essence) ? null : essence
@@ -278,8 +268,6 @@ export function validateFile(
       }
     }
   } else if (isActiveMimeType(effectiveType)) {
-    // No accept-list was configured to opt in explicitly, so an active type is
-    // refused even for a field with no `validation` at all (issue #1625).
     return {
       valid: false,
       error: `File type '${effectiveType}' is active content (can execute as script or markup) and is refused by default. Add it to acceptedMimeTypes to allow it explicitly.`,

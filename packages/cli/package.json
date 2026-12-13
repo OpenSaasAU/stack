@@ -1,6 +1,6 @@
 {
   "name": "@opensaas/stack-cli",
-  "version": "0.44.0-alpha.7",
+  "version": "0.44.0-alpha.16",
   "description": "CLI tools for OpenSaas Stack",
   "type": "module",
   "engines": {
@@ -16,6 +16,10 @@
     "./generator": {
       "types": "./dist/generator/index.d.ts",
       "default": "./dist/generator/index.js"
+    },
+    "./graph": {
+      "types": "./dist/graph/index.d.ts",
+      "default": "./dist/graph/index.js"
     }
   },
   "bin": {
@@ -57,17 +61,21 @@
     "@electric-sql/pglite-socket": "0.2.11",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@opensaas/stack-core": "workspace:*",
-    "@prisma/orm-postgres": "8.0.0-rc.23",
-    "@prisma/orm-toolchain": "8.0.0-rc.23",
+    "@prisma/orm-family-sql": "8.0.0-rc.28",
+    "@prisma/orm-framework": "8.0.0-rc.28",
+    "@prisma/orm-postgres": "8.0.0-rc.28",
+    "@prisma/orm-target-postgres": "8.0.0-rc.28",
+    "@prisma/orm-toolchain": "8.0.0-rc.28",
     "chalk": "^6.0.1",
     "chokidar": "^6.0.0",
     "commander": "^15.1.0",
     "fs-extra": "^11.4.1",
     "glob": "^14.0.2",
     "jiti": "^2.7.0",
+    "minimatch": "11.0.10",
     "ora": "^9.4.1",
     "pg": "^8.23.1",
-    "prisma": "8.0.0-rc.33",
+    "prisma": "8.0.0-rc.40",
     "prompts": "^2.4.2",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "zod": "^4.6.6"
@@ -76,13 +84,13 @@
     "@opensaas/stack-rag": "workspace:*",
     "@opensaas/stack-storage": "workspace:*",
     "@opensaas/stack-tiptap": "workspace:*",
-    "@prisma/orm-extension-pgvector": "8.0.0-rc.23",
+    "@prisma/orm-extension-pgvector": "8.0.0-rc.28",
     "@types/fs-extra": "^11.0.4",
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
     "@types/prompts": "^2.4.9",
     "@typescript/native": "npm:typescript@^7.0.2",
-    "@vitest/coverage-v8": "5.1.1",
-    "vitest": "5.1.1"
+    "@vitest/coverage-v8": "5.1.2",
+    "vitest": "5.1.2"
   }
 }

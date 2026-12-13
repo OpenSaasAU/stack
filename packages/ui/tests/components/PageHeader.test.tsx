@@ -3,7 +3,6 @@ import * as React from 'react'
 import { render, screen } from '@testing-library/react'
 import { PageHeader } from '../../src/components/PageHeader.js'
 
-// next/link renders an anchor; forward all props so href/className survive.
 vi.mock('next/link.js', () => ({
   default: ({
     children,

@@ -175,12 +175,6 @@ export async function startControlChannel(
 
   const file = controlFilePath(cwd)
   fs.mkdirSync(path.dirname(file), { recursive: true })
-  // `mode` reaches open(2) and so applies only to a file this call creates,
-  // and writeFileSync follows symlinks. `wx` is O_CREAT|O_EXCL, so the token
-  // only ever lands in a file this call made: 0600 holds over a pre-created
-  // world-readable one, and a planted symlink cannot redirect it somewhere
-  // readable. Removing first and retrying keeps that guarantee across the
-  // stale file a previous loop left behind, and the removal is not the write.
   const published = `${JSON.stringify({ pid: process.pid, port: address.port, token }, null, 2)}\n`
   const options = { encoding: 'utf-8', mode: 0o600, flag: 'wx' } as const
   try {
@@ -301,9 +295,6 @@ export async function requestDatabaseUpdate(
       }
     })
 
-    // Ending without a result line is the loop going away mid-exchange, which
-    // is not the same as finding no listener at all: the schema change may be
-    // half applied, so this must not send the user off to start a second loop.
     const abandon = (): void => {
       if (settled) return
       settled = true

@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { VercelBlobStorageProvider, vercelBlobStorage } from '../src/index.js'
 import type { VercelBlobStorageConfig } from '../src/index.js'
 
-// Mirrors @vercel/blob's real BlobNotFoundError shape (extends BlobError)
 const { BlobNotFoundError } = vi.hoisted(() => {
   class BlobNotFoundError extends Error {
     constructor() {
@@ -13,7 +12,6 @@ const { BlobNotFoundError } = vi.hoisted(() => {
   return { BlobNotFoundError }
 })
 
-// Mock Vercel Blob SDK
 vi.mock('@vercel/blob', () => ({
   put: vi.fn(),
   del: vi.fn(),
@@ -25,14 +23,12 @@ vi.mock('@vercel/blob', () => ({
   BlobNotFoundError,
 }))
 
-// Mock crypto for deterministic filename testing
 vi.mock('node:crypto', () => ({
   randomBytes: vi.fn((size: number) => ({
-    toString: () => 'a'.repeat(size * 2), // Hex string is 2x the byte length
+    toString: () => 'a'.repeat(size * 2),
   })),
 }))
 
-// Mock Date.now for predictable timestamps
 const MOCK_TIMESTAMP = 1234567890000
 vi.spyOn(Date, 'now').mockReturnValue(MOCK_TIMESTAMP)
 
@@ -56,7 +52,6 @@ describe('VercelBlobStorageProvider', () => {
   beforeEach(async () => {
     vi.clearAllMocks()
 
-    // Import mocked modules
     const vercelBlob = await import('@vercel/blob')
     put = vercelBlob.put as ReturnType<typeof vi.fn>
     del = vercelBlob.del as ReturnType<typeof vi.fn>
@@ -65,7 +60,6 @@ describe('VercelBlobStorageProvider', () => {
     issueSignedToken = vercelBlob.issueSignedToken as ReturnType<typeof vi.fn>
     presignUrl = vercelBlob.presignUrl as ReturnType<typeof vi.fn>
 
-    // Default mock implementations
     put.mockResolvedValue({
       url: 'https://blob.vercel-storage.com/test-file.txt',
       downloadUrl: 'https://blob.vercel-storage.com/test-file.txt?download=1',
@@ -137,8 +131,6 @@ describe('VercelBlobStorageProvider', () => {
     it('should not throw when no static token is configured (OIDC auth)', () => {
       delete process.env.BLOB_READ_WRITE_TOKEN
 
-      // With Vercel OIDC auth there is no static token — the SDK resolves
-      // credentials at call time from VERCEL_OIDC_TOKEN + storeId/BLOB_STORE_ID.
       const config: VercelBlobStorageConfig = {
         type: 'vercel-blob',
         storeId: 'store_abc123',
@@ -154,8 +146,6 @@ describe('VercelBlobStorageProvider', () => {
         type: 'vercel-blob',
       }
 
-      // Credential resolution is delegated to the SDK, which throws its own
-      // descriptive error at call time if nothing is available.
       expect(() => new VercelBlobStorageProvider(config)).not.toThrow()
     })
   })

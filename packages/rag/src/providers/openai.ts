@@ -12,8 +12,6 @@ export const OPENAI_MODEL_DIMENSIONS: ReadonlyMap<OpenAIEmbeddingModel | string,
   ['text-embedding-ada-002', 1536],
 ])
 
-// `openai` is an optional peer dependency (see package.json) — a static import
-// would break apps that don't install it.
 async function getOpenAI() {
   try {
     const module = await import('openai')
@@ -26,8 +24,6 @@ async function getOpenAI() {
   }
 }
 
-// Mirrors the shape of `openai`'s embeddings client so this file doesn't need to
-// import types from the (optional) `openai` package.
 type OpenAIClient = {
   embeddings: {
     create: (params: {

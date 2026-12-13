@@ -47,8 +47,6 @@ export function readAddOutcome(result: unknown): { ok: boolean; error?: string }
       error: typeof record.error === 'string' ? record.error : undefined,
     }
   }
-  // An unrecognised shape is a failure, so an edge is never reported as added
-  // on an odd result.
   return { ok: false }
 }
 
@@ -102,11 +100,6 @@ export function RelationshipLinkControl({
     reloadOnOpen: true,
   })
 
-  // The popover stays open until the create succeeds, so its items keep taking
-  // clicks while one is in flight. `pending` is state and does not settle
-  // before the next click's handler runs, so the guard reads a ref: without it
-  // a second click sends a second create, and a junction with no unique pair
-  // index stores the edge twice.
   const inFlight = React.useRef(false)
 
   const link = async (targetId: string) => {

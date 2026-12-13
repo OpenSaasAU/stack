@@ -27,12 +27,10 @@ describe('chunkText', () => {
 
       expect(chunks.length).toBeGreaterThan(1)
 
-      // Check that chunks have some overlap
       for (let i = 1; i < chunks.length; i++) {
         const prevChunk = chunks[i - 1].text
         const currChunk = chunks[i].text
         const overlap = prevChunk.slice(-5)
-        // Overlap might not be exact due to sentence boundaries
         expect(currChunk).toContain(overlap.trim().split(' ')[0])
       }
     })
@@ -75,10 +73,37 @@ describe('chunkText', () => {
 
       expect(chunks.length).toBeGreaterThan(1)
 
-      // Each chunk should end with sentence punctuation
       for (const chunk of chunks) {
         expect(chunk.text.trim()).toMatch(/[.!?]$/)
       }
+    })
+
+    it('keeps an unterminated trailing sentence', () => {
+      const text = 'First sentence. Second without a stop'
+      const chunks = chunkText(text, { strategy: 'sentence', chunkSize: 20, chunkOverlap: 0 })
+      const joined = chunks.map((chunk) => chunk.text).join(' ')
+
+      expect(joined).toContain('First sentence.')
+      expect(joined).toContain('Second without a stop')
+    })
+
+    it('does not add a chunk for trailing whitespace', () => {
+      const chunks = chunkText('One. Two.  \n', {
+        strategy: 'sentence',
+        chunkSize: 1000,
+        chunkOverlap: 0,
+      })
+
+      expect(chunks).toHaveLength(1)
+      expect(chunks[0].text.trim()).toBe('One. Two.')
+    })
+
+    it('chunks unpunctuated input', () => {
+      const text = 'line one\nline two\nline three'
+      const chunks = chunkText(text, { strategy: 'sentence', chunkSize: 1000, chunkOverlap: 0 })
+
+      expect(chunks.length).toBeGreaterThanOrEqual(1)
+      expect(chunks.map((chunk) => chunk.text).join('')).toContain(text)
     })
 
     it('should handle text with no sentences', () => {
@@ -105,21 +130,19 @@ describe('chunkText', () => {
 
       expect(chunks.length).toBeGreaterThan(1)
 
-      // Check fixed size (except possibly last chunk)
       for (let i = 0; i < chunks.length - 1; i++) {
         expect(chunks[i].text.length).toBe(30)
       }
 
-      // Check overlap
       for (let i = 1; i < chunks.length; i++) {
         const prevChunk = chunks[i - 1]
         const currChunk = chunks[i]
-        expect(currChunk.start).toBe(prevChunk.start + 20) // step = chunkSize - overlap
+        expect(currChunk.start).toBe(prevChunk.start + 20)
       }
     })
 
     it('should skip empty chunks', () => {
-      const text = '   ' // Just whitespace
+      const text = '   '
       const chunks = chunkText(text, {
         strategy: 'sliding-window',
         chunkSize: 10,
@@ -132,7 +155,7 @@ describe('chunkText', () => {
 
   describe('token-aware strategy', () => {
     it('should estimate token limits', () => {
-      const text = 'A'.repeat(400) // ~100 tokens at 4 chars/token
+      const text = 'A'.repeat(400)
       const chunks = chunkText(text, {
         strategy: 'token-aware',
         tokenLimit: 50,
@@ -141,7 +164,6 @@ describe('chunkText', () => {
 
       expect(chunks.length).toBeGreaterThanOrEqual(2)
 
-      // Each chunk should be roughly under token limit * 4 chars
       for (const chunk of chunks) {
         expect(chunk.text.length).toBeLessThanOrEqual(50 * 4)
       }
@@ -186,7 +208,6 @@ describe('estimateTokenCount', () => {
     const text = 'Hello world'
     const count = estimateTokenCount(text)
 
-    // "Hello world" is 11 chars / 4 = ~3 tokens
     expect(count).toBe(3)
   })
 
@@ -198,7 +219,7 @@ describe('estimateTokenCount', () => {
     const text = 'A'.repeat(1000)
     const count = estimateTokenCount(text)
 
-    expect(count).toBe(250) // 1000 / 4
+    expect(count).toBe(250)
   })
 })
 

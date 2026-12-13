@@ -563,10 +563,6 @@ interface BoundVocabulary {
   readonly invalidate: () => void
 }
 
-/**
- * {@link sessionVocabularyQuestions} bound to `context`, kept per list until
- * `invalidate` is called, so each answer is asked at most once in between.
- */
 function bindSessionVocabulary(context: AccessContext, config: OpenSaasConfig): BoundVocabulary {
   const memo = new Map<string, SessionVocabularyQuestions | null>()
   return {

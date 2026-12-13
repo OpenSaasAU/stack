@@ -55,7 +55,6 @@ export type EmittedContract = {
  */
 export class RelationGraphDivergenceError extends Error {
   constructor(
-    /** `Model.relation`, or `Model` when the model itself is missing. */
     readonly at: string,
     detail: string,
   ) {

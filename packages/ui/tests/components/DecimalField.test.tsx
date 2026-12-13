@@ -79,10 +79,7 @@ describe('DecimalField', () => {
       await user.type(input, 'abc')
 
       expect(screen.getByText('Price must be a decimal value')).toBeInTheDocument()
-      // The last valid value stays committed — a partial invalid edit never
-      // clobbers it with an unparseable value.
       expect(onChange).toHaveBeenLastCalledWith('12.5')
-      // The input itself still shows what was actually typed.
       expect(input).toHaveValue('12.5abc')
     })
 

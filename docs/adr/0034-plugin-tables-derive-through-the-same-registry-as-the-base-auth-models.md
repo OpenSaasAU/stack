@@ -29,3 +29,7 @@ Concretely:
 See issue #992 for the full triage history, including the confirmed orphaning and the correction that bidirectional refs were viable all along.
 
 Because plugin tables derive through this same registry and scalar-field-derivation pass, they are also in scope for ADR-0036's credential field read-deny — see that ADR (as amended by issue #1014) for the plugin-table credential set and the `credentialFields` seam.
+
+## Amendment: a plugin table's lone `createdAt` is derived
+
+The "Out of scope" bullet above no longer holds. `deriveAuthLists` sets `db.timestamps` only on a model that declares both `createdAt` and `updatedAt` upstream (`hasSymmetricTimestamps`), because `db.timestamps` always emits both columns. A plugin table that declares only `createdAt`, such as the MCP plugin's `oauthAccessToken`, `oauthRefreshToken` and `oauthClientResource`, keeps it in the ordinary field-derivation pass: it becomes a `timestamp()` column, non-nullable because better-auth marks it required, with no stack-maintained default. Dropping it crashed better-auth's own writes, which set the column. A seed that inserts such a row outside better-auth must supply `createdAt`. See ADR-0099.

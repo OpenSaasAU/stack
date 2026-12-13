@@ -18,14 +18,6 @@ const DEFAULT_MODEL_NAMES = {
   rateLimit: 'RateLimit',
 } as const
 
-/**
- * `tableName` defaults to today's behaviour when not explicitly set: it
- * follows `modelName` when that differs from the better-auth default (so a
- * renamed list still pins its table via `db.map`), otherwise it stays unset.
- * An explicit `tableName` is independent of `modelName` — it lets a renamed
- * list key adopt a differently-named live table (e.g. better-auth's own
- * default lowercase table names).
- */
 function normalizeModelConfig(
   config: AuthModelConfig | undefined,
   defaultModelName: string,
@@ -138,7 +130,7 @@ export function normalizeAuthConfig(config: AuthConfig): NormalizedAuthConfig {
 
   const session = {
     expiresIn: config.session?.expiresIn || 604800,
-    updateAge: config.session?.updateAge ?? 86400, // matches better-auth's own default
+    updateAge: config.session?.updateAge ?? 86400,
   }
 
   const sessionFields = config.sessionFields || ['userId', 'email', 'name']

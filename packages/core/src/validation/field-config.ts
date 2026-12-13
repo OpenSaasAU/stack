@@ -24,10 +24,6 @@ export interface FieldConfigValidationError {
   message: string
 }
 
-/**
- * Describe a field for an error message. Falls back to a literal when a
- * `type`-less value slips through (e.g. a malformed third-party field).
- */
 function describeFieldType(field: FieldConfig): string {
   return typeof field.type === 'string' && field.type.length > 0 ? field.type : 'unknown'
 }

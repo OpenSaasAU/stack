@@ -10,7 +10,6 @@ import { AdminUI } from '../../src/components/AdminUI.js'
 import { SingletonView } from '../../src/components/SingletonView.js'
 import { ListView } from '../../src/components/ListView.js'
 
-// Mock Next.js navigation — the form/table client components call useRouter().
 const mockPush = vi.fn()
 const mockRefresh = vi.fn()
 vi.mock('next/navigation.js', () => ({
@@ -18,7 +17,6 @@ vi.mock('next/navigation.js', () => ({
   usePathname: () => '/admin/post',
 }))
 
-// next/link renders an anchor; happy-dom can render it directly.
 vi.mock('next/link.js', () => ({
   default: ({ children, href }: { children: React.ReactNode; href: string }) => (
     <a href={href}>{children}</a>
@@ -27,12 +25,6 @@ vi.mock('next/link.js', () => ({
 
 const BOOT = 120_000
 
-/**
- * A config with one singleton list (Settings) and one ordinary list (Post).
- * Built with the real `list()` + field builders so the components see the
- * same field shapes they would in a real app, and real operation access so
- * the secured surface's own `get()` resolves rather than being stubbed.
- */
 const config: OpenSaasConfig = {
   db: { provider: 'postgresql' },
   lists: {
@@ -50,12 +42,7 @@ const config: OpenSaasConfig = {
 
 const noopServerAction = vi.fn(async () => ({ success: true }))
 
-// React represents `<Component />` as an element whose `.type` is the component
-// function. The router picks the component but does not await it (nested server
-// components resolve during streaming, not in this unit), so we assert the
-// branch by inspecting which component AdminUI chose for the bare [list] route.
 function routedContent(tree: React.ReactNode): React.ReactElement {
-  // AdminUI returns <> {style?} <AdminShell>{content}</AdminShell> </>
   const fragment = tree as React.ReactElement<{ children: React.ReactNode }>
   const children = React.Children.toArray(fragment.props.children)
   const shell = children.find(
@@ -63,8 +50,6 @@ function routedContent(tree: React.ReactNode): React.ReactElement {
       React.isValidElement(child) && child.type === AdminShell,
   )
   if (!shell) throw new Error('AdminShell not found')
-  // The shell wraps the routed content in a <Suspense> skeleton boundary; unwrap it
-  // to reach the routed screen component the router selected.
   const boundary = shell.props.children as React.ReactElement<{ children: React.ReactNode }>
   if (React.isValidElement(boundary) && boundary.type === React.Suspense) {
     return boundary.props.children as React.ReactElement
@@ -121,11 +106,9 @@ describe('AdminUI singleton routing', () => {
         })
         render(element)
 
-        // Editor header + the record's value rendered in a field input.
         expect(screen.getByText('Edit Settings')).toBeInTheDocument()
         expect(screen.getByDisplayValue('My Site')).toBeInTheDocument()
 
-        // Save button (edit form), not a list-table "Create" affordance.
         expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
         expect(screen.queryByText('Create Settings')).not.toBeInTheDocument()
       } finally {
@@ -138,8 +121,6 @@ describe('AdminUI singleton routing', () => {
   it(
     'renders a create-on-save form for an autoCreate:false singleton with no row',
     async () => {
-      // autoCreate:false + no row → get() returns null. query+create are allowed,
-      // so the editor must offer a create-on-first-save form (mode="create").
       const autoCreateFalseConfig: OpenSaasConfig = {
         db: { provider: 'postgresql' },
         lists: {
@@ -171,11 +152,9 @@ describe('AdminUI singleton routing', () => {
         })
         render(element)
 
-        // Create header + the create affordance ("Create" submit button), not an edit form.
         expect(screen.getByText('Create Settings')).toBeInTheDocument()
         expect(screen.getByRole('button', { name: 'Create' })).toBeInTheDocument()
         expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
-        // An empty field input is rendered (no display value yet).
         expect(screen.getByText('Site Name')).toBeInTheDocument()
       } finally {
         await harness.close()
@@ -266,9 +245,6 @@ describe('AdminUI singleton routing', () => {
   it(
     'renders a friendly message (not an editable form) for a read-denied singleton',
     async () => {
-      // query denied → get() returns null. A null is indistinguishable from an
-      // empty autoCreate:false singleton, so the editor disambiguates via access
-      // and must NOT show an editable/create form.
       const readDeniedConfig: OpenSaasConfig = {
         db: { provider: 'postgresql' },
         lists: {
@@ -300,7 +276,6 @@ describe('AdminUI singleton routing', () => {
         })
         render(element)
 
-        // Friendly no-access message, no form affordances at all.
         expect(screen.getByText("You don't have access to Settings.")).toBeInTheDocument()
         expect(screen.queryByRole('button', { name: 'Create' })).not.toBeInTheDocument()
         expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
@@ -316,8 +291,6 @@ describe('AdminUI singleton routing', () => {
   it(
     'renders a "no record yet" message when create is denied (no editable form)',
     async () => {
-      // autoCreate:false + no row, query allowed but create denied → cannot offer
-      // a create form; show a friendly "no record yet" message instead.
       const createDeniedConfig: OpenSaasConfig = {
         db: { provider: 'postgresql' },
         lists: {
@@ -388,12 +361,10 @@ describe('AdminUI singleton routing', () => {
         await database.close()
       }
 
-      // The list table renders rows + the "Create" affordance.
       expect(screen.getByText('First Post')).toBeInTheDocument()
       expect(screen.getByText('Second Post')).toBeInTheDocument()
       expect(screen.getByText('Create Post')).toBeInTheDocument()
 
-      // It is NOT the singleton editor.
       expect(screen.queryByText('Edit Post')).not.toBeInTheDocument()
     },
     BOOT,

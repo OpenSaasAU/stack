@@ -21,8 +21,6 @@ const asSelector = (className: string) =>
 const selectorPattern = (className: string) =>
   new RegExp(`${asSelector(className).replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}(?![\\w-])`)
 
-// An app with no Tailwind of its own gets only `@opensaas/stack-ui/styles`: a
-// class missing from it does nothing there, silently.
 describe('the prebuilt stylesheet', () => {
   it('finds the responsive classes to check', () => {
     expect(responsiveClasses).toEqual(

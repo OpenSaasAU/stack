@@ -4,10 +4,6 @@ import { userEvent } from 'vitest/browser'
 import { ThemeToggle } from '../../../src/components/ThemeToggle.js'
 import { THEME_STORAGE_KEY, themeInitScript } from '../../../src/lib/theme-mode.js'
 
-// External behaviour only: the `data-theme` attribute on the document root, the
-// `localStorage` entry, and restore-on-mount. Never the component's internal
-// state or DOM structure.
-
 const root = document.documentElement
 
 function reset() {
@@ -24,7 +20,6 @@ describe('ThemeToggle (Browser)', () => {
 
   it('starts in system mode with no data-theme attribute when nothing is stored', async () => {
     render(<ThemeToggle />)
-    // Wait for the restore-on-mount effect to run.
     await waitFor(() => expect(screen.getByRole('button')).toBeInTheDocument())
     expect(root.hasAttribute('data-theme')).toBe(false)
   })
@@ -33,13 +28,13 @@ describe('ThemeToggle (Browser)', () => {
     render(<ThemeToggle />)
     const button = screen.getByRole('button')
 
-    await userEvent.click(button) // system → light
+    await userEvent.click(button)
     expect(root.getAttribute('data-theme')).toBe('light')
 
-    await userEvent.click(button) // light → dark
+    await userEvent.click(button)
     expect(root.getAttribute('data-theme')).toBe('dark')
 
-    await userEvent.click(button) // dark → system
+    await userEvent.click(button)
     expect(root.hasAttribute('data-theme')).toBe(false)
   })
 
@@ -47,13 +42,13 @@ describe('ThemeToggle (Browser)', () => {
     render(<ThemeToggle />)
     const button = screen.getByRole('button')
 
-    await userEvent.click(button) // → light
+    await userEvent.click(button)
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('light')
 
-    await userEvent.click(button) // → dark
+    await userEvent.click(button)
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark')
 
-    await userEvent.click(button) // → system
+    await userEvent.click(button)
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('system')
   })
 
@@ -64,7 +59,6 @@ describe('ThemeToggle (Browser)', () => {
   })
 
   it('restore-on-mount reconciles a stale attribute back to the stored choice', async () => {
-    // Simulate a wrong scheme painted before hydration.
     root.setAttribute('data-theme', 'dark')
     localStorage.setItem(THEME_STORAGE_KEY, 'light')
     render(<ThemeToggle />)
@@ -73,7 +67,6 @@ describe('ThemeToggle (Browser)', () => {
 
   it('inline init script pins the stored scheme before hydration (flash prevention)', () => {
     localStorage.setItem(THEME_STORAGE_KEY, 'dark')
-    // Executing the script tag synchronously mirrors first-paint in <head>.
     const el = document.createElement('script')
     el.textContent = themeInitScript
     document.head.appendChild(el)
@@ -82,7 +75,7 @@ describe('ThemeToggle (Browser)', () => {
   })
 
   it('inline init script leaves the attribute absent for system (no stored choice)', () => {
-    root.setAttribute('data-theme', 'dark') // stale value from a prior visitor
+    root.setAttribute('data-theme', 'dark')
     const el = document.createElement('script')
     el.textContent = themeInitScript
     document.head.appendChild(el)

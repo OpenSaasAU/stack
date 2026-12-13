@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
-import type { SqlExecutionPlan } from '@prisma/orm-postgres/relational-core'
+import type { SqlExecutionPlan } from '@prisma/orm-family-sql/relational-core'
 import type { SqlMiddleware } from '@prisma/orm-postgres/family-runtime'
 import type { OpenSaasConfig } from '../config/types.js'
 import { TransactionRolledBackError } from '../context/index.js'

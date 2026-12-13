@@ -17,7 +17,6 @@ function config(): OpenSaasConfig {
         fields: {
           name: text(),
           posts: relationship({ ref: 'Post.author', many: true }),
-          // A back-reference that cannot be cleared leaves no edge to write.
           drafts: relationship({ ref: 'Draft.owner', many: true }),
         },
       },
@@ -30,8 +29,6 @@ function config(): OpenSaasConfig {
           owner: relationship({ ref: 'User.drafts', db: { isNullable: false } }),
         },
       },
-      // An edge across an explicit junction: its rows are created and deleted
-      // under the junction's own access, never written by an update.
       Article: {
         fields: { title: text(), tags: relationship({ ref: 'ArticleTag.article', many: true }) },
       },
@@ -73,9 +70,6 @@ describe('resolveToManyEdgePlan (ADR-0050)', () => {
     })
     expect(resolveToManyEdgePlan(withRequiredFk, 'User', 'posts')).toBeNull()
 
-    // `RelationshipField` declares no `validation`, but a config can still
-    // carry it through the builder's spread — and an author who wrote it means
-    // the link is not the form's to clear.
     const withRequiredValidation = config()
     withRequiredValidation.lists.Post.fields.author = {
       ...relationship({ ref: 'User.posts' }),

@@ -1,6 +1,6 @@
 {
   "name": "@opensaas/stack-rag",
-  "version": "0.44.0-alpha.7",
+  "version": "0.44.0-alpha.16",
   "description": "RAG and AI embeddings integration for OpenSaas Stack",
   "type": "module",
   "engines": {
@@ -77,13 +77,17 @@
   "peerDependencies": {
     "@opensaas/stack-core": "workspace:^",
     "@opensaas/stack-ui": "workspace:^",
-    "@prisma/orm-extension-pgvector": "8.0.0-rc.23",
+    "@prisma/orm-extension-pgvector": "8.0.0-rc.28",
+    "ai": "^7.0.0",
     "openai": "^6.8.0 || ^7.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "peerDependenciesMeta": {
     "@opensaas/stack-ui": {
+      "optional": true
+    },
+    "ai": {
       "optional": true
     },
     "openai": {
@@ -102,19 +106,20 @@
   "devDependencies": {
     "@opensaas/stack-core": "workspace:*",
     "@opensaas/stack-ui": "workspace:*",
-    "@prisma/orm-extension-pgvector": "8.0.0-rc.23",
+    "@prisma/orm-extension-pgvector": "8.0.0-rc.28",
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.3.0",
     "@typescript/native": "npm:typescript@^7.0.2",
-    "@vitest/coverage-v8": "5.1.1",
-    "@vitest/ui": "5.1.1",
+    "@vitest/coverage-v8": "5.1.2",
+    "@vitest/ui": "5.1.2",
+    "ai": "^7.1.1",
     "openai": "^7.53.0",
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   }
 }

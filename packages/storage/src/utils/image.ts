@@ -16,7 +16,6 @@ export async function getImageDimensions(
   }
 }
 
-/** Sharp decoder names with no `mediaType` of their own in this sharp version. */
 const SHARP_FORMAT_MIME_TYPES: Record<string, string> = {
   jpeg: 'image/jpeg',
   png: 'image/png',

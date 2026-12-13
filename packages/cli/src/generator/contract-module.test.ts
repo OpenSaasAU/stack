@@ -46,7 +46,8 @@ describe('renderContractModule partial indexes', () => {
     const out = renderContractModule(model(`"name" <> ''`))
     expect(out).toContain('unique: true')
     expect(out).toContain('where: sql(')
-    expect(out).toContain('import { defineContract, sql } from')
+    expect(out).toContain('import { defineContract, postgres15, postgresDriver, sql } from')
+    expect(out).toContain('requiredCapabilities: [...postgres15, ...postgresDriver]')
     expect(out).toMatch(/uniques: \[\],/)
   })
 

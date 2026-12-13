@@ -73,4 +73,4 @@ Actions that keep calling `auth.api.*` directly are not rate limited.
 
 ## Amendment: client IP for rate limiting
 
-The limiter keys on the client IP and the stack does not choose its source. A rotating `X-Forwarded-For` from an untrusted position gets a fresh bucket per request, and with no header every client shares one per-path bucket. The with-auth template carries a commented `betterAuthOptions.advanced.ipAddress` block naming the trusted header, which must match the deployment. `DISABLE_RATE_LIMITING` is ignored when `NODE_ENV` is `production`.
+The limiter keys on the client IP and the stack does not choose its source. A rotating `X-Forwarded-For` from an untrusted position gets a fresh bucket per request, and with no header every client shares one per-path bucket. A deployment sets the trusted header with `betterAuthOptions.advanced.ipAddress` (see `docs/content/reference/auth.md`); it must match the proxy in front of the app. `DISABLE_RATE_LIMITING` is ignored when `NODE_ENV` is `production`.

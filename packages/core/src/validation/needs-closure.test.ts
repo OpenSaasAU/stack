@@ -4,12 +4,6 @@ import { text, integer, relationship, virtual } from '../fields/index.js'
 import { deriveDependencyTable, nestedSetOf } from '../contract/dependencies.js'
 import { findChainedNeeds, validateNeedsDeclarations } from './needs-closure.js'
 
-/**
- * `needs` as the generator sees it (ADR-0025, ADR-0051): what a declaration
- * may name, what it may not, and what the emitted one-hop table holds for the
- * shapes a closure used to refuse.
- */
-
 function buildTestConfig() {
   return config({
     db: { provider: 'postgresql' },
@@ -47,9 +41,6 @@ function buildTestConfig() {
 describe('needs — generate-time validation (ADR-0025)', () => {
   it('accepts a `needs` entry naming a stored column on the same list (ADR-0051)', async () => {
     const testConfig = await buildTestConfig()
-    // Reach in the way an un-typed (plain JS) config author might — the type
-    // constraint only helps when the list is annotated with its generated
-    // `Lists.X.TypeInfo`.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     ;(testConfig.lists.LineItem.fields.summary as any).needs = ['price']
 
@@ -114,10 +105,6 @@ describe('needs — generate-time validation (ADR-0025)', () => {
   })
 
   it('resolves a long needs chain into one-hop sets rather than a closure', async () => {
-    // A straight-line chain of 6 lists, each needing the next. Under a
-    // transitive closure this was deeper than READ_INCLUDE_MAX_DEPTH and
-    // refused; the set is one hop, so each list simply names its own
-    // neighbour and generation has nothing to refuse (ADR-0051).
     const listNames = ['List0', 'List1', 'List2', 'List3', 'List4', 'List5', 'List6']
     const lists: Record<string, ReturnType<typeof list>> = {}
     for (let i = 0; i < listNames.length; i++) {
@@ -190,14 +177,10 @@ describe('needs — generate-time validation (ADR-0025)', () => {
   })
 
   it('handles the edges of declaration resolution without crashing: a fieldless list, an unresolvable ref, a needs entry naming a non-relationship field, one naming a field that does not exist at all, and two needs entries', async () => {
-    // Raw config objects (not the `list()` builder) so a list can legitimately
-    // have no `fields` key at all — both validators must skip it rather than
-    // crash on `listConfig.fields`.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const edgeConfig: any = {
       db: { provider: 'postgresql' },
       lists: {
-        // No `fields` at all.
         Empty: {},
         Tag: { fields: { name: { type: 'text' } } },
         LineItem: {
@@ -208,9 +191,7 @@ describe('needs — generate-time validation (ADR-0025)', () => {
         },
         Dangling: {
           fields: {
-            // Resolves to a real list that has no fields (closure bottoms out at 0).
             target: { type: 'relationship', ref: 'Empty.field' },
-            // Does not resolve to any list at all.
             dangling: { type: 'relationship', ref: 'DoesNotExist.field' },
             computed: {
               type: 'virtual',
@@ -224,20 +205,16 @@ describe('needs — generate-time validation (ADR-0025)', () => {
             lineItems: { type: 'relationship', ref: 'LineItem.order' },
             tag: { type: 'relationship', ref: 'Tag' },
             price: { type: 'text' },
-            // Both dependencies resolve to a 0-deep closure — the second
-            // does not exceed the first's recorded depth.
             multi: {
               type: 'virtual',
               needs: ['tag', 'lineItems'],
               hooks: { resolveOutput: () => 'x' },
             },
-            // Names a real, non-relationship field.
             usesNonRelation: {
               type: 'virtual',
               needs: ['price'],
               hooks: { resolveOutput: () => 'x' },
             },
-            // Names a field that does not exist on this list at all.
             typo: {
               type: 'virtual',
               needs: ['nonexistentField'],
@@ -252,13 +229,10 @@ describe('needs — generate-time validation (ADR-0025)', () => {
     expect(() => deriveDependencyTable(edgeConfig)).not.toThrow()
 
     const declErrors = validateNeedsDeclarations(edgeConfig)
-    // A stored column is a legitimate dependency (ADR-0051).
     expect(declErrors.some((e) => e.fieldKey === 'usesNonRelation')).toBe(false)
     const typoError = declErrors.find((e) => e.fieldKey === 'typo')
     expect(typoError?.message).toContain('has no field named')
 
-    // An entry naming a field the list does not have contributes nothing to
-    // the set rather than putting a phantom key in it.
     const table = deriveDependencyTable(edgeConfig)
     expect(table.Order.fields.typo).toEqual({ columns: [], relations: [] })
     expect(table.Order.fields.usesNonRelation).toEqual({ columns: ['price'], relations: [] })

@@ -48,9 +48,7 @@ export function handOffStatus(listKey: string, text: string): void {
   pending.add(storageKey)
   try {
     window.sessionStorage.setItem(storageKey, JSON.stringify({ text, at: Date.now() }))
-  } catch {
-    // Storage unavailable: the list shows no confirmation.
-  }
+  } catch {}
 }
 
 export function clearAllBulkStatuses(): void {
@@ -62,9 +60,7 @@ export function clearAllBulkStatuses(): void {
       if (key !== null && key.startsWith(KEY_PREFIX)) keys.push(key)
     }
     for (const key of keys) window.sessionStorage.removeItem(key)
-  } catch {
-    // Storage unavailable: nothing was persisted.
-  }
+  } catch {}
 }
 
 export function useBulkStatus(listKey: string, resetKey?: string): BulkStatus {
@@ -76,7 +72,6 @@ export function useBulkStatus(listKey: string, resetKey?: string): BulkStatus {
     if (taken.current?.key !== storageKey) {
       taken.current = { key: storageKey, text: takeHandoff(storageKey) }
     }
-    // Reading sessionStorage must wait for the client to avoid a hydration mismatch.
 
     setLocal(taken.current.text)
   }, [storageKey])
@@ -96,21 +91,16 @@ export function useBulkStatus(listKey: string, resetKey?: string): BulkStatus {
     pending.delete(storageKey)
     try {
       window.sessionStorage.removeItem(storageKey)
-    } catch {
-      // Storage unavailable: nothing to remove.
-    }
+    } catch {}
   }, [resetKey, storageKey])
 
   React.useEffect(
     () => () => {
-      // A remount takes the entry in the same commit, before this runs.
       setTimeout(() => {
         pending.delete(storageKey)
         try {
           window.sessionStorage.removeItem(storageKey)
-        } catch {
-          // Storage unavailable: nothing to remove.
-        }
+        } catch {}
       }, 0)
     },
     [storageKey],
@@ -123,9 +113,7 @@ export function useBulkStatus(listKey: string, resetKey?: string): BulkStatus {
       pending.add(storageKey)
       try {
         window.sessionStorage.setItem(storageKey, JSON.stringify({ text: value, at: Date.now() }))
-      } catch {
-        // Storage unavailable: the report shows without surviving a remount.
-      }
+      } catch {}
     },
     [storageKey],
   )
@@ -135,9 +123,7 @@ export function useBulkStatus(listKey: string, resetKey?: string): BulkStatus {
     pending.delete(storageKey)
     try {
       window.sessionStorage.removeItem(storageKey)
-    } catch {
-      // Storage unavailable: nothing to remove.
-    }
+    } catch {}
   }, [storageKey])
 
   const keepThroughNextReset = React.useCallback(() => {

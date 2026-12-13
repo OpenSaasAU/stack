@@ -90,17 +90,14 @@ describe('Lists Namespace Generator', () => {
 
       const lists = generateListsNamespace(config, deriveDependencyTable(config))
 
-      // Check all three lists are present
       expect(lists).toContain('export type User')
       expect(lists).toContain('export type Post')
       expect(lists).toContain('export type Comment')
 
-      // Check all three namespaces
       expect(lists).toContain('namespace User {')
       expect(lists).toContain('namespace Post {')
       expect(lists).toContain('namespace Comment {')
 
-      // Check TypeInfo for each
       expect(lists).toContain("key: 'User'")
       expect(lists).toContain("key: 'Post'")
       expect(lists).toContain("key: 'Comment'")
@@ -147,13 +144,10 @@ describe('Lists Namespace Generator', () => {
 
       const lists = generateListsNamespace(config, deriveDependencyTable(config))
 
-      // Check ListConfig import
       expect(lists).toContain("import('@opensaas/stack-core').ListConfig")
 
-      // Check Item import (explicit `.ts` extension — ADR-0008)
       expect(lists).toContain("import('./types.ts').User")
 
-      // Check Prisma imports (explicit `.ts` extension — ADR-0008)
       expect(lists).toContain("import('./types.ts').UserCreateInput")
       expect(lists).toContain("import('./types.ts').UserUpdateInput")
     })
@@ -174,7 +168,6 @@ describe('Lists Namespace Generator', () => {
 
       const lists = generateListsNamespace(config, deriveDependencyTable(config))
 
-      // Verify TypeInfo structure
       expect(lists).toContain('export type TypeInfo = {')
       expect(lists).toContain("key: 'Post'")
       expect(lists).toContain('item: Item')
@@ -206,11 +199,9 @@ describe('Lists Namespace Generator', () => {
 
       const lists = generateListsNamespace(config, deriveDependencyTable(config))
 
-      // Both lists should be generated
       expect(lists).toContain('export type User')
       expect(lists).toContain('export type Post')
 
-      // Prisma input types should still reference correct types
       expect(lists).toContain("import('./types.ts').UserCreateInput")
       expect(lists).toContain("import('./types.ts').PostCreateInput")
       expect(lists).toContain("import('./types.ts').UserUpdateInput")
@@ -235,7 +226,6 @@ describe('Lists Namespace Generator', () => {
 
       const lists = generateListsNamespace(config, deriveDependencyTable(config))
 
-      // TypeInfo should be generated regardless of field types
       expect(lists).toContain('export type Product')
       expect(lists).toContain('namespace Product {')
       expect(lists).toContain('export type TypeInfo')
@@ -259,7 +249,6 @@ describe('Lists Namespace Generator', () => {
 
       const lists = generateListsNamespace(config, deriveDependencyTable(config))
 
-      // Should have closing brace for namespace
       expect(lists).toMatch(/}\s*$/)
     })
 
@@ -273,7 +262,6 @@ describe('Lists Namespace Generator', () => {
 
       const lists = generateListsNamespace(config, deriveDependencyTable(config))
 
-      // Should still have namespace declaration
       expect(lists).toContain('export declare namespace Lists {')
       expect(lists).toContain('}')
       expect(lists).toContain('/**')
@@ -295,7 +283,6 @@ describe('Lists Namespace Generator', () => {
 
       const lists = generateListsNamespace(config, deriveDependencyTable(config))
 
-      // Check indentation consistency
       expect(lists).toContain('  export type Post')
       expect(lists).toContain('  namespace Post {')
       expect(lists).toContain('    export type Item')
@@ -328,7 +315,6 @@ describe('Lists Namespace Generator', () => {
 
       const lists = generateListsNamespace(config, deriveDependencyTable(config))
 
-      // Should preserve exact casing from config
       expect(lists).toContain('export type BlogPost')
       expect(lists).toContain('export type APIKey')
       expect(lists).toContain('namespace BlogPost {')
@@ -355,7 +341,6 @@ describe('Lists Namespace Generator', () => {
 
       const lists = generateListsNamespace(config, deriveDependencyTable(config))
 
-      // Verify the List type uses ListConfig with TypeInfo
       expect(lists).toContain(
         "export type Post = import('@opensaas/stack-core').ListConfig<Lists.Post.TypeInfo>",
       )
@@ -383,8 +368,6 @@ describe('Lists Namespace Generator', () => {
 
       const lists = generateListsNamespace(config, deriveDependencyTable(config))
 
-      // Each built-in field type resolves from /fields (not the root barrel),
-      // including decimal/calendarDay which were previously missing from the map.
       expect(lists).toContain(
         "name: import('@opensaas/stack-core/fields').TextField<Lists.Thing.TypeInfo, 'name'>",
       )
@@ -400,7 +383,6 @@ describe('Lists Namespace Generator', () => {
       expect(lists).toContain(
         "owner: import('@opensaas/stack-core/fields').RelationshipField<Lists.Thing.TypeInfo, 'owner'>",
       )
-      // No built-in field should fall back to the generic BaseFieldConfig.
       expect(lists).not.toContain('BaseFieldConfig')
     })
 
@@ -410,7 +392,6 @@ describe('Lists Namespace Generator', () => {
         lists: {
           Doc: {
             fields: {
-              // A field type the generator does not map (e.g. a plugin field).
               embedding: { type: 'embedding' } as OpenSaasConfig['lists'][string]['fields'][string],
             },
           },

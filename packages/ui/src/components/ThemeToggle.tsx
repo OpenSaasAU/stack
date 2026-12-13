@@ -34,9 +34,6 @@ const ICONS: Record<ThemeChoice, typeof Sun> = {
   system: Monitor,
 }
 
-// Stable server snapshot: before hydration we can't read localStorage, so the
-// server (and first client paint) assume 'system'. `useSyncExternalStore` then
-// reconciles to the persisted value on the client without a hydration warning.
 const getServerChoice = (): ThemeChoice => 'system'
 
 /**
@@ -51,14 +48,8 @@ const getServerChoice = (): ThemeChoice => 'system'
  * anywhere via the exported component.
  */
 export function ThemeToggle({ className }: ThemeToggleProps) {
-  // Read the persisted choice through an external store so the rendered icon
-  // stays in sync with `localStorage` (this tab and others) without a
-  // setState-in-effect or a hydration mismatch.
   const choice = React.useSyncExternalStore(subscribeThemeChoice, readStoredChoice, getServerChoice)
 
-  // Reconcile the DOM attribute with the current choice. On mount this restores
-  // the persisted scheme (the inline ThemeScript may already have pinned it
-  // before paint); on change it applies the new choice.
   React.useEffect(() => {
     applyThemeChoice(choice)
   }, [choice])

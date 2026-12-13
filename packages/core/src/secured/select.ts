@@ -1,8 +1,3 @@
-// The caller's projection and the engine's widening of it: which field keys a
-// level returns, and which contract columns the query actually asks for. Nothing
-// here imports the ORM — the plan meets a collection in `read.ts`. See ADR-0027,
-// ADR-0041 and ADR-0051.
-
 import type { FieldConfig } from '../config/types.js'
 import { resolveDeclaredDependencies } from '../access/declared-dependencies.js'
 import { classifyRowIndependentRead } from '../access/field-access.js'
@@ -73,7 +68,6 @@ function declaredColumns(member: DeclaredFieldMember): readonly string[] {
   }
 }
 
-/** The contract columns a declared dependency on this member widens the read by. */
 function dependencyColumns(member: ListMember): readonly string[] {
   switch (member.kind) {
     case 'field':
@@ -89,7 +83,6 @@ function dependencyColumns(member: ListMember): readonly string[] {
   }
 }
 
-/** The contract columns `.select()` projects for `member`, or a refusal. */
 function selectedColumns(member: ListMember, ctx: ResolveContext): readonly string[] {
   switch (member.kind) {
     case 'field':
@@ -173,11 +166,6 @@ export async function resolveProjection(
     if (await readsTheRow(included, ctx)) rowDependent = true
   }
 
-  // A declared dependency names a FIELD KEY (`contract/dependencies.ts`), and
-  // a field key is not a contract column: a multi-column field owns several
-  // and a to-one owns its foreign key. Resolved through the same descriptor
-  // the caller's own selection is, so the widening never projects a column
-  // the contract does not have.
   for (const name of resolveDeclaredDependencies(ctx.config, ctx.listName, selected).columns) {
     const member = resolveListMember(ctx.config, ctx.listName, name)
     if (member === undefined) continue

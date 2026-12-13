@@ -4,20 +4,11 @@ import { randomBytes } from 'node:crypto'
 import path from 'node:path'
 import type { StorageProvider, UploadOptions, UploadResult } from '@opensaas/stack-storage'
 
-/**
- * Derives the store ID embedded in a Vercel Blob read-write token
- * (`vercel_blob_rw_<storeId>_<secret>`), the same way `@vercel/blob` derives
- * it internally to build blob URLs. This format is undocumented and not a
- * stable public API — it's parity with the SDK's internal parsing, not a
- * contract Vercel guarantees. Returns `''` if the token doesn't match the
- * expected shape.
- */
 function parseStoreIdFromToken(token: string): string {
   const segments = token.split('_')
   return segments.length >= 4 ? segments[3] : ''
 }
 
-/** Strips the `store_` prefix some store ID values are given with. */
 function normalizeStoreId(storeId: string): string {
   return storeId.startsWith('store_') ? storeId.slice('store_'.length) : storeId
 }
@@ -69,10 +60,6 @@ export class VercelBlobStorageProvider implements StorageProvider {
 
   constructor(config: VercelBlobStorageConfig) {
     this.config = config
-    // Credential resolution is delegated to the @vercel/blob SDK at call time.
-    // Eagerly requiring a static token here would break Vercel OIDC auth, where
-    // no token/BLOB_READ_WRITE_TOKEN exists and the SDK resolves credentials
-    // from VERCEL_OIDC_TOKEN (or the request context) plus storeId/BLOB_STORE_ID.
   }
 
   /**
@@ -220,10 +207,6 @@ export class VercelBlobStorageProvider implements StorageProvider {
   async download(filename: string): Promise<Buffer> {
     const pathname = this.getFullPath(filename)
 
-    // Fetch the blob content through the SDK's authorized read path. This
-    // works for both public and private blobs (private blobs cannot be
-    // read via a plain `fetch(url)`, since the request needs a bearer
-    // token) and resolves `null` for a missing blob instead of throwing.
     const result = await get(pathname, {
       access: this.getAccess(),
       ...this.authOptions(),

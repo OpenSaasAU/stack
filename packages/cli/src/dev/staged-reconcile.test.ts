@@ -69,8 +69,6 @@ describe('the migrations refs the loop owns', () => {
   })
 
   it('leaves a new space’s own ref alone, since the snapshot never knew it', () => {
-    // Taken before the run seeds "pgvector" for the first time — exactly what
-    // `onConfigChange` does, per the comment at its own `snapshotMigrationRefs` call.
     const snapshot = snapshotMigrationRefs(cwd)
 
     const newSpaceRef = path.join(cwd, 'migrations', 'pgvector', 'refs', 'head.json')
@@ -157,8 +155,6 @@ describe('promoting a staged generation', () => {
     fs.mkdirSync(staged.opensaasDir, { recursive: true })
     fs.writeFileSync(staged.types, 'next', 'utf-8')
 
-    // A second name for the live inode stands in for a reader holding it open:
-    // a rename leaves that inode untouched, an in-place copy rewrites it.
     const heldOpen = path.join(cwd, 'held-open')
     fs.linkSync(live.types, heldOpen)
     const inodeBefore = fs.statSync(live.types).ino
@@ -204,12 +200,6 @@ describe('promoting a staged generation', () => {
     fs.mkdirSync(stagingDir, { recursive: true })
     fs.writeFileSync(path.join(stagingDir, STAGED_ROOT_PRISMA_CONFIG), 'next', 'utf-8')
 
-    // A directory where prisma.config.ts belongs forces promotion to stop
-    // there, and `PartialPromotionError.promoted` — the accumulator built in
-    // swap order — is then the whole promotion order up to that point: proof
-    // that tables.ts (ADR-0051's pairing with the Contract module) and every
-    // other bundle file all land before the root config does, not just proof
-    // of a single pairing.
     fs.mkdirSync(live.prismaConfig, { recursive: true })
 
     let thrown: unknown
@@ -244,8 +234,6 @@ describe('promoting a staged generation', () => {
     fs.mkdirSync(staged.opensaasDir, { recursive: true })
     fs.writeFileSync(staged.types, 'next', 'utf-8')
 
-    // A directory where the bundle file belongs: the copy through the sibling
-    // temp name fails, standing in for the ENOSPC/EACCES/lock this reports.
     fs.mkdirSync(live.types, { recursive: true })
 
     let thrown: unknown

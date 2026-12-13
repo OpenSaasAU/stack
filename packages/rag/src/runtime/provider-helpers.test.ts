@@ -1,13 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createProviderFromEnv, getProviderConfigFromEnv } from './provider-helpers.js'
 
-/**
- * `OllamaEmbeddingConfig.dimensions` is required, but these helpers build their
- * config as an object literal, and the provider union's third member is an open
- * `{ type: string }` catch-all — so an omission type-checked and reached the
- * provider as `undefined`. That broke the docs site's `EMBEDDING_PROVIDER=ollama`
- * search end to end and made `embedBatch`'s zero-vector padding one element long.
- */
 describe('the Ollama provider these helpers build from the environment', () => {
   const saved = { ...process.env }
 
@@ -49,9 +42,6 @@ describe('the Ollama provider these helpers build from the environment', () => {
   })
 
   it('pads an empty input to a zero vector of the model’s width', async () => {
-    // `embedBatch` pads only the empty entries of a batch that has at least one
-    // real text, so one round trip has to answer. Ollama's /api/embeddings
-    // shape: https://github.com/ollama/ollama/blob/main/docs/api.md
     const answer = new Array<number>(768).fill(0.5)
     vi.stubGlobal(
       'fetch',
@@ -62,7 +52,6 @@ describe('the Ollama provider these helpers build from the environment', () => {
     const [real, padded] = await provider.embedBatch(['hello', ''])
 
     expect(real).toEqual(answer)
-    // Not `new Array(undefined)`, which is one element long.
     expect(padded).toHaveLength(768)
     expect(padded.every((value) => value === 0)).toBe(true)
   })

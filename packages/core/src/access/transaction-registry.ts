@@ -1,22 +1,3 @@
-/**
- * Deferral registry for transaction-boundary hooks on a JOINED write (ADR-0028,
- * issue #899).
- *
- * A write that joins a transaction it did not open — because the client it was
- * handed exposes no way to open one (a Prisma transaction client, or a plain
- * write issued from a hook whose context is rebound to one) — cannot itself
- * observe when the enclosing transaction settles. Instead of firing
- * `afterTransaction` optimistically at write time, it enqueues a flush here.
- * The transaction owner (`context.transaction()`, or the Write Pipeline when it
- * actually opens the transaction) drains the queue, in enqueue (write) order,
- * once it observes its own transaction settle — supplying the real
- * committed/rolled-back outcome.
- *
- * This is internal plumbing with no public surface: it is threaded through the
- * same context-rebind path ADR-0010/0012 already use for `plugins` and
- * `_resolveOutputChain` (see `AccessContext['_transactionOwner']`), never
- * exposed on the public `StackContext` type.
- */
 import type { AfterTransactionErrorReport } from '../config/types.js'
 
 /**
@@ -58,12 +39,22 @@ export type QueuedTransactionFlush = (
 ) => Promise<void>
 
 /**
+ * An opaque identity for one database transaction. Two contexts bound to the
+ * same transaction expose the same value, so `===` tells whether a value
+ * created in one transaction is being consumed in that same transaction.
+ */
+export class TransactionId {
+  private readonly kind = 'transaction-id'
+}
+
+/**
  * A FIFO queue of deferred transaction-boundary flushes, owned by whichever
  * component opened the enclosing transaction. One registry per owned
  * transaction; a nested `context.transaction()` joins its enclosing owner's
  * registry rather than creating a second one.
  */
 export class TransactionRegistry {
+  readonly id = new TransactionId()
   private readonly queue: QueuedTransactionFlush[] = []
   private poisoned = false
   private firstFailure: unknown

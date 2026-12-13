@@ -11,12 +11,7 @@ import {
 
 const roots: string[] = []
 
-/**
- * A checkout root whose own path carries the words the exclusion patterns
- * name. `prisma-8` is this repo's own integration branch, and its worktrees
- * live under paths of exactly this shape.
- */
-async function checkoutRoot(): Promise<string> {
+async function checkoutRootWithExcludedWordsInPath(): Promise<string> {
   const base = await fs.mkdtemp(path.join(os.tmpdir(), 'copy-templates-'))
   const root = path.join(base, 'prisma-8', 'migrations-work')
   await fs.ensureDir(root)
@@ -86,7 +81,7 @@ describe('isExcludedFromTemplate', () => {
 
 describe('copyTemplate with untracked local files in the example', () => {
   it('leaves .env, databases and test output out of the template', async () => {
-    const root = await checkoutRoot()
+    const root = await checkoutRootWithExcludedWordsInPath()
     const source = await seedExample(root, 'starter-auth')
     await fs.outputFile(path.join(source, '.env'), 'BETTER_AUTH_SECRET=secret\n')
     await fs.outputFile(path.join(source, '.env.local'), 'X=1\n')
@@ -114,7 +109,7 @@ describe('copyTemplate with untracked local files in the example', () => {
 
 describe('copyTemplate from a checkout whose path contains prisma and migrations', () => {
   it('populates both templates', async () => {
-    const root = await checkoutRoot()
+    const root = await checkoutRootWithExcludedWordsInPath()
     expect(root).toContain('prisma')
     expect(root).toContain('migrations')
 
@@ -136,7 +131,7 @@ describe('copyTemplate from a checkout whose path contains prisma and migrations
   })
 
   it('refuses a template that came out empty', async () => {
-    const root = await checkoutRoot()
+    const root = await checkoutRootWithExcludedWordsInPath()
     const source = path.join(root, 'examples', 'empty-example')
     await fs.ensureDir(source)
 
@@ -146,7 +141,7 @@ describe('copyTemplate from a checkout whose path contains prisma and migrations
   })
 
   it('refuses a template with no package.json', async () => {
-    const root = await checkoutRoot()
+    const root = await checkoutRootWithExcludedWordsInPath()
     const source = path.join(root, 'examples', 'manifestless')
     await fs.outputFile(path.join(source, 'app', 'page.tsx'), 'export default () => null\n')
     await fs.outputFile(path.join(source, '.gitignore'), '.env\n')
@@ -157,7 +152,7 @@ describe('copyTemplate from a checkout whose path contains prisma and migrations
   })
 
   it('refuses a template with no .gitignore', async () => {
-    const root = await checkoutRoot()
+    const root = await checkoutRootWithExcludedWordsInPath()
     const source = path.join(root, 'examples', 'unignored')
     await fs.outputJSON(path.join(source, 'package.json'), { name: 'unignored' })
 

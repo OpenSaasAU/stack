@@ -5,21 +5,6 @@ import { text } from '../fields/index.js'
 import { createTestContext } from '../testing/context.js'
 import { getContext, InvalidSessionError } from './index.js'
 
-/**
- * `getContext({ userId: undefined })` used to store the object as-is —
- * `session ?? null` only special-cases `null`/`undefined` themselves, never
- * a property holding it — so a session built from an unguarded optional
- * identifier reached every access rule as signed in. This is the regression
- * PR #1387 found on `examples/blog`'s `getPost` (#1397): an anonymous caller
- * read an unpublished draft because `{ userId: undefined }` is truthy.
- *
- * `withSession` and `createTestContext` both route through the same
- * low-level `getContext`, so one guard there closes the hole for all three —
- * including the generated bundle's `getContext(session?)`, which does
- * nothing but `session ?? null` before handing the value to this same
- * function, so its own passthrough call site needs no separate test.
- */
-
 function schemaConfig(): OpenSaasConfig {
   return {
     db: { provider: 'postgresql' },
@@ -28,7 +13,6 @@ function schemaConfig(): OpenSaasConfig {
         fields: { title: text() },
         access: {
           operation: {
-            // A session that merely LOOKS signed in must never reach `true`.
             query: ({ session }) => session !== null,
             create: () => true,
             update: () => true,

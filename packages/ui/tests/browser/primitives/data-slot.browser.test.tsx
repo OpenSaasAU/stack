@@ -35,22 +35,10 @@ import { Table, TableBody, TableRow, TableCell } from '../../../src/primitives/t
 import { DateTimePicker } from '../../../src/primitives/datetime-picker.js'
 import { userEvent } from 'vitest/browser'
 
-/**
- * Browser-mode half of the `data-slot` contract suite (issue #708, ADR-0016).
- *
- * Covers the portalled / open-state composite parts that Radix mounts into a
- * portal (Dialog, Select, Popover, Combobox content) plus the plain-CSS
- * override demonstration — the enforceable proof that a `[data-slot=…]` plain
- * CSS rule restyles a primitive with NO Tailwind pipeline. Assertions are on
- * external behaviour only: the rendered node's `data-slot` attribute, its
- * merged class list, and its computed style under an injected plain stylesheet.
- */
-
 afterEach(() => cleanup())
 
 const slot = (name: string): Element | null => document.body.querySelector(`[data-slot="${name}"]`)
 
-/** Query a slot and narrow to HTMLElement without casting (fails loudly if absent). */
 const requireSlot = (name: string): HTMLElement => {
   const node = slot(name)
   if (!(node instanceof HTMLElement)) {
@@ -92,7 +80,6 @@ describe('Dialog data-slot contract (browser)', () => {
     )
     const content = slot('dialog-content')
     expect(content).toHaveClass('os-dialog')
-    // Default padding `p-6` is dropped in favour of the caller's `p-2`.
     expect(content).toHaveClass('p-2')
     expect(content).not.toHaveClass('p-6')
   })
@@ -138,7 +125,6 @@ describe('Popover data-slot contract (browser)', () => {
     const content = slot('popover-content')
     expect(content).toHaveAttribute('data-slot', 'popover-content')
     expect(content).toHaveClass('os-popover')
-    // Default `rounded-md` gives way to the caller's `rounded-none`.
     expect(content).toHaveClass('rounded-none')
     expect(content).not.toHaveClass('rounded-md')
   })
@@ -175,7 +161,6 @@ describe('Combobox data-slot contract (browser)', () => {
 describe('DateTimePicker data-slot contract (browser)', () => {
   it('exposes a stable data-slot on the open picker panel', async () => {
     render(<DateTimePicker placeholder="Pick a date" />)
-    // The trigger is a Button; opening it mounts the picker panel in a portal.
     await userEvent.click(requireSlot('button'))
     expect(slot('datetime-picker')).toHaveAttribute('data-slot', 'datetime-picker')
   })
@@ -183,9 +168,6 @@ describe('DateTimePicker data-slot contract (browser)', () => {
 
 describe('plain-CSS override via [data-slot] (no Tailwind pipeline)', () => {
   it('restyles primitives from a plain stylesheet, precompiled styles only', () => {
-    // A raw, hand-written stylesheet — no Tailwind, no @apply, no build step.
-    // This is exactly what an app that consumes only the package's precompiled
-    // CSS would add to restyle a primitive (ADR-0016 stable-selector promise).
     const style = document.createElement('style')
     style.setAttribute('data-test', 'plain-css-override')
     style.textContent = `
@@ -211,7 +193,6 @@ describe('plain-CSS override via [data-slot] (no Tailwind pipeline)', () => {
       const input = requireSlot('input')
       const row = requireSlot('table-row')
 
-      // The plain-CSS rule targeting the stable data-slot selector wins.
       expect(getComputedStyle(input).backgroundColor).toBe('rgb(1, 2, 3)')
       expect(getComputedStyle(row).backgroundColor).toBe('rgb(4, 5, 6)')
     } finally {

@@ -8,14 +8,6 @@ function capitalize(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1)
 }
 
-/**
- * Map a field type string to the TypeScript field-config type and the
- * `@opensaas/stack-core` entry point it is exported from.
- *
- * Built-in field types and their config types live on the `/fields` entry
- * point. Unknown field types (e.g. those contributed by plugins) fall back to
- * the generic `BaseFieldConfig`, exported from the `/extend` authoring surface.
- */
 function getFieldTypeImport(fieldType: string): { module: string; typeName: string } {
   const typeMap: Record<string, string> = {
     text: 'TextField',
@@ -107,8 +99,6 @@ export function generateListsNamespace(
     )
     lines.push('')
     lines.push(`  namespace ${listName} {`)
-    // A hook's \`item\` is the STORED row: it runs before \`resolveOutput\`, so a
-    // type carrying computed keys would promise a value it never sees (ADR-0027).
     lines.push(`    export type Item = import('./types.ts').${listName}StoredRow`)
     lines.push('')
 

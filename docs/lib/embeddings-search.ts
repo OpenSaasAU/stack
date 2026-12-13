@@ -1,14 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import type { EmbeddingsIndex } from '@opensaas/stack-rag'
 
-/**
- * A cosine scan over the build-time embeddings index the docs site ships
- * (`.embeddings/docs.json`, written by `scripts/generate-embeddings`).
- *
- * This is a flat file, not a database: there is no list, no session and no
- * access filter, so it has nothing to do with `nearest()`, which ranks a
- * scoped read over a native vector column.
- */
 export interface DocsChunkMatch {
   documentId: string
   title?: string
@@ -37,7 +29,6 @@ function dot(a: readonly number[], b: readonly number[]): number {
   return total
 }
 
-/** Cosine similarity mapped onto 0–1, the range the search UI renders. */
 function similarity(a: readonly number[], b: readonly number[]): number {
   const norm = Math.sqrt(dot(a, a)) * Math.sqrt(dot(b, b))
   if (norm === 0) return 0

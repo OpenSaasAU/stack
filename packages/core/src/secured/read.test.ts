@@ -12,15 +12,9 @@ import type { runWritePipeline } from '../context/write-pipeline.js'
 
 const BOOT = 120_000
 
-/** Ids the database mints, filled in by {@link seedBlog}. */
 let ada: Session = {}
 let bob: Session = {}
 
-/**
- * A blog fixture with one rule per shape the terminals have to honour: a list
- * open to everyone, one whose `query` access is a filter that differs by
- * session, and one that declares no rule at all (denied by default).
- */
 const blogConfig: OpenSaasConfig = {
   db: { provider: 'postgresql', timestamps: true },
   lists: {
@@ -29,8 +23,6 @@ const blogConfig: OpenSaasConfig = {
         handle: text({ validation: { isRequired: true } }),
         posts: relationship({ ref: 'Post.author', many: true }),
         secrets: relationship({ ref: 'Secret.owner', many: true }),
-        // A relationship the session may not read: `orderBy` must refuse it
-        // with the message an undeclared key gets, not one that confirms it.
         hidden: relationship({ ref: 'Secret', access: { read: () => false } }),
       },
       access: { operation: { query: () => true } },
@@ -55,8 +47,6 @@ const blogConfig: OpenSaasConfig = {
     Draft: {
       fields: { title: text({ validation: { isRequired: true } }) },
     },
-    // Declares no rule, so `query` is denied by default — the related list a
-    // relation quantifier has to read as the empty set.
     Secret: {
       fields: {
         code: text({ validation: { isRequired: true } }),
@@ -74,8 +64,6 @@ const blogConfig: OpenSaasConfig = {
       },
       access: { operation: { query: ({ session }) => ({ owner: session?.userId }) } },
     },
-    // An Access Filter that scopes by a relation on its own list: expanding it
-    // re-enters the same filter, so it has no fixed point.
     SelfRef: {
       fields: {
         title: text({ validation: { isRequired: true } }),
@@ -86,7 +74,6 @@ const blogConfig: OpenSaasConfig = {
         operation: { query: () => ({ parent: { some: { title: { equals: 'root' } } } }) },
       },
     },
-    // The same shape spread across two lists, which no single-list guard sees.
     Left: {
       fields: {
         title: text({ validation: { isRequired: true } }),
@@ -111,7 +98,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-/** The client's own collection, as the harness exposes it (ADR-0057). */
 function collection(model: string): Record<string, unknown> {
   const namespace: unknown = Reflect.get(database.client.orm, 'public')
   if (!isRecord(namespace)) throw new Error('no public namespace')
@@ -120,11 +106,6 @@ function collection(model: string): Record<string, unknown> {
   return found
 }
 
-/**
- * Seed through the Unsafe origin rather than the secured surface: writes are
- * spec 4's, and a seed that went through the engine would make the read test
- * depend on the write path it is meant to be independent of.
- */
 function seed(model: string, row: object): Promise<Record<string, unknown>> {
   const target = collection(model)
   const create: unknown = target.create
@@ -166,7 +147,6 @@ async function seedBlog(): Promise<void> {
   await seed('Draft', { title: 'nobody may read this' })
 }
 
-/** Every column the recorded plan's `where` compares against, in order. */
 function filterColumns(node: unknown): string[] {
   if (!isRecord(node)) return []
   const kind: unknown = node.kind
@@ -210,8 +190,6 @@ describe('a real round trip through the secured surface', () => {
       const rows = await database.context(author).db.Post.all()
 
       expect(rows).toHaveLength(1)
-      // `id` and `createdAt` are the database's, never the caller's: a read
-      // that short-circuited could not produce either.
       expect(rows[0]).toMatchObject({
         id: written.id,
         title: 'written by the driver',
@@ -228,9 +206,6 @@ describe('a real round trip through the secured surface', () => {
       const author = await seedUser('ada')
       const written = await seed('Draft', { title: 'written by the driver' })
 
-      // `Draft` declares no `query` rule, so the read is denied before the
-      // database is reached — the short-circuit the assertion above must not
-      // be able to pass under.
       const rows = await database.context(author).db.Draft.all()
 
       expect(rows).toEqual([])
@@ -322,9 +297,6 @@ describe('the Access Filter is a filter entry', () => {
         ? Reflect.get(recorder.plans[0].ast, 'where')
         : undefined
       expect(isRecord(where) ? where.kind : undefined).toBe('and')
-      // The plan names physical columns, and the access filter's `authorId`
-      // is now the physical column too — the relation's own name no longer
-      // collides with its foreign key's (#1236).
       expect(filterColumns(where)).toEqual(['published', 'authorId'])
     },
     BOOT,
@@ -499,8 +471,6 @@ describe('the Where vocabulary', () => {
         "ada's draft",
         "ada's published",
       ])
-      // `%` is escaped rather than bound as a wildcard, so this matches the one
-      // title that carries the character itself.
       expect(titles(await owned({ title: { contains: '50%' } }).all())).toEqual(['50% off, ADA'])
       expect(titles(await owned({ title: { contains: '%' } }).all())).toEqual(['50% off, ADA'])
     },
@@ -583,9 +553,6 @@ describe('the Where vocabulary', () => {
           .map((row) => row.handle)
           .sort()
 
-      // Anonymously, `Post` scopes to published rows, so the draft is not
-      // visible to the quantifier at all: `some` cannot find it, and `every`
-      // is measured over the visible rows only.
       expect(await handles({ posts: { some: { published: false } } })).toEqual([])
       expect(await handles({ posts: { some: {} } })).toEqual(['ada', 'bob'])
       expect(await handles({ posts: { none: { published: true } } })).toEqual([])
@@ -601,17 +568,9 @@ describe('the Where vocabulary', () => {
           .map((row) => row.handle)
           .sort()
 
-      // ada owns a draft; bob does not. Anonymously neither draft nor any
-      // unpublished row is visible, so both users' visible posts are all
-      // published and both satisfy `every`. If the access filter were ANDed
-      // into the quantifier body instead, ada would drop out here — a
-      // positive signal about a row this caller may not see (#1123 story 10).
       expect(await handles(null, { posts: { every: { published: true } } })).toEqual(['ada', 'bob'])
       expect(await handles(null, { posts: { every: { published: false } } })).toEqual([])
 
-      // ada's own session sees her draft, so it does decide her membership;
-      // bob's posts are invisible to her, which makes his `every` vacuously
-      // true rather than false.
       expect(await handles(ada, { posts: { every: { published: true } } })).toEqual(['bob'])
     },
     BOOT,
@@ -623,9 +582,6 @@ describe('the Where vocabulary', () => {
       const context = database.context(ada)
       await seed('Secret', { code: 'shh', ownerId: ada.userId })
 
-      // `Secret` denies `query`, so `some` is false and `none`/`every` are
-      // true — the parent rows are never distinguished by a list the session
-      // cannot see.
       expect(await context.db.User.where({ secrets: { some: {} } }).all()).toEqual([])
       expect(
         (await context.db.User.where({ secrets: { none: {} } }).all()).map((row) => row.handle),
@@ -694,8 +650,6 @@ describe("the engine's own recursion is bounded", () => {
     'the refusal is loud, not a truncated filter: no rows come back either way',
     async () => {
       await seed('SelfRef', { title: 'root' })
-      // A truncated Access Filter would be a widened read, so the failure has
-      // to be an error rather than a result set of any size.
       await expect(database.context(ada).db.SelfRef.all()).rejects.toThrow(
         AccessFilterRecursionError,
       )
@@ -787,9 +741,6 @@ describe('the vocabulary is closed, and refusing is not an oracle', () => {
     'a nested predicate is validated whether or not the related list is queryable',
     async () => {
       const context = database.context(ada)
-      // `Secret` denies `query` and `Post` does not; refusing the nested key
-      // in only one of them would make the refusal an existence oracle for
-      // the related list's own access.
       const denied = await message(context.db.User.where({ secrets: { some: { nope: 1 } } }).all())
       const queryable = await message(context.db.User.where({ posts: { some: { nope: 1 } } }).all())
 
@@ -802,8 +753,6 @@ describe('the vocabulary is closed, and refusing is not an oracle', () => {
   test(
     'a denied caller never reaches key validation at all',
     async () => {
-      // `Draft` denies `query` outright, so the Silent failure comes first: an
-      // undeclared key must not tell an unauthorised caller anything.
       expect(await database.context(ada).db.Draft.where({ nope: 'x' }).all()).toEqual([])
       expect(recorder.plans).toEqual([])
     },
@@ -811,11 +760,6 @@ describe('the vocabulary is closed, and refusing is not an oracle', () => {
   )
 })
 
-// The lowering is total: an `undefined` condition is refused on BOTH spellings.
-// Before #1147 the bare spelling was skipped, which silently widened the read —
-// and because the Access Filter is lowered through the same seam, the idiomatic
-// `({ session }) => ({ owner: session?.userId })` matched every row for an
-// anonymous caller. These tests pinned that behaviour; they now pin its refusal.
 describe('the lowering is total', () => {
   test(
     'a bare `undefined` is refused rather than dropped',

@@ -42,11 +42,6 @@ export type RemainderBase = Record<string, ListRemainder>
 
 type NamespacesOf<C> = C extends { readonly domain: { readonly namespaces: infer N } } ? N : never
 
-/**
- * The contract's entry for model `K`, found across every namespace. A list
- * outside `public` (`db.schema`) is reached by the same lookup as one inside
- * it, so no generic here takes a namespace.
- */
 type ModelEntry<C, K extends string> = {
   [NS in keyof NamespacesOf<C>]: NamespacesOf<C>[NS] extends { readonly models: infer M }
     ? K extends keyof M
@@ -126,8 +121,6 @@ export type ForeignKeyColumn<C, K extends string> = {
 }[RelationKey<C, K>] &
   string
 
-// ── storage lookups, for column defaults ──────────────────────────────────
-
 type StorageOf<C, K extends string> =
   ModelEntry<C, K> extends { readonly storage: infer S } ? S : never
 
@@ -179,7 +172,6 @@ export type IsVectorColumn<C, K extends string, F> =
 export type HasColumnDefault<C, K extends string, F> =
   ColumnEntry<C, K, F> extends { readonly default: unknown } ? true : false
 
-/** Whether the column's database default is an expression the database runs. */
 type HasFunctionDefault<C, K extends string, F> =
   ColumnEntry<C, K, F> extends { readonly default: { readonly kind: 'function' } } ? true : false
 
@@ -191,10 +183,6 @@ type MutationDefaults<C> = C extends {
     : never
   : never
 
-/**
- * Whether the ORM fills this column on create from an application-side
- * generator (`uuidv7`, `timestamptzStringNow`) rather than the caller.
- */
 type HasCreateGenerator<C, K extends string, F> = [
   Extract<MutationDefaults<C>, { readonly ref: { readonly entry: K; readonly field: F } }>,
 ] extends [never]

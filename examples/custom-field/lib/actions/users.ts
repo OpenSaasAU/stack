@@ -9,9 +9,6 @@ async function sessionContext() {
   return session ? getContext(session) : getContext()
 }
 
-/**
- * Create a new user (sign up)
- */
 export async function createUser(data: UserCreateInput) {
   const context = await getContext()
 
@@ -26,18 +23,12 @@ export async function createUser(data: UserCreateInput) {
   return { success: true, user }
 }
 
-/**
- * Get a user by ID: `null` is not-found or denied
- */
 export async function getUser(userId: string) {
   const context = await sessionContext()
 
   return context.db.User.where({ id: { equals: userId } }).first()
 }
 
-/**
- * Update the signed-in user's own record
- */
 export async function updateUser(data: { name?: string; email?: string }) {
   const session = await demoSession()
   if (!session?.userId) return { success: false, error: 'User not found or access denied' }

@@ -1,4 +1,3 @@
-// Field components
 export { TextField } from './TextField.js'
 export { IntegerField } from './IntegerField.js'
 export { BigIntField } from './BigIntField.js'
@@ -17,7 +16,6 @@ export { FileField } from './FileField.js'
 export { ImageField } from './ImageField.js'
 export { VirtualField } from './VirtualField.js'
 
-// Shared field shell primitives (consistent label / help / error rhythm)
 export {
   FieldRoot,
   FieldLabel,
@@ -33,14 +31,11 @@ export {
 } from './field-shell.js'
 export type { FieldRootProps, FieldLabelProps } from './field-shell.js'
 
-// How a field tells the form it holds input it cannot commit
 export { useFieldValidity } from '../../lib/fieldValidity.js'
 export type { FieldFocusTarget } from '../../lib/fieldValidity.js'
 
-// Registry for custom field types
 export { fieldComponentRegistry, registerFieldComponent, getFieldComponent } from './registry.js'
 
-// Re-export types
 export type { TextFieldProps } from './TextField.js'
 export type { IntegerFieldProps } from './IntegerField.js'
 export type { BigIntFieldProps } from './BigIntField.js'

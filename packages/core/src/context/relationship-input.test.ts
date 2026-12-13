@@ -10,13 +10,6 @@ import {
   refuseNestedRelationInput,
 } from './relationship-input.js'
 
-/**
- * The payload-shape refusal on its own (ADR-0050, #1152, #1153). What reaches
- * the database with it is covered over a real collection in
- * `secured-write.test.ts`; this pins which keys it inspects and which
- * spellings it recognises on them.
- */
-
 const config: OpenSaasConfig = {
   db: { provider: 'postgresql', timestamps: true },
   lists: {
@@ -25,8 +18,6 @@ const config: OpenSaasConfig = {
     Post: {
       fields: {
         title: text(),
-        // A list-only ref, so `Category` carries the synthetic back-relation
-        // `from_Post_category` rather than a declared field.
         category: relationship({ ref: 'Category' }),
         author: relationship({ ref: 'Author.posts' }),
       },
@@ -45,17 +36,12 @@ describe('refuseNestedRelationInput', () => {
   })
 
   it('leaves a non-relation key alone, whatever it carries', () => {
-    // A `json` column may legitimately hold a key named `create`.
     expect(() =>
       refuseNestedRelationInput('Post', config, { title: { create: { name: 'c' } } }),
     ).not.toThrow()
   })
 
   it('treats an explicitly-undefined nested key as absent', () => {
-    // `{ create: cond ? x : undefined }` requested no nested write, so naming
-    // `create` in the refusal would be a lie about what the caller sent. The
-    // object is still refused — it is not a column value — just not by a
-    // spelling it does not carry.
     let thrown: unknown
     try {
       refuseNestedRelationInput('Post', config, {
@@ -89,8 +75,6 @@ describe('refuseNestedRelationInput', () => {
   })
 
   it('refuses connect through a to-many inverse field', () => {
-    // `Author.posts` is keyed by `Post.authorId`, so connecting through it is
-    // N updates against `Post` — the hidden second write ADR-0050 removes.
     let thrown: unknown
     try {
       refuseNestedRelationInput('Author', config, {
@@ -117,8 +101,6 @@ describe('refuseNestedRelationInput', () => {
   })
 
   it('refuses disconnect permanently, pointing at the null assignment that replaces it', () => {
-    // ADR-0050 removes `disconnect` rather than deferring it: on the side that
-    // owns the column, clearing an edge is `null` on the same field.
     let thrown: unknown
     try {
       refuseNestedRelationInput('Post', config, { category: { disconnect: true } })
@@ -131,15 +113,10 @@ describe('refuseNestedRelationInput', () => {
     expect(message).toContain('`disconnect`')
     expect(message).toContain('assigning `null` to "category"')
 
-    // The advice the message just gave has to be a payload the same pass
-    // accepts, or the reader's next call throws too (#1439).
     expect(() => refuseNestedRelationInput('Post', config, { category: null })).not.toThrow()
   })
 
   it('points a to-many disconnect at the target list, not at null on the field', () => {
-    // `Author.posts` owns no column, so `null` on it is refused in turn. The
-    // reader of this message is by definition migrating a to-many `disconnect`
-    // — the caller the `null` advice is wrong for (#1439).
     let thrown: unknown
     try {
       refuseNestedRelationInput('Author', config, { posts: { disconnect: [{ id: 'p1' }] } })
@@ -153,14 +130,10 @@ describe('refuseNestedRelationInput', () => {
     expect(message).toContain('target list')
     expect(message).not.toContain('assigning `null` to "posts"')
 
-    // What the old message advised, proving it was advice this pass rejects.
     expect(() => refuseNestedRelationInput('Author', config, { posts: null })).toThrow(
       NonOwningRelationInputError,
     )
 
-    // And the new advice followed: the target list is `Post`, and `author` is
-    // the field there that owns the column. The same pass accepts it, which is
-    // what makes the message a route out rather than a second dead end.
     expect(() => refuseNestedRelationInput('Post', config, { author: null })).not.toThrow()
   })
 
@@ -183,8 +156,6 @@ describe('refuseNestedRelationInput', () => {
       refuseNestedRelationInput('Category', config, { from_Post_category: null }),
     ).toThrow(NonOwningRelationInputError)
 
-    // The new advice followed: the synthetic key reflects `Post.category`,
-    // which is the end that owns the column.
     expect(() => refuseNestedRelationInput('Post', config, { category: null })).not.toThrow()
   })
 
@@ -201,8 +172,6 @@ describe('refuseNestedRelationInput', () => {
   })
 
   it('refuses a bare column value on a relationship key', () => {
-    // A relationship field takes the row to link to, never the foreign key
-    // spelled onto the field itself.
     expect(() => refuseNestedRelationInput('Post', config, { category: 'c1' })).toThrow(
       MalformedRelationInputError,
     )
@@ -215,13 +184,10 @@ describe('refuseNestedRelationInput', () => {
   })
 
   it('leaves null on a relation key alone', () => {
-    // `null` is what ADR-0050 makes the replacement for `disconnect`; the shape
-    // refusal must not swallow it.
     expect(() => refuseNestedRelationInput('Post', config, { category: null })).not.toThrow()
   })
 
   it('reports the nested-write refusal ahead of the shape one', () => {
-    // A payload spelling both gets the message naming the spelling that left.
     expect(() =>
       refuseNestedRelationInput('Post', config, {
         category: { connect: { id: 'c1' }, create: { name: 'c' } },
@@ -230,11 +196,6 @@ describe('refuseNestedRelationInput', () => {
   })
 })
 
-/**
- * The foreign-key column is the second spelling of the edge the relationship
- * field spells (#1331), so the refusal pass owes it the shape check its
- * sibling gets — and owes the pair of them a ruling on being written together.
- */
 describe('refuseNestedRelationInput on a foreign-key column', () => {
   it('leaves a row id and a cleared edge alone', () => {
     expect(() =>
@@ -285,8 +246,6 @@ describe('refuseNestedRelationInput on a foreign-key column', () => {
   })
 
   it('refuses the pair even where the two spellings agree', () => {
-    // Agreement is not the point: one value reaches the row and the other is
-    // discarded, so a payload carrying both is answered rather than ranked.
     expect(() =>
       refuseNestedRelationInput('Post', config, { author: null, authorId: null }),
     ).toThrow(ConflictingRelationInputError)
@@ -302,7 +261,6 @@ describe('refuseNestedRelationInput on a foreign-key column', () => {
   })
 
   it('treats an explicitly-undefined counterpart as absent', () => {
-    // `{ author: cond ? … : undefined }` spelled the edge once.
     expect(() =>
       refuseNestedRelationInput('Post', config, { author: undefined, authorId: 'a1' }),
     ).not.toThrow()
@@ -315,7 +273,6 @@ describe('refuseNestedRelationInput on a foreign-key column', () => {
   })
 
   it('leaves a column whose name only looks like a foreign key alone', () => {
-    // `Author` declares no `name` relationship, so `nameId` is a plain column.
     expect(() =>
       refuseNestedRelationInput('Author', config, { nameId: { set: 'x' } }),
     ).not.toThrow()

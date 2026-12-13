@@ -109,10 +109,6 @@ export interface ResolvedOutputPaths {
   crossReferences: ResolvedCrossReferences
 }
 
-/**
- * Convert a (possibly Windows) relative path into a POSIX module specifier,
- * kept explicitly relative so it is never read as a bare package specifier.
- */
 function toModuleSpecifier(relative: string): string {
   const posix = relative.split(path.sep).join('/')
   if (posix === '') return '.'
@@ -152,7 +148,6 @@ export function resolveOutputPaths(
     contractDir: contractDirAbs,
     contractJson: path.join(contractDirAbs, CONTRACT_ARTIFACTS.json),
     contractTypes: path.join(contractDirAbs, CONTRACT_ARTIFACTS.types),
-    // prisma.config.ts is always written at the project root (not configurable).
     prismaConfig: path.resolve(cwd, 'prisma.config.ts'),
     opensaasDir: opensaasDirAbs,
     types: path.join(opensaasDirAbs, OPENSAAS_FILES.types),

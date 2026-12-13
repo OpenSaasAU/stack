@@ -15,24 +15,10 @@ import {
   NonOwningRelationInputError,
 } from './relationship-input.js'
 
-/**
- * #1153: `connect` on the foreign-key-owning field, and `null` as its
- * counterpart (ADR-0050).
- *
- * Every assertion here is a row read straight off the driver or a value the
- * terminal returned — except the plan test, where the statements the terminal
- * built are themselves the subject.
- */
-
 const BOOT = 120_000
 
 const OPEN = { query: () => true, create: () => true, update: () => true, delete: () => true }
 
-/**
- * `Post.author` owns the foreign key; `Author.posts` is the inverse the other
- * side keys. The pair is what the ownership rule is stated over, so both ends
- * are declared rather than only the one under test.
- */
 function schemaConfig(authorQuery: () => boolean | PrismaFilter = () => true): OpenSaasConfig {
   return {
     db: { provider: 'postgresql', timestamps: true },
@@ -49,12 +35,6 @@ function schemaConfig(authorQuery: () => boolean | PrismaFilter = () => true): O
   }
 }
 
-/**
- * What each post actually stores for its link, read straight off the driver
- * by the contract member (`authorId`) rather than through the engine — the
- * point is to stop the engine's own return value from being both the claim
- * and the evidence.
- */
 async function storedLinks(url: string): Promise<Array<{ title: string; author: string | null }>> {
   const client = new pg.Client({ connectionString: url })
   await client.connect()
@@ -71,7 +51,6 @@ async function storedLinks(url: string): Promise<Array<{ title: string; author: 
   }
 }
 
-/** A well-formed id of the right column type that names no row. */
 const ABSENT_ID = '00000000-0000-7000-8000-000000000000'
 
 describe('connect on the foreign-key-owning field', () => {
@@ -136,13 +115,6 @@ describe('connect on the foreign-key-owning field', () => {
     BOOT,
   )
 
-  /**
-   * The reachability query is the whole reason `connect` is not a foreign-key
-   * assignment: without it the constraint answers "that row exists" to a
-   * caller who may not see it (ADR-0050). Unreadable and absent must therefore
-   * be one answer, and this asserts they are the same value rather than
-   * asserting each separately.
-   */
   test(
     'an unreadable target and an absent one are the same answer',
     async () => {
@@ -154,8 +126,6 @@ describe('connect on the foreign-key-owning field', () => {
         { userId: 'u1' },
       )
 
-      // The positive control: the same context, the same call, a target the
-      // filter admits.
       expect(
         await scoped.db.Post.create({
           data: { title: 'seen', author: { connect: { id: visible } } },
@@ -182,19 +152,11 @@ describe('connect on the foreign-key-owning field', () => {
       expect(absent).toEqual(unreadable)
       expect(absentError).toEqual(unreadableError)
 
-      // Only the readable link was written. Neither denied create left a row.
       expect(await storedLinks(harness.url)).toEqual([{ title: 'seen', author: visible }])
     },
     BOOT,
   )
 
-  /**
-   * The filter-returning branch of the reachability gate is what the test
-   * above exercises. A target list whose `query` is a hard `false` never
-   * reaches a filter at all, and is the branch that stops a wholly-denied list
-   * from being linkable — so it is asserted on its own, against the same
-   * caller that CAN link the very same row when the deny is lifted.
-   */
   test(
     'a hard-denied target list is not linkable, and answers as an absent target does',
     async () => {
@@ -215,8 +177,6 @@ describe('connect on the foreign-key-owning field', () => {
       expect(absent).toEqual(unreadable)
       expect(await storedLinks(harness.url)).toEqual([])
 
-      // The same row, the same id, through a context whose target list is not
-      // denied: the answers must differ, or the fixture proves nothing.
       expect(
         await harness.context.db.Post.create({
           data: { title: 'seen', author: { connect: { id: authorId } } },
@@ -227,12 +187,6 @@ describe('connect on the foreign-key-owning field', () => {
     BOOT,
   )
 
-  /**
-   * The arity rule (ADR-0050): an edge is a column on the row being written,
-   * and only the foreign-key-owning end holds that column. Connecting through
-   * `Author.posts` would be N updates against `Post`, each owing that list's
-   * own access and hooks.
-   */
   test(
     'connect through the inverse field is refused, and nothing is written',
     async () => {
@@ -285,14 +239,6 @@ describe('connect on the foreign-key-owning field', () => {
   )
 })
 
-/**
- * #1331: the foreign-key column named directly (`authorId`) is the same edge
- * as `{ connect: { id } }`, so it owes the same two access components
- * (ADR-0050) and must give the same answer. Every case here is asserted
- * against the `connect` spelling of the identical write rather than against a
- * literal, because "the same answer" is the guarantee — a table where the two
- * spellings are checked separately would pass while they diverge.
- */
 describe('the foreign-key column, spelled without the relationship field', () => {
   let harness: TestContext
 
@@ -353,11 +299,6 @@ describe('the foreign-key column, spelled without the relationship field', () =>
     BOOT,
   )
 
-  /**
-   * The exact three cases QA reproduced the oracle with, run on one context
-   * whose `query` rule returns a filter, so the scoped and unscoped answers
-   * cannot coincide: the positive control links a row the same filter admits.
-   */
   test(
     'an unreadable target, an absent target and the connect spelling are one answer',
     async () => {
@@ -369,15 +310,10 @@ describe('the foreign-key column, spelled without the relationship field', () =>
         { userId: 'u1' },
       )
 
-      // The positive control, on the same context: a target the filter admits,
-      // through the column spelling under test.
       expect(
         await scoped.db.Post.create({ data: { title: 'seen', authorId: visible } }),
       ).toMatchObject({ title: 'seen' })
 
-      // Each spelling's error is captured rather than thrown, because "the
-      // same answer" covers the failure shape too: it is success-versus-error
-      // that tells an unreadable row from an absent one.
       const faults = new Map<string, unknown>()
       const answer = async (title: string, data: Record<string, unknown>): Promise<unknown> =>
         scoped.db.Post.create({ data: { title, ...data } }).catch((fault: unknown) => {
@@ -394,8 +330,6 @@ describe('the foreign-key column, spelled without the relationship field', () =>
       expect(absentColumn).toEqual(throughColumn)
       expect([...faults.keys()]).toEqual([])
 
-      // Only the control was written: neither denied spelling left a row, and
-      // the absent id raised no database error to distinguish it by.
       expect(await storedLinks(harness.url)).toEqual([{ title: 'seen', author: visible }])
     },
     BOOT,
@@ -427,9 +361,6 @@ describe('the foreign-key column, spelled without the relationship field', () =>
       expect(absent).toEqual(throughColumn)
       expect(await storedLinks(harness.url)).toEqual([])
 
-      // The same row, the same id, the same spelling, through a context whose
-      // target list is not denied: the answers must differ, or the fixture
-      // proves nothing.
       expect(
         await harness.context.db.Post.create({ data: { title: 'seen', authorId } }),
       ).toMatchObject({ title: 'seen' })
@@ -460,7 +391,6 @@ describe('the foreign-key column, spelled without the relationship field', () =>
       ).toBeNull()
       expect(await storedLinks(harness.url)).toEqual([{ title: 'ship it', author: visible }])
 
-      // The control: the same update, a target the same filter admits.
       expect(
         await scoped.db.Post.update({
           where: { id: String(post?.id) },
@@ -471,11 +401,6 @@ describe('the foreign-key column, spelled without the relationship field', () =>
     BOOT,
   )
 
-  /**
-   * The owning field's write access is the other half of ADR-0050's pair, and
-   * it still runs first: a caller who may not write `author` is refused before
-   * the reachability query is spent, through either spelling.
-   */
   test(
     'the owning field write gate still refuses the column, ahead of reachability',
     async () => {
@@ -524,12 +449,6 @@ describe('the foreign-key column, spelled without the relationship field', () =>
     BOOT,
   )
 
-  /**
-   * The shape check needs no database, so it arrives where its `connect`-side
-   * sibling arrives: ahead of the transaction, and therefore ahead of every
-   * hook. `fired` is what makes that observable — a refusal raised inside the
-   * transaction would leave the boundary hooks in it.
-   */
   test(
     'a malformed column is refused before any hook runs, exactly as the field spelling is',
     async () => {
@@ -576,13 +495,6 @@ describe('the foreign-key column, spelled without the relationship field', () =>
     BOOT,
   )
 
-  /**
-   * The two spellings are one edge, so a payload carrying both asks for one
-   * column twice. Only one value could ever reach the row — and before this
-   * refusal the discarded one was still checked for reachability, so an
-   * unreadable `authorId` denied a write whose applied value was reachable.
-   * The refusal is what replaces that hidden precedence rule and its veto.
-   */
   test(
     'a payload spelling one edge both ways is refused rather than silently resolved',
     async () => {
@@ -594,16 +506,12 @@ describe('the foreign-key column, spelled without the relationship field', () =>
         { userId: 'u1' },
       )
 
-      // The exact shape that used to return `null`: the value that reaches the
-      // row is reachable, and the one that vetoed the write never applied.
       await expect(
         scoped.db.Post.create({
           data: { title: 'both', author: { connect: { id: visible } }, authorId: hidden },
         }),
       ).rejects.toBeInstanceOf(ConflictingRelationInputError)
 
-      // The same pair the other way round: which key the caller wrote first is
-      // not part of the answer.
       await expect(
         scoped.db.Post.create({
           data: { title: 'both', authorId: hidden, author: { connect: { id: visible } } },
@@ -618,7 +526,6 @@ describe('the foreign-key column, spelled without the relationship field', () =>
 
       expect(await storedLinks(harness.url)).toEqual([])
 
-      // The control: one spelling of the very same edge, on the same context.
       expect(
         await scoped.db.Post.create({
           data: { title: 'one', author: { connect: { id: visible } } },
@@ -629,11 +536,6 @@ describe('the foreign-key column, spelled without the relationship field', () =>
     BOOT,
   )
 
-  /**
-   * ADR-0031: a payload refusal names this list's fields, so it must sit
-   * behind the operation gate — a caller denied `create` learns that a field
-   * called `author` exists from the silent `null` and nothing else.
-   */
   test(
     'a caller the operation gate denies gets the silent null, not the payload refusal',
     async () => {
@@ -668,12 +570,6 @@ describe('the foreign-key column, spelled without the relationship field', () =>
     BOOT,
   )
 
-  /**
-   * Sudo bypasses the target list's `query` rule for both spellings, and for
-   * neither does it bypass the row having to exist — the reachability query
-   * still runs, so an id naming no row is the same silent `null` a scoped
-   * caller gets rather than a foreign-key `DatabaseError`.
-   */
   test(
     'sudo answers the same way for both spellings',
     async () => {
@@ -714,10 +610,6 @@ describe('the foreign-key column, spelled without the relationship field', () =>
   )
 })
 
-/**
- * The plan test: the statements the terminal built are the subject here, so
- * this is one of the two places the spec admits a plan assertion.
- */
 describe('the statements a connect issues', () => {
   let harness: TestContext
   const recorder = createPlanRecorder()

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
-import type { SqlOrmPlan } from '@prisma/orm-postgres/relational-core'
+import type { SqlOrmPlan } from '@prisma/orm-family-sql/relational-core'
 import type { OpenSaasConfig } from './config/types.js'
 import { engineContextOf } from './context/engine-context.js'
 import { checkbox, relationship, text } from './fields/index.js'
@@ -44,12 +44,6 @@ function isBag(value: unknown): value is Bag {
   return typeof value === 'object' && value !== null
 }
 
-/**
- * Prisma's `orm`, `sql` and namespace objects are Proxies with a `get` trap
- * and no `has` trap, so `key in namespace` reports false for a collection that
- * is right there. Every reach below goes through `Reflect.get` and checks the
- * result, the same step the harness performs for the engine.
- */
 function at(container: unknown, key: string): Bag {
   const value =
     container === null || (typeof container !== 'object' && typeof container !== 'function')
@@ -203,7 +197,7 @@ describe('the Unsafe surface', () => {
     )
 
     test(
-      'a one-row update and a one-row delete are two statements each, both marked',
+      'a one-row update and a one-row delete are one statement each, marked',
       async () => {
         const id = await author()
         const postId = await post(id)
@@ -212,11 +206,11 @@ describe('the Unsafe surface', () => {
         await call(chain(model(unsafe, 'Post'), 'where', { id: postId }), 'update', {
           title: 'renamed',
         })
-        expect(origins(recorder)).toEqual(['unsafe', 'unsafe'])
+        expect(origins(recorder)).toEqual(['unsafe'])
 
         recorder.clear()
         await call(chain(model(unsafe, 'Post'), 'where', { id: postId }), 'delete')
-        expect(origins(recorder)).toEqual(['unsafe', 'unsafe'])
+        expect(origins(recorder)).toEqual(['unsafe'])
       },
       BOOT,
     )
@@ -245,14 +239,14 @@ describe('the Unsafe surface', () => {
     )
 
     test(
-      'a nested create and a nested connect are three statements each, all marked',
+      'a nested create and a nested connect are two statements each, all marked',
       async () => {
         await call(model(unsafe, 'User'), 'create', {
           name: 'Nested',
           email: 'nested@example.test',
           posts: (posts: unknown) => call(asBag(posts), 'create', [{ title: 'child' }]),
         })
-        expect(origins(recorder)).toEqual(['unsafe', 'unsafe', 'unsafe'])
+        expect(origins(recorder)).toEqual(['unsafe', 'unsafe'])
 
         const id = await author()
         recorder.clear()
@@ -261,7 +255,7 @@ describe('the Unsafe surface', () => {
           published: false,
           author: (relation: unknown) => call(asBag(relation), 'connect', { id }),
         })
-        expect(origins(recorder)).toEqual(['unsafe', 'unsafe', 'unsafe'])
+        expect(origins(recorder)).toEqual(['unsafe', 'unsafe'])
       },
       BOOT,
     )
@@ -281,7 +275,7 @@ describe('the Unsafe surface', () => {
           await call(chain(model(bound, 'Post'), 'where', { id: postId }), 'first')
         })
 
-        expect(recorder.plans.length).toBe(3)
+        expect(recorder.plans.length).toBe(2)
         expect(new Set(origins(recorder))).toEqual(new Set(['unsafe']))
       },
       BOOT,
@@ -333,10 +327,6 @@ describe('the Unsafe surface', () => {
   })
 
   describe('what the proxy hands back', () => {
-    /**
-     * A stand-in client that reaches the real lanes, with an `orm` shaped to
-     * the case under test. Nothing about the surface's construction changes.
-     */
     function surfaceOver(orm: object): UnsafeSurface {
       return createUnsafeSurface({
         sql: database.client.sql,
@@ -535,9 +525,9 @@ describe('the Unsafe surface', () => {
           await call(chain(model(tx.unsafe, 'Post'), 'where', { id: postId }), 'first')
         })
 
-        expect(recorder.plans.length).toBe(4)
-        expect(new Set(origins(recorder).slice(0, 3))).toEqual(new Set(['unsafe']))
-        expect(origins(recorder)[3]).toBe('engine')
+        expect(recorder.plans.length).toBe(3)
+        expect(new Set(origins(recorder).slice(0, 2))).toEqual(new Set(['unsafe']))
+        expect(origins(recorder)[2]).toBe('engine')
       },
       BOOT,
     )
@@ -605,13 +595,8 @@ describe('the Unsafe surface', () => {
         const runtime = at(ctx, 'runtime')
         expect(typeof runtime.query).toBe('function')
         expect(typeof runtime.execute).toBe('function')
-        // Not among RuntimeScope's own declared members (unsafe.test.ts's
-        // "prepare and runtime are absent from the type" above covers the
-        // surface itself) — reachable at runtime regardless.
         expect(typeof Reflect.get(runtime, 'connection')).toBe('function')
       }
-      // Neither `ctx` nor `runtime` appears where the rest of this file
-      // already asserts the surface's own advertised shape.
       expect(Object.keys(unsafe).sort()).toEqual(['execute', 'orm', 'query', 'raw', 'sql'])
     })
 
@@ -639,13 +624,6 @@ describe('the Unsafe surface', () => {
     })
 
     test('runtime.connection() is reachable off both paths; its returned scope is unmarked even off unsafe.orm, and the tripwire still catches it', async () => {
-      // Unlike a plain call through `ctx.runtime` (marked above by the same
-      // proxy as everything else `unsafe.orm` hands back), the object
-      // `connection()` resolves to is NOT auto-marked: the proxy leaves a
-      // thenable's resolved value untouched so an ordinary async CRUD result
-      // passes through unwrapped, and that is exactly what `connection()`
-      // returns. So even reached off the auto-marking `unsafe.orm` path, an
-      // execution through the connection it hands back needs its own mark.
       const unsafeRuntime = at(at(model(unsafe, 'Post'), 'ctx'), 'runtime')
       const unsafeConnection = asBag(await call(unsafeRuntime, 'connection'))
       try {

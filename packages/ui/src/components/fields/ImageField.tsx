@@ -60,7 +60,6 @@ export function ImageField({
   const [isDragOver, setIsDragOver] = useState(false)
   const [clientError, setClientError] = useState<string | null>(null)
   const shownError = clientError ?? error
-  // Choosing or removing an image swaps the focused input for another.
   const [focusInput, setFocusInput] = useState(false)
   const [preview, setPreview] = useState<{ file: File; url: string } | null>(null)
   const pendingFile = isPendingFile(value) ? value : null
@@ -85,6 +84,7 @@ export function ImageField({
   const handleFileSelect = useCallback(
     (file: File) => {
       if (!file.type.startsWith('image/')) {
+        setClientError(`${file.name} is not an image`)
         return
       }
       const problem = validateFile(file, { maxFileSize, acceptedMimeTypes, acceptedExtensions })

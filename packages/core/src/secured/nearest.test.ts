@@ -19,11 +19,6 @@ import { ESCAPE_VARIABLES, readDatabaseEscape } from '../testing/escape.js'
 
 const BOOT = 120_000
 
-/**
- * The vector field RAG's `embedding()` will be (#1128): a native `Vector(n)`
- * column that answers `getVectorColumn`. Declared here so this suite tests
- * core's terminal rather than the plugin's field builder.
- */
 function embedding(
   dimensions: number,
   distanceFunction: VectorDistanceFunction,
@@ -63,15 +58,6 @@ function rawParts(read: NonNullable<FieldConfig['access']>['read']): FieldConfig
 
 const QUERY = [1, 0, 0]
 
-/**
- * Three vectors whose ranking against {@link QUERY} differs by distance
- * function, so an assertion on the order is an assertion about the function
- * rather than about the seed.
- *
- * - cosine: unit, long, tilt
- * - l2: unit, tilt, long
- * - inner_product: long, unit, tilt
- */
 const SEED: readonly { title: string; embedding: number[] }[] = [
   { title: 'unit', embedding: [1, 0, 0] },
   { title: 'long', embedding: [3, 0.1, 0] },
@@ -96,8 +82,6 @@ const config: OpenSaasConfig = {
       fields: { title: text(), embedding: embedding(3, 'inner_product') },
       access: { operation: { query: () => true } },
     },
-    // An Access Filter selective enough that ranking first and filtering after
-    // would return short (spec #1123, story 32).
     Scoped: {
       fields: {
         title: text(),
@@ -109,8 +93,6 @@ const config: OpenSaasConfig = {
         operation: { query: ({ session }) => ({ owner: { equals: session?.userId ?? '' } }) },
       },
     },
-    // A vector the session may not read: searching it measures its contents,
-    // so the refusal must look like an undeclared key (ADR-0031, ADR-0045).
     Guarded: {
       fields: {
         title: text(),
@@ -118,9 +100,6 @@ const config: OpenSaasConfig = {
       },
       access: { operation: { query: () => true } },
     },
-    // `nearest()` is a terminal on the same composed value `include()` builds,
-    // so a search that names a relation has to reach it through the same Field
-    // Visibility and foreign-key repair `all()` does (#1148, #1234).
     Composed: {
       fields: {
         title: text(),
@@ -135,7 +114,6 @@ const config: OpenSaasConfig = {
         operation: { query: ({ session }) => ({ name: { equals: session?.userId ?? '' } }) },
       },
     },
-    // A rule reading a relation decides on `nearest()` as on `all()` (ADR-0082).
     Indexed: {
       fields: {
         title: text(),
@@ -167,7 +145,6 @@ const config: OpenSaasConfig = {
       },
       access: { operation: { query: () => true } },
     },
-    // Declares no rule, so `query` is denied by default.
     Locked: {
       fields: { title: text(), embedding: embedding(3, 'cosine') },
     },
@@ -181,7 +158,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-/** Every column the recorded plan projects, in the alias the decoder reads it back under. */
 function projectedColumns(plan: RecordedPlan | undefined): string[] {
   const ast: unknown = plan?.ast
   if (!isRecord(ast)) return []
@@ -193,7 +169,6 @@ function projectedColumns(plan: RecordedPlan | undefined): string[] {
     .sort()
 }
 
-/** The client's own collection, as the harness exposes it (ADR-0057). */
 function collection(model: string): Record<string, unknown> {
   const namespace: unknown = Reflect.get(database.client.orm, 'public')
   if (!isRecord(namespace)) throw new Error('no public namespace')
@@ -202,7 +177,6 @@ function collection(model: string): Record<string, unknown> {
   return found
 }
 
-/** Seed through the Unsafe origin: writes are spec 4's. */
 function seed(model: string, row: object): Promise<void> {
   const target = collection(model)
   const create: unknown = target.create
@@ -215,7 +189,6 @@ function seed(model: string, row: object): Promise<void> {
 const anonymous: Session | null = null
 const mine: Session = { userId: 'me' }
 
-/** Every operation method the compiled AST names, anywhere in the node. */
 function operations(node: unknown): string[] {
   if (Array.isArray(node)) return node.flatMap((entry) => operations(entry))
   if (!isRecord(node)) return []
@@ -223,7 +196,6 @@ function operations(node: unknown): string[] {
   return [...found, ...Object.values(node).flatMap((value) => operations(value))]
 }
 
-/** Every column the node compares or sorts by, in order. */
 function columns(node: unknown): string[] {
   if (Array.isArray(node)) return node.flatMap((entry) => columns(entry))
   if (!isRecord(node)) return []
@@ -247,11 +219,6 @@ function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-/**
- * PGlite bundles pgvector, so the default harness always runs this suite. A
- * server reached through the escape must have been provisioned with it
- * (ADR-0065); one that was not skips by name rather than failing.
- */
 const escape = readDatabaseEscape()
 const available =
   escape.kind !== 'postgres' ||
@@ -337,8 +304,6 @@ describe.skipIf(!available)(
           .db.Cosine.select('title')
           .nearest('embedding', QUERY)
 
-        // The score is recomputed from the row's own vector, so the column
-        // survives the projection — and is stripped from the result.
         const aliases = projectedColumns(recorder.plans[0])
         expect(aliases.filter((alias) => alias === 'embedding')).toEqual(['embedding'])
         expect(matches[0].item).not.toHaveProperty('embedding')
@@ -372,17 +337,12 @@ describe.skipIf(!available)(
           .db.Cosine.nearest('embedding', QUERY, { minScore: 0.9 })
         expect(titles(matches)).toEqual(['unit', 'long'])
 
-        // The bound is a predicate on the distance, not a filter over the
-        // returned rows: the plan carries the operation in its `where`.
         const ast = lastSelect()
         expect(operations(ast.where)).toContain('nearest')
         expect(operations(ast.orderBy)).toContain('nearest')
       })
 
       test('excludes rows from an inner-product search, inside the query', async () => {
-        // `<#>` is negative for aligned vectors, so the bound this lowers to
-        // is negative too: scores are long 3, unit 1, tilt 0.6, and a bound of
-        // 0.8 has to keep the first two and drop the third.
         for (const row of SEED) await seed('Inner', row)
 
         const matches = await database
@@ -398,8 +358,6 @@ describe.skipIf(!available)(
       })
 
       test('a cosine score at or below minus one bounds nothing', async () => {
-        // Cosine distance is bounded on [0, 2], so a score of -1 admits every
-        // row and the predicate is left out — the rule l2 already follows.
         for (const row of SEED) await seed('Cosine', row)
 
         const matches = await database
@@ -422,8 +380,6 @@ describe.skipIf(!available)(
 
     describe('Access Filter', () => {
       test("a scoped session's top-K is computed over its visible rows", async () => {
-        // The three nearest rows belong to somebody else. Ranking first and
-        // filtering after would return nothing at limit 2.
         await seed('Scoped', { title: 'theirs-1', owner: 'other', embedding: [1, 0, 0] })
         await seed('Scoped', { title: 'theirs-2', owner: 'other', embedding: [0.99, 0.1, 0] })
         await seed('Scoped', { title: 'theirs-3', owner: 'other', embedding: [0.98, 0.15, 0] })
@@ -474,8 +430,6 @@ describe.skipIf(!available)(
         expect(own.item.writer).not.toHaveProperty('secret')
         expect(own.item.writerId).toBe(mineId)
 
-        // The Access Filter scoped this writer away, so the relation is `null`
-        // and the foreign key must not survive as the invisible row's id.
         expect(other.item.writer).toBeNull()
         expect(other.item.writerId).toBeNull()
       })
@@ -529,7 +483,6 @@ describe.skipIf(!available)(
 
         const [match] = await database.context(anonymous).db.Cosine.nearest('embedding', QUERY)
         expect(Object.keys(match).sort()).toEqual(['item', 'score'])
-        // cosine similarity of [0.6, 0.8, 0] against [1, 0, 0]
         expect(match.score).toBeCloseTo(0.6, 5)
         expect(match.item).not.toHaveProperty('distance')
         expect(match.item).not.toHaveProperty('score')
@@ -587,8 +540,6 @@ describe.skipIf(!available)(
 
         expect(denied).toBeInstanceOf(ValidationError)
         expect(absent).toBeInstanceOf(ValidationError)
-        // Identical but for the key each was given, which is the caller's own
-        // word: nothing in the refusal says which of the two reasons it is.
         expect(message(denied)).toBe(message(absent).replaceAll('nope', 'embedding'))
       })
 

@@ -1,8 +1,3 @@
-// What `richText()` promises against a real schema (issue #1310): a jsonb
-// column, read and written unchanged, with its own required/optional
-// nullability and field-level access — proven over `context.db` on the Test
-// context rather than only against the builder's own functions.
-
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { OpenSaasConfig } from '@opensaas/stack-core'
 import { text } from '@opensaas/stack-core/fields'
@@ -11,7 +6,6 @@ import { richText } from '../src/fields/richText.js'
 
 const BOOT = 120_000
 
-/** Narrows away the silent-denial `null` every secured read and write can return. */
 function present<T>(value: T | null, what: string): T {
   if (value === null) throw new Error(`${what} returned null — denied, or not found`)
   return value
@@ -21,14 +15,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-/** The untyped Test context hands back an unknown `id`; every `where` needs a string. */
 function idOf(row: unknown): string {
   const id = isRecord(row) ? row.id : undefined
   if (typeof id !== 'string') throw new Error('expected a string id')
   return id
 }
 
-/** The shape Tiptap actually serializes: a nested document with marks. */
 const DOC = {
   type: 'doc',
   content: [
@@ -87,7 +79,6 @@ describe('richText() against a real column (Test context)', () => {
     await harness.truncate()
   })
 
-  /** The raw row, reached through the (already-marked) Unsafe surface. */
   async function rawRow(model: string, id: string): Promise<Record<string, unknown>> {
     const orm: unknown = harness.context.unsafe.orm
     const namespace: unknown = isRecord(orm) ? orm.public : undefined
@@ -117,7 +108,6 @@ describe('richText() against a real column (Test context)', () => {
     )
     expect(read.content).toEqual(DOC)
 
-    // Backed by one jsonb column under the field's own name.
     const raw = await rawRow('Article', idOf(created))
     expect(raw.content).toEqual(DOC)
   })

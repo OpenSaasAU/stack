@@ -42,7 +42,7 @@ function racer(database: TestDatabase): Racer {
   const client = postgres<PrismaContract>({
     contract: database.contract,
     pg: pool,
-    verifyMarker: false,
+    verifyContractSignature: false,
     middleware: [originTripwire],
   })
   const orm = ormClientFor(database.data, client.orm)

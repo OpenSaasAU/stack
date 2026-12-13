@@ -45,6 +45,8 @@ export interface ComboboxFieldProps {
   listKey?: string
   /** Generic server action used to resolve `relationshipOptions`. */
   serverAction?: (input: ServerActionInput) => Promise<unknown>
+  /** The edited row's id, left out of the options on a self-referential field. */
+  excludeId?: string
   /** Debounce delay (ms) before a typed query issues a server search. @default 300 */
   debounceMs?: number
 }
@@ -64,6 +66,7 @@ export function ComboboxField({
   placeholder = 'Select...',
   listKey,
   serverAction,
+  excludeId,
   debounceMs = 300,
   helpText,
 }: ComboboxFieldProps) {
@@ -74,6 +77,7 @@ export function ComboboxField({
       listKey,
       fieldName: name,
       serverAction,
+      excludeId,
       selectedIds: value ? [value] : [],
       debounceMs,
     })

@@ -3,19 +3,6 @@ import { processGlobalKey } from '@opensaas/stack-core/internal'
 import { createAuth, postAuthEndpoint } from '../src/server/index.js'
 import { generateProject, toolchainPresent, type GeneratedProject } from './generated-project.js'
 
-/**
- * Live end-to-end proof that the database-backed rate limiter (issue #909)
- * actually works: it generates a real contract (with the derived `RateLimit`
- * list), applies it to a real Postgres, constructs real `betterAuth()`
- * instances against that database via `createAuth()` (the package's own
- * source, not a stale build), and drives them through real HTTP-shaped
- * requests via `auth.handler()`.
- *
- * Opt-in via an env flag, kept out of the fast unit lane, run only in the
- * `e2e` CI job where `pnpm install && pnpm build` have already run (ADR-0002);
- * the project, toolchain and database come from `generated-project.ts`.
- */
-
 const guardEnabled = process.env.RUN_RATE_LIMIT_E2E === '1'
 const prerequisitesPresent = guardEnabled && toolchainPresent()
 
@@ -36,7 +23,6 @@ export default config({
 `
 }
 
-/** A GET request against a real (rate-limited) better-auth endpoint from a fixed "client". */
 function sessionRequest(ip: string): Request {
   return new Request('http://localhost:3000/api/auth/get-session', {
     method: 'GET',
@@ -66,7 +52,6 @@ describe.skipIf(!prerequisitesPresent)(
           statuses.push(res.status)
         }
 
-        // First `max` (3) requests succeed, everything past it is rejected.
         expect(statuses.slice(0, 3)).toEqual([200, 200, 200])
         expect(statuses.slice(3)).toEqual([429, 429])
       } finally {
@@ -103,9 +88,6 @@ describe.skipIf(!prerequisitesPresent)(
       try {
         const ip = '198.51.100.20'
 
-        // Two independently-constructed betterAuth() instances (via two
-        // separate createAuth() lazy proxies) over one database — the
-        // property in-memory storage does not have.
         const authA = createAuth(project.config, project.context)
         const authB = createAuth(project.config, project.context)
 
@@ -113,9 +95,6 @@ describe.skipIf(!prerequisitesPresent)(
         expect((await authA.handler(sessionRequest(ip))).status).toBe(200)
         expect((await authA.handler(sessionRequest(ip))).status).toBe(200)
 
-        // Instance B, constructed fresh and never having handled a request
-        // for this IP, must see A's persisted counter via the database and
-        // reject — proof the limiter state lives in the DB, not in-process.
         expect((await authB.handler(sessionRequest(ip))).status).toBe(429)
       } finally {
         await project.close()
@@ -138,7 +117,6 @@ describe.skipIf(!prerequisitesPresent)(
   },
 )
 
-// Surface, in a normal unit run, why this guard was skipped.
 describe.runIf(!prerequisitesPresent)('database-backed rate limiter e2e (skipped)', () => {
   it('runs only in the e2e job (set RUN_RATE_LIMIT_E2E=1 after install + build)', () => {
     expect(prerequisitesPresent).toBe(false)

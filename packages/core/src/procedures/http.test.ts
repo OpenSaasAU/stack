@@ -5,7 +5,11 @@ import type { OpenSaasConfig } from '../config/types.js'
 import { EngineContextUnavailableError, engineContextOf } from '../context/engine-context.js'
 import { integer, relationship, text } from '../fields/index.js'
 import { ValidationError } from '../hooks/index.js'
-import { classifyDriverError, DatabaseError } from '../lib/database-errors.js'
+import {
+  classifyDriverError,
+  DatabaseError,
+  UniqueConstraintViolation,
+} from '../lib/database-errors.js'
 import { MalformedRelationInputError } from '../context/relationship-input.js'
 import { createTestDatabase, type TestDatabase } from '../testing/context.js'
 import type { StackContext } from '../types/context.js'
@@ -51,11 +55,15 @@ function schemaConfig(): OpenSaasConfig {
         },
       },
       Note: {
-        fields: { body: text(), post: relationship({ ref: 'Post' }) },
+        fields: { body: text(), post: relationship({ ref: 'Post', db: { onDelete: 'noAction' } }) },
         access: { operation: open },
       },
       Strict: {
         fields: { label: text(), qty: integer(), code: text({ db: { isNullable: false } }) },
+        access: { operation: open },
+      },
+      Drifted: {
+        fields: { label: text() },
         access: { operation: open },
       },
     },
@@ -81,6 +89,15 @@ const envelope = z.object({
     })
     .optional(),
 })
+
+function sqlStateOf(error: unknown): unknown {
+  let candidate = error
+  while (candidate instanceof Error) {
+    if ('sqlState' in candidate) return candidate.sqlState
+    candidate = candidate.cause
+  }
+  return undefined
+}
 
 async function bodyOf(response: Response): Promise<z.infer<typeof envelope>> {
   return envelope.parse(await response.json())
@@ -211,14 +228,41 @@ const asyncSchemas = procedure({
   run: ({ input }) => ({ title: input.title }),
 })
 
-const omitRequiredColumn = procedure({
-  description: 'Write a value the database refuses',
+const overflowColumn = procedure({
+  description: 'Filter on a value the column type refuses',
   input: z.object({}),
   output: z.object({}),
   access: () => true,
   expose: ['web'],
   run: async ({ context }) => {
     await context.db.Strict.where({ qty: { equals: 2 ** 31 } }).all()
+    return {}
+  },
+})
+
+const omitRequiredColumn = procedure({
+  description: 'Create a row without a value for a column the database holds NOT NULL',
+  input: z.object({}),
+  output: z.object({}),
+  access: () => true,
+  expose: ['web'],
+  run: async ({ context }) => {
+    await context.db.Drifted.create({ data: {} })
+    return {}
+  },
+})
+
+const deleteReferencedPost = procedure({
+  description: 'Delete a post a note still references',
+  input: z.object({}),
+  output: z.object({}),
+  access: ({ session }) => session !== null,
+  expose: ['web'],
+  run: async ({ context }) => {
+    const authorId = context.session === null ? '' : String(context.session.userId)
+    const post = rowOf(await context.db.Post.create({ data: { title: 'Kept', authorId } }))
+    await context.db.Note.create({ data: { body: 'note', post: { connect: { id: post.id } } } })
+    await context.db.Post.delete({ where: { id: post.id } })
     return {}
   },
 })
@@ -260,7 +304,9 @@ const noInput = procedure({
 })
 
 const registry: ProcedureRegistry<Ctx> = {
+  overflowColumn,
   omitRequiredColumn,
+  deleteReferencedPost,
   loseRace,
   linkBadly,
   noInput,
@@ -321,6 +367,13 @@ describe('createProcedureHandler', () => {
 
   beforeAll(async () => {
     database = await createTestDatabase(schemaConfig())
+    await database
+      .context()
+      .unsafe.execute(
+        database.client.raw.sql`ALTER TABLE "Drifted" ALTER COLUMN "label" SET NOT NULL`
+          .affectedCount()
+          .build(),
+      )
   }, BOOT)
 
   afterAll(async () => {
@@ -411,6 +464,34 @@ describe('createProcedureHandler', () => {
     const bodies = await Promise.all(responses.map((response) => response.text()))
     expect(responses.map((response) => response.status)).toEqual([404, 404, 404, 404, 404, 404])
     expect(new Set(bodies).size).toBe(1)
+  })
+
+  test('serves the registry as it was when the host was created', async () => {
+    const late: Record<string, ProcedureRegistry<Ctx>[string]> = {}
+    Object.defineProperty(late, 'hidden', { value: ping, enumerable: false })
+    const host = handler(late)
+    late.ping = ping
+    const post = (name: string) =>
+      host(
+        new Request(`${ORIGIN}/api/procedures/${name}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: '{}',
+        }),
+      )
+
+    const added = await post('ping')
+    const hidden = await post('hidden')
+    expect([added.status, hidden.status]).toEqual([404, 404])
+    expect(
+      await handler(late)(
+        new Request(`${ORIGIN}/api/procedures/ping`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: '{}',
+        }),
+      ).then((response) => response.status),
+    ).toBe(200)
   })
 
   test('a cookie request from another origin, or with no origin, is refused before the session is resolved', async () => {
@@ -589,19 +670,27 @@ describe('createProcedureHandler', () => {
     expect(new Set(bodies).size).toBe(1)
   })
 
-  test('a database failure that is not a unique violation is CONFLICT and reported with the name', async () => {
-    const response = await call('omitRequiredColumn', {})
-    expect(response.status).toBe(409)
-    expect(await bodyOf(response)).toEqual({
-      success: false,
-      error: { code: 'CONFLICT', message: 'The database refused this operation' },
-    })
-    expect(onUnexpectedError).toHaveBeenCalledOnce()
-    const [error, name] = onUnexpectedError.mock.calls[0]
-    expect(name).toBe('omitRequiredColumn')
-    expect(error).toBeInstanceOf(DatabaseError)
-    expect(error instanceof Error ? error.cause : undefined).toBeDefined()
-  })
+  test.each([
+    ['a NOT NULL violation', 'omitRequiredColumn', '23502'],
+    ['a foreign-key violation', 'deleteReferencedPost', '23503'],
+    ['an out-of-range value', 'overflowColumn', '22003'],
+  ])(
+    '%s is INTERNAL, redacted and reported with the name',
+    async (_label, procedureName, sqlState) => {
+      const response = await call(procedureName, {}, { cookie: 'session=ada' })
+      expect(response.status).toBe(500)
+      expect(await bodyOf(response)).toEqual({
+        success: false,
+        error: { code: 'INTERNAL', message: 'Internal error' },
+      })
+      expect(onUnexpectedError).toHaveBeenCalledOnce()
+      const [error, name] = onUnexpectedError.mock.calls[0]
+      expect(name).toBe(procedureName)
+      expect(error).toBeInstanceOf(DatabaseError)
+      expect(error).not.toBeInstanceOf(UniqueConstraintViolation)
+      expect(sqlStateOf(error)).toBe(sqlState)
+    },
+  )
 
   test('a serialization failure is RETRY and is not reported', async () => {
     const response = await call('loseRace', {})
@@ -906,6 +995,138 @@ describe('createProcedureHandler', () => {
     expect(() => create({ ping }, ['*'])).toThrow(ProcedureHostError)
     const forged = { ...ping }
     expect(() => create({ forged })).toThrow(ProcedureHostError)
+  })
+
+  describe('cors', () => {
+    const PAGE = 'http://page.test'
+    const ELSEWHERE = 'http://evil.test'
+
+    function host(cors?: boolean) {
+      return createProcedureHandler<Ctx>({
+        procedures: registry,
+        getContext: async (session) => database.context(session),
+        getSession,
+        allowedOrigins: [ORIGIN, PAGE],
+        onUnexpectedError,
+        ...(cors === undefined ? {} : { cors }),
+      })
+    }
+
+    function preflight(name: string, origin: string | null): Request {
+      const headers: Record<string, string> = {
+        'access-control-request-method': 'POST',
+        'access-control-request-headers': 'content-type',
+      }
+      if (origin !== null) headers.origin = origin
+      return new Request(`${ORIGIN}/api/procedures/${name}`, { method: 'OPTIONS', headers })
+    }
+
+    function post(
+      name: string,
+      origin: string | null,
+      init: { cookie?: string; contentType?: string } = {},
+    ): Request {
+      const headers: Record<string, string> = {
+        'content-type': init.contentType ?? 'application/json',
+      }
+      if (origin !== null) headers.origin = origin
+      if (init.cookie !== undefined) headers.cookie = init.cookie
+      return new Request(`${ORIGIN}/api/procedures/${name}`, {
+        method: 'POST',
+        headers,
+        body: '{}',
+      })
+    }
+
+    async function snapshot(
+      response: Response,
+    ): Promise<{ status: number; headers: string[][]; body: string }> {
+      return {
+        status: response.status,
+        headers: [...response.headers].sort(([a], [b]) => a.localeCompare(b)),
+        body: await response.text(),
+      }
+    }
+
+    function corsHeaderNames(response: Response): string[] {
+      return [...response.headers.keys()].filter(
+        (key) => key.startsWith('access-control-') || key === 'vary',
+      )
+    }
+
+    test('left off, a preflight and a call from a listed origin get no CORS headers', async () => {
+      for (const handle of [host(), host(false)]) {
+        const options = await handle(preflight('ping', PAGE))
+        expect(options.status).toBe(405)
+        expect(options.headers.get('allow')).toBe('POST')
+        expect(corsHeaderNames(options)).toEqual([])
+
+        const call = await handle(post('ping', PAGE))
+        expect(call.status).toBe(200)
+        expect(corsHeaderNames(call)).toEqual([])
+      }
+    })
+
+    test('a preflight from a listed origin is answered 204 with the CORS headers', async () => {
+      const response = await host(true)(preflight('ping', PAGE))
+      expect(response.status).toBe(204)
+      expect(await response.text()).toBe('')
+      expect(Object.fromEntries(response.headers)).toEqual({
+        'access-control-allow-origin': PAGE,
+        'access-control-allow-credentials': 'true',
+        'access-control-allow-methods': 'POST',
+        'access-control-allow-headers': 'content-type',
+        vary: 'Origin',
+      })
+      expect(getSession).not.toHaveBeenCalled()
+    })
+
+    test('every answer to a listed origin names it, allows credentials and varies on Origin', async () => {
+      const handle = host(true)
+      const responses = [
+        await handle(post('ping', PAGE)),
+        await handle(post('createPost', PAGE, { cookie: 'session=ada' })),
+        await handle(post('createPost', PAGE)),
+        await handle(post('ping', PAGE, { contentType: 'text/plain' })),
+        await handle(post('doesNotExist', PAGE)),
+      ]
+      expect(responses.map((response) => response.status)).toEqual([200, 400, 401, 415, 404])
+      for (const response of responses) {
+        expect(response.headers.get('access-control-allow-origin')).toBe(PAGE)
+        expect(response.headers.get('access-control-allow-credentials')).toBe('true')
+        expect(response.headers.get('vary')).toBe('Origin')
+        expect(response.headers.get('access-control-allow-methods')).toBeNull()
+      }
+    })
+
+    test('a request from an unlisted origin, or with none, is answered exactly as with cors off', async () => {
+      for (const origin of [ELSEWHERE, 'http://page.test:8080', 'null', null]) {
+        for (const request of [
+          () => preflight('ping', origin),
+          () => post('ping', origin),
+          () => post('createPost', origin, { cookie: 'session=ada' }),
+        ]) {
+          const on = await snapshot(await host(true)(request()))
+          const off = await snapshot(await host()(request()))
+          expect(on).toEqual(off)
+          expect(on.headers.map(([key]) => key)).not.toContain('access-control-allow-origin')
+          expect(on.headers.map(([key]) => key)).not.toContain('vary')
+        }
+      }
+      expect(await titles()).toEqual([])
+    })
+
+    test('a preflight for an unknown, unexposed or inherited name is the 404 any other name gets', async () => {
+      const handle = host(true)
+      const responses = await Promise.all(
+        ['doesNotExist', 'agentOnly', 'toString', '__proto__'].map(async (name) =>
+          snapshot(await handle(preflight(name, PAGE))),
+        ),
+      )
+      expect(responses.map((response) => response.status)).toEqual([404, 404, 404, 404])
+      expect(new Set(responses.map((response) => JSON.stringify(response))).size).toBe(1)
+      expect(responses[0]).toEqual(await snapshot(await handle(post('doesNotExist', PAGE))))
+    })
   })
 
   test('a procedure missing a required member is refused when it is defined', () => {

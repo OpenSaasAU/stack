@@ -546,8 +546,8 @@ describe('a write returns a needs: [relation] field exactly as a read of that ro
 
       expect({ created, updated, deleted }).toEqual({
         created: ['insert'],
-        updated: ['select', 'raw-query', 'select', 'select', 'update'],
-        deleted: ['select', 'raw-query', 'select', 'select', 'delete'],
+        updated: ['select', 'raw-query', 'select', 'update'],
+        deleted: ['select', 'raw-query', 'select', 'delete'],
       })
     })
 
@@ -563,8 +563,8 @@ describe('a write returns a needs: [relation] field exactly as a read of that ro
 
       expect({ created, updated, deleted }).toEqual({
         created: ['insert', 'select'],
-        updated: ['select', 'raw-query', 'select', 'select', 'update', 'select'],
-        deleted: ['select', 'raw-query', 'select', 'select', 'select', 'delete'],
+        updated: ['select', 'raw-query', 'select', 'update', 'select'],
+        deleted: ['select', 'raw-query', 'select', 'select', 'delete'],
       })
     })
   })
@@ -652,7 +652,7 @@ describe.skipIf(escape.kind !== 'postgres')(
       const client = postgres<PrismaContract>({
         contract: database.contract,
         pg: new pg.Pool({ connectionString: database.url, max: 1 }),
-        verifyMarker: false,
+        verifyContractSignature: false,
         middleware: [originTripwire],
       })
       close = () => client.close()

@@ -1,15 +1,3 @@
-/**
- * How a failed embedding generation is reported.
- *
- * The distinction that matters to whoever reads the log is whether the failure
- * is transient — this provider, this row, retry — or standing, meaning it will
- * fail identically on every row until something outside the application
- * changes. That is a property of the **error**, not of where in the hook it was
- * thrown: `createEmbeddingProvider` fails permanently on a `type` nothing
- * registered, while a provider being down fails transiently. So the
- * classification is on the error and the reporter is one catch site.
- */
-
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
@@ -37,12 +25,6 @@ export function isDimensionMismatch(error: unknown): boolean {
   return messageOf(error).includes('declared dimensions of')
 }
 
-/**
- * The escalated read or write core refuses before it reaches the database,
- * by name. Matched on `Error.name` rather than `instanceof` so a second copy
- * of `stack-core` on the resolved tree cannot make the classification
- * silently fall through to the transient arm.
- */
 const REFUSED_ACCESS_ERRORS = new Set([
   'HandlelessPluginFieldWriteError',
   'HandlelessPluginFieldReadError',

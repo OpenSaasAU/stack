@@ -3,7 +3,7 @@
  * RAG and AI embeddings integration for OpenSaas Stack
  */
 
-export { openaiEmbeddings, ollamaEmbeddings } from './config/index.js'
+export { openaiEmbeddings, ollamaEmbeddings, gatewayEmbeddings } from './config/index.js'
 
 export { ragPlugin } from './config/plugin.js'
 
@@ -15,6 +15,7 @@ export type {
   EmbeddingProviderConfig,
   OpenAIEmbeddingConfig,
   OllamaEmbeddingConfig,
+  GatewayEmbeddingConfig,
   ChunkingConfig,
   ChunkingConfigStrategy,
   EmbeddingMetadata,

@@ -1,4 +1,3 @@
-// The names each list claims, and the refusals when two claims meet.
 import type {
   ContractColumnDescriptor,
   ContractFieldDescriptor,

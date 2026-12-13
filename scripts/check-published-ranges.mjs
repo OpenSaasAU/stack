@@ -1,5 +1,3 @@
-// Blocks a release when a published manifest's dependency range excludes every
-// patched version of a known advisory. See specs/release-security-audit.md.
 import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import semver from 'semver'

@@ -10,12 +10,6 @@ export interface VirtualFieldProps {
   mode?: 'read' | 'edit'
 }
 
-/**
- * A virtual field may declare any `outputType` (e.g. `Decimal`, a plain
- * object) and crosses the server/client boundary through a JSON round-trip,
- * so a non-primitive value must be stringified rather than rendered via
- * `String()` (which would print `[object Object]`).
- */
 function formatVirtualValue(value: unknown): string {
   if (value === null || value === undefined) return '-'
   if (typeof value === 'object') {

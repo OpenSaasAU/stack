@@ -111,12 +111,10 @@ export function resolveTsconfigAlias(cwd: string): TsconfigAliasResult {
   return { alias: Object.keys(alias).length > 0 ? alias : undefined, warnings }
 }
 
-/** True when `value` has exactly one `*`, and it is the final character. */
 function isSingleTrailingStar(value: string): boolean {
   return value.length > 0 && value.indexOf('*') === value.length - 1
 }
 
-/** Read `obj[key]` as a plain record, or `undefined` if it isn't one. */
 function getRecord(obj: unknown, key: string): Record<string, unknown> | undefined {
   if (typeof obj !== 'object' || obj === null || !(key in obj)) return undefined
   const value = (obj as Record<string, unknown>)[key]
@@ -125,11 +123,6 @@ function getRecord(obj: unknown, key: string): Record<string, unknown> | undefin
     : undefined
 }
 
-/**
- * Strip `//` and `/* *‍/` comments and trailing commas from a JSONC string
- * (tsconfig.json commonly contains both, which `JSON.parse` rejects).
- * Comment-like sequences inside string literals are left untouched.
- */
 function stripJsonComments(input: string): string {
   let result = ''
   let inString = false
@@ -165,7 +158,7 @@ function stripJsonComments(input: string): string {
     if (ch === '/' && input[i + 1] === '*') {
       i += 2
       while (i < input.length && !(input[i] === '*' && input[i + 1] === '/')) i++
-      i++ // land on the closing '/'
+      i++
       continue
     }
 

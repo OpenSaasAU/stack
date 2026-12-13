@@ -17,15 +17,8 @@ const BOOT = 120_000
 
 let ada: Session = {}
 let bob: Session = {}
-/** The row `Draft` was seeded with, so a denied count can be told from an empty one. */
 let seededDraft: Record<string, unknown> = {}
 
-/**
- * A blog fixture carrying one shape per rule a count has to honour: a list
- * whose `query` access differs by session, a list denied outright, a list open
- * and genuinely empty, a to-many relation whose own `read` rule is
- * row-independent, and one whose rule reaches into the row.
- */
 const blogConfig: OpenSaasConfig = {
   db: { provider: 'postgresql', timestamps: true },
   lists: {
@@ -34,11 +27,7 @@ const blogConfig: OpenSaasConfig = {
         handle: text({ validation: { isRequired: true } }),
         posts: relationship({ ref: 'Post.author', many: true }),
         secrets: relationship({ ref: 'Secret.owner', many: true }),
-        // Row-independent and denies: the relation is left out before the
-        // query runs, so a count on it is not in the result at all.
         watched: relationship({ ref: 'Post.watcher', many: true, access: { read: () => false } }),
-        // Row-dependent, so it cannot be answered without a row: the relation
-        // is fetched and Field Visibility decides, per parent row.
         reviewed: relationship({
           ref: 'Post.reviewer',
           many: true,
@@ -54,8 +43,6 @@ const blogConfig: OpenSaasConfig = {
         views: integer({ defaultValue: 0 }),
         kind: text(),
         editorNotes: text({ access: { read: () => false } }),
-        // Declared and readable, but stored nowhere: the hole a read gate and
-        // a relationship refusal both leave open.
         shout: virtual({
           type: 'string',
           hooks: { resolveOutput: ({ item }) => String(item.title).toUpperCase() },
@@ -73,7 +60,6 @@ const blogConfig: OpenSaasConfig = {
         },
       },
     },
-    // Declares no rule, so `query` is denied by default.
     Draft: {
       fields: { title: text({ validation: { isRequired: true } }) },
     },
@@ -83,8 +69,6 @@ const blogConfig: OpenSaasConfig = {
         owner: relationship({ ref: 'User.secrets' }),
       },
     },
-    // Open to everyone and never seeded: the genuinely empty count a denied
-    // one has to be indistinguishable from.
     Empty: {
       fields: { title: text({ validation: { isRequired: true } }) },
       access: { operation: { query: () => true } },
@@ -107,7 +91,6 @@ function collection(model: string): Record<string, unknown> {
   return found
 }
 
-/** Seed through the Unsafe origin: writes are spec 4's, not this test's. */
 function seed(model: string, row: object): Promise<Record<string, unknown>> {
   const target = collection(model)
   const create: unknown = target.create
@@ -124,12 +107,6 @@ async function seedUser(handle: string): Promise<Session> {
   return { userId: row.id, handle }
 }
 
-/**
- * Two authors, five posts. Ada has three (two published, one draft) and Bob
- * two (one published, one draft), so no two sessions agree on any count below.
- * Bob's `poem` is a kind ada never wrote, so a distinct over `kind` answers a
- * different number inside her Access Filter than outside it.
- */
 async function seedBlog(): Promise<void> {
   ada = await seedUser('ada')
   bob = await seedUser('bob')
@@ -185,7 +162,6 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-/** The one refusal a key gets, whichever of its reasons applies (ADR-0031). */
 function unqueryable(key: string, listName = 'Post'): string {
   return `Validation failed: Cannot query "${listName}" — "${key}" is not a queryable field of this list.`
 }
@@ -236,9 +212,6 @@ describe('Session-relative value', () => {
           ),
         ),
       )
-      // Anonymous sees the three published posts; ada her own three; bob his
-      // own two. A count that ignored the Access Filter would answer 5 to all
-      // three, and one that ignored the session would answer one number.
       expect(counts).toEqual([3, 3, 2])
       expect(new Set(counts).size).toBeGreaterThan(1)
     },
@@ -289,8 +262,6 @@ describe('Silent failure', () => {
     async () => {
       const db = database.context(ada).db
       expect(count(await db.Draft.aggregate((aggregate) => ({ count: aggregate.count() })))).toBe(0)
-      // The row is really there — the database minted its id when the seed
-      // wrote it — so the 0 above is a denial rather than an empty table.
       expect(typeof seededDraft.id).toBe('string')
     },
     BOOT,
@@ -312,14 +283,11 @@ describe('Silent failure', () => {
     'a denied read answers 0 rather than the validation error a permitted one raises',
     async () => {
       const db = database.context(ada).db
-      // The same predicate on a permitted list is refused for naming a key
-      // the list does not declare…
       await expect(
         db.Empty.where({ nope: { equals: 1 } }).aggregate((aggregate) => ({
           count: aggregate.count(),
         })),
       ).rejects.toBeInstanceOf(ValidationError)
-      // …and on a denied one the caller never learns that much (ADR-0055).
       expect(
         count(
           await db.Draft.where({ nope: { equals: 1 } }).aggregate((aggregate) => ({
@@ -374,8 +342,6 @@ describe('Access Filter', () => {
         .db.User.include('posts', (posts) => posts.count())
         .all()
       const users = byHandle(rows)
-      // Ada's Access Filter on Post scopes every correlated count, so her own
-      // row counts her three posts and Bob's row counts none of his.
       expect(users.ada).toMatchObject({ posts: 3 })
       expect(users.bob).toMatchObject({ posts: 0 })
     },
@@ -446,8 +412,6 @@ describe('Access Filter', () => {
         .db.User.include('reviewed', (reviewed) => reviewed.count())
         .all()
       const users = byHandle(rows)
-      // The rule is `handle === 'ada'`, which only a row can answer: ada's row
-      // keeps the count and bob's loses the key entirely.
       expect(users.ada).toMatchObject({ reviewed: 1 })
       expect(users.bob).not.toHaveProperty('reviewed')
     },
@@ -486,8 +450,6 @@ describe('combine', () => {
           }),
         )
         .all()
-      // Bob has two posts, one of them a draft. A branch that leaked its
-      // sibling's `where` would make these two numbers agree.
       expect(byHandle(rows).bob).toMatchObject({ posts: { drafts: 1, total: 2 } })
     },
     BOOT,
@@ -521,8 +483,6 @@ describe('combine', () => {
 
       expect(denied).toBeInstanceOf(ValidationError)
       expect(undeclared).toBeInstanceOf(ValidationError)
-      // The class alone is not the guarantee: two refusals of one class that
-      // said different things would tell the caller which reason applied.
       expect(messageOf(denied)).toBe(unqueryable('editorNotes'))
       expect(messageOf(undeclared)).toBe(unqueryable('nope'))
     },
@@ -588,8 +548,6 @@ describe('what a count refuses', () => {
         .include('posts', (posts) => posts.count())
         .all()
       const users = byHandle(rows)
-      // `select()` narrows this list's own columns; `include()` reaches the
-      // next list, so the count is outside what the projection strips.
       expect(users.ada).toMatchObject({ handle: 'ada', posts: 3 })
       expect(Object.keys(users.ada as Record<string, unknown>).sort()).toEqual([
         'createdAt',
@@ -610,8 +568,6 @@ describe('what a count refuses', () => {
         total: rows.count(),
       }))
       const plain = await db.Post.aggregate((rows) => ({ total: rows.count() }))
-      // Pinned on both sides: an equality alone holds just as well when the
-      // projection and the bare read are wrong together.
       expect(projected).toEqual({ total: 3 })
       expect(plain).toEqual({ total: 3 })
       expect(projected).toEqual(plain)
@@ -625,15 +581,9 @@ describe('distinct, distinctOn and cursor', () => {
     'distinct collapses rows that agree on the named column, within the Access Filter',
     async () => {
       const db = database.context(ada).db
-      // The same read outside the Access Filter, so the pair below cannot
-      // agree unless the filter reached the distinct.
       const unscoped = database.context(ada).sudo().db
-      // Ada's three posts carry two kinds; the five in the table carry three.
       expect(await db.Post.distinct('kind').all()).toHaveLength(2)
       expect(await unscoped.Post.distinct('kind').all()).toHaveLength(3)
-      // A caller `where` reaches the distinct as well, and its answers differ
-      // from the unfiltered ones above on both sides — so this pair falsifies
-      // on a dropped predicate, not only on a dropped Access Filter.
       expect(
         await db.Post.where({ views: { lt: 6 } })
           .distinct('kind')
@@ -711,10 +661,6 @@ describe('distinct, distinctOn and cursor', () => {
     async () => {
       const db = database.context(ada).db
       const sorted = db.Post.orderBy({ views: 'asc' })
-      // `editorNotes` is both unreadable and absent from the sort, so its bare
-      // refusal names neither gate. `title` is readable and declared and only
-      // absent from the sort; that the two answer the same message is what
-      // says the cursor's own axis check is the gate that fired.
       for (const key of ['editorNotes', 'nope', 'title']) {
         const refused = await sorted
           .cursor({ [key]: 'x' })
@@ -723,15 +669,12 @@ describe('distinct, distinctOn and cursor', () => {
         expect(refused).toBeInstanceOf(ValidationError)
         expect(messageOf(refused)).toBe(unqueryable(key))
       }
-      // Sorting by the unreadable column so a cursor could name it is refused
-      // upstream by the read gate, and with the same message again.
       const onDeniedAxis = await db.Post.orderBy({ editorNotes: 'asc' })
         .cursor({ editorNotes: 'secret' })
         .all()
         .catch((error: unknown) => error)
       expect(onDeniedAxis).toBeInstanceOf(ValidationError)
       expect(messageOf(onDeniedAxis)).toBe(unqueryable('editorNotes'))
-      // Falsifiable: the same shape on the sorted axis is answered.
       expect(await sorted.cursor({ views: 2 }).all()).toHaveLength(2)
     },
     BOOT,
@@ -751,7 +694,6 @@ describe('distinct, distinctOn and cursor', () => {
     'distinctOn refuses an orderBy that does not lead with its columns',
     async () => {
       const db = database.context(ada).db
-      // Postgres answers this pair with 42P10; the engine has to answer first.
       await expect(
         db.Post.orderBy({ views: 'asc' }).distinctOn('kind').all(),
       ).rejects.toBeInstanceOf(ValidationError)
@@ -760,8 +702,6 @@ describe('distinct, distinctOn and cursor', () => {
           .distinctOn('kind')
           .all(),
       ).rejects.toBeInstanceOf(ValidationError)
-      // The leading group is a set, not a sequence — Postgres does not care
-      // which of the two comes first, so neither does the refusal.
       expect(
         await db.Post.orderBy([{ views: 'desc' }, { kind: 'asc' }])
           .distinctOn('kind', 'views')
@@ -795,8 +735,6 @@ describe('distinct, distinctOn and cursor', () => {
         .catch((error: unknown) => error)
 
       expect(computed).toBeInstanceOf(ValidationError)
-      // The same refusal a key the list does not declare gets, rather than
-      // whatever the ORM would have said about a column that is not there.
       expect(messageOf(computed)).toBe(messageOf(absent).replaceAll('nope', 'shout'))
     },
     BOOT,
@@ -812,7 +750,6 @@ describe('distinct, distinctOn and cursor', () => {
       await expect(db.Post.distinct('kind').distinctOn('views').all()).rejects.toBeInstanceOf(
         ValidationError,
       )
-      // Access resolves first, so a denied caller never sees the refusal.
       expect(
         await database.context(ada).db.Draft.distinct('title').distinct('title').all(),
       ).toEqual([])
@@ -837,13 +774,6 @@ describe('distinct, distinctOn and cursor', () => {
   )
 })
 
-/**
- * Method absence is the contract: a method appears on the wrapper only where
- * the engine knows how to scope it, so its absence is what tells a reader the
- * engine cannot (ADR-0041). These assertions are compile-time — `Absent`
- * resolves to `never` the moment the key appears, and `= true` stops
- * compiling — with the runtime pair below for the built surface.
- */
 type Absent<T, K extends PropertyKey> = K extends keyof T ? never : true
 
 const noGroupBy: Absent<SecuredQuery, 'groupBy'> = true
@@ -885,7 +815,6 @@ describe('what the wrapper does not carry', () => {
       ]) {
         expect(Reflect.get(query, member)).toBeUndefined()
       }
-      // Not vacuous: the members the engine does scope are right there.
       for (const member of ['where', 'all', 'first', 'aggregate']) {
         expect(typeof Reflect.get(query, member)).toBe('function')
       }

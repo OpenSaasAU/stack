@@ -12,7 +12,7 @@ function makeConfig(): OpenSaasConfig {
           name: text(),
           posts: relationship({ ref: 'Post.author', many: true }),
           widgets: relationship({ ref: 'Widget', many: true }),
-          manager: relationship({ ref: 'User' }), // to-one — never counted
+          manager: relationship({ ref: 'User' }),
         },
         access: { operation: { query: () => true } },
       }),

@@ -1,6 +1,5 @@
 'use client'
 
-import { useState, useEffect } from 'react'
 import { cn } from '@opensaas/stack-ui/lib/utils'
 
 export interface SlugFieldProps {
@@ -13,13 +12,8 @@ export interface SlugFieldProps {
   disabled?: boolean
   required?: boolean
   mode?: 'read' | 'edit'
-  sourceField?: string // Field to auto-generate slug from
 }
 
-/**
- * Custom slug field component with auto-generation
- * Demonstrates per-field component override
- */
 export function SlugField({
   name,
   id = name,
@@ -31,16 +25,6 @@ export function SlugField({
   required,
   mode = 'edit',
 }: SlugFieldProps) {
-  const [isAutoMode, setIsAutoMode] = useState(true)
-
-  // Auto-generate slug from title if in auto mode
-  useEffect(() => {
-    if (isAutoMode && !value) {
-      // In a real app, you'd listen to the title field changes
-      // For now, this is just a demo
-    }
-  }, [isAutoMode, value])
-
   const generateSlug = (text: string) => {
     return text
       .toLowerCase()
@@ -74,10 +58,9 @@ export function SlugField({
           type="text"
           value={value || ''}
           onChange={(e) => {
-            setIsAutoMode(false)
             onChange(generateSlug(e.target.value))
           }}
-          placeholder="auto-generated-slug"
+          placeholder="leave blank to generate from the title"
           disabled={disabled}
           className={cn(
             'flex-1 px-3 py-2 rounded-md border border-input font-mono text-sm',
@@ -85,18 +68,12 @@ export function SlugField({
             'focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent',
             'disabled:opacity-50 disabled:cursor-not-allowed',
             error && 'border-destructive focus:ring-destructive',
-            isAutoMode && 'bg-muted text-muted-foreground italic',
           )}
         />
-        {isAutoMode && (
-          <span className="text-xs text-muted-foreground whitespace-nowrap">Auto</span>
-        )}
       </div>
       {error && <p className="text-sm text-destructive">{error}</p>}
       <p className="text-xs text-muted-foreground">
-        {isAutoMode
-          ? 'Slug will be auto-generated from the title'
-          : 'Manually set (only lowercase, numbers, and hyphens)'}
+        Left blank, the slug is generated from the title on save. Letters, numbers and hyphens only.
       </p>
     </div>
   )

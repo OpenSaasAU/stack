@@ -4,12 +4,6 @@ import { createTestContext, type TestContext } from '../testing/context.js'
 import { HashedPassword, comparePassword, isHashedPassword } from '../utils/password.js'
 import { password, text } from './index.js'
 
-/**
- * What a `password()` field puts on a row that comes back through the secured
- * surface: a {@link HashedPassword}, never the digest as a string, and nothing
- * at all once the row is serialised.
- */
-
 const BOOT = 120_000
 
 function schemaConfig(): OpenSaasConfig {

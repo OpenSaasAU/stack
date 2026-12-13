@@ -1,0 +1,12 @@
+{
+  "name": "@demo/kit",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./browser-safe": "./dist/browser-safe.js",
+    "./widgets/*": "./dist/widgets/*.js"
+  }
+}

@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// Fails when docs/adr/ contains two files sharing the same leading NNNN
-// number. Gaps in the sequence (withdrawn/superseded records) are fine —
-// only a number claimed by more than one file is a defect. See ADR-0043
-// and issue #1105.
 
 import { readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'

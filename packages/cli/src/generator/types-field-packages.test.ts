@@ -10,23 +10,10 @@ import {
   type TypeFixture,
 } from '../../tests/emit-type-fixture.js'
 
-/**
- * `@opensaas/stack-storage` and `@opensaas/stack-tiptap` carried through the
- * path `pnpm generate` actually runs — the self-containment gate, then
- * `prisma contract emit`, then a `tsc` pass over the emitted bundle.
- *
- * `field-packages-contract.test.ts` asserts what each package's descriptor
- * *says*; this file asserts that generation completes and emits the right
- * columns for it. Both of #1168's and #1139's near-misses — a field declaring
- * only `getContractField` failing the gate, and a false PSL type nothing could
- * honour — passed every package suite while `pnpm generate` was broken, and
- * only a run of this shape catches that (#1278).
- */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-/** One model's `fields` map out of the emitted contract. */
 function emittedFields(json: string, model: string): Record<string, unknown> {
   let node: unknown = JSON.parse(json)
   for (const key of ['domain', 'namespaces', 'public', 'models', model, 'fields']) {
@@ -43,9 +30,6 @@ describe('generation over the storage and tiptap field packages', () => {
   let emitted: string
 
   beforeAll(async () => {
-    // The order `pnpm generate` runs in: core's field self-containment gate,
-    // then the contract. (The fixture declares no plugins, so there are no
-    // beforeGenerate hooks to run between them.)
     fieldErrors = validateConfigFields(fieldPackageConfig)
     fixture = await emitTypeFixture('field-packages', fieldPackageConfig)
     emitted = readFileSync(join(fixture.projectDir, 'prisma', 'contract.json'), 'utf-8')
@@ -92,7 +76,6 @@ describe('generation over the storage and tiptap field packages', () => {
     expect(fields.attachment_filename).toEqual(text)
     expect(fields.attachment_url).toEqual(text)
 
-    // The per-part rename moves only that column.
     expect(fields.brochure_href).toEqual(text)
     expect(fields.brochure_url).toBeUndefined()
   })
@@ -153,12 +136,6 @@ void run
     expect(output).toBe('')
   })
 
-  /**
-   * #1195: a multi-column field's raw physical columns (`hero_url`,
-   * `hero_width`, …) are contract columns, so they used to leak onto the row,
-   * create and update types beside the assembled logical key — the runtime
-   * strips them, so those keys compiled and were always `undefined`.
-   */
   it(
     'hides a multi-column field’s physical columns from the row type',
     { timeout: 300_000 },

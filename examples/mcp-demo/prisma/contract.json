@@ -1,8 +1,8 @@
 {
-  "schemaVersion": "1",
+  "formatVersion": 1,
   "targetFamily": "sql",
   "target": "postgres",
-  "profileHash": "3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2",
+  "profileHash": "acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310",
   "roots": {
     "Account": {
       "model": "Account",
@@ -2534,10 +2534,10 @@
               },
               "foreignKeys": [
                 {
-                  "onDelete": "setNull",
+                  "onDelete": "cascade",
                   "source": {
                     "columns": [
-                      "sessionId"
+                      "refreshId"
                     ],
                     "namespaceId": "public",
                     "tableName": "oauthAccessToken"
@@ -2547,7 +2547,7 @@
                       "id"
                     ],
                     "namespaceId": "public",
-                    "tableName": "Session"
+                    "tableName": "oauthRefreshToken"
                   }
                 },
                 {
@@ -2568,10 +2568,10 @@
                   }
                 },
                 {
-                  "onDelete": "cascade",
+                  "onDelete": "setNull",
                   "source": {
                     "columns": [
-                      "refreshId"
+                      "sessionId"
                     ],
                     "namespaceId": "public",
                     "tableName": "oauthAccessToken"
@@ -2581,7 +2581,7 @@
                       "id"
                     ],
                     "namespaceId": "public",
-                    "tableName": "oauthRefreshToken"
+                    "tableName": "Session"
                   }
                 }
               ],
@@ -3160,23 +3160,6 @@
               },
               "foreignKeys": [
                 {
-                  "onDelete": "setNull",
-                  "source": {
-                    "columns": [
-                      "sessionId"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "oauthRefreshToken"
-                  },
-                  "target": {
-                    "columns": [
-                      "id"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "Session"
-                  }
-                },
-                {
                   "onDelete": "cascade",
                   "source": {
                     "columns": [
@@ -3191,6 +3174,23 @@
                     ],
                     "namespaceId": "public",
                     "tableName": "User"
+                  }
+                },
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "sessionId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "oauthRefreshToken"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Session"
                   }
                 }
               ],
@@ -3356,10 +3356,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "ed9ce22753001b9002bf83baba49e70d34ccc8316229313ce7fdcfd70c58e404"
+    "storageHash": "fb35408cc89ebc9cc06072b0e567a18bba26693534c7704aaa625c5bb4e5ab9b"
   },
   "execution": {
-    "executionHash": "44d65435865b31369aed46110ce3377d46f90525cf6b73b2874448ba96f17bf2",
+    "executionHash": "73a95f92b51b43e33ac702772ee4eaeb02f2b6d2eabd968fbbeaa448d8d42fcf",
     "mutations": {
       "defaults": [
         {
@@ -3613,34 +3613,28 @@
       ]
     }
   },
-  "capabilities": {
-    "postgres": {
-      "distinctOn": true,
-      "forKeyShare": true,
-      "forNoKeyUpdate": true,
-      "jsonAgg": true,
-      "lateral": true,
-      "limit": true,
-      "orderBy": true,
-      "returning": true
-    },
-    "sql": {
-      "checkConstraint": true,
-      "defaultInInsert": true,
-      "enums": true,
-      "forShare": true,
-      "forUpdate": true,
-      "insertOnConflictSkip": true,
-      "insertOnConflictTarget": true,
-      "insertOnConflictWithoutTarget": true,
-      "lateral": true,
-      "lockNowait": true,
-      "lockOf": true,
-      "lockSkipLocked": true,
-      "returning": true,
-      "scalarList": true
-    }
-  },
+  "requiredCapabilities": [
+    "conn.interactiveTransactions",
+    "db.checkConstraint",
+    "db.defaultInInsert",
+    "db.distinctOn",
+    "db.forKeyShare",
+    "db.forNoKeyUpdate",
+    "db.forShare",
+    "db.forUpdate",
+    "db.insertOnConflictSkip",
+    "db.insertOnConflictTarget",
+    "db.insertOnConflictWithoutTarget",
+    "db.jsonAgg",
+    "db.jsonAggWithoutTruncation",
+    "db.lateral",
+    "db.lockNowait",
+    "db.lockOf",
+    "db.lockSkipLocked",
+    "db.outerReferencesInDerivedTables",
+    "db.returning",
+    "db.scalarList"
+  ],
   "extensions": {},
   "meta": {},
   "_generated": {

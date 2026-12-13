@@ -1,9 +1,3 @@
-// Issue #1625: the effective MIME type (declared type for file(), sniffed
-// bytes for image()) must drive both the stored extension and the
-// Content-Type S3 receives — never the client's own filename. This exercises
-// the real `@opensaas/stack-storage` runtime (`uploadFile`/`uploadImage`)
-// against S3StorageProvider with a mocked AWS SDK, proving the fix holds
-// through a remote provider, not just the local one.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { uploadFile, uploadImage, registerStorageProvider } from '@opensaas/stack-storage/runtime'
 import type { OpenSaasConfig } from '@opensaas/stack-core'
@@ -25,7 +19,6 @@ vi.mock('@aws-sdk/s3-request-presigner', () => ({
   getSignedUrl: vi.fn(),
 }))
 
-/** A 1x1 PNG — real bytes, so sharp reports its actual detected format. */
 const PNG_BYTES = new Uint8Array([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
   0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4,

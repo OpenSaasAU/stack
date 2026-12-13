@@ -1,20 +1,7 @@
-// Sign-up writes user, account and session; a failure part-way through must
-// leave none of them (ADR-0060). better-auth brackets those writes in
-// `adapter.transaction`, so this runs a real `signUpEmail` against a real
-// better-auth instance over the Auth adapter and makes the account INSERT fail
-// at the database.
-//
-// The failure is a CHECK constraint added after the schema is applied, rather
-// than a stubbed adapter method: better-auth reaches the transaction-bound
-// adapter through its own AsyncLocalStorage, so an override on the outer
-// adapter is not what the account write would call. This pins the mechanism —
-// with the factory's transaction option off, the user row survives the
-// rejected account write and the assertion below fails.
-
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import pg from 'pg'
-import { betterAuth, type Auth } from 'better-auth'
+import { betterAuth } from 'better-auth'
 import { config as defineConfig } from '@opensaas/stack-core'
 import { createTestDatabase, type TestDatabase } from '@opensaas/stack-core/testing'
 import type { OpenSaasConfig } from '@opensaas/stack-core'
@@ -26,7 +13,7 @@ import type { NormalizedAuthConfig } from '../src/config/types.js'
 const BOOT = 120_000
 
 let database: TestDatabase
-let auth: Auth
+let auth: ReturnType<typeof buildAuth>
 let opensaasConfig: OpenSaasConfig
 let registry: Record<string, string>
 
@@ -57,6 +44,22 @@ async function rowCount(model: string): Promise<number> {
   })
 }
 
+type TestContext = ReturnType<TestDatabase['context']>
+
+function buildAuth(context: TestContext) {
+  return betterAuth({
+    baseURL: 'http://localhost:3000',
+    secret: 'sign-up-atomicity-test-secret',
+    emailAndPassword: { enabled: true },
+    database: opensaasAuthAdapter({
+      config: opensaasConfig,
+      unsafe: context.unsafe,
+      registry,
+      transaction: (body) => context.transaction((tx) => body(tx.unsafe)),
+    }),
+  })
+}
+
 beforeAll(async () => {
   opensaasConfig = await defineConfig({
     plugins: [authPlugin({ emailAndPassword: { enabled: true } })],
@@ -74,23 +77,7 @@ beforeAll(async () => {
     )
   })
 
-  const context = database.context()
-  // The literal options object below narrows `baseURL`/`secret`/etc. to
-  // concrete types, so `betterAuth()`'s return is `Auth<{ ...that literal
-  // shape... }>` — a different (invariant) instantiation from the bare
-  // `Auth` this module-scoped `auth` is declared as. Both describe the same
-  // real instance; the cast just bridges the two generic instantiations.
-  auth = betterAuth({
-    baseURL: 'http://localhost:3000',
-    secret: 'sign-up-atomicity-test-secret',
-    emailAndPassword: { enabled: true },
-    database: opensaasAuthAdapter({
-      config: opensaasConfig,
-      unsafe: context.unsafe,
-      registry,
-      transaction: (body) => context.transaction((tx) => body(tx.unsafe)),
-    }),
-  }) as unknown as Auth
+  auth = buildAuth(database.context())
 }, BOOT)
 
 afterAll(async () => {

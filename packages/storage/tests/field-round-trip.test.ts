@@ -1,11 +1,3 @@
-// What `image()`/`file()` promise against a real schema (issue #1310): a
-// single-Json? column by default, and — in `db.columns: 'keystone'`
-// (multi-column) mode — a logical value split across physical columns on
-// write and assembled back on read, with field-level access gating the
-// logical key rather than the columns underneath it. Every upload here goes
-// through `context.db`, so the metadata under assertion is the field's own
-// hook output, not a value the test hands it directly.
-
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { access, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -19,7 +11,6 @@ import type { FileMetadata, ImageMetadata } from '../src/config/types.js'
 
 const BOOT = 120_000
 
-/** Narrows away the silent-denial `null` every secured read and write can return. */
 function present<T>(value: T | null, what: string): T {
   if (value === null) throw new Error(`${what} returned null — denied, or not found`)
   return value
@@ -29,14 +20,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-/** The untyped Test context hands back an unknown `id`; every `where` needs a string. */
 function idOf(row: unknown): string {
   const id = isRecord(row) ? row.id : undefined
   if (typeof id !== 'string') throw new Error('expected a string id')
   return id
 }
 
-/** A 1x1 PNG — small, and a real image, so `getImageDimensions` has something to read. */
 const PNG_BYTES = [
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
   0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4,
@@ -62,7 +51,6 @@ function buildConfig(): OpenSaasConfig {
     db: { provider: 'postgresql' },
     storage: { files: localStorage({ uploadDir, serveUrl: '/uploads' }) },
     lists: {
-      // Default single-Json? backing.
       Doc: {
         fields: {
           avatar: image({ storage: 'files' }),
@@ -70,8 +58,6 @@ function buildConfig(): OpenSaasConfig {
         },
         access: { operation: OPEN },
       },
-      // Multi-column (Keystone-parity) backing: the path with the most room
-      // to go wrong (ADR-0006).
       Legacy: {
         fields: {
           avatar: image({ storage: 'files', db: { columns: 'keystone' } }),
@@ -96,7 +82,6 @@ function buildConfig(): OpenSaasConfig {
         },
         access: { operation: { ...OPEN, delete: () => true } },
       },
-      // A multi-column field the logical key denies writes to.
       Locked: {
         fields: {
           avatar: image({
@@ -130,11 +115,6 @@ describe('image()/file() against a real column (Test context)', () => {
     await harness.truncate()
   })
 
-  /**
-   * The raw row, reached through the (already-marked) Unsafe surface rather
-   * than `context.db` — the only way to see the physical per-part columns a
-   * multi-column field's logical key never exposes.
-   */
   async function rawRow(model: string, id: string): Promise<Record<string, unknown>> {
     const orm: unknown = harness.context.unsafe.orm
     const namespace: unknown = isRecord(orm) ? orm.public : undefined
@@ -168,7 +148,6 @@ describe('image()/file() against a real column (Test context)', () => {
       )
       expect(read.avatar).toEqual(stored)
 
-      // Backed by a single column under the field's own name.
       const raw = await rawRow('Doc', idOf(created))
       expect(raw.avatar).toEqual(stored)
     })
@@ -203,8 +182,6 @@ describe('image()/file() against a real column (Test context)', () => {
       )
       const stored = present(created.avatar, 'Legacy.avatar') as ImageMetadata
 
-      // The write split the logical value: the raw row carries the per-part
-      // physical columns, and no `avatar` column at all.
       const raw = await rawRow('Legacy', idOf(created))
       expect('avatar' in raw).toBe(false)
       expect(raw.avatar_url).toBe(stored.url)
@@ -213,7 +190,6 @@ describe('image()/file() against a real column (Test context)', () => {
       expect(raw.avatar_filesize).toBe(stored.size)
       expect(raw.avatar_contentType).toBe('image/png')
 
-      // The secured read assembled the same physical columns back into one value.
       const read = present(
         await harness.context.db.Legacy.where({ id: { equals: idOf(created) } }).first(),
         'Legacy read',

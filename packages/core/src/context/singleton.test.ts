@@ -6,16 +6,6 @@ import { withOrigin } from '../origin.js'
 import { createTestContext, ormClientFor, type TestContext } from '../testing/context.js'
 import { getContext } from './index.js'
 
-/**
- * A singleton list — one row, id 1, matching Keystone 6 (ADR-0004).
- *
- * The guards are what this pins: a second create is refused even under sudo, a
- * delete is refused at all, and the many-row surfaces are not offered at all.
- *
- * `get()` is the singleton's only read, and it resolves through the composed
- * secured read the other branch of `populateDbDelegate` exposes (#1255).
- */
-
 const BOOT = 120_000
 
 function schemaConfig(): OpenSaasConfig {
@@ -49,7 +39,6 @@ describe('a singleton list', () => {
     return typeof value === 'object' && value !== null
   }
 
-  /** How many Settings rows the table holds, read past every access seam. */
   async function settingsRowCount(): Promise<number> {
     const namespace: unknown = Reflect.get(harness.client.orm, 'public')
     if (!isRecord(namespace)) throw new Error('no public namespace')
@@ -147,13 +136,6 @@ describe('a singleton list', () => {
   )
 
   describe("get()'s auto-create against every form the query rule can take", () => {
-    // The property under test is the write, not only the answer: a session that
-    // may not read the singleton must never cause a row to exist, and a denied
-    // read must be indistinguishable from an absent one. Each case therefore
-    // counts the rows either side of the call rather than inferring from what
-    // `get()` returned — the earlier test read a throw and never observed the
-    // table (#1370 review, B2).
-
     const contextFor = (
       query: AccessControl | undefined,
       isSingleton: boolean | { autoCreate?: boolean } = true,
@@ -274,8 +256,6 @@ describe('a singleton list', () => {
         })
 
         expect(created).toMatchObject({ id: 1 })
-        // The row `createFn` returns carries no relation at all; only a read
-        // through the composed query puts the key there.
         expect(created).toHaveProperty('owner', null)
       },
       BOOT,
@@ -408,9 +388,6 @@ describe('a singleton list', () => {
       async () => {
         await harness.context.db.Settings.create({ data: { siteName: 'visible' } })
 
-        // Cast past the compile-time refusal — this is exactly the shape an
-        // untyped caller (or one that bypasses the type) could still send, and
-        // the runtime is the backstop for it.
         await expect(
           harness.context.db.Settings.get?.({
             include: { owner: { take: 5 } } as unknown as { owner: boolean },

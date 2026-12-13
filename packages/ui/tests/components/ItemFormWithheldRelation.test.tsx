@@ -26,12 +26,6 @@ vi.mock('next/link.js', () => ({
 
 const OPEN = { query: () => true, create: () => true, update: () => true }
 
-/**
- * The item view pages every Relationship table, so a rule reading its own
- * relation is never handed the rows. `ItemViewLayoutView` turns a read that
- * throws into "Item not found", so a rule that dereferences the relation has to
- * come back as a denial of that section and nothing more (#2210).
- */
 function makeConfig(): OpenSaasConfig {
   return {
     db: { provider: 'postgresql' },
@@ -101,7 +95,6 @@ describe('the item view of a row whose rule reads a paged relation', () => {
   })
 })
 
-/** The Relationship tables an element tree holds, by field name, with what each was told. */
 function tablesIn(node: React.ReactNode, found = new Map<string, unknown>()) {
   if (Array.isArray(node)) for (const child of node) tablesIn(child, found)
   if (!React.isValidElement<Record<string, unknown>>(node)) return found

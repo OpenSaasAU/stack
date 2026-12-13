@@ -86,8 +86,9 @@ export function failureFromError(
   if (error instanceof DatabaseError) {
     if (isSerializationFailure(error)) return failure('RETRY')
     const { message, fieldErrors } = error
-    if (!isUniqueConstraintViolation(error)) report(error)
-    return failure('CONFLICT', { message, fieldErrors })
+    if (isUniqueConstraintViolation(error)) return failure('CONFLICT', { message, fieldErrors })
+    report(error)
+    return failure('INTERNAL')
   }
   if (isClientSafeError(error)) {
     if (isEngineRefusal(error)) report(error)

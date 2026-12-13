@@ -4,17 +4,11 @@ import { createProviderFromEnv } from '@opensaas/stack-rag/runtime'
 import type { EmbeddingProvider } from '@opensaas/stack-rag/providers'
 import { resolve } from 'node:path'
 
-// Configuration
 const EMBEDDINGS_PATH = resolve(process.cwd(), '.embeddings/docs.json')
 
-// Search uses OpenAI embeddings by default. Without OPENAI_API_KEY the route
-// degrades gracefully (empty/disabled search) so the docs site builds and runs
-// without a key — instead of throwing during page-data collection at build time.
 const isSearchEnabled = (): boolean =>
   process.env.EMBEDDING_PROVIDER === 'ollama' || Boolean(process.env.OPENAI_API_KEY)
 
-// Provider is created lazily (per the first request that needs it) rather than at
-// module load, so importing this route during `next build` never throws.
 let cachedProvider: EmbeddingProvider | undefined
 const getProvider = (): EmbeddingProvider => {
   if (!cachedProvider) {
@@ -32,8 +26,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid query parameter' }, { status: 400 })
     }
 
-    // No embedding key configured: return an empty result set so the UI shows
-    // "no results" rather than an error, and builds never require the secret.
     if (!isSearchEnabled()) {
       return NextResponse.json({
         results: [],
@@ -46,13 +38,10 @@ export async function POST(request: NextRequest) {
 
     const provider = getProvider()
 
-    // Generate embedding for the query using stack utilities
     const queryEmbedding = await provider.embed(query)
 
     const results = searchEmbeddings(EMBEDDINGS_PATH, queryEmbedding, { limit, minScore })
 
-    // Format and deduplicate results by document ID
-    // Track best score for ranking, but prefer content chunks for display
     const seenDocuments = new Map<
       string,
       {
@@ -74,7 +63,6 @@ export async function POST(request: NextRequest) {
       const isTitle = result.metadata?.isTitle === true
 
       if (!existing) {
-        // First chunk for this document
         seenDocuments.set(documentId, {
           documentId,
           title: result.title,
@@ -85,11 +73,8 @@ export async function POST(request: NextRequest) {
           bestScore: result.score,
         })
       } else {
-        // Update bestScore if this chunk scores higher
         const newBestScore = Math.max(existing.bestScore, result.score)
 
-        // Prefer content chunks over title chunks for display
-        // Replace if: (1) existing is title and new is content, OR (2) both are content and new scores higher
         const existingIsTitle = existing.metadata?.isTitle === true
         const shouldReplace =
           (existingIsTitle && !isTitle) ||
@@ -106,13 +91,11 @@ export async function POST(request: NextRequest) {
             bestScore: newBestScore,
           })
         } else {
-          // Keep existing display chunk but update bestScore
           existing.bestScore = newBestScore
         }
       }
     }
 
-    // Convert to array, sort by bestScore, and cap scores at 100%
     const formattedResults = Array.from(seenDocuments.values())
       .sort((a, b) => b.bestScore - a.bestScore)
       .map((result) => ({
@@ -121,14 +104,14 @@ export async function POST(request: NextRequest) {
         content: result.content,
         chunkIndex: result.chunkIndex,
         metadata: result.metadata,
-        score: Math.min(result.bestScore, 1.0), // Cap at 100%
+        score: Math.min(result.bestScore, 1.0),
       }))
 
     return NextResponse.json({
       results: formattedResults,
       query,
       count: formattedResults.length,
-      totalChunks: results.length, // Show how many chunks matched before deduplication
+      totalChunks: results.length,
     })
   } catch (error) {
     console.error('Search API error:', error)

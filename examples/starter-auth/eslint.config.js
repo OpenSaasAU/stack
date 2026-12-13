@@ -1,9 +1,5 @@
 import tsparser from '@typescript-eslint/parser'
 
-// Guardrails, not a security boundary: code in the same process can still
-// reach the context factory another way (a dynamic import, a re-export through
-// an ignored file). They keep the wiring in one place by default.
-
 const CONTEXT_MODULE = '(^|/)\\.opensaas/context(\\.[cm]?[jt]s)?$'
 
 const WIRING_MODULE = 'lib/server.ts'

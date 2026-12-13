@@ -9,20 +9,6 @@ import type {
   UniqueConstraint,
 } from '@opensaas/stack-core'
 
-/**
- * Render `<opensaasDir>/tables.ts` — the emitted dependency-set table
- * (ADR-0051) and unique-constraint map (ADR-0042).
- *
- * They sit in the bundle rather than in the Contract module: ADR-0040 makes
- * that artifact standalone, fully literal and Prisma's, and neither table is
- * Prisma's data. The generated context imports this module and hands both to
- * the runtime, which is the door ADR-0051 names — the engine widens a read
- * from an emitted fact instead of walking the config, and a unique violation
- * resolves to per-field messages without parsing prose.
- *
- * Every key is emitted in sorted order so a regenerate over an unchanged
- * config is byte-identical.
- */
 function renderStringArray(values: string[]): string {
   return `[${values.map((value) => JSON.stringify(value)).join(', ')}]`
 }

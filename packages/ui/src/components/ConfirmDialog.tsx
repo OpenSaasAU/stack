@@ -36,7 +36,6 @@ export function ConfirmDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onCancel()}>
-      {/* Callers open this from state, so Radix has no trigger to give focus back to. */}
       <DialogContent
         onOpenAutoFocus={() => {
           opener.current =

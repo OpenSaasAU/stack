@@ -34,16 +34,12 @@ describe('the contract-driven id boundary (ADR-0048)', () => {
     expect(parseListId(config(), 'Post', 'not-an-int')).toEqual({ ok: false })
     expect(parseListId(config(), 'Post', '12.5')).toEqual({ ok: false })
     expect(parseListId(config(), 'Post', '')).toEqual({ ok: false })
-    // Past the safe-integer range the value has already lost precision.
     expect(parseListId(config(), 'Post', '9007199254740993')).toEqual({ ok: false })
   })
 
   test('an integer id is bounded by the int4 column, not by the JS safe range', () => {
     expect(parseListId(config(), 'Post', '2147483647')).toEqual({ ok: true, value: 2147483647 })
     expect(parseListId(config(), 'Post', '-2147483648')).toEqual({ ok: true, value: -2147483648 })
-    // A safe integer the column cannot hold: without the bound this reaches
-    // the driver as an out-of-range error instead of the 404 the parse exists
-    // to produce.
     expect(parseListId(config(), 'Post', '2147483648')).toEqual({ ok: false })
     expect(parseListId(config(), 'Post', '3000000000')).toEqual({ ok: false })
     expect(parseListId(config(), 'Post', '-2147483649')).toEqual({ ok: false })
@@ -79,8 +75,6 @@ describe('the contract-driven id boundary (ADR-0048)', () => {
 
   test('an id for a list the config does not declare is refused', () => {
     expect(parseListId(config(), 'Nowhere', UUID)).toEqual({ ok: false })
-    // `config.lists.constructor` is `Object` on an object literal, so a bare
-    // truthiness guard would pass it into the strategy lookup.
     expect(parseListId(config(), 'constructor', '1')).toEqual({ ok: false })
   })
 })

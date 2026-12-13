@@ -1,6 +1,3 @@
-// The one module that imports the generated context factory. Everything else
-// reaches the database through what it exports; `eslint.config.js` refuses
-// any other import of `getContext`.
 import { createProcedureHandler, createServerCaller } from '@opensaas/stack-core/procedures'
 import { config, getContext } from '@/.opensaas/context'
 import { getSession, getSessionFromHeaders } from '@/lib/auth'
@@ -11,10 +8,13 @@ const resolvedConfig = await config
 function appOrigin(): string {
   const configured = process.env.BETTER_AUTH_URL
   if (configured) return configured
-  if (
-    process.env.NODE_ENV === 'production' &&
-    process.env.NEXT_PHASE !== 'phase-production-build'
-  ) {
+  if (process.env.NEXT_PHASE === 'phase-production-build') {
+    console.warn(
+      'BETTER_AUTH_URL is not set. The build continues, but the app will refuse to start without it: set it to the public origin of this app (https://app.example.com) at runtime.',
+    )
+    return 'http://localhost:3000'
+  }
+  if (process.env.NODE_ENV === 'production') {
     throw new Error(
       "BETTER_AUTH_URL is not set. Set it to this app's public origin (https://app.example.com): the procedure host accepts cookie requests only from that origin.",
     )
@@ -29,13 +29,10 @@ const server = createServerCaller({
   getSession,
 })
 
-/** Call a procedure as the signed-in person, from a server action. */
 export const callProcedure = server.call
 
-/** The context for the current request's session, for a server component's reads. */
 export const getServerContext = server.context
 
-/** Serves `POST /api/procedures/<name>` for the browser client. */
 export const handleProcedureRequest = createProcedureHandler({
   procedures,
   config: resolvedConfig,

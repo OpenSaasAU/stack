@@ -14,9 +14,6 @@ describe('Zod Schema Generation', () => {
       expect(schema).toBeDefined()
     })
 
-    // A third-party field type that ships no `getZodSchema` still has to reach
-    // the write path rather than being dropped from the shape, so its value is
-    // carried through unvalidated instead of silently discarded.
     it('accepts any value for a field type that declares no schema of its own', () => {
       const fields: Record<string, FieldConfig> = {
         exotic: { type: 'exotic' } as FieldConfig,
@@ -234,11 +231,6 @@ describe('Zod Schema Generation', () => {
     })
   })
 
-  // Regression: issue #570
-  // Under zod 4.4, `z.union([schema, z.undefined()])` rejects a MISSING key,
-  // so partial updates that omit a required-on-create field used to throw a
-  // ValidationError before the DB write. Update-shapes must use key-optionality
-  // (`.optional()`) so validation only checks the keys actually present.
   describe('omitted required field on update (issue #570)', () => {
     it('passes when a required text field is omitted while another field is present', () => {
       const fields: Record<string, FieldConfig> = {
@@ -255,7 +247,6 @@ describe('Zod Schema Generation', () => {
         name: text({ validation: { isRequired: true } }),
       }
 
-      // Empty string must still be rejected when the key IS present
       const result = validateWithZod({ name: '' }, fields, 'update')
       expect(result.success).toBe(false)
       if (!result.success) {
@@ -342,12 +333,6 @@ describe('Zod Schema Generation', () => {
     })
   })
 
-  // Regression: issue #597
-  // A bare `z.unknown()` is treated as optional inside `z.object(...)`, so a
-  // required-on-create json field used to pass when the key was omitted. The
-  // create branch now refines the schema to reject undefined/absent keys while
-  // still accepting any present non-null JSON value (object, array, primitive).
-  // A present null is rejected by the issue #604 tightening below.
   describe('required json on create (issue #597)', () => {
     it('rejects an omitted required json field on create (key absent)', () => {
       const fields: Record<string, FieldConfig> = {
@@ -413,13 +398,6 @@ describe('Zod Schema Generation', () => {
     })
   })
 
-  // Regression: issue #604
-  // A required json field means non-null. A present `null` must be rejected at
-  // the validation layer (with a clear message) instead of surfacing later as a
-  // DB NOT NULL violation. Omission on update must still pass (#570), and
-  // omission on create must still be rejected (#597). Present non-null values
-  // — including falsy 0/""/false — are accepted. The Prisma column stays NOT
-  // NULL; only validation behaviour changes.
   describe('required json is non-null (issue #604)', () => {
     it('rejects a present null for a required json field on create', () => {
       const fields: Record<string, FieldConfig> = {

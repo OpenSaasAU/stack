@@ -8,21 +8,6 @@ import type { RelationshipField } from '@opensaas/stack-core/fields'
 import { deriveAuthLists } from '../src/config/derive-auth-lists.js'
 import type { NormalizedAuthModels } from '../src/config/types.js'
 
-/**
- * Drift detector for issue #988: reads better-auth's own resolved table
- * definitions (`getAuthTables`) and compares them against `deriveAuthLists`'
- * output — column name, index presence, uniqueness, field presence,
- * requiredness, references, scalar type, and static default values — so an
- * upstream schema change that the hand-written derivation doesn't mirror
- * fails this suite instead of waiting for a human to notice (as
- * #921/#935/#937/#981/#986 all were).
- *
- * Deliberately out of scope (see the issue body): fields the stack adds that
- * better-auth doesn't declare (timestamps, access blocks, extendUserList
- * merging), constraint *names* (#921), and `returned: false` (a serialization
- * contract, not a schema fact).
- */
-
 type Divergence = {
   model: string
   field: string
@@ -30,44 +15,23 @@ type Divergence = {
   detail: string
 }
 
-/**
- * better-auth models its foreign keys as a plain scalar field carrying
- * `references`; the derived lists model the same column as a `relationship()`
- * field under a different key. This is the map between the two per model.
- */
 const FK_BRIDGE: Record<string, Record<string, string>> = {
   session: { userId: 'user' },
   account: { userId: 'user' },
-  // The MCP plugin's OAuth tables (issue #992) — `clientId`/`resourceId` are
-  // deliberately NOT bridged here: they reference oauthClient.clientId /
-  // oauthResource.identifier, not an `id`, so they stay plain scalar columns
-  // and are compared via `compareScalarField`.
   oauthClient: { userId: 'user' },
   oauthRefreshToken: { userId: 'user', sessionId: 'session' },
   oauthAccessToken: { userId: 'user', sessionId: 'session', refreshId: 'refresh' },
   oauthConsent: { userId: 'user' },
 }
 
-/** better-auth writes these on every row; the derived lists opt in via list-level `db.timestamps` rather than a per-field entry. */
 const TIMESTAMP_FIELDS = new Set(['createdAt', 'updatedAt'])
 
 function normalizeOnDelete(action: string): string {
   return action.replace(/\s+/g, '').toLowerCase()
 }
 
-/**
- * `getContractField` takes the whole config; nothing reached through a scalar
- * auth field reads more of it than the database block.
- */
 const DRIFT_CONFIG: OpenSaasConfig = { db: { provider: 'postgresql' }, lists: {} }
 
-/**
- * The contract column type a correctly-derived field should carry for a given
- * better-auth field type. `undefined` means "not modeled by any field in
- * these lists" (json/array types don't appear on user/session/account/
- * verification/rateLimit) — the caller skips the comparison in that case
- * rather than treating it as a mismatch.
- */
 function expectedColumnType(upstream: DBFieldAttribute): ColumnTypeDescriptor | undefined {
   switch (upstream.type) {
     case 'string':
@@ -87,7 +51,6 @@ function describeColumnType(type: ColumnTypeDescriptor): string {
   return `${type.pack}/${type.type}`
 }
 
-/** Narrows a derived list's field to a `RelationshipField` — the shape the FK-bridged comparison reads. */
 function isRelationshipField(field: FieldConfig): field is RelationshipField {
   return field.type === 'relationship'
 }
@@ -114,10 +77,6 @@ function compareScalarField(
   const isUnique = descriptor.unique === true
   const isIndexed = descriptor.index === true
 
-  // Base models always declare an explicit `fieldName`; a plugin table
-  // doesn't have to (`getAuthTables` merges plugin schema fields verbatim,
-  // with no per-field defaulting) — an unset `fieldName` means the column IS
-  // the field key, same as `scalarFieldDb` in `derive-auth-lists.ts` assumes.
   const upstreamColumn = upstream.fieldName ?? fieldKey
   const derivedColumn = derived?.db?.map ?? fieldKey
   if (derivedColumn !== upstreamColumn) {
@@ -172,12 +131,6 @@ function compareScalarField(
     })
   }
 
-  // Only a static, non-function default on a modeled type is comparable —
-  // better-auth's function-valued defaults (e.g. `createdAt: () => new
-  // Date()`) are applied at write time, not modeled as a derived field's own
-  // `defaultValue`; a type this derivation doesn't model at all (`json`,
-  // `string[]`, ...) falls back to `text()` (see `expectedType` above), which
-  // can't faithfully carry that type's own default either.
   if (
     expectedType !== undefined &&
     typeof upstream.defaultValue !== 'function' &&
@@ -212,7 +165,6 @@ function compareForeignKeyField(
     return
   }
 
-  // See the same `fieldName ?? fieldKey` note in `compareScalarField` above.
   const upstreamColumn = upstream.fieldName ?? upstreamFieldKey
   const foreignKey = derived.db?.foreignKey
   const derivedColumn = typeof foreignKey === 'object' ? foreignKey.map : undefined
@@ -308,13 +260,6 @@ function compareModel(
   }
 }
 
-/**
- * Known, tracked divergences the comparison above would otherwise fail on.
- * Each entry must name the field, dimension, and issue tracking the fix.
- * When the fix lands, remove the entry — an entry that no longer matches a
- * real divergence fails `no stale exceptions` below, so this list can't rot
- * into a permanent silencer.
- */
 const KNOWN_EXCEPTIONS: Divergence[] = []
 
 function exceptionKey(d: Divergence): string {

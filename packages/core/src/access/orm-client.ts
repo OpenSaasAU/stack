@@ -16,13 +16,21 @@ export class OrmModelMissingError extends Error {
   }
 }
 
-/**
- * Presence, not completeness. A test double legitimately implements only the
- * operations the test reaches, so demanding all seven would reject a client
- * the engine can drive; a missing operation surfaces at its own call site.
- */
+export function hasFunctionMembers(value: unknown, members: readonly string[]): boolean {
+  if (typeof value !== 'object' || value === null) return false
+  return members.every((member) => typeof Reflect.get(value, member) === 'function')
+}
+
 function isDelegate(value: unknown): value is OrmModelDelegate {
-  return typeof value === 'object' && value !== null
+  return hasFunctionMembers(value, [
+    'findUnique',
+    'findFirst',
+    'findMany',
+    'create',
+    'update',
+    'delete',
+    'count',
+  ])
 }
 
 /**

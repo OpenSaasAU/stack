@@ -14,11 +14,6 @@ function* textNodes(node: JSONContent): Generator<string> {
   }
 }
 
-/**
- * A generator delegates lazily, so breaking out of the loop below leaves the
- * rest of the document unvisited — a long article's cost stays bounded by
- * the excerpt length, not the document's size.
- */
 function excerptOf(doc: JSONContent): string {
   let text = ''
   for (const chunk of textNodes(doc)) {

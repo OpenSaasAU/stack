@@ -96,7 +96,6 @@ export function requireUsableDatabaseEscape(): string | undefined {
   return escape.kind === 'postgres' ? escape.url : undefined
 }
 
-/** How long {@link probePgvectorAvailability} keeps redialling a server it cannot reach yet. */
 const PROBE_DEADLINE = 30_000
 const PROBE_CONNECT_TIMEOUT = 5_000
 const PROBE_BACKOFF = 500
@@ -105,7 +104,6 @@ function pause(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-/** node-postgres reports a refused dial as an `AggregateError` whose own message is empty. */
 function describeFault(fault: unknown): string {
   if (fault instanceof AggregateError) {
     return fault.errors.map(describeFault).join('; ') || fault.name
@@ -113,12 +111,6 @@ function describeFault(fault: unknown): string {
   return fault instanceof Error ? `${fault.name}: ${fault.message}` : String(fault)
 }
 
-/**
- * `pg` is a real dependency of core, but a production install without the
- * PGlite peers must still be able to load this subpath — so, like
- * `testing/context.ts`'s own `pgModule`, it is reached only through a
- * dynamic `import()`, never a static one.
- */
 async function pgModule(): Promise<Pick<typeof import('pg'), 'Client'>> {
   return (await import('pg')).default
 }
@@ -154,8 +146,6 @@ export async function probePgvectorAvailability(url: string): Promise<boolean> {
       await pause(PROBE_BACKOFF)
       continue
     }
-    // Connected: whatever the server says now is the truth about pgvector, and
-    // a query that fails from here is a real fault rather than a slow boot.
     try {
       const result = await client.query(
         `select 1 from pg_available_extensions where name = 'vector'`,

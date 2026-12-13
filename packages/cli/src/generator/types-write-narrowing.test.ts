@@ -15,36 +15,6 @@ import {
   type TypeFixture,
 } from '../../tests/emit-type-fixture.js'
 
-/**
- * The write inputs, against a real emitted contract.
- *
- * #608 recorded two places describing a list's create input and asked for one.
- * There is now one: `CreateInput<Contract, Remainder, 'Event'>` is both the
- * export and the terminal's parameter, and everything in it — which columns
- * exist, what they accept, which are required — is read from the contract
- * except the remainder's own `input` overrides.
- *
- * What is asserted:
- *  - a required column with no default is required on create, and one with a
- *    default is not (#599's `checkbox({ defaultValue: false })` case);
- *  - a system-filled column (`id`, `createdAt`, `updatedAt`) is not writable
- *    at all;
- *  - a field's `input` override wins over its codec (`calendarDay` writes as
- *    a `string`, so a `Date` is a compile error);
- *  - `connect` is offered on the foreign-key-owning side, and the foreign-key
- *    column itself stays writable (ADR-0050);
- *  - a nested `create`/`update`/`delete`/`connectOrCreate`/`set`/`updateMany`/
- *    `deleteMany` under a relation key is a compile error (ADR-0050, #1152);
- *  - `connect` through an inverse field, or through a junction list's inverse,
- *    is a compile error — the input carries no member for it (ADR-0050, #1153);
- *  - update is partial, and targeted by `id` alone — the engine lowers no
- *    other column into a write's predicate (#1152);
- *  - every write terminal admits silent denial — `create` is `| null`.
- *
- * The `@ts-expect-error` markers make a zero-diagnostic compile the proof:
- * each marker must catch an error, and every other line must type-check.
- */
-
 const config: OpenSaasConfig = {
   db: { provider: 'postgresql', timestamps: true },
   lists: {
@@ -73,16 +43,12 @@ const config: OpenSaasConfig = {
         tickets: relationship({ ref: 'Ticket.event', many: true }),
       },
     },
-    // A junction list under ADR-0048: an edge is a row here, with its own
-    // access rules, rather than an implicit many-to-many.
     Ticket: {
       fields: {
         event: relationship({ ref: 'Event.tickets' }),
         holder: relationship({ ref: 'User' }),
       },
     },
-    // ADR-0058's criterion needs a to-one whose foreign key is NOT nullable,
-    // so the arity rule can be told apart from a nullability-driven one.
     Booking: {
       fields: {
         host: relationship({ ref: 'User', db: { isNullable: false } }),

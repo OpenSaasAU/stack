@@ -3,11 +3,6 @@ import { render, screen } from '@testing-library/react'
 import { TiptapCell } from '../src/components/TiptapCell.js'
 import type { JSONContent } from '@tiptap/react'
 
-/**
- * The list view falls back to `String(value)` for a field type with no
- * registered Cell, which reads Tiptap's JSON document as `[object Object]`
- * (issue #1418). `TiptapCell` extracts a plain-text excerpt instead.
- */
 describe('TiptapCell', () => {
   it('renders a plain-text excerpt of the document', () => {
     const doc: JSONContent = {

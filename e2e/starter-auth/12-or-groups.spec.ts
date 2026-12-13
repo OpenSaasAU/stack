@@ -1,11 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { signUp, generateTestUser } from '../utils/auth.js'
 
-/**
- * OR groups in the Filter builder (issue #2251, ADR-0083): a group is built in
- * the bar, written to `?search=` as `(a OR b)`, and read back by the secured
- * server-side engine as the rows either side matches.
- */
 test.describe('Filter builder OR groups', () => {
   let testUser: ReturnType<typeof generateTestUser>
 

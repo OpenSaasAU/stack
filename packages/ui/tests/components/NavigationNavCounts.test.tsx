@@ -35,13 +35,11 @@ const context = {
   storage: {},
   plugins: {},
   _isSudo: false,
+  isTransactionBound: false,
+  transactionId: undefined,
   _resolveOutputChain: [],
 } as unknown as AccessContext
 
-/**
- * Nav counts (issue #735) are pre-resolved upstream and passed as `navCounts`;
- * Navigation only renders a badge for lists present in that map.
- */
 describe('Navigation nav counts', () => {
   it('renders a nav-count badge for a list present in navCounts', () => {
     render(

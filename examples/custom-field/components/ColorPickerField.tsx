@@ -14,10 +14,6 @@ export interface ColorPickerFieldProps {
   mode?: 'read' | 'edit'
 }
 
-/**
- * Custom color picker field component
- * Demonstrates global field type registration
- */
 export function ColorPickerField({
   name,
   id = name,

@@ -293,7 +293,6 @@ describe('eitherControlFlow', () => {
 })
 
 describe('controlFlowFromRethrow', () => {
-  /** The shape of Next's `unstable_rethrow`: throw the value, else recurse into its cause. */
   function rethrowLike(recognises: (thrown: unknown) => boolean): (thrown: unknown) => void {
     const rethrow = (thrown: unknown): void => {
       if (recognises(thrown)) throw thrown

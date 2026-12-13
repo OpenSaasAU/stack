@@ -5,9 +5,6 @@ const CORE_PACKAGE_JSON = path.join(process.cwd(), '..', 'packages', 'core', 'pa
 
 let cachedVersion: string | undefined
 
-// `packages/core/package.json`'s version only moves forward when a release
-// actually bumps it (changesets), so it is the last version npm published —
-// unlike prose, it can't drift ahead of what `npm install` actually gives a reader.
 export function getPublishedCoreVersion(): string {
   if (cachedVersion !== undefined) return cachedVersion
 

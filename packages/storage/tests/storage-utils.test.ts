@@ -13,9 +13,6 @@ import type {
   BaseStorageConfig,
 } from '../src/config/types.js'
 
-// `mediaType` stands in for the bytes sharp actually decodes, which
-// `uploadImage` now trusts over the caller's declared type (issue #1625) —
-// every test file here declares `image/png`, so the mock echoes it back.
 vi.mock('sharp', () => {
   const mockSharp = vi.fn(() => ({
     metadata: vi.fn().mockResolvedValue({ width: 800, height: 600, mediaType: 'image/png' }),
@@ -29,18 +26,6 @@ vi.mock('sharp', () => {
 
   return { default: mockSharp }
 })
-
-/**
- * `StorageUtils.deleteImage` takes `unknown` — core cannot name this package's
- * types — so the factory is the only place the shape is established. A
- * `value is T` predicate is taken on trust by the compiler, so what it omits
- * is a claim nothing checks: the omitted `storageProvider` is the very member
- * `deleteImage` dereferences first.
- *
- * Both directions matter. Accepting valid metadata keeps the surface usable;
- * rejecting an invalid shape keeps a Test context from being *quieter* than an
- * application, which is the one failure a test harness must not have.
- */
 
 interface FakeStorageConfig extends BaseStorageConfig {
   type: 'fake'
@@ -76,7 +61,6 @@ const config = {
   storage: { fake: { type: 'fake' } as FakeStorageConfig },
 } as unknown as OpenSaasConfig
 
-/** Every required member of `ImageMetadata`, and nothing optional. */
 const VALID: ImageMetadata = {
   filename: 'photo.png',
   originalFilename: 'holiday.png',
@@ -114,8 +98,6 @@ describe('createStorageUtils().deleteImage', () => {
     expect(deleted).toEqual(['photo.png', 'photo-thumb.webp'])
   })
 
-  // Every required member, one at a time: dropping any of the nine must be a
-  // rejection, because the predicate claims all nine.
   it.each(Object.keys(VALID))('rejects metadata missing %s', async (member) => {
     const incomplete = { ...VALID }
     delete (incomplete as Record<string, unknown>)[member]
@@ -145,8 +127,6 @@ describe('createStorageUtils().deleteImage', () => {
     ['a string', 'photo.png'],
     ['a number', 7],
     ['an empty object', {}],
-    // The exact shape the review measured: it satisfied the old two-member
-    // predicate and reached the provider registry as `undefined`.
     ['the two-member shape the old guard admitted', { filename: 'x.png', url: '/u/x.png' }],
     ['an unrecognised object', { nothing: true }],
   ])('rejects %s rather than resolving silently', async (_label, value) => {
@@ -163,9 +143,6 @@ describe('createStorageUtils().deleteImage', () => {
   })
 
   it('does not reach the provider registry for an invalid shape', async () => {
-    // The old guard's failure mode was a confusing throw from deep inside the
-    // registry — `Storage provider 'undefined' not found in config` — rather
-    // than a refusal at the boundary.
     const spy = vi.fn()
     resetStorageProviderRegistry()
     registerStorageProvider('fake', (c) => {
@@ -180,14 +157,6 @@ describe('createStorageUtils().deleteImage', () => {
   })
 })
 
-/**
- * `StorageUtils.uploadFile`/`uploadImage` also take `options: unknown`, and
- * `uploadFileOptions` narrowed `options.validation` to `FileValidationOptions`
- * while checking that it was an object and nothing else: `{ maxFileSize: 'one
- * megabyte', acceptedMimeTypes: 42 }` reached `validateFile` as real options,
- * where a size comparison against a string and an `includes` check against a
- * number are both no-ops — validation silently disabled instead of refused.
- */
 function makeFile(bytes: number): File {
   return new File([new Uint8Array(bytes)], 'photo.png', { type: 'image/png' })
 }
@@ -240,8 +209,6 @@ describe('createStorageUtils().uploadFile', () => {
   ])(
     'refuses validation options with %s rather than silently disabling validation',
     async (_label, validation) => {
-      // A file that violates no *correctly-typed* rule, so a guard that checks
-      // nothing would let this call through and prove nothing either way.
       await expect(
         createStorageUtils(config).uploadFile('fake', makeFile(10), Buffer.from('data'), {
           validation,
@@ -286,15 +253,9 @@ describe('createStorageUtils().uploadImage', () => {
     ['fit outside the enum', { thumbnail: { fit: 'zoom' } }],
     ['format outside the enum', { thumbnail: { format: 'bmp' } }],
     ['quality as a string', { thumbnail: { quality: 'high' } }],
-    // NaN/Infinity pass a bare `typeof x === 'number'` check, and
-    // `transformImage`'s own `transformation.width || transformation.height`
-    // and `quality || 80` fallbacks then treat NaN as falsy — silently
-    // dropping the dimension or quality the caller asked for.
     ['width as NaN', { thumbnail: { width: NaN } }],
     ['quality as Infinity', { thumbnail: { quality: Infinity } }],
     ['an array instead of a config object', { thumbnail: [100, 100] }],
-    // Vacuously true under a bare `key === undefined || …` check: no known
-    // key is set, so a typo'd key would otherwise sail through unenforced.
     ['a misspelled key', { thumbnail: { withd: 100 } }],
   ])(
     'refuses transformations with %s rather than silently disabling them',

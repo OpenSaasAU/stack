@@ -8,13 +8,6 @@ import { collectionFor, engineRead, type ReadBinding } from './binding.js'
 import { visibleRows } from './field-visibility.js'
 import { buildIncludeRequest, planLevel, resolveIncludes } from './include.js'
 
-/**
- * Field Visibility reads each relation's list, its Synthetic flag and the
- * un-included foreign keys off the plan (#2406). Every list here carries the
- * same field names under different rules, so a level resolved to the wrong
- * list shows up in what the caller receives.
- */
-
 const BOOT = 120_000
 
 function photo(): BaseFieldConfig<TypeInfo> {

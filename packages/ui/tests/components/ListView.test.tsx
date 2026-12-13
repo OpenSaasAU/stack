@@ -59,13 +59,6 @@ function titlesOf(value: unknown): string[] {
   )
 }
 
-/**
- * One fixture carrying every shape the list view has to answer for: a to-one
- * relation read for its label, a related list with a configured label field, a
- * to-many counted per row, a to-many the view does not display that a computed
- * field declares a dependency on, a list whose `query` access narrows by
- * session, a list denied outright, and a field the session may not read.
- */
 const config: OpenSaasConfig = {
   db: { provider: 'postgresql', timestamps: true },
   lists: {
@@ -122,7 +115,6 @@ const config: OpenSaasConfig = {
         },
       },
     },
-    // Declares no rule, so `query` is denied by default.
     Vault: {
       fields: {
         note: text({ validation: { isRequired: true } }),
@@ -335,10 +327,6 @@ let database: TestDatabase
 let ada: Session = {}
 let vaultId = ''
 
-/**
- * ListView returns `<div className="p-8">{header}<ListViewClient ... /></div>`.
- * Drill into it to recover the props passed to `ListViewClient`.
- */
 function findListViewClientProps(tree: React.ReactElement): ListViewClientProps {
   const outer = tree as React.ReactElement<{ children: React.ReactNode }>
   const children = React.Children.toArray(outer.props.children)
@@ -350,7 +338,6 @@ function findListViewClientProps(tree: React.ReactElement): ListViewClientProps 
   return client.props
 }
 
-/** The context the list view takes — the Test context's own, at `session`. */
 function contextAt(session: Session | null): AccessContext {
   return database.context(session) as unknown as AccessContext
 }
@@ -480,7 +467,6 @@ describe('ListView relationship label resolution (shared label seam)', () => {
       const byName = Object.fromEntries(props.items.map((item) => [item.name, item]))
       expect(byName.Ada.draftTitles).toBe('Notes,Sketches')
       expect(byName.Grace.draftTitles).toBe('')
-      // Undisplayed, so its rows never cross the server/client boundary either.
       expect(byName.Ada.drafts).toBeUndefined()
     },
     BOOT,
@@ -520,6 +506,17 @@ describe('ListView page clamping', () => {
       const props = await render(ada, { listKey: 'Post', page })
       expect(props.items).toHaveLength(3)
       expect(props.page).toBe(1)
+    },
+    BOOT,
+  )
+
+  it(
+    'clamps a page past the last one to the last page',
+    async () => {
+      const props = await render(ada, { listKey: 'Post', page: 9, pageSize: 2 })
+      expect(props.page).toBe(2)
+      expect(props.items).toHaveLength(1)
+      expect(props.total).toBe(3)
     },
     BOOT,
   )
@@ -737,9 +734,6 @@ describe('ListView excludes read-denied fields from filtering and sorting (#915)
   it(
     'degrades a `field:value` token for a read-denied field to free text',
     async () => {
-      // Never `{ billingAddress: { contains: 'Analytical' } }` — the spec was
-      // excluded, so the token falls back to a free-text search over `name`,
-      // which matches no user.
       const props = await render(ada, { listKey: 'User', search: 'billingAddress:Analytical' })
       expect(props.items).toEqual([])
     },
@@ -818,8 +812,6 @@ describe('ListView to-many relationship count: presence filter, no count sort (A
   it(
     'degrades any other count comparison to free text rather than breaking the page',
     async () => {
-      // Prisma 8 cannot compare a relation count in a `where`, so a bookmarked
-      // `posts:>5` is searched as the free text `5` instead of erroring.
       const props = await render(ada, { listKey: 'User', search: 'posts:>5' })
       expect(props.items).toEqual([])
       expect(props.total).toBe(0)

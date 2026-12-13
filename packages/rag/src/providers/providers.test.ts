@@ -53,10 +53,20 @@ describe('Embedding Providers', () => {
         expect(provider.dimensions).toBe(1536)
       })
 
-      it('should throw error if openai package is not installed', () => {
-        // Skip this test - it's difficult to mock require() in ESM environment
-        // The actual error handling is tested when the package is genuinely missing
-        // This test would require more complex module mocking that isn't worth it
+      it('should throw error if openai package is not installed', async () => {
+        vi.resetModules()
+        vi.doMock('openai', () => {
+          throw new Error('Cannot find module openai')
+        })
+        try {
+          const { OpenAIEmbeddingProvider: FreshProvider } = await import('./openai.js')
+          const provider = new FreshProvider({ type: 'openai', apiKey: 'test-key' })
+
+          await expect(provider.embed('hello')).rejects.toThrow('OpenAI package not found')
+        } finally {
+          vi.doUnmock('openai')
+          vi.resetModules()
+        }
       })
     })
 
@@ -171,15 +181,32 @@ describe('Embedding Providers', () => {
         )
       })
 
-      it('should handle mixed valid and invalid texts', () => {
-        const provider = new OpenAIEmbeddingProvider({
-          type: 'openai',
-          apiKey: 'test-key',
-        })
+      it('should fill empty positions with zero vectors', async () => {
+        const create = vi.fn(async (params: { input: string[] }) => ({
+          data: params.input.map(() => ({ embedding: new Array(1536).fill(0.25) })),
+        }))
+        vi.resetModules()
+        vi.doMock('openai', () => ({
+          default: class {
+            embeddings = { create }
+          },
+        }))
+        try {
+          const { OpenAIEmbeddingProvider: FreshProvider } = await import('./openai.js')
+          const provider = new FreshProvider({ type: 'openai', apiKey: 'test-key' })
 
-        // We expect this to filter out empty texts and process valid ones
-        // The implementation should fill empty slots with zero vectors
-        expect(provider.dimensions).toBe(1536)
+          const result = await provider.embedBatch(['a', '', ' b'])
+
+          expect(create).toHaveBeenCalledOnce()
+          expect(create.mock.calls[0][0].input).toEqual(['a', ' b'])
+          expect(result).toHaveLength(3)
+          expect(result[0]).toEqual(new Array(1536).fill(0.25))
+          expect(result[1]).toEqual(new Array(1536).fill(0))
+          expect(result[2]).toEqual(new Array(1536).fill(0.25))
+        } finally {
+          vi.doUnmock('openai')
+          vi.resetModules()
+        }
       })
     })
   })
@@ -268,13 +295,24 @@ describe('Embedding Providers', () => {
       it('should provide helpful error when Ollama is not running', async () => {
         const provider = new OllamaEmbeddingProvider({
           type: 'ollama',
-          baseURL: 'http://localhost:99999', // Invalid port
+          baseURL: 'http://localhost:99999',
           dimensions: 768,
         })
 
-        // The error message will vary depending on the environment
-        // Just check that it throws an error
-        await expect(provider.embed('test')).rejects.toThrow()
+        vi.stubGlobal(
+          'fetch',
+          vi.fn(async () => {
+            throw new TypeError('fetch failed')
+          }),
+        )
+
+        try {
+          await expect(provider.embed('test')).rejects.toThrow(
+            'Ollama embedding generation failed: Failed to connect to Ollama at http://localhost:99999. Ensure Ollama is running.',
+          )
+        } finally {
+          vi.unstubAllGlobals()
+        }
       })
 
       describe('reconciling the declared dimensions against the real vector', () => {
@@ -339,9 +377,17 @@ describe('Embedding Providers', () => {
           dimensions: 768,
         })
 
-        // This test will fail if Ollama is not running, which is expected
-        // The error could be about initialization or about empty texts
-        await expect(provider.embedBatch(['', '   ', '\n'])).rejects.toThrow()
+        const fetchSpy = vi.fn()
+        vi.stubGlobal('fetch', fetchSpy)
+
+        try {
+          await expect(provider.embedBatch(['', '   ', '\n'])).rejects.toThrow(
+            'Cannot generate embeddings for all empty texts',
+          )
+          expect(fetchSpy).not.toHaveBeenCalled()
+        } finally {
+          vi.unstubAllGlobals()
+        }
       })
 
       describe('when the model returns the wrong width', () => {
@@ -395,12 +441,6 @@ describe('Embedding Providers', () => {
     })
   })
 
-  /**
-   * `pnpm build` type-checks this file, and an `@ts-expect-error` that does not
-   * fire is itself an error — so `tsc` is the assertion here and nothing needs
-   * to run. Before the funnel was tightened, both of these compiled, because
-   * `CustomEmbeddingConfig`'s open `{ type: string }` absorbed them.
-   */
   function _refusesABuiltInConfigMissingARequiredMember(): void {
     // @ts-expect-error `dimensions` is required on OllamaEmbeddingConfig
     createEmbeddingProvider({ type: 'ollama', model: 'nomic-embed-text' })

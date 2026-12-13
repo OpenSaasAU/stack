@@ -29,17 +29,6 @@ export interface JunctionEdge {
   targetListKey: string
 }
 
-/**
- * Whether a stored, non-relationship field of a candidate junction list
- * carries data of its own.
- *
- * This is the whole difference between an edge and an ordinary child row, and
- * structure is the only evidence available: `PostTag { post, tag }` is fully
- * determined by its two endpoints, while `Comment { body, post, author }` is a
- * row with a column two ids cannot fill. Requiredness cannot make the call —
- * `body` is nullable in both the application layer and the database, and
- * linking one would still write a blank comment.
- */
 function carriesOwnData(fieldKey: string, field: FieldConfig): boolean {
   if (fieldKey === 'id') return false
   if (fieldKey === 'createdAt' || fieldKey === 'updatedAt') {
@@ -105,8 +94,6 @@ export function resolveJunctionEdge(
     switch (member.storage.kind) {
       case 'relation':
         if (member.storage.foreignKey === undefined) continue
-        // A third foreign key leaves the far endpoint ambiguous, and picking one
-        // would silently drop the other from the created row.
         if (target !== null) return null
         target = { field: member.name, list: member.storage.relatedList }
         continue

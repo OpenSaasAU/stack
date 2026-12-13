@@ -1,4 +1,3 @@
-// Primitive components from shadcn/ui
 export { Button, buttonVariants, type ButtonProps } from './button.js'
 export { Badge, badgeVariants, type BadgeProps } from './badge.js'
 export { Avatar, type AvatarProps } from './avatar.js'

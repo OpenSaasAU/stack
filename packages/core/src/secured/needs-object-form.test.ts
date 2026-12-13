@@ -20,7 +20,6 @@ const visible = {
 const seen = new Map<string, unknown>()
 const chainRuns: string[] = []
 
-/** A virtual field that records the `item` its hook was handed. */
 function probe(key: string, needs: BaseFieldConfig<TypeInfo>['needs']) {
   return virtual({
     type: 'string',

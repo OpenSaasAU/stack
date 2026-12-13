@@ -6,7 +6,7 @@ import type {
   RawSqlBuilder,
   ScopeField,
   SqlOrmPlan,
-} from '@prisma/orm-postgres/relational-core'
+} from '@prisma/orm-family-sql/relational-core'
 import type { UnsafeSurface } from '@opensaas/stack-core/unsafe'
 
 /**
@@ -156,13 +156,6 @@ function isSqlTable(value: unknown): value is AuthSqlTable {
   return hasMethods(value, ['update', 'delete'])
 }
 
-/**
- * Resolve one lane's entry for a model, namespace coordinate first.
- *
- * Prisma keys both lanes by namespace and keeps a flat alias for names that
- * are unique across the contract. The coordinate is the form that always
- * resolves, so it is tried first and the flat form is the fallback.
- */
 function resolve<T>(
   lane: unknown,
   namespace: string,

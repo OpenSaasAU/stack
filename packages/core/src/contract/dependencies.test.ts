@@ -14,7 +14,6 @@ import {
 import { relationship, text, virtual } from '../fields/index.js'
 import type { OpenSaasConfig } from '../config/types.js'
 
-/** A config whose only content is one list of text fields, built through the real builders. */
 function textListConfig(fields: Record<string, ReturnType<typeof text>>): OpenSaasConfig {
   return {
     db: { provider: 'postgresql' },
@@ -30,8 +29,6 @@ describe('deriveDependencyTable', () => {
     expect(table.Post.fields.byline).toEqual({ columns: ['authorId'], relations: ['author'] })
     expect(table.Post.fields.excerpt).toEqual({ columns: ['content', 'title'], relations: [] })
     expect(table.User.fields.displayName).toEqual({ columns: ['name'], relations: [] })
-    // Every field with a `resolveOutput` is a computed field here, virtual or
-    // not — `calendarDay()`'s own output hook puts `publishDate` in the table.
     expect(Object.keys(table.Post.fields).sort()).toEqual(['byline', 'excerpt', 'publishDate'])
 
     expect(table.Post.systemFields).toEqual(['id', 'createdAt', 'updatedAt'])
@@ -70,9 +67,7 @@ describe('deriveDependencyTable', () => {
     }
 
     const table = deriveDependencyTable(config)
-    // The to-many side owns no column, so declaring it implies none.
     expect(table.Order.fields.total).toEqual({ columns: [], relations: ['lineItems'] })
-    // The to-one side owns `orderId`, so declaring the relation carries it.
     expect(table.LineItem.fields.label).toEqual({ columns: ['orderId'], relations: ['order'] })
   })
 
@@ -181,7 +176,6 @@ describe('deriveConstraintMap', () => {
     expect(map.Post_slug_key).toEqual({ list: 'Post', fields: ['slug'] })
     expect(map.Post_pkey).toEqual({ list: 'Post', fields: ['id'] })
     expect(map.Category_pkey).toEqual({ list: 'Category', fields: ['id'] })
-    // `post_author_status` is a plain index, not a unique — it is not a violation source.
     expect(map.post_author_status).toBeUndefined()
   })
 
@@ -189,9 +183,7 @@ describe('deriveConstraintMap', () => {
     const map = deriveConstraintMap(oneToOneConfig, deriveContract(oneToOneConfig))
 
     expect(map.Profile_userId_key).toEqual({ list: 'Profile', fields: ['user'] })
-    // `Passport` sorts before `Person`, so `Passport.holder` owns the column.
     expect(map.Passport_holderId_key).toEqual({ list: 'Passport', fields: ['holder'] })
-    // `partner` sorts before `spouse` on the self-referential pair.
     expect(map.Person_partnerId_key).toEqual({ list: 'Person', fields: ['partner'] })
   })
 
@@ -235,30 +227,21 @@ describe('deriveConstraintMap', () => {
   })
 
   it('builds the name from the physical table and column names', () => {
-    // The auth `User` list maps to table `user`, so its constraints are named
-    // from the table, not the list.
     const map = deriveConstraintMap(authConfig, deriveContract(authConfig))
     expect(map.user_email_key).toEqual({ list: 'User', fields: ['email'] })
     expect(map.user_pkey).toEqual({ list: 'User', fields: ['id'] })
   })
 
   it('names a constraint on a list in a non-default namespace', () => {
-    // `Session` lives in the `auth` schema and maps to table `session`.
     const map = deriveConstraintMap(multiSchemaConfig, deriveContract(multiSchemaConfig))
     expect(map.session_token_key).toEqual({ list: 'Session', fields: ['token'] })
   })
 
-  // The expected names below are literals, not a rerun of the implementation's
-  // own rule. PGlite is what pins them — `contract-engine.test.ts` asserts the
-  // map's key set equals PostgreSQL's `conname` set for a fixture that overflows
-  // both ways.
   it('clips an over-long unique to its leading 63 bytes, the way Prisma’s own name reaches PostgreSQL', () => {
     const longField = 'c'.repeat(70)
     const config = textListConfig({ [longField]: text({ isIndexed: 'unique' }) })
 
     const map = deriveConstraintMap(config, deriveContract(config))
-    // `Doc_<70 c's>_key` is 78 bytes; PostgreSQL keeps the leading 63 and the
-    // `_key` suffix is gone.
     const name = `Doc_${'c'.repeat(59)}`
     expect(name).toHaveLength(63)
     expect(map[name]).toEqual({ list: 'Doc', fields: [longField] })
@@ -290,10 +273,6 @@ describe('deriveConstraintMap', () => {
   })
 
   it('offers db.map, not a db.indexes name, when the collision is between two primary keys', () => {
-    // Two lists in different schemas mapped to the same table name: the key
-    // omits the namespace (a recorded limit), so their `_pkey` names collide.
-    // A primary key cannot adopt a `db.indexes` name, so that remedy would be
-    // unusable here.
     const config: OpenSaasConfig = {
       db: { provider: 'postgresql', schemas: ['public', 'auth'] },
       lists: {

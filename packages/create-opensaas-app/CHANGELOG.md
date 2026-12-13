@@ -1,5 +1,135 @@
 # create-opensaas-app
 
+## 0.4.0-alpha.14
+
+### Patch Changes
+
+- [#2729](https://github.com/OpenSaasAU/stack/pull/2729) [`44c4411`](https://github.com/OpenSaasAU/stack/commit/44c4411bf4401b422f191fff8792ad4a3a3d7ad6) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
+- [#2766](https://github.com/OpenSaasAU/stack/pull/2766) [`865f18b`](https://github.com/OpenSaasAU/stack/commit/865f18bfc20af6621ce08175b7a366ab6e4847b8) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
+## 0.4.0-alpha.13
+
+### Patch Changes
+
+- [#2752](https://github.com/OpenSaasAU/stack/pull/2752) [`b2aae65`](https://github.com/OpenSaasAU/stack/commit/b2aae652f937eab5cccf33153275ccc0fe0f49b0) Thanks [@borisno2](https://github.com/borisno2)! - Pick up the `@opensaas/stack-core` MCP custom tool snapshot fix.
+
+- [#2728](https://github.com/OpenSaasAU/stack/pull/2728) [`778bbad`](https://github.com/OpenSaasAU/stack/commit/778bbad77fb79791992a17ba03569f0fe7489470) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
+- [#2727](https://github.com/OpenSaasAU/stack/pull/2727) [`075866f`](https://github.com/OpenSaasAU/stack/commit/075866fea981164feef7f436e4f4fdf0223ec832) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
+- [#2747](https://github.com/OpenSaasAU/stack/pull/2747) [`8a706d0`](https://github.com/OpenSaasAU/stack/commit/8a706d0c6ab28c19c9f4c4121fe2fbde457dbdda) Thanks [@borisno2](https://github.com/borisno2)! - Templates pick up the procedure host and client fixes in `@opensaas/stack-core`.
+
+- [#2745](https://github.com/OpenSaasAU/stack/pull/2745) [`63d8d90`](https://github.com/OpenSaasAU/stack/commit/63d8d909261f72cd2963bcfe25bdd1565c592a6f) Thanks [@borisno2](https://github.com/borisno2)! - Templates pick up the `@opensaas/stack-core` fix for plugins extending a list's MCP settings.
+
+- [#2746](https://github.com/OpenSaasAU/stack/pull/2746) [`f194b5d`](https://github.com/OpenSaasAU/stack/commit/f194b5db0f47da501e1323beb680628083b6d131) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
+- [#2749](https://github.com/OpenSaasAU/stack/pull/2749) [`9d2bbea`](https://github.com/OpenSaasAU/stack/commit/9d2bbea702e54f45e547189be13a616e503c65d6) Thanks [@borisno2](https://github.com/borisno2)! - Scaffold against the stack release that adds opt-in CORS to the procedure host.
+
+- [#2726](https://github.com/OpenSaasAU/stack/pull/2726) [`d134af5`](https://github.com/OpenSaasAU/stack/commit/d134af56b45ba7154b372c90142a95fea3f04bc0) Thanks [@borisno2](https://github.com/borisno2)! - Refresh the with-auth template: `next build` now warns when `BETTER_AUTH_URL` is unset.
+
+- [#2740](https://github.com/OpenSaasAU/stack/pull/2740) [`2cc040a`](https://github.com/OpenSaasAU/stack/commit/2cc040a08c769a7ff4df3eee132d6b6138df8c31) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
+- [#2755](https://github.com/OpenSaasAU/stack/pull/2755) [`fca75e2`](https://github.com/OpenSaasAU/stack/commit/fca75e2a8bd2e0262500540336cd815c3c8f5acf) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
+## 0.4.0-alpha.12
+
+### Patch Changes
+
+- [#2701](https://github.com/OpenSaasAU/stack/pull/2701) [`4689429`](https://github.com/OpenSaasAU/stack/commit/468942978af8cff1465b80032ee6b66968ca60de) Thanks [@borisno2](https://github.com/borisno2)! - Starter templates drop `item!` in field access rules.
+
+- [#2702](https://github.com/OpenSaasAU/stack/pull/2702) [`49c4c52`](https://github.com/OpenSaasAU/stack/commit/49c4c52d7cb0767785ba38e90db24cdb5324fd0b) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
+- [#2700](https://github.com/OpenSaasAU/stack/pull/2700) [`1ed7a39`](https://github.com/OpenSaasAU/stack/commit/1ed7a39aabda4975647d8f4e1547188d3c47bd9b) Thanks [@borisno2](https://github.com/borisno2)! - A self-referential relationship picker no longer offers the row being edited as its own target. `ui.labelField` is now documented for lists without a `name` or `title` field.
+
+## 0.4.0-alpha.11
+
+### Patch Changes
+
+- [#2695](https://github.com/OpenSaasAU/stack/pull/2695) [`125850b`](https://github.com/OpenSaasAU/stack/commit/125850b5fdd22b491d43ee3f3a75d68c2d805632) Thanks [@borisno2](https://github.com/borisno2)! - Templates pick up `@opensaas/stack-cli`'s graph import-name inference.
+
+## 0.4.0-alpha.10
+
+### Patch Changes
+
+- [#2691](https://github.com/OpenSaasAU/stack/pull/2691) [`c685815`](https://github.com/OpenSaasAU/stack/commit/c6858153583ae94a2345059efd72d10d013e5ec8) Thanks [@borisno2](https://github.com/borisno2)! - `opensaas graph publish` now sends the graph it was given, and gzips the body.
+
+  `GraphPublishPayload` gains `graph: { version: 1, nodes, edges }`, in the shape `opensaas graph index` writes, with every edge whose `resolution` is `package` or `builtin` left out. Each edge keeps its imported `names`. The body is sent with `Content-Encoding: gzip`, so the results store must accept a gzipped body before you upgrade:
+
+  ```json
+  {
+    "repository": "owner/name",
+    "commit": "<sha>",
+    "patterns": [],
+    "graph": { "version": 1, "nodes": [], "edges": [] }
+  }
+  ```
+
+## 0.4.0-alpha.9
+
+### Patch Changes
+
+- [#2682](https://github.com/OpenSaasAU/stack/pull/2682) [`724abf7`](https://github.com/OpenSaasAU/stack/commit/724abf71eb59407230b18f1b7f8a4c7388a188aa) Thanks [@borisno2](https://github.com/borisno2)! - Remove the unused `session.getSession` stub from the starter template config.
+
+- [#2687](https://github.com/OpenSaasAU/stack/pull/2687) [`57bcc66`](https://github.com/OpenSaasAU/stack/commit/57bcc6624ce310fe0e89d69d61023ea515301681) Thanks [@borisno2](https://github.com/borisno2)! - Add `opensaas graph publish <graph> <patterns>`, which runs the patterns like `graph run` and POSTs the results as JSON to a results store with `Authorization: Bearer <token>`. Violations alone do not fail it; a missing URL or token, a failed request or a non-2xx answer exits 1 with the status and body.
+
+  The URL comes from `--url`, else `OPENSAAS_GRAPH_PUBLISH_URL`, and the token from `--token`, else `OPENSAAS_GRAPH_PUBLISH_TOKEN`; a flag wins over its variable. Prefer the variable for the token in CI, since a flag can show in logs and process lists. The repository comes from `--repository owner/name`, else `GITHUB_REPOSITORY`, and the commit from `GITHUB_SHA`, else `git rev-parse HEAD`.
+
+  ```yaml
+  - run: pnpm dlx @opensaas/stack-cli graph index . --out graph.json
+  - run: pnpm dlx @opensaas/stack-cli graph publish graph.json patterns
+    env:
+      OPENSAAS_GRAPH_PUBLISH_URL: ${{ vars.OPENSAAS_GRAPH_PUBLISH_URL }}
+      OPENSAAS_GRAPH_PUBLISH_TOKEN: ${{ secrets.OPENSAAS_GRAPH_PUBLISH_TOKEN }}
+  ```
+
+  The payload type, `GraphPublishPayload`, is exported from `@opensaas/stack-cli/graph`:
+
+  ```json
+  {
+    "repository": "owner/name",
+    "commit": "<sha>",
+    "patterns": [
+      {
+        "name": "client-server",
+        "description": "…",
+        "exemplars": ["path/a.ts"],
+        "violations": [{ "file": "path/b.ts", "chain": ["path/b.ts", "path/c.ts"], "reason": "…" }]
+      }
+    ]
+  }
+  ```
+
+## 0.4.0-alpha.8
+
+### Patch Changes
+
+- [#2609](https://github.com/OpenSaasAU/stack/pull/2609) [`8e35ee2`](https://github.com/OpenSaasAU/stack/commit/8e35ee219a00c975f7b014a5de106e8bd29a30cf) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
+- [#2555](https://github.com/OpenSaasAU/stack/pull/2555) [`a420d28`](https://github.com/OpenSaasAU/stack/commit/a420d28916d32a52e489b862d87de76fc95fe6ac) Thanks [@dependabot](https://github.com/apps/dependabot)! - Scaffold projects on Prisma ORM 8.0.0-rc.28 and the `prisma` CLI 8.0.0-rc.40, with the platform packages and `pg` listed.
+
+## 0.4.0-alpha.7
+
+### Patch Changes
+
+- [#2651](https://github.com/OpenSaasAU/stack/pull/2651) [`871dbd7`](https://github.com/OpenSaasAU/stack/commit/871dbd7ba8ff2e70d85aef6b763ff01d5c799e18) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
+- [#2648](https://github.com/OpenSaasAU/stack/pull/2648) [`0398307`](https://github.com/OpenSaasAU/stack/commit/039830752db3bcff8f69c341815091df9a3abcb6) Thanks [@borisno2](https://github.com/borisno2)! - `validateProjectName` now returns the validated name, removing an unreachable exit branch in the CLI.
+
+- [#2654](https://github.com/OpenSaasAU/stack/pull/2654) [`d18ed78`](https://github.com/OpenSaasAU/stack/commit/d18ed789e1ae3442335ca43dbd30b061a2bbe87c) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
+- [#2650](https://github.com/OpenSaasAU/stack/pull/2650) [`765ec69`](https://github.com/OpenSaasAU/stack/commit/765ec69899f562f846846ded842d3ba583107b66) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
+## 0.4.0-alpha.6
+
+### Patch Changes
+
+- [#2582](https://github.com/OpenSaasAU/stack/pull/2582) [`ca879cc`](https://github.com/OpenSaasAU/stack/commit/ca879ccfcb19336f9f2fb377537310ffc1df6a0b) Thanks [@borisno2](https://github.com/borisno2)! - Procedure host refusals: a described `z.json()` is reported at its own path, a recursive union with an enum-keyed record is no longer mistaken for `z.json()`, and a null list in `config` is a `ProcedureHostError`.
+
+- [#2581](https://github.com/OpenSaasAU/stack/pull/2581) [`8890a28`](https://github.com/OpenSaasAU/stack/commit/8890a28578c32504c51897462cf672051076290e) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
+- [#2632](https://github.com/OpenSaasAU/stack/pull/2632) [`1156e6e`](https://github.com/OpenSaasAU/stack/commit/1156e6ea933573dcf0265281273e46e16b6c779c) Thanks [@borisno2](https://github.com/borisno2)! - Remove non-API source comments; behaviour is unchanged. Scaffolded starter templates no longer carry explanatory comments.
+
 ## 0.4.0-alpha.5
 
 ### Minor Changes

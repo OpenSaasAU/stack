@@ -23,12 +23,6 @@ import {
   oneToOneConfig,
 } from './fixtures/contract-configs.js'
 
-/**
- * An in-process PGlite reached over pglite-socket (ADR-0057). The socket
- * server multiplexes every connection onto one PGlite session, so the
- * runtime client below is bound to a single-connection pool and
- * `maxConnections` only buys headroom for the control client alongside it.
- */
 type Database = {
   pglite: PGlite
   server: PGLiteSocketServer
@@ -61,7 +55,6 @@ async function shutdownDatabase(db: Database | undefined): Promise<void> {
   rmSync(db.migrationsDir, { recursive: true, force: true })
 }
 
-/** Applies the contract with `dbInit` and checks a follow-up `dbUpdate` plan is empty. */
 async function applyContract(db: Database, contract: PrismaContract): Promise<void> {
   const contractJson = toEmittedContract(contract)
   const invocation = { cwd: db.migrationsDir, configPath: undefined, dbGiven: true }
@@ -151,8 +144,7 @@ describe('engine: the blog derivation boots a Prisma 8 runtime on PGlite', () =>
       expect(post).toMatchObject({ title: 'Hello', status: 'published', authorId: user.id })
 
       const found = await orm.orm.public.User.where({ email: 'ada@example.com' })
-        // @ts-expect-error a contract built from data carries no model literals, so the
-        // client types every relation name as `never` (rc.8 `VariantAwareIncludeRelationNames`)
+        // @ts-expect-error a contract built from data types every relation name as `never` (rc.8)
         .include('posts')
         .first()
       expect(found).toMatchObject({ id: user.id, posts: [{ id: post.id, slug: 'hello' }] })
@@ -203,8 +195,7 @@ describe('engine: the one-to-one derivation applies SERIAL ids and the owning un
       expect(profile.id).toMatch(/^[a-z0-9]{24}$/)
 
       const found = await orm.orm.public.User.where({ id: user.id })
-        // @ts-expect-error a contract built from data carries no model literals, so the
-        // client types every relation name as `never` (rc.8 `VariantAwareIncludeRelationNames`)
+        // @ts-expect-error a contract built from data types every relation name as `never` (rc.8)
         .include('profile')
         .first()
       expect(found).toMatchObject({ id: 1, profile: { id: profile.id, bio: 'hi' } })
@@ -218,13 +209,6 @@ describe('engine: the one-to-one derivation applies SERIAL ids and the owning un
   }, 60_000)
 })
 
-/**
- * Every name in the emitted constraint map is a real unique constraint in
- * PostgreSQL, and every unique constraint PostgreSQL created is in the map.
- * Nothing else pins the derived names — they are what PostgreSQL builds from
- * the physical table and columns, and a violation reaches the runtime under
- * exactly that name (ADR-0042).
- */
 describe('engine: the constraint map names the constraints PostgreSQL actually created', () => {
   let db: Database
 

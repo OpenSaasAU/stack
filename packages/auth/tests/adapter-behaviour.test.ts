@@ -1,7 +1,3 @@
-// What the Auth adapter promises beyond better-auth's own conformance suites:
-// the at-most-one `consumeOne`, the two lanes agreeing on how a column is
-// addressed, and the value handling at each edge (ADR-0060).
-
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { config as defineConfig } from '@opensaas/stack-core'
@@ -19,17 +15,11 @@ import type { AuthConfig, NormalizedAuthConfig } from '../src/config/types.js'
 
 const BOOT = 120_000
 
-/**
- * An application's own `int8` column on the user table, declared to
- * better-auth as an ordinary number so its writes carry it, and to the stack
- * as the `bigint` it is.
- */
 const legacyIdPlugin: BetterAuthPlugin = {
   id: 'adapter-behaviour-legacy-id',
   schema: { user: { fields: { legacyId: { type: 'number', required: false } } } },
 }
 
-/** The `Collection` members the adapter reaches for, as a double answers them. */
 interface CollectionDouble {
   where(): CollectionDouble
   select(): CollectionDouble
@@ -46,11 +36,6 @@ interface CollectionDouble {
   deleteAndCount(): Promise<number>
 }
 
-/**
- * An Unsafe surface whose `Verification` collection resolves `row` and then
- * deletes nothing — the state a consumer that lost the race observes between
- * its own two statements.
- */
 function lostRaceSurface(
   row: Record<string, unknown>,
   overrides: (collection: CollectionDouble) => Partial<CollectionDouble> = () => ({}),
@@ -201,11 +186,6 @@ describe('consumeOne is atomic', () => {
     expect(await plain.adapter.count({ model: 'verification' })).toBe(0)
   })
 
-  // The in-process database holds one connection, so the two transactions
-  // above run one after the other and the loser's own SELECT finds nothing.
-  // That is the outcome, not the mechanism: this drives the lane through a
-  // double whose SELECT resolves a row and whose DELETE claims none — the
-  // interleaving two overlapping transactions produce on a real pool.
   test('a resolve that wins and a delete that claims nothing answers null', async () => {
     const row = { id: randomUUID(), identifier: 'raced', value: 'token' }
     const surface = lostRaceSurface(row)
@@ -268,12 +248,6 @@ describe('consumeOne is atomic', () => {
 })
 
 describe('the shipped id configuration', () => {
-  // The normal suite's own "not found" probes are disabled in
-  // `adapter-conformance.test.ts`: upstream hardcodes the id `"100000"` unless
-  // the options say `generateId: 'uuid'`, which the shipped config doesn't
-  // set — `disableIdGeneration: true` already bypasses id generation
-  // regardless of `generateId`.
-  // These are those probes, with the well-formed id a uuid column takes.
   test('findOne answers null for an id no row carries', async () => {
     expect(
       await plain.adapter.findOne({
@@ -299,16 +273,8 @@ describe('the shipped id configuration', () => {
     ).resolves.toBeUndefined()
   })
 
-  // Under `generateId: 'uuid'` — the configuration the harness used to run —
-  // better-auth drops a caller-supplied id even here, because `useUUIDs` plus
-  // `supportsUUIDs` answers `undefined` from the id transform. The shipped
-  // configuration writes it, so a plugin or `databaseHooks` create carrying
-  // its own id lands in the uuid column rather than being silently replaced.
   test('a caller-supplied id is written when the caller forces it', async () => {
     const id = randomUUID()
-    // `forceAllowId` unlocks `id` in `data` at runtime, but the adapter's own
-    // `create<T, R>` types `data` as `Omit<T, 'id'>` regardless — a non-fresh
-    // value sidesteps the excess-property check the inline literal would hit.
     const data: { id: string; email: string; name: string } = {
       id,
       email: `${id}@example.com`,

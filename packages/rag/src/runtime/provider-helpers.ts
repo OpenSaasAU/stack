@@ -4,14 +4,8 @@ import type { EmbeddingProviderConfig, OllamaEmbeddingConfig } from '../config/t
 
 export type ProviderType = 'openai' | 'ollama'
 
-/** `nomic-embed-text`'s output size, the model these helpers default to. */
 const DEFAULT_OLLAMA_DIMENSIONS = 768
 
-/**
- * The Ollama model's output size. Ollama reports it only from a live embed
- * call, and it is a schema fact, so it is read from the environment rather
- * than discovered (ADR-0045).
- */
 function ollamaDimensionsFromEnv(): number {
   const declared = process.env.OLLAMA_EMBEDDING_DIMENSIONS
   if (declared === undefined || declared.trim() === '') return DEFAULT_OLLAMA_DIMENSIONS
@@ -83,9 +77,6 @@ export function getProviderConfigFromEnv(): EmbeddingProviderConfig {
   }
 
   if (providerType === 'ollama') {
-    // Annotated, not widened to the union: the union's third member is an
-    // open `{ type: string }` catch-all, so a missing `dimensions` would
-    // otherwise type-check here and surface as `undefined` at run time.
     const ollama: OllamaEmbeddingConfig = {
       type: 'ollama',
       baseURL: process.env.OLLAMA_BASE_URL || 'http://localhost:11434',

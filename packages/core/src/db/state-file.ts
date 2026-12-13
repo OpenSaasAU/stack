@@ -3,10 +3,8 @@ import * as path from 'node:path'
 import { z } from 'zod'
 import { identifiesLiveProcess, processClaimSchema, processStartTime } from './process-identity.js'
 
-/** The Generated bundle directory the state file lives in. */
 const DEFAULT_BUNDLE_DIR = '.opensaas'
 
-/** The state file's name inside the Generated bundle directory. */
 const STATE_FILE_NAME = 'dev-db.json'
 
 const stateSchema = processClaimSchema.extend({
@@ -55,8 +53,6 @@ export function devDatabaseStatePath(location: DevDatabaseStateLocation = {}): s
 export function readDevDatabaseState(
   location: DevDatabaseStateLocation = {},
 ): DevDatabaseState | undefined {
-  // Keep the production branch beside the filesystem read so bundlers erase
-  // project-root discovery before tracing deployment files (issue #1602).
   const stateFile =
     process.env.NODE_ENV === 'production'
       ? (location.stateFile ?? process.env.OPENSAAS_DEV_DATABASE_STATE_FILE)

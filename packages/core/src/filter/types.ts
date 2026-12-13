@@ -1,8 +1,3 @@
-/**
- * Filter engine types (ADR-0017, ADR-0083). The pure boundary: no Prisma or DB
- * imports, so `parse → query` and `query + specs → condition` are unit-testable.
- */
-
 import type { Where } from '../secured/vocabulary.js'
 
 /**

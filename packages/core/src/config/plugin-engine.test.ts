@@ -6,7 +6,14 @@ import {
   getPluginData,
 } from './plugin-engine.js'
 import { z } from 'zod'
-import type { BaseFieldConfig, OpenSaasConfig, Plugin, PluginContext, TypeInfo } from './types.js'
+import type {
+  BaseFieldConfig,
+  ListMcpConfig,
+  OpenSaasConfig,
+  Plugin,
+  PluginContext,
+  TypeInfo,
+} from './types.js'
 import { text, integer } from '../fields/index.js'
 
 describe('Plugin Engine', () => {
@@ -57,7 +64,7 @@ describe('Plugin Engine', () => {
       const config: OpenSaasConfig = {
         db: { provider: 'postgresql' },
         lists: {},
-        plugins: [pluginC, pluginB, pluginA], // Reverse order
+        plugins: [pluginC, pluginB, pluginA],
       }
 
       await executePlugins(config)
@@ -182,12 +189,11 @@ describe('Plugin Engine', () => {
       const config: OpenSaasConfig = {
         db: { provider: 'postgresql' },
         lists: {},
-        plugins: plugins.reverse(), // Reversed to test sorting
+        plugins: plugins.reverse(),
       }
 
       await executePlugins(config)
 
-      // Verify base runs first, auth before profile/notifications, and admin last
       expect(executionOrder.indexOf('base')).toBeLessThan(executionOrder.indexOf('auth'))
       expect(executionOrder.indexOf('auth')).toBeLessThan(executionOrder.indexOf('profile'))
       expect(executionOrder.indexOf('auth')).toBeLessThan(executionOrder.indexOf('notifications'))
@@ -590,9 +596,6 @@ describe('Plugin Engine', () => {
           },
         }
 
-        // `Object.prototype` makes every plain object's `lists[name]` truthy for
-        // these three names, so a config that never declared the list must still
-        // be refused rather than treated as "found it".
         const config: OpenSaasConfig = {
           db: { provider: 'postgresql' },
           lists: {},
@@ -688,7 +691,6 @@ describe('Plugin Engine', () => {
 
       const result = await executePlugins(config)
 
-      // Test that hooks are chained
       const resolvedData = await result.lists.Post.hooks!.resolveInput!({
         operation: 'create',
         resolvedData: { title: 'test' },
@@ -744,7 +746,6 @@ describe('Plugin Engine', () => {
 
       const result = await executePlugins(config)
 
-      // Test that both validators run
       await result.lists.Post.hooks!.validateInput!({
         operation: 'create',
         resolvedData: { title: 'test' },
@@ -795,7 +796,6 @@ describe('Plugin Engine', () => {
 
       const result = await executePlugins(config)
 
-      // Test that both hooks run
       await result.lists.Post.hooks!.beforeOperation!({
         operation: 'create',
         resolvedData: { title: 'test' },
@@ -846,7 +846,6 @@ describe('Plugin Engine', () => {
 
       const result = await executePlugins(config)
 
-      // Test that both hooks run
       await result.lists.Post.hooks!.afterOperation!({
         operation: 'create',
         item: { id: '1', title: 'test' },
@@ -964,7 +963,6 @@ describe('Plugin Engine', () => {
 
       await expect(executePlugins(config)).rejects.toThrow('Post')
 
-      // The host's access is untouched — the throw happens before any mutation.
       expect(config.lists.Post.access?.operation?.query).toBe(originalQuery)
     })
 
@@ -1088,7 +1086,7 @@ describe('Plugin Engine', () => {
           Post: {
             fields: { title: text() },
             mcp: {
-              enabled: false,
+              tools: { create: true },
             },
           },
         },
@@ -1098,7 +1096,128 @@ describe('Plugin Engine', () => {
       const result = await executePlugins(config)
 
       expect(result.lists.Post.mcp?.enabled).toBe(true)
+      expect(result.lists.Post.mcp?.tools).toEqual({ create: true })
       expect(result.lists.Post.mcp?.customTools).toHaveLength(1)
+    })
+
+    test('a plugin cannot change an mcp key the list already sets', async () => {
+      const cases: Array<{ app: ListMcpConfig; plugin: ListMcpConfig; path: string }> = [
+        { app: { enabled: false }, plugin: { enabled: true }, path: 'mcp.enabled' },
+        {
+          app: { tools: { update: true } },
+          plugin: { tools: { update: false } },
+          path: 'mcp.tools.update',
+        },
+        {
+          app: { scopes: { write: 'app:write' } },
+          plugin: { scopes: { write: ['other'] } },
+          path: 'mcp.scopes.write',
+        },
+      ]
+      for (const { app, plugin: extension, path } of cases) {
+        const plugin: Plugin = {
+          name: 'widening-plugin',
+          init: async (context) => {
+            context.extendList('Post', { mcp: extension })
+          },
+        }
+        await expect(
+          executePlugins({
+            db: { provider: 'postgresql' },
+            lists: { Post: { fields: { title: text() }, mcp: app } },
+            plugins: [plugin],
+          }),
+        ).rejects.toThrow(`Plugin "widening-plugin" tried to set "${path}" on list "Post"`)
+      }
+    })
+
+    test('a plugin restating an mcp key at the same value, and unset keys, merge per key', async () => {
+      const plugin: Plugin = {
+        name: 'agreeing-plugin',
+        init: async (context) => {
+          context.extendList('Post', {
+            mcp: {
+              scopes: { write: ['app:write'], read: 'p:read' },
+              tools: { update: true, delete: true },
+            },
+          })
+        },
+      }
+      const result = await executePlugins({
+        db: { provider: 'postgresql' },
+        lists: {
+          Post: {
+            fields: { title: text() },
+            mcp: { scopes: { write: 'app:write' }, tools: { create: true, update: true } },
+          },
+        },
+        plugins: [plugin],
+      })
+      expect(result.lists.Post.mcp?.tools).toEqual({ create: true, update: true, delete: true })
+      expect(result.lists.Post.mcp?.scopes).toEqual({ read: 'p:read', write: 'app:write' })
+    })
+
+    test('a plugin custom tool whose name the list already uses is refused', async () => {
+      const tool = {
+        name: 'publishPost',
+        description: 'Publish a post',
+        inputSchema: { type: 'object' as const, properties: {} },
+        handler: async () => ({ success: true }),
+      }
+      const plugin: Plugin = {
+        name: 'clashing-plugin',
+        init: async (context) => {
+          context.extendList('Post', { mcp: { customTools: [tool] } })
+        },
+      }
+      await expect(
+        executePlugins({
+          db: { provider: 'postgresql' },
+          lists: { Post: { fields: { title: text() }, mcp: { customTools: [tool] } } },
+          plugins: [plugin],
+        }),
+      ).rejects.toThrow('tried to add MCP custom tool "publishPost" to list "Post"')
+    })
+
+    test('a plugin restating scopes in another order is the same scopes', async () => {
+      const plugin: Plugin = {
+        name: 'reordering-plugin',
+        init: async (context) => {
+          context.extendList('Post', { mcp: { scopes: { write: ['b:write', 'a:write'] } } })
+        },
+      }
+      const result = await executePlugins({
+        db: { provider: 'postgresql' },
+        lists: {
+          Post: { fields: { title: text() }, mcp: { scopes: { write: ['a:write', 'b:write'] } } },
+        },
+        plugins: [plugin],
+      })
+      expect(result.lists.Post.mcp?.scopes?.write).toEqual(['a:write', 'b:write'])
+    })
+
+    test('a plugin passing two custom tools of one name is refused on a list with none', async () => {
+      const tool = {
+        name: 'auditPost',
+        description: 'Audit a post',
+        inputSchema: { type: 'object' as const, properties: {} },
+        handler: async () => ({ audited: true }),
+      }
+      const plugin: Plugin = {
+        name: 'doubling-plugin',
+        init: async (context) => {
+          context.extendList('Post', {
+            mcp: { tools: { create: true }, customTools: [tool, tool] },
+          })
+        },
+      }
+      await expect(
+        executePlugins({
+          db: { provider: 'postgresql' },
+          lists: { Post: { fields: { title: text() } } },
+          plugins: [plugin],
+        }),
+      ).rejects.toThrow('tried to add MCP custom tool "auditPost" to list "Post"')
     })
   })
 
@@ -1175,42 +1294,6 @@ describe('Plugin Engine', () => {
   })
 
   describe('field type registration', () => {
-    test('registers custom field types', async () => {
-      const customFieldBuilder = (): BaseFieldConfig<TypeInfo> => ({
-        type: 'customField',
-        getZodSchema: () => z.string(),
-        getContractField: (fieldName: string) => ({
-          kind: 'column',
-          name: fieldName,
-          type: { pack: 'pg', type: 'text' },
-          nullable: false,
-        }),
-      })
-
-      let registeredBuilder
-
-      const plugin: Plugin = {
-        name: 'test-plugin',
-        init: async (context) => {
-          context.registerFieldType!('customField', customFieldBuilder)
-          // Store reference for testing
-          registeredBuilder = customFieldBuilder
-        },
-      }
-
-      const config: OpenSaasConfig = {
-        db: { provider: 'postgresql' },
-        lists: {},
-        plugins: [plugin],
-      }
-
-      await executePlugins(config)
-
-      // Field type is registered in plugin context but not directly testable
-      // In real usage, it would be available for field creation
-      expect(registeredBuilder).toBeDefined()
-    })
-
     test('throws when registering duplicate field type', async () => {
       const customFieldBuilder = (): BaseFieldConfig<TypeInfo> => ({
         type: 'customField',
@@ -1227,7 +1310,7 @@ describe('Plugin Engine', () => {
         name: 'test-plugin',
         init: async (context) => {
           context.registerFieldType!('customField', customFieldBuilder)
-          context.registerFieldType!('customField', customFieldBuilder) // Duplicate
+          context.registerFieldType!('customField', customFieldBuilder)
         },
       }
 
@@ -1454,7 +1537,6 @@ describe('Plugin Engine', () => {
 
       await executePlugins(config)
 
-      // Original config should not have NewList
       expect(Object.keys(config.lists)).toEqual(originalListsKeys)
       expect(config.lists.NewList).toBeUndefined()
     })

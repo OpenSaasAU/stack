@@ -10,15 +10,6 @@ import { resolveLinkEdge } from '../../src/components/RelationshipTable.js'
 import type { RelationshipTableSection } from '../../src/lib/deriveItemView.js'
 import { untypedRule } from '../untyped-rule.js'
 
-/**
- * The server half of the add-an-edge control (#1329): which sections get one.
- *
- * The gate is always the list the write lands on — the junction's create
- * access for an edge across one, the related list's update access for an edge
- * held in its own foreign key — never the parent's. Every fixture below leaves
- * the parent list wide open and moves only that list's rule.
- */
-
 const BOOT = 120_000
 
 interface Gates {
