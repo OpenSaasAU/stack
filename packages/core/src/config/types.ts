@@ -1734,8 +1734,7 @@ export type FieldNeedsItem<TTypeInfo extends TypeInfo, TFieldKey extends Propert
       : TTypeInfo['item']
     : TTypeInfo['item']
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type OperationAccess<T = any> = {
+export type OperationAccess<T = Record<string, unknown>> = {
   query?: AccessControl<T>
   /**
    * Shares `AccessControl`'s signature (so a filter still type-checks here),
