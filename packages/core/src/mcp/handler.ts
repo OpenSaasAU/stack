@@ -175,6 +175,59 @@ function toolInputSchemaToJson(inputSchema: any): McpTool['inputSchema'] {
   return inputSchema as McpTool['inputSchema']
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- outputSchema is user-supplied
+function toolOutputSchemaToJson(outputSchema: any): McpTool['outputSchema'] {
+  if (outputSchema === undefined) return undefined
+  if (isZodSchema(outputSchema)) {
+    try {
+      const { $schema: _$schema, ...jsonSchema } = z.toJSONSchema(outputSchema, { io: 'output' })
+      return jsonSchema
+    } catch {
+      return undefined
+    }
+  }
+  return outputSchema
+}
+
+function outputSchemaField(tool: McpCustomTool): Pick<McpTool, 'outputSchema'> {
+  const outputSchema = toolOutputSchemaToJson(tool.outputSchema)
+  return outputSchema === undefined ? {} : { outputSchema }
+}
+
+function structuredResultResponse(
+  tool: McpCustomTool,
+  result: unknown,
+  id?: number | string,
+): Response {
+  if (tool.outputSchema === undefined) return createSuccessResponse(result, id)
+  let structuredContent: unknown
+  try {
+    structuredContent = JSON.parse(JSON.stringify(result, mcpJsonReplacer))
+  } catch {
+    structuredContent = undefined
+  }
+  const isObject =
+    typeof structuredContent === 'object' &&
+    structuredContent !== null &&
+    !Array.isArray(structuredContent)
+  const valid =
+    isObject &&
+    (!isZodSchema(tool.outputSchema) || tool.outputSchema.safeParse(structuredContent).success)
+  if (!valid) {
+    console.error(
+      `[opensaas] MCP tool "${tool.name}" returned a result that fails its outputSchema`,
+    )
+    return createErrorResultResponse(`Tool "${tool.name}" returned an invalid result.`, id)
+  }
+  return createToolResultResponse(
+    {
+      content: toToolContent(result),
+      structuredContent: structuredContent as Record<string, unknown>,
+    },
+    id,
+  )
+}
+
 function assertResourceMetadataUrl(value: string): void {
   let parsed: URL
   try {
@@ -741,6 +794,7 @@ async function handleToolsList(
         name: customTool.name,
         description: customTool.description,
         inputSchema: toolInputSchemaToJson(customTool.inputSchema),
+        ...outputSchemaField(customTool),
       })
     }
   }
@@ -751,6 +805,7 @@ async function handleToolsList(
       name: pluginTool.name,
       description: pluginTool.description,
       inputSchema: toolInputSchemaToJson(pluginTool.inputSchema),
+      ...outputSchemaField(pluginTool),
     })
   }
 
@@ -1175,7 +1230,7 @@ async function handleCustomTool(
       context,
     })
 
-    return createSuccessResponse(result, id)
+    return structuredResultResponse(customTool, result, id)
   } catch (error) {
     if (error instanceof McpToolError) {
       return createErrorResultResponse(error.message, id)
