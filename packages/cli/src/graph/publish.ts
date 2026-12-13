@@ -65,7 +65,7 @@ export function buildPublishPayload(
   return rules === undefined ? payload : { ...payload, rules }
 }
 
-const APPLIES_TO_LIMIT = 500
+const APPLIES_TO_LIMIT = 2000
 
 function ancestorDirectories(file: string): string[] {
   const parts = file.split('/')
@@ -174,7 +174,7 @@ export interface PublishRules {
 /**
  * The rules file's entries as the payload carries them. `eslint` is needed when any entry
  * has an ESLint check. A rule covering more than `repoWideThreshold` of the indexed files
- * is left out before its `appliesTo` is collapsed or held to the 500-entry limit.
+ * is left out before its `appliesTo` is collapsed or held to the 2000-entry limit.
  */
 export function buildPublishRules(
   entries: RulesFileEntry[],

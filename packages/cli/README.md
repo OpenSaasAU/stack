@@ -271,12 +271,12 @@ files matching its `files` (every indexed file when it has none), minus its own
 files under that path count, and its globs match relative to it. A later block setting the id to `off`
 takes its files away, and a still later one enabling it adds them back. An id no
 block enables fails the publish. A rule's `appliesTo` is sorted, with a directory
-written as `dir/` when every indexed file under it is covered; more than 500
+written as `dir/` when every indexed file under it is covered; more than 2000
 entries fails the publish naming the rule.
 
 A rule that applies to more than half the indexed files is left out of `rules`,
 since a repo-wide rule would come back for every file. The share is counted before
-collapsing, so a left-out rule is never held to the 500-entry limit, and a rule
+collapsing, so a left-out rule is never held to the 2000-entry limit, and a rule
 with no checks is never left out. Each left-out rule prints, in rules-file order,
 before `Published ...`:
 
