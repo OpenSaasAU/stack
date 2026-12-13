@@ -216,6 +216,7 @@ function invalidOwnershipReason(
   config: OpenSaasConfig,
 ): string | null {
   if (!isRelationshipField(fieldConfig)) return null
+  if (!config.lists[fieldConfig.ref.split('.')[0] ?? '']) return null
   const own = resolveForeignKeyOwnership(listKey, fieldName, fieldConfig, config)
   if (own.kind === 'invalid') return own.reason
   if (fieldConfig.many !== true) return null

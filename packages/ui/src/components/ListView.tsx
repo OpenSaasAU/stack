@@ -21,7 +21,8 @@ import { readViewerTimeZone } from '../lib/readViewerTimeZone.js'
 import { PageHeader } from './PageHeader.js'
 import { Button } from '../primitives/button.js'
 import type { ServerActionInput } from '../server/types.js'
-import { isRelationshipField, shouldHaveForeignKey } from '@opensaas/stack-core/fields'
+import { isRelationshipField } from '@opensaas/stack-core/fields'
+import { resolveForeignKeyOwnership } from '@opensaas/stack-core/client-safe'
 import {
   type AccessContext,
   type AnyStackContext,
@@ -376,7 +377,9 @@ function strippedRowKeysOf(
     const field: FieldConfig | undefined = listConfig.fields[name]
     if (!isRelationshipField(field)) continue
     if (!Object.hasOwn(config.lists, field.ref.split('.')[0])) continue
-    if (shouldHaveForeignKey(listKey, name, field, config)) keys.add(`${name}Id`)
+    if (resolveForeignKeyOwnership(listKey, name, field, config).kind === 'owner') {
+      keys.add(`${name}Id`)
+    }
   }
   return keys
 }
