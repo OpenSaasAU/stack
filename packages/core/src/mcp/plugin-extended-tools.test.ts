@@ -1,3 +1,4 @@
+import * as z from 'zod'
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import { config } from '../config/index.js'
 import type { OpenSaasConfig, Plugin } from '../config/types.js'
@@ -24,6 +25,20 @@ const auditPlugin: Plugin = {
             inputSchema: { type: 'object', properties: {} },
             handler: async () => ({ audited: true }),
           },
+          {
+            name: 'jsonAudit',
+            description: 'JSON Schema output',
+            inputSchema: { type: 'object', properties: {} },
+            outputSchema: { type: 'object', properties: { audited: { type: 'boolean' } } },
+            handler: async () => ({ audited: true }),
+          },
+          {
+            name: 'listAudit',
+            description: 'Array root is not allowed',
+            inputSchema: { type: 'object', properties: {} },
+            outputSchema: z.array(z.string()),
+            handler: async () => ['a'],
+          },
         ],
       },
     })
@@ -47,6 +62,20 @@ function appConfig(plugins: Plugin[]): OpenSaasConfig {
               inputSchema: { type: 'object', properties: {} },
               handler: async () => ({ summary: 'short' }),
             },
+            {
+              name: 'typedSummary',
+              description: 'Typed summary',
+              inputSchema: { type: 'object', properties: {} },
+              outputSchema: z.object({ summary: z.string() }),
+              handler: async () => ({ summary: 'short' }),
+            },
+            {
+              name: 'brokenSummary',
+              description: 'Breaks its schema',
+              inputSchema: { type: 'object', properties: {} },
+              outputSchema: z.object({ summary: z.string() }),
+              handler: async () => ({ summary: 1 }),
+            },
           ],
         },
       },
@@ -55,7 +84,11 @@ function appConfig(plugins: Plugin[]): OpenSaasConfig {
   }
 }
 
-type ToolResult = { isError?: boolean; content: Array<{ text: string }> }
+type ToolResult = {
+  isError?: boolean
+  content: Array<{ text: string }>
+  structuredContent?: Record<string, unknown>
+}
 
 describe('MCP tools on a list a plugin extends', () => {
   let harness: TestContext
@@ -139,6 +172,53 @@ describe('MCP tools on a list a plugin extends', () => {
       const summary = await callTool('summarisePost', {})
       expect(summary.isError).toBeFalsy()
       expect(JSON.parse(summary.content[0].text)).toEqual({ summary: 'short' })
+    },
+    BOOT,
+  )
+
+  test(
+    'a custom tool declaring an outputSchema advertises it and returns structuredContent',
+    async () => {
+      const body = await rpc('tools/list')
+      const tools = (body.result as { tools: Array<{ name: string; outputSchema?: unknown }> })
+        .tools
+      expect(tools.find((t) => t.name === 'typedSummary')?.outputSchema).toMatchObject({
+        type: 'object',
+      })
+      expect(tools.find((t) => t.name === 'summarisePost')?.outputSchema).toBeUndefined()
+
+      const typed = await callTool('typedSummary', {})
+      expect(typed.structuredContent).toEqual({ summary: 'short' })
+      expect(JSON.parse(typed.content[0].text)).toEqual({ summary: 'short' })
+      expect((await callTool('summarisePost', {})).structuredContent).toBeUndefined()
+    },
+    BOOT,
+  )
+
+  test(
+    'a result failing its outputSchema is a tool error with no structuredContent',
+    async () => {
+      const broken = await callTool('brokenSummary', {})
+      expect(broken.isError).toBe(true)
+      expect(broken.structuredContent).toBeUndefined()
+    },
+    BOOT,
+  )
+
+  test(
+    'a JSON Schema outputSchema is advertised, and a non-object root is dropped',
+    async () => {
+      const body = await rpc('tools/list')
+      const tools = (body.result as { tools: Array<{ name: string; outputSchema?: unknown }> })
+        .tools
+      expect(tools.find((t) => t.name === 'jsonAudit')?.outputSchema).toMatchObject({
+        type: 'object',
+      })
+      expect(tools.find((t) => t.name === 'listAudit')?.outputSchema).toBeUndefined()
+      expect((await callTool('jsonAudit', {})).structuredContent).toEqual({ audited: true })
+      const list = await callTool('listAudit', {})
+      expect(list.isError).toBeFalsy()
+      expect(list.structuredContent).toBeUndefined()
     },
     BOOT,
   )
