@@ -173,6 +173,7 @@ export function ragPlugin(config: RAGConfig): Plugin {
 
   return {
     name: 'rag',
+    dataType: "import('@opensaas/stack-rag').NormalizedRAGConfig",
     version: '0.1.0',
 
     runtimeServiceTypes: {

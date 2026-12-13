@@ -3937,6 +3937,20 @@ export type Plugin = {
   ) => unknown
 
   /**
+   * Optional: the TypeScript type of the data this plugin stores with
+   * `setPluginData`. Takes the same forms as a virtual field's `type`: a
+   * primitive string, an import string, or `{ value, from, name? }`. The
+   * generator emits it as this plugin's entry in the generated `PluginData`;
+   * a plugin that declares nothing keeps `Record<string, unknown>`.
+   *
+   * @example
+   * ```typescript
+   * dataType: "import('@my-org/my-plugin').MyPluginData"
+   * ```
+   */
+  dataType?: TypeDescriptor
+
+  /**
    * Optional: Type metadata for runtime services
    * Enables type-safe code generation for context.plugins
    *

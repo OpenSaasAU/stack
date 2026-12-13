@@ -1,4 +1,5 @@
 import type { OpenSaasConfig } from '@opensaas/stack-core'
+import { typeDescriptorToTypeString } from '@opensaas/stack-core/extend'
 import * as fs from 'fs'
 import * as path from 'path'
 
@@ -12,10 +13,14 @@ function generatePluginDataInterface(config: OpenSaasConfig): string {
   lines.push('export interface PluginData {')
 
   if (config._pluginData && Object.keys(config._pluginData).length > 0) {
+    const plugins = config._plugins || config.plugins || []
     for (const pluginName of Object.keys(config._pluginData)) {
       if (pluginName.startsWith('__')) continue
 
-      lines.push(`  ${pluginName}?: Record<string, unknown>`)
+      const declared = plugins.find((p) => p.name === pluginName)?.dataType
+      const dataType =
+        declared === undefined ? 'Record<string, unknown>' : typeDescriptorToTypeString(declared)
+      lines.push(`  ${pluginName}?: ${dataType}`)
     }
   }
 

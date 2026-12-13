@@ -47,6 +47,7 @@ export function authPlugin(config: AuthConfig): Plugin {
 
   return {
     name: 'auth',
+    dataType: "import('@opensaas/stack-auth').NormalizedAuthConfig",
     version: '0.1.0',
 
     runtimeServiceTypes: {
