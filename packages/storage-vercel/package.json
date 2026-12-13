@@ -1,6 +1,6 @@
 {
   "name": "@opensaas/stack-storage-vercel",
-  "version": "0.44.0-alpha.14",
+  "version": "0.44.0-alpha.15",
   "description": "Vercel Blob storage provider for OpenSaas Stack file uploads",
   "type": "module",
   "engines": {
