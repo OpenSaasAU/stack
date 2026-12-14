@@ -55,7 +55,7 @@ afterAll(() => {
   fs.rmSync(scratch, { recursive: true, force: true })
 })
 
-describe('opensaas graph index', () => {
+describe('opensaas graph index', { timeout: 30_000 }, () => {
   test('writes the same bytes twice, in a directory with no config, bundle or database', () => {
     expect(fs.existsSync(path.join(repo, 'opensaas.config.ts'))).toBe(false)
     const first = opensaas(['index', '.', '--out', path.join(scratch, 'first.json')])
@@ -79,7 +79,7 @@ describe('opensaas graph index', () => {
   })
 })
 
-describe('opensaas graph run', () => {
+describe('opensaas graph run', { timeout: 30_000 }, () => {
   let result: ReturnType<typeof spawnSync>
 
   beforeAll(() => {

@@ -98,27 +98,56 @@ export function collapseAppliesTo(
 
 const REPOSITORY_RESOLUTIONS: ReadonlySet<string> = new Set(['local', 'alias', 'workspace'])
 
+function isRepositoryEdge(edge: Graph['edges'][number]): edge is Graph['edges'][number] & {
+  to: string
+} {
+  return edge.to !== null && REPOSITORY_RESOLUTIONS.has(edge.resolution)
+}
+
 function importedRepositoryFiles(entry: RulesFileEntry, file: string, graph: Graph): string[] {
   if (!graph.nodes.some((node) => node.path === file)) {
     throw new Error(`${entry.adr}: ${file} is not a file in the graph`)
   }
   return graph.edges.flatMap((edge) =>
-    edge.from === file && edge.to !== null && REPOSITORY_RESOLUTIONS.has(edge.resolution)
-      ? [edge.to]
-      : [],
+    edge.from === file && isRepositoryEdge(edge) ? [edge.to] : [],
   )
 }
 
-function coveredFiles(
-  entry: RulesFileEntry,
-  graph: Graph,
-  indexed: readonly string[],
-  eslint?: EslintConfig,
-): Set<string> {
+/** The number of distinct indexed files that import each file through a `local`, `alias` or `workspace` edge. */
+export function repositoryFanIn(graph: Graph): Map<string, number> {
+  const importers = new Map<string, Set<string>>()
+  for (const edge of graph.edges) {
+    if (!isRepositoryEdge(edge)) continue
+    const from = importers.get(edge.to) ?? new Set<string>()
+    from.add(edge.from)
+    importers.set(edge.to, from)
+  }
+  return new Map([...importers].map(([file, from]) => [file, from.size]))
+}
+
+interface RuleScope {
+  graph: Graph
+  indexed: readonly string[]
+  fanIn: ReadonlyMap<string, number>
+  hubThreshold: number
+  hubs: Map<string, number>
+  eslint?: EslintConfig
+}
+
+function coveredFiles(entry: RulesFileEntry, scope: RuleScope): Set<string> {
+  const { graph, indexed, fanIn, hubThreshold, hubs, eslint } = scope
   const covered = new Set<string>()
   for (const check of entry.checks) {
     if ('file' in check) {
-      for (const file of importedRepositoryFiles(entry, check.file, graph)) covered.add(file)
+      const imported = importedRepositoryFiles(entry, check.file, graph)
+      const isHub = (file: string): boolean => (fanIn.get(file) ?? 0) > hubThreshold
+      const subjects = imported.filter((file) => !isHub(file))
+      if (subjects.length === 0) {
+        for (const file of imported) covered.add(file)
+        continue
+      }
+      for (const file of subjects) covered.add(file)
+      for (const file of imported.filter(isHub)) hubs.set(file, fanIn.get(file) ?? 0)
       continue
     }
     if (eslint === undefined) {
@@ -161,6 +190,15 @@ export function needsEslintConfig(entries: readonly RulesFileEntry[]): boolean {
 /** The share of indexed files above which `opensaas graph publish --rules` leaves a rule out by default. */
 export const DEFAULT_REPO_WIDE_THRESHOLD = 0.5
 
+/** The number of importing files above which a file a `{ file }` check imports is a hub, not what the check covers. */
+export const DEFAULT_HUB_THRESHOLD = 90
+
+/** A file a `{ file }` check imports but does not cover, because more than the hub threshold of files import it and the check imports some file that is not a hub. */
+export interface HubFile {
+  file: string
+  importers: number
+}
+
 /** A rule left out of the payload because it applies to more than the repo-wide threshold of the indexed files. */
 export interface LeftOutRule {
   adr: string
@@ -169,27 +207,46 @@ export interface LeftOutRule {
   indexed: number
 }
 
-/** The rules to send, and the rules left out as repo-wide, each in rules-file order. */
+/** The rules to send and the rules left out as repo-wide, each in rules-file order, and the hub files some `{ file }` check left uncovered, sorted by path. */
 export interface PublishRules {
   rules: GraphPublishRule[]
   leftOut: LeftOutRule[]
+  hubs: HubFile[]
+}
+
+/** Thresholds for {@link buildPublishRules}. */
+export interface PublishRuleThresholds {
+  repoWide?: number
+  hub?: number
 }
 
 /**
  * The rules file's entries as the payload carries them. `eslint` is needed when any entry
  * has an ESLint check. A rule covering more than `repoWideThreshold` of the indexed files
- * is left out before its `appliesTo` is collapsed or held to the 2000-entry limit.
+ * is left out before its `appliesTo` is collapsed or held to the 2000-entry limit. A `{ file }`
+ * check covers the files it imports that at most `hub` indexed files import, or every file it
+ * imports when each is imported by more.
  */
 export function buildPublishRules(
   entries: RulesFileEntry[],
   graph: Graph,
   eslint?: EslintConfig,
-  repoWideThreshold: number = DEFAULT_REPO_WIDE_THRESHOLD,
+  thresholds: PublishRuleThresholds = {},
 ): PublishRules {
+  const repoWideThreshold = thresholds.repoWide ?? DEFAULT_REPO_WIDE_THRESHOLD
   const indexed = graph.nodes.map((node) => node.path)
-  const result: PublishRules = { rules: [], leftOut: [] }
+  const hubs = new Map<string, number>()
+  const scope: RuleScope = {
+    graph,
+    indexed,
+    fanIn: repositoryFanIn(graph),
+    hubThreshold: thresholds.hub ?? DEFAULT_HUB_THRESHOLD,
+    hubs,
+    eslint,
+  }
+  const result: PublishRules = { rules: [], leftOut: [], hubs: [] }
   for (const entry of entries) {
-    const covered = coveredFiles(entry, graph, indexed, eslint)
+    const covered = coveredFiles(entry, scope)
     if (covered.size / indexed.length > repoWideThreshold) {
       result.leftOut.push({
         adr: entry.adr,
@@ -207,6 +264,9 @@ export function buildPublishRules(
       appliesTo: limitedAppliesTo(entry, covered, indexed),
     })
   }
+  result.hubs = [...hubs]
+    .map(([file, importers]) => ({ file, importers }))
+    .sort((a, b) => a.file.localeCompare(b.file))
   return result
 }
 

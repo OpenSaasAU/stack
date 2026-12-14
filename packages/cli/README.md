@@ -308,6 +308,21 @@ block setting it to `off`, rather than the files the id checks. `"exceptFiles":
 ["**/*.test.ts"]` drops matching files, such as tests ignored alongside the allowed
 sites. Its `checkedBy` reads `eslint:<rule id> exempted`.
 
+A `{ "file": "<path>" }` check covers the files that file imports one hop away
+through `local`, `alias` and `workspace` edges, less any hub: a file more than 90
+indexed files import, such as a package barrel or a shared test helper, which
+would otherwise match every rule whose test imports it. When every file a check
+imports is a hub, it covers them all, since nothing narrower names its subject.
+Each hub left out prints, sorted by path, before `Published ...`:
+
+```
+Hub <file>: imported by <count> files, over the hub threshold of 90, so it is covered only by a file check that imports nothing but hubs
+```
+
+`--hub-threshold <count>` sets the number of importing files, default `90`. A
+value that is not a whole number of at least 1 exits 1 before anything runs or
+is posted.
+
 A rule that applies to more than half the indexed files is left out of `rules`,
 since a repo-wide rule would come back for every file. The share is counted before
 collapsing, so a left-out rule is never held to the 2000-entry limit, and a rule
