@@ -289,9 +289,12 @@ With `--rules <file>`, a rule checked by `{ "eslint": "<rule id>" }` applies to 
 indexed files ESLint checks with that id. The flat config comes from
 `--eslint-config <file>`, else `eslint.config.js`, `.mjs` or `.cjs` in the working
 directory, and is imported only when some rule has an ESLint check;
-`eslint.config.ts` is not supported. Each block enabling the id contributes the
-files matching its `files` (every indexed file when it has none), minus its own
-`ignores` and every global-ignores block. A block's `basePath` scopes it: only
+`eslint.config.ts` is not supported. Only a file ESLint lints at all counts: one
+matched by ESLint's default `**/*.js`, `**/*.mjs` or `**/*.cjs`, or by a block's
+own `files` (a pattern such as `**` or `src/**` that matches every file in a
+directory does not count on its own), and outside every global-ignores block. Each
+block enabling the id contributes the linted files matching its `files` (every
+linted file when it has none), minus its own `ignores`. A block's `basePath` scopes it: only
 files under that path count, and its globs match relative to it. A later block setting the id to `off`
 takes its files away, and a still later one enabling it adds them back. An id no
 block enables fails the publish. A rule's `appliesTo` is sorted, with a directory

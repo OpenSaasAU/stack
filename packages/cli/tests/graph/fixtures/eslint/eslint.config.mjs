@@ -1,6 +1,7 @@
 export default Promise.resolve([
   { ignores: ['apps/web/src/legacy.cjs'] },
   { name: 'scoped', basePath: 'apps/web', ignores: ['src/utils/', '**/format.ts'] },
+  { name: 'typescript', files: ['**/*.ts', '**/*.tsx'] },
   { rules: { 'local/everywhere': 'error' } },
   {
     basePath: 'libs/kit',

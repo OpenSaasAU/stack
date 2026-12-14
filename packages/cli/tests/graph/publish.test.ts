@@ -737,6 +737,7 @@ describe('opensaas graph publish', () => {
         resolution,
         to,
         package: null,
+        subpath: null,
       }
     }
 
@@ -867,6 +868,7 @@ describe('opensaas graph publish', () => {
         resolution: 'local',
         to,
         package: null,
+        subpath: null,
       }))
     }
 

@@ -241,15 +241,85 @@ describe('nodes', () => {
     expect(pick('apps/web/src/loaders.ts')?.exports).toEqual(['clamp', 'later'])
   })
 
-  test('skip dot directories, node_modules, dist and coverage', () => {
+  test('skip node_modules, dist, coverage, .git, tool caches and nested checkouts', () => {
     const copy = path.join(scratch, 'skips')
     fs.cpSync(workspace, copy, { recursive: true })
-    for (const dir of ['node_modules/hidden', 'dist', 'coverage', '.cache']) {
+    const skipped = [
+      'node_modules/hidden',
+      'dist',
+      'coverage',
+      '.next/server',
+      '.turbo',
+      '.vercel/output',
+      '.cache',
+      '.opensaas',
+      '.claude/worktrees/feature',
+    ]
+    for (const dir of skipped) {
       fs.mkdirSync(path.join(copy, 'apps/web', dir), { recursive: true })
       fs.writeFileSync(path.join(copy, 'apps/web', dir, 'index.ts'), 'export const x = 1\n')
     }
+    fs.writeFileSync(path.join(copy, 'apps/web/.claude/worktrees/feature/.git'), 'gitdir: x\n')
+    fs.mkdirSync(path.join(copy, '.git/hooks'), { recursive: true })
+    fs.writeFileSync(path.join(copy, '.git/hooks/pre-commit.js'), 'export const x = 1\n')
     const paths = indexRepository(copy).nodes.map((node) => node.path)
     expect(paths).toEqual(graph.nodes.map((node) => node.path))
+  })
+
+  test('index every other dot directory, such as a route under app/.well-known/', () => {
+    const copy = path.join(scratch, 'dot-directories')
+    fs.cpSync(workspace, copy, { recursive: true })
+    const route = 'apps/web/src/app/.well-known/openid-configuration/route.ts'
+    fs.mkdirSync(path.join(copy, path.dirname(route)), { recursive: true })
+    fs.writeFileSync(
+      path.join(copy, route),
+      "import { format } from '@demo/kit'\nexport const GET = () => format(1)\n",
+    )
+    const indexed = indexRepository(copy)
+    expect(indexed.nodes.find((node) => node.path === route)).toEqual({
+      path: route,
+      package: '@demo/web',
+      directive: null,
+      exports: ['GET'],
+    })
+    expect(edgesFrom(indexed, route)).toEqual([
+      {
+        specifier: '@demo/kit',
+        kind: 'static',
+        names: ['format'],
+        resolution: 'workspace',
+        to: 'libs/kit/src/index.ts',
+        package: '@demo/kit',
+      },
+    ])
+  })
+})
+
+describe('package edges', () => {
+  test('keep the package name and the subpath the specifier reaches into', () => {
+    const copy = path.join(scratch, 'subpaths')
+    fs.cpSync(workspace, copy, { recursive: true })
+    const file = 'apps/web/src/workflow.ts'
+    fs.writeFileSync(
+      path.join(copy, file),
+      [
+        "import { start } from 'workflow/api'",
+        "import { z } from 'zod'",
+        "import { flag } from '@vercel/flags/next'",
+        "import { Pool } from '@neondatabase/serverless'",
+        'export const run = () => [start, z, flag, Pool]',
+        '',
+      ].join('\n'),
+    )
+    const packages = indexRepository(copy)
+      .edges.filter((edge) => edge.from === file)
+      .map((edge) => [edge.resolution, edge.package, edge.subpath])
+    expect(packages).toEqual([
+      ['package', '@neondatabase/serverless', null],
+      ['package', '@vercel/flags', 'next'],
+      ['package', 'workflow', 'api'],
+      ['package', 'zod', null],
+    ])
   })
 })
 
@@ -267,6 +337,16 @@ describe('determinism', () => {
     const file = path.join(scratch, 'graph.json')
     fs.writeFileSync(file, serialiseGraph(graph))
     expect(readGraph(file)).toEqual(graph)
+  })
+
+  test('a graph written before edges carried a subpath reads back with subpath null', () => {
+    const file = path.join(scratch, 'graph-without-subpath.json')
+    const older = {
+      ...graph,
+      edges: graph.edges.map(({ subpath: _subpath, ...edge }) => edge),
+    }
+    fs.writeFileSync(file, JSON.stringify(older))
+    expect(readGraph(file).edges.every((edge) => edge.subpath === null)).toBe(true)
   })
 
   test('a file that is not a graph is refused', () => {

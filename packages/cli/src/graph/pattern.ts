@@ -97,6 +97,7 @@ const edgeSchema = z.object({
   resolution: z.enum(['local', 'alias', 'workspace', 'builtin', 'package', 'unresolved']),
   to: z.string().nullable(),
   package: z.string().nullable(),
+  subpath: z.string().nullable().default(null),
 })
 
 const graphSchema = z.object({
