@@ -199,18 +199,26 @@ function isOff(setting: unknown): boolean {
   return severity === 'off' || severity === 0
 }
 
+/** The indexed files rule `id` runs on, and the linted files it is switched off for. */
+export interface EslintRuleCoverage {
+  covered: Set<string>
+  exempted: Set<string>
+}
+
 /**
  * The indexed files ESLint checks with rule `id`. Only a file ESLint lints at all counts:
  * one its default patterns or a block's own `files` select, outside the global ignores.
  * Each block enabling the id contributes its `files` minus its own ignores, each matched
  * under the block's `basePath`, and a later block setting it to `off` takes its own files
- * away again. `null` when no block enables the id.
+ * away again. `exempted` holds the linted files an enabling block's `files` reach but its
+ * ignores or a later `off` take away, less any file the id still covers. `null` when no
+ * block enables the id.
  */
 export function eslintRuleFiles(
   config: EslintConfig,
   id: string,
   indexed: readonly string[],
-): Set<string> | null {
+): EslintRuleCoverage | null {
   const prefix = config.base === '' ? '' : `${config.base}/`
   const candidates = indexed
     .filter((file) => file.startsWith(prefix))
@@ -221,6 +229,7 @@ export function eslintRuleFiles(
       !isGloballyIgnored(relative, globalBlocks) && isLinted(relative, config.blocks),
   )
   const covered = new Set<string>()
+  const exempted = new Set<string>()
   let enabled = false
   for (const block of config.blocks) {
     if (block.globalIgnores || !(id in block.rules)) continue
@@ -229,10 +238,20 @@ export function eslintRuleFiles(
     for (const { file, relative } of linted) {
       const scoped = underBasePath(relative, block.basePath)
       if (scoped === null || !matchesFiles(block, scoped)) continue
-      if (applyIgnores(false, scoped, block.ignores, false)) continue
-      if (off) covered.delete(file)
-      else covered.add(file)
+      if (applyIgnores(false, scoped, block.ignores, false)) {
+        if (!off) exempted.add(file)
+        continue
+      }
+      if (!off) covered.add(file)
+      else if (covered.delete(file)) exempted.add(file)
     }
   }
-  return enabled ? covered : null
+  if (!enabled) return null
+  for (const file of covered) exempted.delete(file)
+  return { covered, exempted }
+}
+
+/** Whether `file` matches any of `patterns`, globs matched as ESLint matches them, dot files included. */
+export function matchesAnyGlob(file: string, patterns: readonly string[]): boolean {
+  return patterns.some((pattern) => matches(file, pattern))
 }

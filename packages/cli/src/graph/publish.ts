@@ -1,5 +1,5 @@
 import { gzipSync } from 'node:zlib'
-import { eslintRuleFiles, type EslintConfig } from './eslint-config.js'
+import { eslintRuleFiles, matchesAnyGlob, type EslintConfig } from './eslint-config.js'
 import type { Graph } from './index-repo.js'
 import type { PatternReport, Violation } from './pattern.js'
 import { formatCheckedBy, type RuleClass, type RulesFileEntry } from './rules-file.js'
@@ -130,7 +130,11 @@ function coveredFiles(
         `${entry.adr}: no block in ${eslint.file} enables ESLint rule ${check.eslint}`,
       )
     }
-    for (const file of files) covered.add(file)
+    const applies =
+      check.appliesTo === 'exempted'
+        ? [...files.exempted].filter((file) => !matchesAnyGlob(file, check.exceptFiles ?? []))
+        : files.covered
+    for (const file of applies) covered.add(file)
   }
   return covered
 }

@@ -180,6 +180,36 @@ describe('readRulesFile', () => {
       { adr: 'ADR-0031', rule: 'r', class: 'pattern', checks: [{ files: 'x.ts' }] },
       'entry 0 (ADR-0031): checks[0].files is not a known field',
     ],
+    [
+      'an appliesTo other than exempted',
+      { adr: 'ADR-0031', rule: 'r', class: 'pattern', checks: [{ eslint: 'a', appliesTo: 'all' }] },
+      'entry 0 (ADR-0031): checks[0].appliesTo must be "exempted"',
+    ],
+    [
+      'exceptFiles without appliesTo',
+      { adr: 'ADR-0031', rule: 'r', class: 'pattern', checks: [{ eslint: 'a', exceptFiles: [] }] },
+      'entry 0 (ADR-0031): checks[0].exceptFiles needs appliesTo: "exempted"',
+    ],
+    [
+      'exceptFiles that is not a list of globs',
+      {
+        adr: 'ADR-0031',
+        rule: 'r',
+        class: 'pattern',
+        checks: [{ eslint: 'a', appliesTo: 'exempted', exceptFiles: ['**/*.test.ts', ''] }],
+      },
+      'entry 0 (ADR-0031): checks[0].exceptFiles must be an array of non-empty glob strings',
+    ],
+    [
+      'appliesTo on a file check',
+      {
+        adr: 'ADR-0031',
+        rule: 'r',
+        class: 'pattern',
+        checks: [{ file: 'x.test.ts', appliesTo: 'exempted' }],
+      },
+      'entry 0 (ADR-0031): checks[0] sets appliesTo or exceptFiles, which only an eslint check takes',
+    ],
   ])('%s fails naming the entry and the field', (_name, entry, message) => {
     const file = entries(entry)
     expect(() => readRulesFile(file)).toThrow(new Error(`${file} ${message}`))
@@ -200,6 +230,26 @@ describe('formatCheckedBy', () => {
     expect(formatCheckedBy([{ eslint: 'local/no-comments' }, { file: 'src/x.test.ts' }])).toBe(
       'eslint:local/no-comments, file:src/x.test.ts',
     )
+  })
+
+  test('marks an allow-list check as exempted', () => {
+    expect(
+      formatCheckedBy([
+        { eslint: 'local/only', appliesTo: 'exempted', exceptFiles: ['**/*.test.ts'] },
+      ]),
+    ).toBe('eslint:local/only exempted')
+  })
+
+  test('reads an allow-list check with its exceptFiles', () => {
+    const file = entries({
+      adr: 'ADR-0040',
+      rule: 'Only lib',
+      class: 'lint-test',
+      checks: [{ eslint: 'local/only', appliesTo: 'exempted', exceptFiles: ['**/*.test.ts'] }],
+    })
+    expect(readRulesFile(file)[0].checks).toStrictEqual([
+      { eslint: 'local/only', appliesTo: 'exempted', exceptFiles: ['**/*.test.ts'] },
+    ])
   })
 
   test('is empty when there are no checks', () => {

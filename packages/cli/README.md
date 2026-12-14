@@ -301,6 +301,13 @@ block enables fails the publish. A rule's `appliesTo` is sorted, with a director
 written as `dir/` when every indexed file under it is covered; more than 2000
 entries fails the publish naming the rule.
 
+An ESLint check written `{ "eslint": "<rule id>", "appliesTo": "exempted" }` is an
+allow-list ("only these files may …"): the rule applies to the linted files its
+config exempts from the id, through an enabling block's own `ignores` or a later
+block setting it to `off`, rather than the files the id checks. `"exceptFiles":
+["**/*.test.ts"]` drops matching files, such as tests ignored alongside the allowed
+sites. Its `checkedBy` reads `eslint:<rule id> exempted`.
+
 A rule that applies to more than half the indexed files is left out of `rules`,
 since a repo-wide rule would come back for every file. The share is counted before
 collapsing, so a left-out rule is never held to the 2000-entry limit, and a rule

@@ -3,8 +3,13 @@ import { readFileSync } from 'node:fs'
 /** How a rule is held to: by a graph pattern, a lint rule or test, nothing yet, or not by code. */
 export type RuleClass = 'pattern' | 'lint-test' | 'uncovered' | 'not code'
 
-/** One check named in a rules file: an ESLint rule id, or a repository-relative test or script. */
-export type RuleCheck = { eslint: string } | { file: string }
+/**
+ * One check named in a rules file: an ESLint rule id, or a repository-relative test or script.
+ * An ESLint check with `appliesTo: 'exempted'` is an allow-list ("only these files may"): the
+ * rule applies to the linted files the config exempts from the id, less any matching `exceptFiles`.
+ */
+export type RuleCheck =
+  { eslint: string; appliesTo?: 'exempted'; exceptFiles?: string[] } | { file: string }
 
 /** One entry of the rules file `opensaas graph publish --rules` reads. */
 export interface RulesFileEntry {
@@ -16,7 +21,7 @@ export interface RulesFileEntry {
 
 const RULE_CLASSES: readonly RuleClass[] = ['pattern', 'lint-test', 'uncovered', 'not code']
 const ENTRY_KEYS: ReadonlySet<string> = new Set(['adr', 'rule', 'class', 'checks'])
-const CHECK_KEYS: ReadonlySet<string> = new Set(['eslint', 'file'])
+const CHECK_KEYS: ReadonlySet<string> = new Set(['eslint', 'file', 'appliesTo', 'exceptFiles'])
 
 class EntryError extends Error {}
 
@@ -44,17 +49,41 @@ function rejectUnknownKeys(
   if (unknown !== undefined) throw new EntryError(`${prefix}${unknown} is not a known field`)
 }
 
+function parseEslintCheck(value: Record<string, unknown>, field: string): RuleCheck {
+  const eslint = nonEmptyString(value.eslint, `${field}.eslint`)
+  if (value.appliesTo === undefined) {
+    if (value.exceptFiles !== undefined) {
+      throw new EntryError(`${field}.exceptFiles needs appliesTo: "exempted"`)
+    }
+    return { eslint }
+  }
+  if (value.appliesTo !== 'exempted') {
+    throw new EntryError(`${field}.appliesTo must be "exempted"`)
+  }
+  if (value.exceptFiles === undefined) return { eslint, appliesTo: 'exempted' }
+  const exceptFiles = value.exceptFiles
+  if (
+    !Array.isArray(exceptFiles) ||
+    !exceptFiles.every((glob): glob is string => typeof glob === 'string' && glob !== '')
+  ) {
+    throw new EntryError(`${field}.exceptFiles must be an array of non-empty glob strings`)
+  }
+  return { eslint, appliesTo: 'exempted', exceptFiles }
+}
+
 function parseCheck(value: unknown, index: number): RuleCheck {
   const field = `checks[${index}]`
   if (!isRecord(value)) {
     throw new EntryError(`${field} must be an object with exactly one of eslint or file`)
   }
   rejectUnknownKeys(value, CHECK_KEYS, `${field}.`)
-  const keys = Object.keys(value)
-  if (keys.length !== 1) {
+  if ('eslint' in value === 'file' in value) {
     throw new EntryError(`${field} must have exactly one of eslint or file`)
   }
-  if ('eslint' in value) return { eslint: nonEmptyString(value.eslint, `${field}.eslint`) }
+  if ('eslint' in value) return parseEslintCheck(value, field)
+  if ('appliesTo' in value || 'exceptFiles' in value) {
+    throw new EntryError(`${field} sets appliesTo or exceptFiles, which only an eslint check takes`)
+  }
   const file = nonEmptyString(value.file, `${field}.file`)
   if (file.startsWith('/')) {
     throw new EntryError(`${field}.file must be repository-relative, not start with /`)
@@ -116,9 +145,13 @@ export function readRulesFile(file: string): RulesFileEntry[] {
   })
 }
 
-/** A rule's checks written out as `eslint:<id>` and `file:<path>`, joined with `, `. */
+/** A rule's checks written out as `eslint:<id>` (`eslint:<id> exempted` for an allow-list check) and `file:<path>`, joined with `, `. */
 export function formatCheckedBy(checks: readonly RuleCheck[]): string {
   return checks
-    .map((check) => ('eslint' in check ? `eslint:${check.eslint}` : `file:${check.file}`))
+    .map((check) =>
+      'file' in check
+        ? `file:${check.file}`
+        : `eslint:${check.eslint}${check.appliesTo === 'exempted' ? ' exempted' : ''}`,
+    )
     .join(', ')
 }

@@ -23,4 +23,10 @@ export default Promise.resolve([
   },
   { files: ['apps/web/src/lib/slug.ts'], rules: { 'local/off-later': 2 } },
   { files: ['libs/**'], rules: { 'local/never': 0 } },
+  {
+    files: ['apps/**/*.ts', 'apps/**/*.tsx'],
+    ignores: ['apps/web/src/lib/slug.ts'],
+    rules: { 'local/only-lib': 'error' },
+  },
+  { files: ['apps/web/src/safe.ts'], rules: { 'local/only-lib': 'off' } },
 ])

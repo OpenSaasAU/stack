@@ -20,7 +20,18 @@ async function coverage(blocks: unknown[], id: string, indexed: string[]) {
     `export default ${JSON.stringify(blocks)}\n`,
   )
   const files = eslintRuleFiles(await loadEslintConfig(undefined, dir), id, indexed)
-  return files === null ? null : [...files]
+  return files === null ? null : [...files.covered]
+}
+
+async function exempted(blocks: unknown[], id: string, indexed: string[]) {
+  const dir = path.join(scratch, `config-${configs++}`)
+  fs.mkdirSync(dir)
+  fs.writeFileSync(
+    path.join(dir, 'eslint.config.mjs'),
+    `export default ${JSON.stringify(blocks)}\n`,
+  )
+  const files = eslintRuleFiles(await loadEslintConfig(undefined, dir), id, indexed)
+  return files === null ? null : [...files.exempted]
 }
 
 describe('eslintRuleFiles', () => {
@@ -62,5 +73,37 @@ describe('eslintRuleFiles', () => {
         indexed,
       ),
     ).toStrictEqual(['src/a.ts'])
+  })
+  test('exempted holds the linted files its ignores and a later off take away', async () => {
+    const indexed = ['src/a.ts', 'src/b.ts', 'src/c.ts', 'src/d.ts', 'docs/e.mts']
+    expect(
+      await exempted(
+        [
+          { files: ['**/*.ts'] },
+          {
+            files: ['**/*.ts', '**/*.mts'],
+            ignores: ['src/b.ts', 'docs/**'],
+            rules: { 'local/only': 'error' },
+          },
+          { files: ['src/c.ts'], rules: { 'local/only': 'off' } },
+        ],
+        'local/only',
+        indexed,
+      ),
+    ).toStrictEqual(['src/b.ts', 'src/c.ts'])
+  })
+
+  test('a file one block exempts and another covers is not exempted', async () => {
+    const indexed = ['src/a.ts', 'src/b.ts']
+    expect(
+      await exempted(
+        [
+          { files: ['**/*.ts'], ignores: ['src/b.ts'], rules: { 'local/only': 'error' } },
+          { files: ['src/b.ts'], rules: { 'local/only': 'error' } },
+        ],
+        'local/only',
+        indexed,
+      ),
+    ).toStrictEqual([])
   })
 })
