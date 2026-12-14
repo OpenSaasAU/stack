@@ -1218,8 +1218,8 @@ describe('opensaas graph publish', () => {
       expect(built.hubs).toStrictEqual([])
     })
 
-    test('the default hub threshold is 50 importing files', () => {
-      expect(DEFAULT_HUB_THRESHOLD).toBe(50)
+    test('the default hub threshold is 90 importing files', () => {
+      expect(DEFAULT_HUB_THRESHOLD).toBe(90)
       expect(
         buildPublishRules([hubEntry('ADR-0070', 'tests/a.test.ts')], hubGraph).rules[0].appliesTo,
       ).toStrictEqual(['src/hub.ts', 'src/subject.ts'])

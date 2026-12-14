@@ -191,7 +191,7 @@ export function needsEslintConfig(entries: readonly RulesFileEntry[]): boolean {
 export const DEFAULT_REPO_WIDE_THRESHOLD = 0.5
 
 /** The number of importing files above which a file a `{ file }` check imports is a hub, not what the check covers. */
-export const DEFAULT_HUB_THRESHOLD = 50
+export const DEFAULT_HUB_THRESHOLD = 90
 
 /** A file a `{ file }` check imports but does not cover, because more than the hub threshold of files import it and the check imports some file that is not a hub. */
 export interface HubFile {
