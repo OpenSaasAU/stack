@@ -12,6 +12,7 @@ import {
 import type { Graph } from '../graph/index-repo.js'
 import { loadEslintConfig } from '../graph/eslint-config.js'
 import {
+  DEFAULT_HUB_THRESHOLD,
   DEFAULT_REPO_WIDE_THRESHOLD,
   buildPublishPayload,
   buildPublishRules,
@@ -85,6 +86,7 @@ export interface GraphPublishOptions {
   rules?: string
   eslintConfig?: string
   repoWideThreshold?: string
+  hubThreshold?: string
 }
 
 const REPOSITORY = /^[\w.-]+\/[\w.-]+$/
@@ -99,6 +101,17 @@ function repoWideThreshold(value: string | undefined): number {
   if (value.trim() === '' || !Number.isFinite(threshold) || threshold <= 0 || threshold > 1) {
     throw new GraphCommandError(
       `--repo-wide-threshold must be a number greater than 0 and at most 1, got ${value}`,
+    )
+  }
+  return threshold
+}
+
+function hubThreshold(value: string | undefined): number {
+  if (value === undefined) return DEFAULT_HUB_THRESHOLD
+  const threshold = Number(value)
+  if (value.trim() === '' || !Number.isInteger(threshold) || threshold < 1) {
+    throw new GraphCommandError(
+      `--hub-threshold must be a whole number of at least 1, got ${value}`,
     )
   }
   return threshold
@@ -125,6 +138,7 @@ export async function graphPublishCommand(
   options: GraphPublishOptions = {},
 ): Promise<void> {
   const threshold = repoWideThreshold(options.repoWideThreshold)
+  const hub = hubThreshold(options.hubThreshold)
   const url = nonEmpty(options.url, process.env.OPENSAAS_GRAPH_PUBLISH_URL)
   if (!url) {
     throw new GraphCommandError('No publish URL: pass --url or set OPENSAAS_GRAPH_PUBLISH_URL')
@@ -152,9 +166,16 @@ export async function graphPublishCommand(
       : undefined
   const { graph, reports } = await runPatternFiles(graphFile, patternsPath)
   const built =
-    entries === undefined ? undefined : buildPublishRules(entries, graph, eslint, threshold)
+    entries === undefined
+      ? undefined
+      : buildPublishRules(entries, graph, eslint, { repoWide: threshold, hub })
   const rules = built?.rules
   process.stdout.write(formatReports(reports))
+  for (const { file, importers } of built?.hubs ?? []) {
+    process.stdout.write(
+      `Hub ${file}: imported by ${importers} files, over the hub threshold of ${hub}, so it is covered only by a file check that imports nothing but hubs\n`,
+    )
+  }
   for (const left of built?.leftOut ?? []) {
     process.stdout.write(
       `Left out ${left.adr} (${left.rule}): applies to ${left.covered} of ${left.indexed} indexed files, over the repo-wide threshold of ${threshold}\n`,
@@ -244,6 +265,11 @@ export function createGraphCommand(): Command {
       '--repo-wide-threshold <fraction>',
       'With --rules, leave out a rule that applies to more than this share of the indexed files',
       String(DEFAULT_REPO_WIDE_THRESHOLD),
+    )
+    .option(
+      '--hub-threshold <count>',
+      'With --rules, a file imported by more than this many files is a hub: a { file } check does not cover it',
+      String(DEFAULT_HUB_THRESHOLD),
     )
     .addHelpText(
       'after',

@@ -8,9 +8,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 import { afterAll, beforeAll, beforeEach, describe, expect, expectTypeOf, test } from 'vitest'
 import {
+  DEFAULT_HUB_THRESHOLD,
   DEFAULT_REPO_WIDE_THRESHOLD,
   buildPublishRules,
   collapseAppliesTo,
+  repositoryFanIn,
   type EslintConfig,
   type Graph,
   type GraphEdge,
@@ -1093,6 +1095,7 @@ describe('opensaas graph publish', () => {
           },
         ],
         leftOut: [{ adr: 'ADR-0062', rule: 'Rule ADR-0062', covered: 8, indexed: 10 }],
+        hubs: [],
       })
       expect(DEFAULT_REPO_WIDE_THRESHOLD).toBe(0.5)
     })
@@ -1113,11 +1116,159 @@ describe('opensaas graph publish', () => {
       expect(buildPublishRules([entry], graph)).toStrictEqual({
         rules: [],
         leftOut: [{ adr: 'ADR-0065', rule: 'Rule ADR-0065', covered: 2100, indexed: 2501 }],
+        hubs: [],
       })
-      expect(() => buildPublishRules([entry], graph, undefined, 1)).toThrow(
+      expect(() => buildPublishRules([entry], graph, undefined, { repoWide: 1 })).toThrow(
         'ADR-0065 (Rule ADR-0065): appliesTo has 2100 entries after collapsing, over the limit of 2000',
       )
     })
+  })
+
+  describe('--rules with hub files', () => {
+    const helpers = ['src/hub.ts', 'src/subject.ts', 'src/other.ts']
+    const importers = Array.from({ length: 4 }, (_, index) => `src/user-${index}.ts`)
+    const hubGraphFile = path.join(scratch, 'hub-graph.json')
+
+    function edge(from: string, to: string, resolution: ResolutionKind = 'local'): GraphEdge {
+      return {
+        from,
+        specifier: `./${path.basename(to, '.ts')}`,
+        kind: 'static',
+        names: ['*'],
+        resolution,
+        to,
+        package: null,
+        subpath: null,
+      }
+    }
+
+    const hubGraph: Graph = {
+      version: 1,
+      nodes: ['tests/a.test.ts', 'tests/b.test.ts', ...helpers, ...importers].map((file) => ({
+        path: file,
+        package: null,
+        directive: null,
+        exports: [],
+      })),
+      edges: [
+        edge('tests/a.test.ts', 'src/hub.ts'),
+        edge('tests/a.test.ts', 'src/subject.ts'),
+        edge('tests/a.test.ts', 'src/subject.ts'),
+        edge('tests/b.test.ts', 'src/hub.ts', 'alias'),
+        ...importers.map((from) => edge(from, 'src/hub.ts', 'workspace')),
+        edge('src/user-0.ts', 'src/other.ts', 'package'),
+      ],
+    }
+
+    function hubEntry(adr: string, file: string): RulesFileEntry {
+      return { adr, rule: `Rule ${adr}`, class: 'lint-test', checks: [{ file }] }
+    }
+
+    beforeAll(() => {
+      fs.writeFileSync(hubGraphFile, JSON.stringify(hubGraph))
+    })
+
+    test('repositoryFanIn counts distinct importing files over local, alias and workspace edges', () => {
+      expect(Object.fromEntries(repositoryFanIn(hubGraph))).toStrictEqual({
+        'src/hub.ts': 6,
+        'src/subject.ts': 1,
+      })
+    })
+
+    test('a hub is not covered by a check that imports another file, is covered by one importing only hubs, and is reported once', () => {
+      expect(
+        buildPublishRules(
+          [hubEntry('ADR-0070', 'tests/a.test.ts'), hubEntry('ADR-0071', 'tests/b.test.ts')],
+          hubGraph,
+          undefined,
+          { hub: 5 },
+        ),
+      ).toStrictEqual({
+        rules: [
+          {
+            adr: 'ADR-0070',
+            rule: 'Rule ADR-0070',
+            class: 'lint-test',
+            checkedBy: 'file:tests/a.test.ts',
+            appliesTo: ['src/subject.ts'],
+          },
+          {
+            adr: 'ADR-0071',
+            rule: 'Rule ADR-0071',
+            class: 'lint-test',
+            checkedBy: 'file:tests/b.test.ts',
+            appliesTo: ['src/hub.ts'],
+          },
+        ],
+        leftOut: [],
+        hubs: [{ file: 'src/hub.ts', importers: 6 }],
+      })
+    })
+
+    test('a file imported by exactly the hub threshold is still covered', () => {
+      const built = buildPublishRules(
+        [hubEntry('ADR-0070', 'tests/a.test.ts')],
+        hubGraph,
+        undefined,
+        {
+          hub: 6,
+        },
+      )
+      expect(built.rules[0].appliesTo).toStrictEqual(['src/hub.ts', 'src/subject.ts'])
+      expect(built.hubs).toStrictEqual([])
+    })
+
+    test('the default hub threshold is 50 importing files', () => {
+      expect(DEFAULT_HUB_THRESHOLD).toBe(50)
+      expect(
+        buildPublishRules([hubEntry('ADR-0070', 'tests/a.test.ts')], hubGraph).rules[0].appliesTo,
+      ).toStrictEqual(['src/hub.ts', 'src/subject.ts'])
+    })
+
+    test('the publish names each hub it left out on stdout before Published', async () => {
+      const rulesFile = path.join(scratch, 'hub-rules.json')
+      fs.writeFileSync(
+        rulesFile,
+        JSON.stringify([
+          hubEntry('ADR-0070', 'tests/a.test.ts'),
+          hubEntry('ADR-0071', 'tests/b.test.ts'),
+        ]),
+      )
+      const result = await publish(
+        ['--rules', rulesFile, '--hub-threshold', '5'],
+        publishEnv(),
+        repo,
+        hubGraphFile,
+      )
+      expect(result.status).toBe(0)
+      expect(withoutSkipped(result.stderr)).toBe('')
+      expect(result.stdout.trimEnd().split('\n').slice(-2)).toStrictEqual([
+        'Hub src/hub.ts: imported by 6 files, over the hub threshold of 5, so it is covered only by a file check that imports nothing but hubs',
+        `Published 2 patterns and 2 rules for acme/widgets@${COMMIT}`,
+      ])
+      const sent: { rules: GraphPublishRule[] } = JSON.parse(received[0].body)
+      expect(sent.rules.map((rule) => rule.appliesTo)).toStrictEqual([
+        ['src/subject.ts'],
+        ['src/hub.ts'],
+      ])
+    })
+
+    test.each(['0', '2.5', '-1', '', 'many'])(
+      '--hub-threshold %j exits 1 before anything is posted',
+      async (value) => {
+        const result = await publish(
+          ['--rules', path.join(scratch, 'hub-rules.json'), '--hub-threshold', value],
+          publishEnv(),
+          repo,
+          hubGraphFile,
+        )
+        expect(result.status).toBe(1)
+        expect(result.stderr).toContain(
+          `--hub-threshold must be a whole number of at least 1, got ${value}`,
+        )
+        expect(received).toHaveLength(0)
+      },
+    )
   })
 
   describe('collapseAppliesTo', () => {
@@ -1168,7 +1319,7 @@ describe('opensaas graph publish', () => {
         class: 'lint-test' as const,
         checks: [{ eslint: 'local/many' }],
       }
-      expect(() => buildPublishRules([entry], graph, config, 1)).toThrow(
+      expect(() => buildPublishRules([entry], graph, config, { repoWide: 1 })).toThrow(
         'ADR-0042 (Many files): appliesTo has 2001 entries after collapsing, over the limit of 2000',
       )
       expect(
@@ -1176,12 +1327,13 @@ describe('opensaas graph publish', () => {
           [entry],
           { ...graph, nodes: graph.nodes.filter((node) => node.path !== 'src/left-out.ts') },
           config,
-          1,
+          { repoWide: 1 },
         ).rules[0].appliesTo,
       ).toStrictEqual(['src/'])
       const atLimitNodes = graph.nodes.filter((node) => node.path !== 'src/file-2000.ts')
       expect(
-        buildPublishRules([entry], { ...graph, nodes: atLimitNodes }, config, 1).rules[0].appliesTo,
+        buildPublishRules([entry], { ...graph, nodes: atLimitNodes }, config, { repoWide: 1 })
+          .rules[0].appliesTo,
       ).toHaveLength(2000)
     })
   })
