@@ -24,6 +24,7 @@ function sampleGraph(): Graph {
         resolution: 'local',
         to: 'b.ts',
         package: null,
+        subpath: null,
       },
     ],
   }

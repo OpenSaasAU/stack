@@ -615,6 +615,40 @@ describe('opensaas graph publish', () => {
       ])
     })
 
+    async function sentChecks(checks: unknown[]): Promise<GraphPublishRule[]> {
+      const file = path.join(scratch, 'allow-list-rules.json')
+      fs.writeFileSync(
+        file,
+        JSON.stringify([{ adr: 'ADR-0040', rule: 'Only lib', class: 'lint-test', checks }]),
+      )
+      const result = await publish(['--rules', file], publishEnv(), eslintRepo)
+      expect(withoutSkipped(result.stderr)).toBe('')
+      expect(result.status).toBe(0)
+      const sent: { rules: GraphPublishRule[] } = JSON.parse(received[0].body)
+      return sent.rules
+    }
+
+    test('appliesTo "exempted" sends the files a block\'s ignores and a later off exempt, not the files it covers', async () => {
+      expect(await sentChecks([{ eslint: 'local/only-lib', appliesTo: 'exempted' }])).toStrictEqual(
+        [
+          {
+            adr: 'ADR-0040',
+            rule: 'Only lib',
+            class: 'lint-test',
+            checkedBy: 'eslint:local/only-lib exempted',
+            appliesTo: ['apps/web/src/lib/slug.ts', 'apps/web/src/safe.ts'],
+          },
+        ],
+      )
+    })
+
+    test('exceptFiles drops matching files from the exempted files', async () => {
+      const [rule] = await sentChecks([
+        { eslint: 'local/only-lib', appliesTo: 'exempted', exceptFiles: ['**/safe.ts'] },
+      ])
+      expect(rule.appliesTo).toStrictEqual(['apps/web/src/lib/slug.ts'])
+    })
+
     test('--eslint-config names the config outside the default names', async () => {
       const elsewhere = path.join(scratch, 'elsewhere')
       fs.cpSync(path.join(here, 'fixtures', 'workspace'), elsewhere, { recursive: true })
@@ -737,6 +771,7 @@ describe('opensaas graph publish', () => {
         resolution,
         to,
         package: null,
+        subpath: null,
       }
     }
 
@@ -867,6 +902,7 @@ describe('opensaas graph publish', () => {
         resolution: 'local',
         to,
         package: null,
+        subpath: null,
       }))
     }
 

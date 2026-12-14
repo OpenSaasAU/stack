@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { parseModule, type Directive, type ImportKind } from './parse.js'
 import {
@@ -10,7 +10,24 @@ import {
   type WorkspacePackage,
 } from './resolve.js'
 
-export const SKIPPED_DIRECTORIES = ['node_modules', 'dist', 'coverage']
+export const SKIPPED_DIRECTORIES = [
+  'node_modules',
+  'dist',
+  'coverage',
+  '.git',
+  '.next',
+  '.turbo',
+  '.vercel',
+  '.cache',
+  '.parcel-cache',
+  '.svelte-kit',
+  '.nuxt',
+  '.output',
+  '.nx',
+  '.yarn',
+  '.pnpm-store',
+  '.opensaas',
+]
 
 export interface GraphNode {
   path: string
@@ -27,6 +44,7 @@ export interface GraphEdge {
   resolution: ResolutionKind
   to: string | null
   package: string | null
+  subpath: string | null
 }
 
 export interface Graph {
@@ -39,12 +57,16 @@ function byName(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0
 }
 
+function isNestedCheckout(dir: string): boolean {
+  return existsSync(path.join(dir, '.git'))
+}
+
 function walk(dir: string, sources: string[], manifests: string[]): void {
   const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => byName(a.name, b.name))
   for (const entry of entries) {
     const full = path.join(dir, entry.name)
     if (entry.isDirectory()) {
-      if (entry.name.startsWith('.') || SKIPPED_DIRECTORIES.includes(entry.name)) continue
+      if (SKIPPED_DIRECTORIES.includes(entry.name) || isNestedCheckout(full)) continue
       walk(full, sources, manifests)
     } else if (entry.isFile()) {
       if (entry.name === 'package.json') manifests.push(full)
@@ -75,6 +97,12 @@ function loadPackages(manifests: string[]): WorkspacePackage[] {
     packages.push({ name: manifest.name, dir: path.dirname(file), manifest })
   }
   return packages
+}
+
+function subpathOf(specifier: string, packageName: string | null): string | null {
+  if (packageName === null) return null
+  const bare = specifier.replace(/^node:/, '')
+  return bare.startsWith(`${packageName}/`) ? bare.slice(packageName.length + 1) : null
 }
 
 function compareEdges(a: GraphEdge, b: GraphEdge): number {
@@ -113,6 +141,7 @@ export function indexRepository(repoPath: string): Graph {
         resolution: resolved.resolution,
         to: resolved.to,
         package: resolved.package,
+        subpath: subpathOf(found.specifier, resolved.package),
       })
     }
   }

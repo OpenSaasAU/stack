@@ -25,6 +25,8 @@ const TYPESCRIPT_NAMES = ['eslint.config.ts', 'eslint.config.mts', 'eslint.confi
 const TYPESCRIPT_EXTENSIONS = ['.ts', '.mts', '.cts']
 const GLOBAL_IGNORE_KEYS: ReadonlySet<string> = new Set(['ignores', 'name', 'basePath'])
 const MATCH_OPTIONS = { dot: true }
+const DEFAULT_FILES: readonly string[] = ['**/*.js', '**/*.mjs', '**/*.cjs']
+const UNIVERSAL_PATTERN = /^\*$|^!|\/\*{1,2}$/
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -157,12 +159,38 @@ function isGloballyIgnored(file: string, globalBlocks: ConfigBlock[]): boolean {
   return ignored
 }
 
+function matchesPattern(file: string, pattern: FilePattern): boolean {
+  return typeof pattern === 'string'
+    ? matches(file, pattern)
+    : pattern.every((part) => matches(file, part))
+}
+
 function matchesFiles(block: ConfigBlock, file: string): boolean {
   if (block.files === null) return true
-  return block.files.some((pattern) =>
-    typeof pattern === 'string'
-      ? matches(file, pattern)
-      : pattern.every((part) => matches(file, part)),
+  return block.files.some((pattern) => matchesPattern(file, pattern))
+}
+
+function isUniversal(pattern: FilePattern): boolean {
+  return typeof pattern === 'string'
+    ? UNIVERSAL_PATTERN.test(pattern)
+    : pattern.every((part) => UNIVERSAL_PATTERN.test(part))
+}
+
+function selectsForLinting(block: ConfigBlock, relative: string): boolean {
+  if (block.globalIgnores || block.files === null) return false
+  const scoped = underBasePath(relative, block.basePath)
+  if (scoped === null) return false
+  const specific = block.files.filter((pattern) => !isUniversal(pattern))
+  return (
+    specific.some((pattern) => matchesPattern(scoped, pattern)) &&
+    !applyIgnores(false, scoped, block.ignores, false)
+  )
+}
+
+function isLinted(relative: string, blocks: readonly ConfigBlock[]): boolean {
+  return (
+    DEFAULT_FILES.some((pattern) => matches(relative, pattern)) ||
+    blocks.some((block) => selectsForLinting(block, relative))
   )
 }
 
@@ -171,36 +199,59 @@ function isOff(setting: unknown): boolean {
   return severity === 'off' || severity === 0
 }
 
+/** The indexed files rule `id` runs on, and the linted files it is switched off for. */
+export interface EslintRuleCoverage {
+  covered: Set<string>
+  exempted: Set<string>
+}
+
 /**
- * The indexed files ESLint checks with rule `id`: each block enabling it contributes its
- * `files` minus its own and the global ignores, each matched under the block's `basePath`,
- * and a later block setting it to `off`
- * takes its own files away again. `null` when no block enables the id.
+ * The indexed files ESLint checks with rule `id`. Only a file ESLint lints at all counts:
+ * one its default patterns or a block's own `files` select, outside the global ignores.
+ * Each block enabling the id contributes its `files` minus its own ignores, each matched
+ * under the block's `basePath`, and a later block setting it to `off` takes its own files
+ * away again. `exempted` holds the linted files an enabling block's `files` reach but its
+ * ignores or a later `off` take away, less any file the id still covers. `null` when no
+ * block enables the id.
  */
 export function eslintRuleFiles(
   config: EslintConfig,
   id: string,
   indexed: readonly string[],
-): Set<string> | null {
+): EslintRuleCoverage | null {
   const prefix = config.base === '' ? '' : `${config.base}/`
   const candidates = indexed
     .filter((file) => file.startsWith(prefix))
     .map((file) => ({ file, relative: file.slice(prefix.length) }))
   const globalBlocks = config.blocks.filter((block) => block.globalIgnores)
-  const visible = candidates.filter(({ relative }) => !isGloballyIgnored(relative, globalBlocks))
+  const linted = candidates.filter(
+    ({ relative }) =>
+      !isGloballyIgnored(relative, globalBlocks) && isLinted(relative, config.blocks),
+  )
   const covered = new Set<string>()
+  const exempted = new Set<string>()
   let enabled = false
   for (const block of config.blocks) {
     if (block.globalIgnores || !(id in block.rules)) continue
     const off = isOff(block.rules[id])
     if (!off) enabled = true
-    for (const { file, relative } of visible) {
+    for (const { file, relative } of linted) {
       const scoped = underBasePath(relative, block.basePath)
       if (scoped === null || !matchesFiles(block, scoped)) continue
-      if (applyIgnores(false, scoped, block.ignores, false)) continue
-      if (off) covered.delete(file)
-      else covered.add(file)
+      if (applyIgnores(false, scoped, block.ignores, false)) {
+        if (!off) exempted.add(file)
+        continue
+      }
+      if (!off) covered.add(file)
+      else if (covered.delete(file)) exempted.add(file)
     }
   }
-  return enabled ? covered : null
+  if (!enabled) return null
+  for (const file of covered) exempted.delete(file)
+  return { covered, exempted }
+}
+
+/** Whether `file` matches any of `patterns`, globs matched as ESLint matches them, dot files included. */
+export function matchesAnyGlob(file: string, patterns: readonly string[]): boolean {
+  return patterns.some((pattern) => matches(file, pattern))
 }
