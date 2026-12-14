@@ -1,0 +1,68 @@
+[
+  {
+    "adr": "ADR-0028",
+    "rule": "An afterTransaction hook reports the outermost transaction's outcome: a write that joins a transaction it did not open defers its afterTransaction until the transaction owner settles",
+    "class": "lint-test",
+    "checks": [{ "file": "packages/core/src/context/transaction-boundary.test.ts" }]
+  },
+  {
+    "adr": "ADR-0032",
+    "rule": "The generated Context, BaseContext and CustomDB types are interfaces, with one named interface per list, never self-referential type aliases",
+    "class": "lint-test",
+    "checks": [{ "file": "packages/cli/src/generator/types-large-schema.test.ts" }]
+  },
+  {
+    "adr": "ADR-0033",
+    "rule": "Auth lists derive from better-auth's own getAuthTables output, never hand-transcribed; a deliberate divergence is justified in the drift test",
+    "class": "lint-test",
+    "checks": [{ "file": "packages/auth/tests/auth-lists-drift.test.ts" }]
+  },
+  {
+    "adr": "ADR-0034",
+    "rule": "Plugin auth tables derive through the same registry as the base auth models, and deleting a user cascades to their plugin rows",
+    "class": "lint-test",
+    "checks": [{ "file": "packages/auth/tests/mcp-oauth-cascade-e2e.test.ts" }]
+  },
+  {
+    "adr": "ADR-0054",
+    "rule": "The generated bundle is erasable-only TypeScript (no enum, no runtime namespace, no parameter properties, import type for every type-only import) so plain Node loads it natively",
+    "class": "lint-test",
+    "checks": [{ "file": "packages/cli/tests/bundle-typecheck.test.ts" }]
+  },
+  {
+    "adr": "ADR-0068",
+    "rule": "A plugin writes a column it owns through writePluginOwnedField, which runs no hook, never through sudo().db",
+    "class": "lint-test",
+    "checks": [{ "file": "packages/rag/src/config/embedding-write.test.ts" }]
+  },
+  {
+    "adr": "ADR-0070",
+    "rule": "The generated client's identity is a processGlobal registry entry written in every environment, with no globalForClient and no NODE_ENV branch",
+    "class": "lint-test",
+    "checks": [{ "file": "packages/cli/src/generator/context.test.ts" }]
+  },
+  {
+    "adr": "ADR-0072",
+    "rule": "A staged promotion moves the three contract artifacts first, then .opensaas/tables.ts, then the rest of the bundle, and prisma.config.ts always last",
+    "class": "lint-test",
+    "checks": [{ "file": "packages/cli/src/dev/staged-reconcile.test.ts" }]
+  },
+  {
+    "adr": "ADR-0082",
+    "rule": "A read rule is handed a guarded item: reaching for a withheld relation key, or writing through the row, denies that rule whatever it returns",
+    "class": "lint-test",
+    "checks": [{ "file": "packages/core/src/secured/rule-evidence.test.ts" }]
+  },
+  {
+    "adr": "ADR-0099",
+    "rule": "The auth user foreign keys mirror better-auth's shape (indexed, cascade on delete, userId column) and the derived lists track better-auth's core schema",
+    "class": "lint-test",
+    "checks": [{ "file": "packages/auth/tests/generated-fk-shape.test.ts" }]
+  },
+  {
+    "adr": "ADR-0099",
+    "rule": "The Auth adapter follows better-auth's adapter contract, proven by better-auth's own conformance suites plus the probes they cannot run against a uuid column",
+    "class": "lint-test",
+    "checks": [{ "file": "packages/auth/tests/adapter-behaviour.test.ts" }]
+  }
+]
