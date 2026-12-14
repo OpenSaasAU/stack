@@ -1,5 +1,25 @@
 # @opensaas/stack-cli
 
+## 0.44.0-alpha.17
+
+### Minor Changes
+
+- [#2791](https://github.com/OpenSaasAU/stack/pull/2791) [`0e2fcb2`](https://github.com/OpenSaasAU/stack/commit/0e2fcb2dc53522baee8214144e85bbf7b369d38f) Thanks [@borisno2](https://github.com/borisno2)! - `opensaas graph index` now indexes dot directories, so a route under `app/.well-known/` is in the graph. It still skips `.git`, tool caches (`.next`, `.turbo`, `.vercel`, `.cache` and the like), `.opensaas` and any nested checkout. Every edge now carries `subpath`, the part of its specifier after the package name, so `import { start } from 'workflow/api'` records `package: 'workflow'` and `subpath: 'api'`; a pattern can tell `workflow/api` from `workflow` without parsing the specifier. A graph file written before reads back with `subpath: null`.
+
+  `opensaas graph publish --rules` counts a file as covered by an `{ eslint }` check only when ESLint lints that file at all: ESLint's default `**/*.js`, `**/*.mjs` or `**/*.cjs`, or a block's own `files` (a pattern such as `src/**` alone does not count), outside the global ignores. A config block with no `files` no longer claims files such as a `.mts` script that no `files` pattern lints.
+
+  An `{ eslint }` check in the rules file can now be an allow-list: `{ "eslint": "local/only-x", "appliesTo": "exempted", "exceptFiles": ["**/*.test.ts"] }` applies the rule to the linted files the config exempts from that id (an enabling block's own `ignores`, or a later block setting it to `off`), less the `exceptFiles` globs, rather than to every file the id checks. Its `checkedBy` reads `eslint:local/only-x exempted`.
+
+- [#2782](https://github.com/OpenSaasAU/stack/pull/2782) [`db988a3`](https://github.com/OpenSaasAU/stack/commit/db988a3da38019316a22e6547d4a857371e8eef0) Thanks [@borisno2](https://github.com/borisno2)! - The generated `PluginData` uses each plugin's declared `dataType`, falling back to `Record<string, unknown>`.
+
+- [#2783](https://github.com/OpenSaasAU/stack/pull/2783) [`6ba2653`](https://github.com/OpenSaasAU/stack/commit/6ba2653f98b90836179f55021da70276da8d3c1d) Thanks [@borisno2](https://github.com/borisno2)! - Replace the MCP `opensaas_validate_feature` checklist with `opensaas_validate_config`, which loads `opensaas.config.ts` (or `configPath`) and runs the validation `opensaas generate` runs before emitting, returning every refusal or a pass without writing files. The optional `feature` argument appends that feature's manual checklist.
+
+### Patch Changes
+
+- [#2787](https://github.com/OpenSaasAU/stack/pull/2787) [`89c9366`](https://github.com/OpenSaasAU/stack/commit/89c936664e00e3a03eeb17d0d05eae40c836e390) Thanks [@borisno2](https://github.com/borisno2)! - `opensaas graph run` prints each `VIOLATION` line at column 0 and hands every pattern the same frozen copy of the graph, so no pattern can change what a later one sees.
+- Updated dependencies [[`f711bba`](https://github.com/OpenSaasAU/stack/commit/f711bba3550d867e6f9ff4e67ed6e5b66d0f37a9), [`f951d47`](https://github.com/OpenSaasAU/stack/commit/f951d47d15e7c1cf2473cccba027b7a07287c758), [`cdceca1`](https://github.com/OpenSaasAU/stack/commit/cdceca1a26f9d62929eda5908e66aee8fcbeb5c2), [`db988a3`](https://github.com/OpenSaasAU/stack/commit/db988a3da38019316a22e6547d4a857371e8eef0)]:
+  - @opensaas/stack-core@0.44.0-alpha.17
+
 ## 0.44.0-alpha.16
 
 ### Patch Changes

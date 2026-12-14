@@ -1,5 +1,15 @@
 # @opensaas/stack-ui
 
+## 0.44.0-alpha.17
+
+### Minor Changes
+
+- [#2785](https://github.com/OpenSaasAU/stack/pull/2785) [`f711bba`](https://github.com/OpenSaasAU/stack/commit/f711bba3550d867e6f9ff4e67ed6e5b66d0f37a9) Thanks [@borisno2](https://github.com/borisno2)! - The admin renders a relationship with invalid foreign-key ownership as a visible configuration error naming the list, field and reason, instead of a silently read-only control.
+
+### Patch Changes
+
+- [#2722](https://github.com/OpenSaasAU/stack/pull/2722) [`aec9776`](https://github.com/OpenSaasAU/stack/commit/aec9776bc911c48e82f1392ce1a3a58b7b4acd78) Thanks [@dependabot](https://github.com/apps/dependabot)! - Bump `@radix-ui/react-label` to 2.1.18.
+
 ## 0.44.0-alpha.16
 
 No changes in this release.

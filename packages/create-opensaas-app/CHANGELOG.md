@@ -1,5 +1,11 @@
 # create-opensaas-app
 
+## 0.4.0-alpha.15
+
+### Patch Changes
+
+- [#2722](https://github.com/OpenSaasAU/stack/pull/2722) [`aec9776`](https://github.com/OpenSaasAU/stack/commit/aec9776bc911c48e82f1392ce1a3a58b7b4acd78) Thanks [@dependabot](https://github.com/apps/dependabot)! - Refresh templates for the latest stack release.
+
 ## 0.4.0-alpha.14
 
 ### Patch Changes

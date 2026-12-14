@@ -1,5 +1,11 @@
 # @opensaas/stack-rag
 
+## 0.44.0-alpha.17
+
+### Patch Changes
+
+- [#2782](https://github.com/OpenSaasAU/stack/pull/2782) [`db988a3`](https://github.com/OpenSaasAU/stack/commit/db988a3da38019316a22e6547d4a857371e8eef0) Thanks [@borisno2](https://github.com/borisno2)! - `ragPlugin` declares its plugin data type.
+
 ## 0.44.0-alpha.16
 
 No changes in this release.

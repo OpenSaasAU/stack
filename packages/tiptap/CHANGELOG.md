@@ -1,5 +1,11 @@
 # @opensaas/stack-tiptap
 
+## 0.44.0-alpha.17
+
+### Patch Changes
+
+- [#2635](https://github.com/OpenSaasAU/stack/pull/2635) [`2bce2a9`](https://github.com/OpenSaasAU/stack/commit/2bce2a95ef4af7ffe8a0157eb2e54d2aadb04b58) Thanks [@dependabot](https://github.com/apps/dependabot)! - Bump the `@tiptap/*` dependencies together to 3.35.2 so they share one `@tiptap/pm`.
+
 ## 0.44.0-alpha.16
 
 No changes in this release.
