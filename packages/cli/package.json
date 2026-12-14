@@ -32,7 +32,7 @@
   "scripts": {
     "build": "tsc && node ../../scripts/lib/write-build-hash-cli.mjs",
     "dev": "tsc --watch",
-    "typecheck": "tsc -p tsconfig.test.json",
+    "typecheck": "tsc -p tsconfig.test.json && tsc -p tsconfig.patterns.json",
     "test": "vitest",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage",
