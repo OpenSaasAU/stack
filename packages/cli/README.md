@@ -230,6 +230,30 @@ Without `--with-ai`, the command provides project analysis and you create the co
 
 **See also:** [Migration Guide](https://stack.opensaas.au/docs/how-to/migrate-from-keystone)
 
+### `opensaas graph run`
+
+Run pattern modules over a graph written by `opensaas graph index`, and exit 1
+when any pattern reports a violation.
+
+```bash
+opensaas graph index . --out graph.json
+opensaas graph run graph.json patterns
+```
+
+Each violation is one line at column 0, so `grep '^VIOLATION'` finds every one:
+
+```text
+client-builtins: 1 exemplar, 1 violation
+  A client module reaches no Node builtin
+VIOLATION [client-builtins] apps/web/src/main.ts: reaches builtin node:fs
+  -> libs/kit/src/index.ts
+  -> node:fs
+```
+
+Every pattern's `query` gets the same frozen copy of the graph, so no pattern can
+change what a later one sees. A pattern that tries to throws, and the error names
+its file.
+
 ### `opensaas graph publish`
 
 Run pattern modules over a graph written by `opensaas graph index`, and POST the

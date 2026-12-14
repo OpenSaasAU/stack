@@ -39,32 +39,48 @@ export interface LoadedPatterns {
   skipped: string[]
 }
 
-/** The read-only view of a graph a pattern's `query` receives. */
+/**
+ * The read-only view of a graph a pattern's `query` receives: a frozen copy, so
+ * no pattern can change what another one sees.
+ */
 export class GraphQuery {
-  readonly nodes: GraphNode[]
-  readonly edges: GraphEdge[]
-  private readonly nodeByPath: Map<string, GraphNode>
-  private readonly edgesByFile = new Map<string, GraphEdge[]>()
+  readonly nodes: readonly GraphNode[]
+  readonly edges: readonly GraphEdge[]
+  private readonly nodeByPath: ReadonlyMap<string, GraphNode>
+  private readonly edgesByFile: ReadonlyMap<string, readonly GraphEdge[]>
 
   constructor(graph: Graph) {
-    this.nodes = graph.nodes
-    this.edges = graph.edges
-    this.nodeByPath = new Map(graph.nodes.map((n) => [n.path, n]))
-    for (const edge of graph.edges) {
-      const list = this.edgesByFile.get(edge.from)
+    const nodes = graph.nodes.map((node) => frozen({ ...node, exports: frozen([...node.exports]) }))
+    const edges = graph.edges.map((edge) => frozen({ ...edge, names: frozen([...edge.names]) }))
+    this.nodes = frozen(nodes)
+    this.edges = frozen(edges)
+    this.nodeByPath = new Map(nodes.map((n) => [n.path, n]))
+    const edgesByFile = new Map<string, GraphEdge[]>()
+    for (const edge of edges) {
+      const list = edgesByFile.get(edge.from)
       if (list) list.push(edge)
-      else this.edgesByFile.set(edge.from, [edge])
+      else edgesByFile.set(edge.from, [edge])
     }
+    for (const list of edgesByFile.values()) Object.freeze(list)
+    this.edgesByFile = edgesByFile
+    Object.freeze(this)
   }
 
   node(file: string): GraphNode | null {
     return this.nodeByPath.get(file) ?? null
   }
 
-  edgesFrom(file: string): GraphEdge[] {
-    return this.edgesByFile.get(file) ?? []
+  edgesFrom(file: string): readonly GraphEdge[] {
+    return this.edgesByFile.get(file) ?? NO_EDGES
   }
 }
+
+function frozen<T extends object>(value: T): T {
+  Object.freeze(value)
+  return value
+}
+
+const NO_EDGES: readonly GraphEdge[] = frozen([])
 
 const nodeSchema = z.object({
   path: z.string(),
@@ -143,7 +159,14 @@ function asPattern(module: unknown, source: string): LoadedPattern | null {
     description: typeof description === 'string' ? description : '',
     source,
     query: (graph) => {
-      const output: unknown = query(graph)
+      let output: unknown
+      try {
+        output = query(graph)
+      } catch (error) {
+        throw new Error(`${source}: ${error instanceof Error ? error.message : String(error)}`, {
+          cause: error,
+        })
+      }
       const result = resultSchema.safeParse(output)
       if (!result.success) {
         throw new Error(`${source}: query did not return { exemplars, violations }`)
@@ -170,7 +193,10 @@ export async function loadPatterns(target: string): Promise<LoadedPatterns> {
   return { patterns, skipped }
 }
 
-/** Run each pattern over the graph, sorting exemplars and violations by file. */
+/**
+ * Run each pattern over one frozen view of the graph, sorting exemplars and
+ * violations by file.
+ */
 export function runPatterns(graph: Graph, patterns: LoadedPattern[]): PatternReport[] {
   const query = new GraphQuery(graph)
   return patterns.map((pattern) => {
@@ -191,7 +217,11 @@ function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? '' : 's'}`
 }
 
-/** The text `opensaas graph run` prints for a set of reports. */
+/**
+ * The text `opensaas graph run` prints for a set of reports. Each violation is
+ * one line starting `VIOLATION [<pattern>] <file>: <reason>` at column 0, so
+ * `grep '^VIOLATION'` finds every one; its chain follows as `  -> <step>` lines.
+ */
 export function formatReports(reports: PatternReport[]): string {
   const lines: string[] = []
   for (const report of reports) {
@@ -200,8 +230,8 @@ export function formatReports(reports: PatternReport[]): string {
     )
     if (report.description) lines.push(`  ${report.description}`)
     for (const v of report.violations) {
-      lines.push(`  VIOLATION [${report.name}] ${v.file}: ${v.reason}`)
-      for (const step of v.chain.slice(1)) lines.push(`    -> ${step}`)
+      lines.push(`VIOLATION [${report.name}] ${v.file}: ${v.reason}`)
+      for (const step of v.chain.slice(1)) lines.push(`  -> ${step}`)
     }
   }
   return lines.join('\n') + '\n'

@@ -43,6 +43,14 @@
     "typecheck": {
       "dependsOn": ["^build"]
     },
+    "@opensaas/stack-cli#typecheck": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/patterns/**",
+        "$TURBO_ROOT$/scripts/lib/client-server-graph.*"
+      ]
+    },
     "test": {
       "dependsOn": ["build"],
       "cache": false,
