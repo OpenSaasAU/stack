@@ -1,19 +1,23 @@
-import { spawnSync } from 'node:child_process'
-import { createRequire } from 'node:module'
 import path from 'node:path'
+import ts from 'typescript'
 import { expect, test } from 'vitest'
 
 const cliRoot = path.resolve(import.meta.dirname, '../..')
-const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc')
+
+function programFiles(configFile: string): string[] {
+  const parsed = ts.getParsedCommandLineOfConfigFile(configFile, undefined, {
+    ...ts.sys,
+    onUnRecoverableConfigFileDiagnostic: (diagnostic) => {
+      throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'))
+    },
+  })
+  if (!parsed) throw new Error(`Cannot read ${configFile}`)
+  const program = ts.createProgram(parsed.fileNames, parsed.options)
+  return program.getSourceFiles().map((file) => path.relative(cliRoot, file.fileName))
+}
 
 test('the patterns typecheck covers the stack patterns and the fixture patterns', () => {
-  const result = spawnSync(
-    process.execPath,
-    [tsc, '-p', 'tsconfig.patterns.json', '--listFilesOnly'],
-    { cwd: cliRoot, encoding: 'utf-8' },
-  )
-  expect(result.status).toBe(0)
-  const files = result.stdout.split('\n').map((file) => path.relative(cliRoot, file))
+  const files = programFiles(path.join(cliRoot, 'tsconfig.patterns.json'))
   expect(files).toEqual(
     expect.arrayContaining([
       '../../patterns/client-server.ts',
