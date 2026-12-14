@@ -1,5 +1,9 @@
 # @opensaas/stack-auth
 
+## 0.44.0-alpha.18
+
+No changes in this release.
+
 ## 0.44.0-alpha.17
 
 ### Patch Changes

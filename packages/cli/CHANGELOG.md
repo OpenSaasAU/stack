@@ -1,5 +1,22 @@
 # @opensaas/stack-cli
 
+## 0.44.0-alpha.18
+
+### Minor Changes
+
+- [#2798](https://github.com/OpenSaasAU/stack/pull/2798) [`834dfa1`](https://github.com/OpenSaasAU/stack/commit/834dfa11780412655d0ec1add7e770798de9c4a9) Thanks [@borisno2](https://github.com/borisno2)! - `opensaas graph publish --rules` no longer counts hub files as covered by a `{ file }` check
+
+  A file more than 90 indexed files import, such as a package barrel or a shared test helper, is left out of a `{ file }` check's `appliesTo` when the check imports any file that is not a hub, so one rule's test no longer makes a hub match every rule. A check whose every import is a hub still covers them. Each hub left out is named on stdout. Set the count with `--hub-threshold`:
+
+  ```bash
+  opensaas graph publish graph.json patterns --rules docs/adr/rules.json --hub-threshold 120
+  ```
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @opensaas/stack-core@0.44.0-alpha.18
+
 ## 0.44.0-alpha.17
 
 ### Minor Changes

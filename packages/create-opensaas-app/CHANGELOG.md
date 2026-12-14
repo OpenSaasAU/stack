@@ -1,5 +1,11 @@
 # create-opensaas-app
 
+## 0.4.0-alpha.16
+
+### Patch Changes
+
+- [#2798](https://github.com/OpenSaasAU/stack/pull/2798) [`834dfa1`](https://github.com/OpenSaasAU/stack/commit/834dfa11780412655d0ec1add7e770798de9c4a9) Thanks [@borisno2](https://github.com/borisno2)! - Pick up the stack-cli hub-file change in graph publish
+
 ## 0.4.0-alpha.15
 
 ### Patch Changes
