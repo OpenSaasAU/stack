@@ -1,5 +1,33 @@
 # @opensaas/stack-core
 
+## 0.44.0-alpha.17
+
+### Minor Changes
+
+- [#2785](https://github.com/OpenSaasAU/stack/pull/2785) [`f711bba`](https://github.com/OpenSaasAU/stack/commit/f711bba3550d867e6f9ff4e67ed6e5b66d0f37a9) Thanks [@borisno2](https://github.com/borisno2)! - Add `resolveForeignKeyOwnership` to `@opensaas/stack-core/client-safe`: a non-throwing answer of `owner`, `inverse` or `invalid` (with a reason) for a relationship field. `shouldHaveForeignKey` is built on it and keeps its contract.
+
+- [#2765](https://github.com/OpenSaasAU/stack/pull/2765) [`f951d47`](https://github.com/OpenSaasAU/stack/commit/f951d47d15e7c1cf2473cccba027b7a07287c758) Thanks [@borisno2](https://github.com/borisno2)! - MCP custom and plugin tools can declare an optional `outputSchema` (Zod or JSON Schema). It is advertised in `tools/list`, and the result is returned as `structuredContent` beside the JSON text block. A Zod schema is checked first, and a result that fails it is answered as a tool error.
+
+  ```ts
+  customTools: [
+    {
+      name: 'summarise',
+      description: '…',
+      inputSchema,
+      outputSchema: z.object({ summary: z.string() }),
+      handler,
+    },
+  ]
+  ```
+
+  Generated `list_<list>_<operation>` tools declare no `outputSchema`, so their output stays text-only.
+
+- [#2782](https://github.com/OpenSaasAU/stack/pull/2782) [`db988a3`](https://github.com/OpenSaasAU/stack/commit/db988a3da38019316a22e6547d4a857371e8eef0) Thanks [@borisno2](https://github.com/borisno2)! - `Plugin` takes an optional `dataType` (a `TypeDescriptor`) declaring the type of its `setPluginData` data, e.g. `dataType: "import('@my-org/plugin').MyData"`.
+
+### Patch Changes
+
+- [#2784](https://github.com/OpenSaasAU/stack/pull/2784) [`cdceca1`](https://github.com/OpenSaasAU/stack/commit/cdceca1a26f9d62929eda5908e66aee8fcbeb5c2) Thanks [@borisno2](https://github.com/borisno2)! - `OperationAccess` now defaults its item type to `Record<string, unknown>` instead of `any`, matching `AccessControl`.
+
 ## 0.44.0-alpha.16
 
 ### Minor Changes
