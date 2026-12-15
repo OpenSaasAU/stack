@@ -78,8 +78,6 @@ export function generatePrismaConfig(
     lines.push(`import ${extension.name} from ${quote(controlSubpath(extension.from))}`)
   }
   lines.push('')
-  lines.push('// The Prisma CLI evaluates this file without loading a .env of its own, and')
-  lines.push('// `process.loadEnvFile` throws when the file is absent.')
   const envDir = overrides.envDir === undefined ? 'import.meta.dirname' : quote(overrides.envDir)
   lines.push(`const envFile = join(${envDir}, '.env')`)
   lines.push('if (existsSync(envFile)) process.loadEnvFile(envFile)')
