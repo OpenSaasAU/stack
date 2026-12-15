@@ -18,6 +18,7 @@ import {
   type GraphEdge,
   type GraphPublishPayload,
   type GraphPublishRule,
+  type Guard,
   type ResolutionKind,
   type RuleClass,
   type RulesFileEntry,
@@ -1373,6 +1374,7 @@ describe('opensaas graph publish', () => {
         description: string
         exemplars: string[]
         violations: { file: string; chain: string[]; reason: string }[]
+        guards: Guard[]
       }[]
       graph: Graph
       rules?: GraphPublishRule[]

@@ -97,6 +97,7 @@ describe('formatReports', () => {
           { file: 'a.ts', chain: ['a.ts', 'b.ts', 'node:fs'], reason: 'reaches node:fs' },
           { file: 'c.ts', chain: ['c.ts'], reason: 'outside lib/' },
         ],
+        guards: [],
       },
     ])
     expect(text.split('\n').filter((line) => /^VIOLATION /.test(line))).toEqual([
