@@ -103,7 +103,7 @@ describe('Lists Namespace Generator', () => {
       expect(lists).toContain("key: 'Comment'")
     })
 
-    it('should include header comment with usage examples', () => {
+    it('should include a generated-file header without usage examples', () => {
       const config: OpenSaasConfig = {
         db: {
           provider: 'postgresql',
@@ -122,10 +122,7 @@ describe('Lists Namespace Generator', () => {
       expect(lists).toContain('/**')
       expect(lists).toContain('Generated Lists namespace from OpenSaas configuration')
       expect(lists).toContain('DO NOT EDIT')
-      expect(lists).toContain('@example')
-      expect(lists).toContain('import type { Lists }')
-      expect(lists).toContain('list<Lists.Post.TypeInfo>')
-      expect(lists).toContain('const Post: Lists.Post = list')
+      expect(lists).not.toContain('@example')
     })
 
     it('should reference correct import paths', () => {

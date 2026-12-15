@@ -8,8 +8,6 @@ import { defineConfig } from '@prisma/orm-postgres/config'
 import { findDatabaseUrl } from '@opensaas/stack-core'
 import pgvector from '@prisma/orm-extension-pgvector/control'
 
-// The Prisma CLI evaluates this file without loading a .env of its own, and
-// `process.loadEnvFile` throws when the file is absent.
 const envFile = join(import.meta.dirname, '.env')
 if (existsSync(envFile)) process.loadEnvFile(envFile)
 
