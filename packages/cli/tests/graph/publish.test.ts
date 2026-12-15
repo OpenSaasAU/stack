@@ -67,12 +67,14 @@ const EXPECTED_PATTERNS = [
         reason: 'reaches builtin node:fs',
       },
     ],
+    guards: [],
   },
   {
     name: 'server-actions',
     description: 'Every server action module lives under lib/',
     exemplars: ['apps/web/src/lib/actions.ts'],
     violations: [],
+    guards: [],
   },
 ]
 

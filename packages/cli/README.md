@@ -254,6 +254,16 @@ Every pattern's `query` gets the same frozen copy of the graph, so no pattern ca
 change what a later one sees. A pattern that tries to throws, and the error names
 its file.
 
+A `query` may also return `guards`: the modules the pattern guards, so a results
+store can tell a file that imports one, or is about to, that the pattern applies.
+A guard is `{ file }`, `{ under: 'dir/' }`, `{ package }` or `{ packageScope }`,
+with optional `names` to count only imports of those names (a `*` import always
+counts):
+
+```ts
+return { exemplars, violations, guards: [{ packageScope: '@sentry' }] }
+```
+
 ### `opensaas graph publish`
 
 Run pattern modules over a graph written by `opensaas graph index`, and POST the
@@ -277,13 +287,16 @@ gzipped body. Its type is `GraphPublishPayload` from `@opensaas/stack-cli/graph`
 {
   "repository": "owner/name",
   "commit": "<sha>",
-  "patterns": [{ "name": "…", "description": "…", "exemplars": [], "violations": [] }],
+  "patterns": [
+    { "name": "…", "description": "…", "exemplars": [], "violations": [], "guards": [] }
+  ],
   "graph": { "version": 1, "nodes": [], "edges": [] }
 }
 ```
 
-`graph` has the shape `graph index` writes, with every edge whose `resolution` is
-`package` or `builtin` left out. Each edge keeps its imported `names`.
+`graph` has the shape `graph index` writes, with every `builtin` edge left out, and
+every `package` edge left out unless it reaches some pattern's guard. Each edge
+keeps its imported `names`.
 
 With `--rules <file>`, a rule checked by `{ "eslint": "<rule id>" }` applies to the
 indexed files ESLint checks with that id. The flat config comes from
