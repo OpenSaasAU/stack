@@ -130,7 +130,7 @@ describe('MigrationGenerator', () => {
       expect(output.configContent).toContain('enabled: true')
     })
 
-    it('should include OAuth providers as comments', async () => {
+    it('should leave OAuth providers out of the config and point to the docs', async () => {
       const session: MigrationSession = {
         id: 'test',
         projectType: 'prisma',
@@ -151,10 +151,11 @@ describe('MigrationGenerator', () => {
 
       const output = await generator.generate(session)
 
-      expect(output.configContent).toContain('// Uncomment and configure Google OAuth')
-      expect(output.configContent).toContain('GOOGLE_CLIENT_ID')
-      expect(output.configContent).toContain('// Uncomment and configure GitHub OAuth')
-      expect(output.configContent).toContain('GITHUB_CLIENT_ID')
+      expect(output.configContent).not.toContain('//')
+      expect(output.configContent).not.toContain('GOOGLE_CLIENT_ID')
+      const oauthStep = output.steps.find((step) => step.includes('socialProviders'))
+      expect(oauthStep).toContain('Google and GitHub')
+      expect(oauthStep).toContain('docs/how-to/authentication')
     })
 
     it('should generate BETTER_AUTH_SECRET step when auth enabled', async () => {
@@ -209,6 +210,27 @@ describe('MigrationGenerator', () => {
 
       expect(output.configContent).toContain('const isOwner')
       expect(output.configContent).toContain('session.userId')
+    })
+
+    it('warns that owner-only access needs an owner filter', async () => {
+      const session: MigrationSession = {
+        id: 'test',
+        projectType: 'nextjs',
+        analysis: { projectTypes: ['nextjs'], cwd: '/tmp' },
+        currentQuestionIndex: 0,
+        answers: { default_access: 'owner-only', enable_auth: false },
+        isComplete: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }
+
+      const output = await generator.generate(session)
+
+      expect(
+        output.warnings.some(
+          (w) => w.includes('owner-only') && w.includes('scoping-by-returning-a-filter'),
+        ),
+      ).toBe(true)
     })
 
     it('should respect default access patterns', async () => {
@@ -400,7 +422,7 @@ describe('MigrationGenerator', () => {
   })
 
   describe('Empty Schema', () => {
-    it('should generate example config when no schema available', async () => {
+    it('should generate an empty config when no schema available', async () => {
       const session: MigrationSession = {
         id: 'test',
         projectType: 'nextjs',
@@ -420,8 +442,9 @@ describe('MigrationGenerator', () => {
 
       const output = await generator.generate(session)
 
-      expect(output.configContent).toContain('// Add your lists here')
-      expect(output.configContent).toContain('// Example:')
+      expect(output.configContent).not.toContain('//')
+      expect(output.configContent).toMatch(/lists: \{\s*\}/)
+      expect(output.steps.some((step) => step.includes('docs/concepts/config'))).toBe(true)
     })
   })
 
@@ -702,13 +725,13 @@ model Product {
       updatedAt: new Date(),
     })
 
-    it('falls back to an example config, and says so, when there is no Prisma schema', async () => {
+    it('falls back to an empty config, and says so, when there is no Prisma schema', async () => {
       const output = await generator.generate(sessionFor('prisma'))
 
-      expect(output.configContent).toContain('// Add your lists here')
+      expect(output.configContent).toMatch(/lists: \{\s*\}/)
       expect(
         output.warnings.some(
-          (w) => w.includes('Schema file not found') && w.includes('example config'),
+          (w) => w.includes('Schema file not found') && w.includes('empty config'),
         ),
       ).toBe(true)
     })
