@@ -9,6 +9,17 @@ import { SchemaNotFoundError } from '../types.js'
 import { PrismaIntrospector } from '../introspectors/prisma-introspector.js'
 import { KeystoneIntrospector } from '../introspectors/keystone-introspector.js'
 
+const SOCIAL_PROVIDERS = [
+  { id: 'google', label: 'Google', envPrefix: 'GOOGLE' },
+  { id: 'github', label: 'GitHub', envPrefix: 'GITHUB' },
+] as const
+
+const SOCIAL_PROVIDERS_DOCS =
+  'https://stack.opensaas.au/docs/how-to/authentication#configure-oauth-providers'
+const LISTS_DOCS = 'https://stack.opensaas.au/docs/concepts/config'
+const ACCESS_FILTER_DOCS =
+  'https://stack.opensaas.au/docs/concepts/access-control#scoping-by-returning-a-filter'
+
 export class MigrationGenerator {
   private prismaIntrospector: PrismaIntrospector
   private keystoneIntrospector: KeystoneIntrospector
@@ -37,7 +48,7 @@ export class MigrationGenerator {
           { cause: error },
         )
       }
-      sourceWarning = `${error.message}. Generated an example config instead of one from your ${projectType} schema.`
+      sourceWarning = `${error.message}. Generated an empty config instead of one from your ${projectType} schema.`
     }
 
     if (projectType === 'keystone') {
@@ -67,6 +78,24 @@ export class MigrationGenerator {
     const dependencies = this.generateDependencies(useAuth)
     const files = this.generateAdditionalFiles(answers)
     const steps = this.generateSteps(useAuth)
+    const chosenProviders = SOCIAL_PROVIDERS.filter((provider) =>
+      ((answers.auth_methods as string[]) || []).includes(provider.id),
+    )
+    if (useAuth && chosenProviders.length > 0) {
+      steps.splice(
+        steps.length - 2,
+        0,
+        `Add ${chosenProviders.map((provider) => provider.label).join(' and ')} sign-in under \`authPlugin({ socialProviders })\`: ${SOCIAL_PROVIDERS_DOCS}`,
+      )
+    }
+    if (!schema || schema.models.length === 0) {
+      steps.splice(1, 0, `Add your lists to \`lists\`: ${LISTS_DOCS}`)
+    }
+    if (answers.default_access === 'owner-only') {
+      warnings.push(
+        `"owner-only" access gates each operation on a session but does not scope reads to the owner. Return an owner filter from each list's \`query\` rule: ${ACCESS_FILTER_DOCS}`,
+      )
+    }
 
     if (schema) {
       const introspectorWarnings =
@@ -211,15 +240,15 @@ names the target provider, it does not convert your existing data.`
     if (authMethods.includes('magic-link')) {
       options.push(`      magicLink: { enabled: true },`)
     }
-    if (authMethods.includes('google')) {
-      options.push(
-        `      // google: { clientId: process.env.GOOGLE_CLIENT_ID!, clientSecret: process.env.GOOGLE_CLIENT_SECRET! },`,
-      )
-    }
-    if (authMethods.includes('github')) {
-      options.push(
-        `      // github: { clientId: process.env.GITHUB_CLIENT_ID!, clientSecret: process.env.GITHUB_CLIENT_SECRET! },`,
-      )
+    const socialProviders = SOCIAL_PROVIDERS.filter((provider) => authMethods.includes(provider.id))
+    if (socialProviders.length > 0) {
+      const entries = socialProviders
+        .map(
+          ({ id, envPrefix }) =>
+            `${id}: { clientId: process.env.${envPrefix}_CLIENT_ID!, clientSecret: process.env.${envPrefix}_CLIENT_SECRET! }`,
+        )
+        .join(', ')
+      options.push(`      socialProviders: { ${entries} },`)
     }
     options.push(`      sessionFields: ['userId', 'email', 'name'],`)
 
@@ -311,16 +340,7 @@ control.
     warnings: string[],
   ): string {
     if (!schema || schema.models.length === 0) {
-      usedFieldTypes.add('timestamp')
-      return `    // Add your lists here
-    // Example:
-    // Post: list({
-    //   fields: {
-    //     title: text({ validation: { isRequired: true } }),
-    //     content: text(),
-    //     createdAt: timestamp({ defaultValue: { kind: 'now' } }),
-    //   },
-    // }),`
+      return ''
     }
 
     const skipAuthModels = answers.skip_auth_models === true
@@ -394,7 +414,7 @@ control.
       }
     }
 
-    const access = this.generateListAccess(hasOwnerAccess, model, answers)
+    const access = this.generateListAccess(hasOwnerAccess, answers)
     const db = autoTimestamps ? `\n      db: { timestamps: true },` : ''
 
     const fieldsBlock = fields.length > 0 ? `\n${fields.join('\n')}\n      ` : ''
@@ -517,25 +537,10 @@ control.
     }
   }
 
-  private generateListAccess(
-    hasOwnerAccess: boolean,
-    model: IntrospectedModel,
-    answers: Record<string, unknown>,
-  ): string {
+  private generateListAccess(hasOwnerAccess: boolean, answers: Record<string, unknown>): string {
     const defaultAccess = (answers.default_access as string) || 'public-read-auth-write'
 
     if (hasOwnerAccess) {
-      const userField = model.fields.find(
-        (f) =>
-          f.relation?.model === 'User' ||
-          f.name.toLowerCase().includes('author') ||
-          f.name.toLowerCase().includes('owner') ||
-          f.name.toLowerCase().includes('user'),
-      )
-
-      const ownerField = userField?.name || 'author'
-      const ownerIdField = ownerField.endsWith('Id') ? ownerField : `${ownerField}Id`
-
       return `
       access: {
         operation: {
@@ -543,10 +548,6 @@ control.
           create: ({ session }) => !!session,
           update: isOwner,
           delete: isOwner,
-        },
-        filter: {
-          // Optionally filter queries to only show user's own items
-          // query: ({ session }) => session ? { ${ownerIdField}: { equals: session.userId } } : true,
         },
       },`
     }
@@ -572,8 +573,6 @@ control.
           update: ({ session }) => !!session,
           delete: ({ session }) => !!session,
         },
-        // Add filter to scope to user's own items:
-        // filter: { query: ({ session }) => ({ userId: { equals: session?.userId } }) },
       },`
 
       case 'admin-only':
@@ -606,14 +605,8 @@ control.
     const ownerModels = (answers.models_with_owner as string[]) || []
 
     if (ownerModels.length > 0) {
-      helpers.push(`/**
- * Access control helpers
- */
-
-// Check if user owns the item (based on authorId or userId)
-const isOwner: AccessControl = ({ session, item }) => {
+      helpers.push(`const isOwner: AccessControl = ({ session, item }) => {
   if (!session) return false
-  // Try authorId first, then userId
   const ownerId = (item as any)?.authorId || (item as any)?.userId
   return ownerId === session.userId
 }
@@ -677,22 +670,6 @@ const isOwner: AccessControl = ({ session, item }) => {
         authOptions.push(`      magicLink: {
         enabled: true,
       },`)
-      }
-
-      if (authMethods.includes('google')) {
-        authOptions.push(`      // Uncomment and configure Google OAuth:
-      // google: {
-      //   clientId: process.env.GOOGLE_CLIENT_ID!,
-      //   clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-      // },`)
-      }
-
-      if (authMethods.includes('github')) {
-        authOptions.push(`      // Uncomment and configure GitHub OAuth:
-      // github: {
-      //   clientId: process.env.GITHUB_CLIENT_ID!,
-      //   clientSecret: process.env.GITHUB_CLIENT_SECRET!,
-      // },`)
       }
 
       authOptions.push(`      sessionFields: ['userId', 'email', 'name'],`)
