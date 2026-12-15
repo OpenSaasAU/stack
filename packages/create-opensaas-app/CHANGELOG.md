@@ -1,5 +1,11 @@
 # create-opensaas-app
 
+## 0.4.0-alpha.17
+
+### Patch Changes
+
+- [#2800](https://github.com/OpenSaasAU/stack/pull/2800) [`5e6d099`](https://github.com/OpenSaasAU/stack/commit/5e6d099b2b659fed7c221197d8663e44933da842) Thanks [@borisno2](https://github.com/borisno2)! - `opensaas generate` no longer writes narration comments into generated files; each keeps its DO NOT EDIT header and the TSDoc on its exports.
+
 ## 0.4.0-alpha.16
 
 ### Patch Changes

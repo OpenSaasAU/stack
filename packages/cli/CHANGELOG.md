@@ -1,5 +1,27 @@
 # @opensaas/stack-cli
 
+## 0.44.0-alpha.19
+
+### Minor Changes
+
+- [#2804](https://github.com/OpenSaasAU/stack/pull/2804) [`25083f2`](https://github.com/OpenSaasAU/stack/commit/25083f29f1cedfdcd2744ac0b7d2194de3fd6565) Thanks [@borisno2](https://github.com/borisno2)! - A graph pattern's `query` can return `guards`, the modules it guards, and `opensaas graph publish` sends them with each pattern along with every package edge that reaches one:
+
+  ```ts
+  export function query(graph: GraphQuery): PatternResult {
+    return { exemplars, violations, guards: [{ packageScope: '@sentry' }] }
+  }
+  ```
+
+### Patch Changes
+
+- [#2800](https://github.com/OpenSaasAU/stack/pull/2800) [`5e6d099`](https://github.com/OpenSaasAU/stack/commit/5e6d099b2b659fed7c221197d8663e44933da842) Thanks [@borisno2](https://github.com/borisno2)! - `opensaas generate` no longer writes narration comments into generated files; each keeps its DO NOT EDIT header and the TSDoc on its exports.
+
+- [#2803](https://github.com/OpenSaasAU/stack/pull/2803) [`802f306`](https://github.com/OpenSaasAU/stack/commit/802f306b55c86cbdc4a7b027c95b7888dd666033) Thanks [@borisno2](https://github.com/borisno2)! - The MCP feature wizards hand back config and file snippets without comments; what they used to say is now in each feature's next steps.
+
+- [#2802](https://github.com/OpenSaasAU/stack/pull/2802) [`04b91a1`](https://github.com/OpenSaasAU/stack/commit/04b91a15b5e6bfc6b88603754a2cde0e835692df) Thanks [@borisno2](https://github.com/borisno2)! - `opensaas migrate` writes `opensaas.config.ts` without comments: OAuth providers, an empty `lists` and owner scoping are now next steps and warnings that link to the docs.
+- Updated dependencies []:
+  - @opensaas/stack-core@0.44.0-alpha.19
+
 ## 0.44.0-alpha.18
 
 ### Minor Changes
