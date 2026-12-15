@@ -18,6 +18,7 @@ import {
   type GraphEdge,
   type GraphPublishPayload,
   type GraphPublishRule,
+  type Guard,
   type ResolutionKind,
   type RuleClass,
   type RulesFileEntry,
@@ -67,12 +68,14 @@ const EXPECTED_PATTERNS = [
         reason: 'reaches builtin node:fs',
       },
     ],
+    guards: [],
   },
   {
     name: 'server-actions',
     description: 'Every server action module lives under lib/',
     exemplars: ['apps/web/src/lib/actions.ts'],
     violations: [],
+    guards: [],
   },
 ]
 
@@ -1371,6 +1374,7 @@ describe('opensaas graph publish', () => {
         description: string
         exemplars: string[]
         violations: { file: string; chain: string[]; reason: string }[]
+        guards: Guard[]
       }[]
       graph: Graph
       rules?: GraphPublishRule[]

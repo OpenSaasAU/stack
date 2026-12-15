@@ -1,8 +1,11 @@
 import { describe, expect, test } from 'vitest'
-import type { Graph } from '../../src/graph/index-repo.js'
+import type { Graph, GraphEdge } from '../../src/graph/index-repo.js'
+import { buildPublishPayload } from '../../src/graph/publish.js'
 import {
+  edgeHitsGuard,
   formatReports,
   runPatterns,
+  type Guard,
   type GraphQuery,
   type LoadedPattern,
   type PatternResult,
@@ -94,6 +97,7 @@ describe('formatReports', () => {
           { file: 'a.ts', chain: ['a.ts', 'b.ts', 'node:fs'], reason: 'reaches node:fs' },
           { file: 'c.ts', chain: ['c.ts'], reason: 'outside lib/' },
         ],
+        guards: [],
       },
     ])
     expect(text.split('\n').filter((line) => /^VIOLATION /.test(line))).toEqual([
@@ -101,5 +105,83 @@ describe('formatReports', () => {
       'VIOLATION [p] c.ts: outside lib/',
     ])
     expect(text).toContain('VIOLATION [p] a.ts: reaches node:fs\n  -> b.ts\n  -> node:fs\n')
+  })
+})
+
+function edge(overrides: Partial<GraphEdge>): GraphEdge {
+  return {
+    from: 'a.ts',
+    specifier: '@sentry/nextjs',
+    kind: 'static',
+    names: ['captureException'],
+    resolution: 'package',
+    to: null,
+    package: '@sentry/nextjs',
+    subpath: null,
+    ...overrides,
+  }
+}
+
+describe('guards', () => {
+  test('a report carries each guard once, sorted, and none when the query names none', () => {
+    const guarded = pattern('guarded', () => ({
+      exemplars: [],
+      violations: [],
+      guards: [
+        { package: 'react', names: ['useActionState', 'useActionState'] },
+        { under: 'src/components/server-form/' },
+        { package: 'react', names: ['useActionState'] },
+      ],
+    }))
+    const [report, plain] = runPatterns(sampleGraph(), [guarded, everyNode])
+    expect(report.guards).toStrictEqual([
+      { package: 'react', names: ['useActionState'] },
+      { under: 'src/components/server-form/' },
+    ])
+    expect(plain.guards).toStrictEqual([])
+  })
+
+  const cases: [string, Guard, GraphEdge, boolean][] = [
+    ['a package by name', { package: '@sentry/nextjs' }, edge({}), true],
+    ['a different package', { package: '@sentry/node' }, edge({}), false],
+    ['a package scope', { packageScope: '@sentry' }, edge({}), true],
+    ['a scope prefix that is not the scope', { packageScope: '@sent' }, edge({}), false],
+    ['a file', { file: 'b.ts' }, edge({ resolution: 'local', to: 'b.ts', package: null }), true],
+    [
+      'a directory',
+      { under: 'src/form/' },
+      edge({ resolution: 'local', to: 'src/form/Form.tsx', package: null }),
+      true,
+    ],
+    ['a listed name', { package: '@sentry/nextjs', names: ['captureException'] }, edge({}), true],
+    ['an unlisted name', { package: '@sentry/nextjs', names: ['withMonitor'] }, edge({}), false],
+    [
+      'a namespace import of a listed name',
+      { package: '@sentry/nextjs', names: ['withMonitor'] },
+      edge({ names: ['*'] }),
+      true,
+    ],
+  ]
+
+  test.each(cases)('edgeHitsGuard: %s', (_, guard, candidate, hits) => {
+    expect(edgeHitsGuard(candidate, guard)).toBe(hits)
+  })
+
+  test('publish keeps a package edge only when it reaches a guard', () => {
+    const graph = sampleGraph()
+    const sentry = edge({})
+    const zod = edge({ specifier: 'zod', package: 'zod', names: ['z'] })
+    const builtin = edge({ specifier: 'node:fs', resolution: 'builtin', package: null })
+    graph.edges.push(sentry, zod, builtin)
+    const reports = runPatterns(graph, [
+      pattern('sentry', () => ({
+        exemplars: [],
+        violations: [],
+        guards: [{ packageScope: '@sentry' }],
+      })),
+    ])
+    const payload = buildPublishPayload('acme/widgets', 'c'.repeat(40), reports, graph)
+    expect(payload.graph.edges).toStrictEqual([sampleGraph().edges[0], sentry])
+    expect(payload.patterns[0].guards).toStrictEqual([{ packageScope: '@sentry' }])
   })
 })

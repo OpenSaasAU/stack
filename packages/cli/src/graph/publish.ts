@@ -1,7 +1,7 @@
 import { gzipSync } from 'node:zlib'
 import { eslintRuleFiles, matchesAnyGlob, type EslintConfig } from './eslint-config.js'
 import type { Graph } from './index-repo.js'
-import type { PatternReport, Violation } from './pattern.js'
+import { edgeHitsGuard, type Guard, type PatternReport, type Violation } from './pattern.js'
 import { formatCheckedBy, type RuleClass, type RulesFileEntry } from './rules-file.js'
 
 /** One pattern's results as `opensaas graph publish` sends them. */
@@ -10,6 +10,7 @@ export interface GraphPublishPattern {
   description: string
   exemplars: string[]
   violations: Violation[]
+  guards: Guard[]
 }
 
 /** One rule as `opensaas graph publish --rules` sends it: its checks written out and the files it applies to. */
@@ -34,7 +35,8 @@ const UNPUBLISHED_RESOLUTIONS: ReadonlySet<string> = new Set(['package', 'builti
 
 /**
  * Build the publish payload from pattern reports and the graph, leaving out each
- * module's local path and every edge that resolves to a package or a builtin.
+ * module's local path, every builtin edge, and every package edge that reaches no
+ * pattern's guard.
  */
 export function buildPublishPayload(
   repository: string,
@@ -43,6 +45,10 @@ export function buildPublishPayload(
   graph: Graph,
   rules?: GraphPublishRule[],
 ): GraphPublishPayload {
+  const guards = reports.flatMap((report) => report.guards)
+  const published = (edge: Graph['edges'][number]) =>
+    !UNPUBLISHED_RESOLUTIONS.has(edge.resolution) ||
+    (edge.resolution === 'package' && guards.some((guard) => edgeHitsGuard(edge, guard)))
   const payload: GraphPublishPayload = {
     repository,
     commit,
@@ -55,11 +61,12 @@ export function buildPublishPayload(
         chain: v.chain,
         reason: v.reason,
       })),
+      guards: report.guards,
     })),
     graph: {
       version: 1,
       nodes: graph.nodes,
-      edges: graph.edges.filter((edge) => !UNPUBLISHED_RESOLUTIONS.has(edge.resolution)),
+      edges: graph.edges.filter(published),
     },
   }
   return rules === undefined ? payload : { ...payload, rules }

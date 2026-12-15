@@ -11,9 +11,20 @@ export interface Violation {
   reason: string
 }
 
+/**
+ * A module a pattern guards: one file, every file under a directory ending in `/`,
+ * one package, or every package in a scope. With `names`, only imports of those
+ * names (or `*`) count.
+ */
+export type Guard = (
+  { file: string } | { under: string } | { package: string } | { packageScope: string }
+) & { names?: string[] }
+
 export interface PatternResult {
   exemplars: string[]
   violations: Violation[]
+  /** The modules this pattern guards, so a file importing one can be told the pattern applies before it breaks it. */
+  guards?: Guard[]
 }
 
 export interface Pattern {
@@ -32,6 +43,7 @@ export interface PatternReport {
   source: string
   exemplars: string[]
   violations: Violation[]
+  guards: Guard[]
 }
 
 export interface LoadedPatterns {
@@ -106,12 +118,55 @@ const graphSchema = z.object({
   edges: z.array(edgeSchema),
 })
 
+const names = { names: z.array(z.string()).optional() }
+
+const guardSchema = z.union([
+  z.strictObject({ file: z.string().min(1), ...names }),
+  z.strictObject({ under: z.string().min(1), ...names }),
+  z.strictObject({ package: z.string().min(1), ...names }),
+  z.strictObject({ packageScope: z.string().min(1), ...names }),
+])
+
 const resultSchema = z.object({
   exemplars: z.array(z.string()),
   violations: z.array(
     z.object({ file: z.string(), chain: z.array(z.string()), reason: z.string() }),
   ),
+  guards: z.array(guardSchema).default([]),
 })
+
+function guardKey(guard: Guard): string {
+  const names = guard.names === undefined ? [] : [...new Set(guard.names)].sort()
+  const { names: _names, ...module } = guard
+  return JSON.stringify([Object.entries(module)[0], names])
+}
+
+function sortedGuards(guards: Guard[]): Guard[] {
+  const unique = new Map<string, Guard>()
+  for (const guard of guards) {
+    const key = guardKey(guard)
+    if (unique.has(key)) continue
+    unique.set(
+      key,
+      guard.names === undefined ? guard : { ...guard, names: [...new Set(guard.names)].sort() },
+    )
+  }
+  return [...unique.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, g]) => g)
+}
+
+/** Whether an import edge reaches a module the guard names, and one of its names when it lists any. */
+export function edgeHitsGuard(edge: GraphEdge, guard: Guard): boolean {
+  const reached =
+    'file' in guard
+      ? edge.to === guard.file
+      : 'under' in guard
+        ? edge.to?.startsWith(guard.under) === true
+        : 'package' in guard
+          ? edge.package === guard.package
+          : edge.package?.startsWith(`${guard.packageScope}/`) === true
+  if (!reached || guard.names === undefined) return reached
+  return edge.names.some((name) => name === '*' || guard.names?.includes(name) === true)
+}
 
 /** Read a graph file written by `opensaas graph index`, refusing anything else. */
 export function readGraph(file: string): Graph {
@@ -170,7 +225,7 @@ function asPattern(module: unknown, source: string): LoadedPattern | null {
       }
       const result = resultSchema.safeParse(output)
       if (!result.success) {
-        throw new Error(`${source}: query did not return { exemplars, violations }`)
+        throw new Error(`${source}: query did not return { exemplars, violations, guards? }`)
       }
       return result.data
     },
@@ -210,6 +265,7 @@ export function runPatterns(graph: Graph, patterns: LoadedPattern[]): PatternRep
       violations: [...result.violations].sort((a, b) =>
         a.file < b.file ? -1 : a.file > b.file ? 1 : 0,
       ),
+      guards: sortedGuards(result.guards ?? []),
     }
   })
 }
