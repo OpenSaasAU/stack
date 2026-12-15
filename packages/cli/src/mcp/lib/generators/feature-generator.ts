@@ -62,8 +62,7 @@ export class FeatureGenerator {
       )
     }
     if (userFields.includes('Avatar')) {
-      extendFields.push(`// An image() field works here too — see the file-upload feature
-          avatar: text()`)
+      extendFields.push(`avatar: text()`)
     }
     if (userFields.includes('Bio')) {
       extendFields.push(`bio: text({ ui: { displayMode: 'textarea' } })`)
@@ -106,7 +105,6 @@ import type { AccessControl } from '@opensaas/stack-core'
 import { ${fieldImports.join(', ')} } from '@opensaas/stack-core/fields'
 import { authPlugin } from '@opensaas/stack-auth'
 
-// Access control helpers (see lib/access-control.ts for the full set)
 const isSignedIn: AccessControl = ({ session }) => !!session
 
 export default config({
@@ -117,16 +115,13 @@ export default config({
       sessionFields: ['userId', 'email', 'name'${hasRoles ? ", 'role'" : ''}],
       ${
         extendFields.length > 0
-          ? `// Custom fields on the auto-generated User list
-      extendUserList: {
+          ? `extendUserList: {
         fields: {
           ${extendFields.join(',\n          ')},
         },
       },`
           : ''
       }
-      // The auth lists ship closed (deny-by-default) — grant the access your
-      // app needs here (ADR-0013).
       access: {
         user: {
           operation: {
@@ -139,10 +134,7 @@ export default config({
     }),
   ],
   ${DB_BLOCK},
-  lists: {
-    // Your app lists go here. User, Session, Account, and Verification are
-    // added automatically by authPlugin.
-  },
+  lists: {},
   ui: {
     basePath: '/admin',
   },
@@ -194,8 +186,6 @@ export const POST = auth.handler`,
     const socialActionSnippet = hasOAuth
       ? `
 
-// OAuth navigates away from the app, so this action performs a server-side
-// redirect to the provider (rather than returning a result to the form).
 export async function signInSocialAction(provider: string): Promise<void> {
   const response = await auth.api.signInSocial({
     body: { provider, callbackURL: '/admin' },
@@ -406,8 +396,6 @@ export const isAdminOrSelf: AccessControl = ({ session, item }) =>
 export const isSelf: AccessControl = ({ session, item }) => session?.userId === item?.id
 `
 }
-// Filter-based access: scope queries to rows the user owns.
-// Returning a Prisma filter (instead of a boolean) narrows results silently.
 export const ownRecordsOnly: AccessControl = ({ session }) =>
   session ? { userId: { equals: session.userId } } : false`,
     })
@@ -430,7 +418,10 @@ export const ownRecordsOnly: AccessControl = ({ session }) =>
 
     const nextSteps = [
       'Install dependencies: `pnpm add @opensaas/stack-auth`',
-      'Merge the config updates into your `opensaas.config.ts`',
+      'Merge the config updates into your `opensaas.config.ts`. The auth lists (User, Session, Account, Verification) are added by `authPlugin` and ship closed: widen its `access` option to what your app needs',
+      userFields.includes('Avatar')
+        ? '`avatar` is a URL text field; use `image()` instead if you add the file-upload feature'
+        : null,
       'Create the files shown above in your project',
       'Pass `onSignOut={signOutAction}` (from `@/lib/actions/auth`) to `<AdminUI>`; the Sign Out control only renders when it has a handler',
       'Add environment variables to your `.env` file',
@@ -547,8 +538,7 @@ const currentUser = session
     }
 
     if (postFields.includes('Featured image')) {
-      fields.push(`// A URL — an image() field works here too, see the file-upload feature
-        featuredImage: text()`)
+      fields.push('featuredImage: text()')
     }
     if (postFields.includes('Excerpt/summary')) {
       fields.push("excerpt: text({ ui: { displayMode: 'textarea' } })")
@@ -565,24 +555,19 @@ const currentUser = session
     if (hasStatus) fieldImports.push('select', 'timestamp')
     if (postFields.includes('Reading time estimate')) fieldImports.push('integer')
 
-    const configUpdates = `// Add these imports and lists to your existing opensaas.config.ts
-import { ${fieldImports.join(', ')} } from '@opensaas/stack-core/fields'
+    const configUpdates = `import { ${fieldImports.join(', ')} } from '@opensaas/stack-core/fields'
 ${useTiptap ? "import { richText } from '@opensaas/stack-tiptap/fields'" : ''}
 
-// Inside config({ lists: { ... } }):
     Post: list({
       fields: {
         ${fields.join(',\n        ')},
       },
-      // Opt-in per ADR-0004 — the listing/detail pages below fall back to
-      // createdAt for the byline when there's no publishedAt to show instead.
       db: { timestamps: true },
       access: {
         operation: {
           ${
             hasStatus
-              ? `// Anonymous visitors only see published posts (filter-based access)
-          query: ({ session }) => (session ? true : { status: { equals: 'published' } }),`
+              ? `query: ({ session }) => (session ? true : { status: { equals: 'published' } }),`
               : 'query: () => true,'
           }
           create: ({ session }) => !!session,
@@ -594,14 +579,12 @@ ${useTiptap ? "import { richText } from '@opensaas/stack-tiptap/fields'" : ''}
       hooks: {
         resolveInput: async ({ operation, resolvedData, item, context }) => {
           const data = { ...resolvedData }
-          // Auto-connect the author on create
           if (operation === 'create' && !data.author && context.session?.userId) {
             data.author = { connect: { id: context.session.userId } }
           }
           ${
             hasStatus
-              ? `// Auto-set publishedAt when publishing
-          if (operation === 'create' && data.status === 'published') {
+              ? `if (operation === 'create' && data.status === 'published') {
             data.publishedAt = new Date()
           } else if (operation === 'update' && data.status === 'published' && !item?.publishedAt) {
             data.publishedAt = new Date()
@@ -648,16 +631,12 @@ ${useTiptap ? "import { richText } from '@opensaas/stack-tiptap/fields'" : ''}
       },
     }),
 
-    // One edge of the Post↔Tag many-to-many. Adding a tag is a create of this
-    // row under THIS list's create access, and removing one is a delete of it.
     PostTag: list({
       fields: {
         post: relationship({ ref: 'Post.tags' }),
         tag: relationship({ ref: 'Tag.posts' }),
       },
       db: {
-        // A database-level backstop for "one tag per post": two concurrent adds
-        // both pass an application-level existence check and both insert.
         indexes: [{ fields: ['post', 'tag'], unique: true }],
       },
       access: {
@@ -670,19 +649,7 @@ ${useTiptap ? "import { richText } from '@opensaas/stack-tiptap/fields'" : ''}
       },
     }),`
         : ''
-    }
-
-// If you use authPlugin, give the auto-generated User list the other side of
-// the author relationship via extendUserList:
-//
-//   authPlugin({
-//     ...,
-//     extendUserList: {
-//       fields: {
-//         posts: relationship({ ref: 'Post.author', many: true }),
-//       },
-//     },
-//   })`
+    }`
 
     const files: GeneratedFile[] = []
 
@@ -756,10 +723,7 @@ export default async function BlogPostPage({
       </div>
       ${
         useTiptap
-          ? `{/* richText stores Tiptap JSON. Render it to HTML with
-          generateHTML(post.content, [StarterKit]) from '@tiptap/html' +
-          '@tiptap/starter-kit', or build a custom renderer. */}
-      <div className="prose max-w-none">{JSON.stringify(post.content)}</div>`
+          ? `<div className="prose max-w-none">{JSON.stringify(post.content)}</div>`
           : '<div className="prose max-w-none whitespace-pre-wrap">{post.content}</div>'
       }
     </article>
@@ -768,11 +732,14 @@ export default async function BlogPostPage({
     })
 
     const nextSteps = [
-      'Merge the config updates into your `opensaas.config.ts`',
-      'Add the `posts` relationship to the User list (via authPlugin `extendUserList` shown above)',
+      'Add the imports to the top of your `opensaas.config.ts` and the lists inside `config({ lists })`',
+      "Give the User list the other side of the author relationship with `authPlugin({ extendUserList: { fields: { posts: relationship({ ref: 'Post.author', many: true }) } } })`",
+      postFields.includes('Featured image')
+        ? '`featuredImage` is a URL text field; use `image()` instead if you add the file-upload feature'
+        : null,
       useTiptap ? 'Install the Tiptap package: `pnpm add @opensaas/stack-tiptap`' : null,
       useTiptap
-        ? 'For public rendering of rich text, add `@tiptap/html` and `@tiptap/starter-kit`'
+        ? 'The post page prints the stored Tiptap JSON. To render it, add `@tiptap/html` and `@tiptap/starter-kit` and use `generateHTML(post.content, [StarterKit])`'
         : null,
       'Create the blog pages in your `app/` directory',
       ...DB_STEPS,
@@ -837,10 +804,8 @@ ${hasTags ? '- Post↔Tag edges are rows of the `PostTag` junction list — ther
     const fieldImports = ['text', 'relationship']
     if (requiresApproval) fieldImports.push('select')
 
-    const configUpdates = `// Add these imports and lists to your existing opensaas.config.ts
-import { ${fieldImports.join(', ')} } from '@opensaas/stack-core/fields'
+    const configUpdates = `import { ${fieldImports.join(', ')} } from '@opensaas/stack-core/fields'
 
-// Inside config({ lists: { ... } }):
     Comment: list({
       fields: {
         ${fields.join(',\n        ')},
@@ -849,9 +814,7 @@ import { ${fieldImports.join(', ')} } from '@opensaas/stack-core/fields'
         operation: {
           ${
             requiresApproval
-              ? `// Everyone sees approved comments; authors see their own pending
-          // ones; admins see everything (filter-based access).
-          query: ({ session }) => {
+              ? `query: ({ session }) => {
             if (session?.role === 'admin') return true
             if (session) {
               return {
@@ -875,31 +838,21 @@ import { ${fieldImports.join(', ')} } from '@opensaas/stack-core/fields'
       hooks: {
         resolveInput: async ({ operation, resolvedData, context }) => {
           const data = { ...resolvedData }
-          // Auto-connect the author on create
           if (operation === 'create' && !data.author && context.session?.userId) {
             data.author = { connect: { id: context.session.userId } }
           }
           return data
         },
       },
-    }),
-
-// Add the other side of each relationship:
-${targetLists
-  .map(
-    (target) =>
-      `// - On the ${target} list: comments: relationship({ ref: 'Comment.${target.toLowerCase()}', many: true })`,
-  )
-  .join('\n')}
-// - On the User list (via authPlugin extendUserList):
-//     comments: relationship({ ref: 'Comment.author', many: true })`
+    }),`
 
     const nextSteps = [
-      'Merge the config updates into your `opensaas.config.ts`',
+      'Add the imports to the top of your `opensaas.config.ts` and the list inside `config({ lists })`',
       ...targetLists.map(
-        (target) => `Add the \`comments\` relationship field to your ${target} list`,
+        (target) =>
+          `Add \`comments: relationship({ ref: 'Comment.${target.toLowerCase()}', many: true })\` to your ${target} list`,
       ),
-      'Add the `comments` relationship to the User list (via authPlugin `extendUserList`)',
+      "Add `comments: relationship({ ref: 'Comment.author', many: true })` to the User list with `authPlugin({ extendUserList })`",
       ...DB_STEPS,
       requiresApproval
         ? 'Moderate comments in the admin UI at /admin/comment (flip status to approved)'
@@ -950,10 +903,7 @@ Threaded comments on: ${targetLists.join(', ')}
       region: process.env.S3_REGION${isR2 ? " || 'auto'" : '!'},
       accessKeyId: process.env.S3_ACCESS_KEY_ID,
       secretAccessKey: process.env.S3_SECRET_ACCESS_KEY,${
-        isR2
-          ? `\n      // R2 is S3-compatible — point the endpoint at your account
-      endpoint: process.env.S3_ENDPOINT, // https://<account-id>.r2.cloudflarestorage.com`
-          : ''
+        isR2 ? `\n      endpoint: process.env.S3_ENDPOINT,` : ''
       }
     }),
   },`
@@ -987,7 +937,7 @@ Threaded comments on: ${targetLists.join(', ')}
             thumbnail: { width: 100, height: 100, fit: 'cover', format: 'webp' },
           },
           validation: {
-            maxFileSize: 5 * 1024 * 1024, // 5MB
+            maxFileSize: 5 * 1024 * 1024,
             acceptedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
           },
         })`
@@ -995,7 +945,7 @@ Threaded comments on: ${targetLists.join(', ')}
     const fileFieldExample = `file({
           storage: 'uploads',
           validation: {
-            maxFileSize: 25 * 1024 * 1024, // 25MB
+            maxFileSize: 25 * 1024 * 1024,
           },
         })`
 
@@ -1026,37 +976,25 @@ Threaded comments on: ${targetLists.join(', ')}
     }),`,
     )
 
-    const avatarNote = associations.includes('User avatars')
-      ? `
-
-// The User list is auto-generated by authPlugin, so its avatar field goes on
-// extendUserList rather than in \`lists\`:
-//
-//   authPlugin({
-//     ...,
-//     extendUserList: { fields: { avatar: image({ storage: 'uploads' }) } },
-//   })`
-      : ''
-
-    const configUpdates = `// Add these imports to your opensaas.config.ts
-import { config, list } from '@opensaas/stack-core'
+    const configUpdates = `import { config, list } from '@opensaas/stack-core'
 import { text } from '@opensaas/stack-core/fields'
 ${storageImport}
 import { file, image } from '@opensaas/stack-storage/fields'
 
-// Add a top-level storage config alongside db and lists:
 export default config({
   ${storageBlock}
   ${DB_BLOCK},
   lists: {
-    // Use file()/image() fields, referencing the storage key by name:
     ${listDeclarations.join('\n    ')}
   },
-})${avatarNote}`
+})`
 
     const nextSteps = [
       `Install dependencies: \`pnpm add @opensaas/stack-storage${extraDependency ? ` ${extraDependency}` : ''}\``,
-      'Merge the storage config and fields into your `opensaas.config.ts`',
+      'Merge the top-level `storage` config and the `file()`/`image()` fields into your `opensaas.config.ts`; each field names its storage key',
+      associations.includes('User avatars')
+        ? "The User list comes from `authPlugin`, so add its avatar with `authPlugin({ extendUserList: { fields: { avatar: image({ storage: 'uploads' }) } } })` rather than in `lists`"
+        : null,
       Object.keys(envVars).length > 0 ? 'Add environment variables to your `.env` file' : null,
       ...DB_STEPS,
       'Upload files through the admin UI — the image/file fields render an upload widget automatically',
@@ -1112,26 +1050,21 @@ Storage provider: ${provider}
       ? { OLLAMA_BASE_URL: 'http://localhost:11434' }
       : { OPENAI_API_KEY: '<your-openai-api-key>' }
 
-    const configUpdates = `// Add these imports to your opensaas.config.ts
-import { config, list } from '@opensaas/stack-core'
+    const configUpdates = `import { config, list } from '@opensaas/stack-core'
 import { text } from '@opensaas/stack-core/fields'
 ${ragImports}
 import { searchable } from '@opensaas/stack-rag/fields'
 
-// Add the RAG plugin alongside your other plugins:
 export default config({
   plugins: [
     ragPlugin({
       ${providerBlock}
     }),
-    // ...your other plugins
   ],
   ${DB_BLOCK},
   lists: {
     ${targetList}: list({
       fields: {
-        // Wrap the fields you want indexed with searchable() —
-        // embeddings update automatically when the content changes.
         ${searchFields.includes('Title') ? `title: searchable(text({ validation: { isRequired: true } })),` : ''}
         ${
           searchFields.includes('Content/body')
@@ -1140,7 +1073,6 @@ export default config({
         ),`
             : ''
         }
-        // ...your other fields
       },
     }),
   },
@@ -1151,7 +1083,7 @@ export default config({
       useOllama
         ? 'Install and start Ollama, then pull the embedding model: `ollama pull nomic-embed-text`'
         : 'Set OPENAI_API_KEY in your `.env` file',
-      'Merge the plugin and searchable() fields into your `opensaas.config.ts`',
+      'Merge `ragPlugin` into your existing `plugins` and wrap the fields you want indexed with `searchable()`; embeddings update when the content changes',
       ...DB_STEPS,
       `Query with the RAG runtime — see the ${useOllama ? 'rag-ollama-demo' : 'rag-openai-chatbot'} example for a full search API route`,
     ]
