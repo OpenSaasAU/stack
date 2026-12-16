@@ -7,6 +7,7 @@ import {
   loadPatterns,
   readGraph,
   runPatterns,
+  type LoadedPattern,
   type PatternReport,
 } from '../graph/pattern.js'
 import type { Graph } from '../graph/index-repo.js'
@@ -20,6 +21,7 @@ import {
   postPublishPayload,
 } from '../graph/publish.js'
 import { readRulesFile } from '../graph/rules-file.js'
+import { formatNewViolations, newViolations } from '../graph/diff.js'
 
 class GraphCommandError extends Error {}
 
@@ -61,20 +63,52 @@ export async function graphRunCommand(graphFile: string, patternsPath: string): 
   return reports.every((r) => r.violations.length === 0)
 }
 
-async function runPatternFiles(
-  graphFile: string,
+/** Options for {@link graphDiffCommand}. */
+export interface GraphDiffOptions {
+  out?: string
+}
+
+/**
+ * `opensaas graph diff <base> <head> <patterns>`: run one set of patterns over
+ * two graphs and print, as markdown, only the violations the head adds.
+ */
+export async function graphDiffCommand(
+  baseFile: string,
+  headFile: string,
   patternsPath: string,
-): Promise<{ graph: Graph; reports: PatternReport[] }> {
+  options: GraphDiffOptions = {},
+): Promise<void> {
+  const patterns = await loadPatternModules(patternsPath)
+  const base = runPatterns(readGraphFile(baseFile), patterns)
+  const head = runPatterns(readGraphFile(headFile), patterns)
+  const output = formatNewViolations(newViolations(base, head))
+  if (options.out) writeFileSync(options.out, output)
+  else process.stdout.write(output)
+}
+
+function readGraphFile(graphFile: string): Graph {
   if (!existsSync(graphFile)) throw new GraphCommandError(`No such graph file: ${graphFile}`)
+  return readGraph(graphFile)
+}
+
+async function loadPatternModules(patternsPath: string): Promise<LoadedPattern[]> {
   if (!existsSync(patternsPath)) {
     throw new GraphCommandError(`No such patterns path: ${patternsPath}`)
   }
-  const graph = readGraph(graphFile)
   const { patterns, skipped } = await loadPatterns(patternsPath)
   for (const file of skipped) {
     process.stderr.write(`skipped ${file}: exports no name and query\n`)
   }
   if (patterns.length === 0) throw new GraphCommandError(`No patterns found in ${patternsPath}`)
+  return patterns
+}
+
+async function runPatternFiles(
+  graphFile: string,
+  patternsPath: string,
+): Promise<{ graph: Graph; reports: PatternReport[] }> {
+  const graph = readGraphFile(graphFile)
+  const patterns = await loadPatternModules(patternsPath)
   return { graph, reports: runPatterns(graph, patterns) }
 }
 
@@ -236,6 +270,26 @@ export function createGraphCommand(): Command {
         if (!(await graphRunCommand(graphFile, patternsPath))) process.exitCode = 1
       })
     })
+
+  graph
+    .command('diff')
+    .description(
+      'Run pattern modules over a base and a head graph and print, as markdown, the violations only the head has. Violations do not fail it',
+    )
+    .argument('<base>', 'The graph of the base commit, written by `opensaas graph index`')
+    .argument('<head>', 'The graph of the head commit')
+    .argument('<patterns>', 'A pattern module, or a directory of them')
+    .option('--out <file>', 'Write the markdown to this file instead of stdout')
+    .action(
+      async (
+        baseFile: string,
+        headFile: string,
+        patternsPath: string,
+        options: GraphDiffOptions,
+      ) => {
+        await reportFailure(() => graphDiffCommand(baseFile, headFile, patternsPath, options))
+      },
+    )
 
   graph
     .command('publish')
