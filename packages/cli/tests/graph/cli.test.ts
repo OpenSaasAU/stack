@@ -79,6 +79,61 @@ describe('opensaas graph index', { timeout: 30_000 }, () => {
   })
 })
 
+describe('opensaas graph diff', { timeout: 30_000 }, () => {
+  const baseRepo = path.join(scratch, 'base-repo')
+  const baseGraph = path.join(scratch, 'base.json')
+
+  beforeAll(() => {
+    fs.cpSync(repo, baseRepo, { recursive: true })
+    const main = path.join(baseRepo, 'apps', 'web', 'src', 'main.ts')
+    fs.writeFileSync(
+      main,
+      fs
+        .readFileSync(main, 'utf-8')
+        .replace("import { format } from '@demo/kit'\n", '')
+        .replace('[format, ', '['),
+    )
+    expect(opensaas(['index', '.', '--out', baseGraph], baseRepo).status).toBe(0)
+  })
+
+  test('prints only the violation the head adds, and exits 0', () => {
+    const result = opensaas(['diff', baseGraph, path.join(scratch, 'first.json'), patterns])
+    expect(result.status).toBe(0)
+    expect(result.stdout).toBe(
+      [
+        '<!-- opensaas-graph-diff -->',
+        '### Pattern check: 1 new violation',
+        '',
+        'Violations already on the base branch are not listed.',
+        '',
+        '#### `client-builtins`',
+        '',
+        'A client module reaches no Node builtin',
+        '',
+        '- `apps/web/src/main.ts`: reaches builtin node:fs',
+        '  - → `libs/kit/src/index.ts`',
+        '  - → `libs/kit/src/format.ts`',
+        '  - → `node:fs`',
+        '',
+      ].join('\n'),
+    )
+  })
+
+  test('says there are none when the head only keeps what the base has', () => {
+    const out = path.join(scratch, 'diff.md')
+    const head = path.join(scratch, 'first.json')
+    const result = opensaas(['diff', head, head, patterns, '--out', out])
+    expect(result.status).toBe(0)
+    expect(fs.readFileSync(out, 'utf-8')).toContain('This change adds no pattern violations.')
+  })
+
+  test('refuses a missing base graph', () => {
+    const result = opensaas(['diff', path.join(scratch, 'nope.json'), baseGraph, patterns])
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('No such graph file')
+  })
+})
+
 describe('opensaas graph run', { timeout: 30_000 }, () => {
   let result: ReturnType<typeof spawnSync>
 

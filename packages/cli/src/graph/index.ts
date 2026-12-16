@@ -19,6 +19,8 @@ export type {
   PatternResult,
   Violation,
 } from './pattern.js'
+export { NEW_VIOLATIONS_MARKER, formatNewViolations, newViolations } from './diff.js'
+export type { NewViolations } from './diff.js'
 export {
   buildPublishPayload,
   DEFAULT_HUB_THRESHOLD,

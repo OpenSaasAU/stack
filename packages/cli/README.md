@@ -264,6 +264,24 @@ counts):
 return { exemplars, violations, guards: [{ packageScope: '@sentry' }] }
 ```
 
+### `opensaas graph diff`
+
+Run one set of pattern modules over a base graph and a head graph, and print as
+markdown only the violations the head adds, ready to post as a pull request
+comment. Violations do not fail it.
+
+```bash
+opensaas graph index . --out head.json
+git checkout --detach "$BASE_SHA"
+opensaas graph index . --out base.json
+opensaas graph diff base.json head.json patterns --out comment.md
+```
+
+Use the head's patterns for both graphs, so a pattern the change adds or edits
+reports only what the change itself breaks. A violation is new when no violation
+of the same pattern on the base has the same file and reason. The first line is
+`<!-- opensaas-graph-diff -->`, so a workflow can find and update its own comment.
+
 ### `opensaas graph publish`
 
 Run pattern modules over a graph written by `opensaas graph index`, and POST the
