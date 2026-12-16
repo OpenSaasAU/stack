@@ -1,5 +1,19 @@
 # create-opensaas-app
 
+## 0.4.0-alpha.18
+
+### Patch Changes
+
+- [#2810](https://github.com/OpenSaasAU/stack/pull/2810) [`9c98a63`](https://github.com/OpenSaasAU/stack/commit/9c98a63d9ac2d5e4a944681a7382e19c40d9d57c) Thanks [@borisno2](https://github.com/borisno2)! - Add `opensaas graph diff <base> <head> <patterns>`, which runs one set of patterns over two graphs and prints, as markdown for a pull request comment, only the violations the head adds. Violations do not fail it.
+
+  ```bash
+  opensaas graph index . --out head.json
+  git checkout --detach "$BASE_SHA" && opensaas graph index . --out base.json
+  opensaas graph diff base.json head.json patterns/ --out comment.md
+  ```
+
+  The first line is `<!-- opensaas-graph-diff -->`, so a workflow can find and update its own comment. A violation counts as new when no violation of the same pattern on the base has the same file and reason.
+
 ## 0.4.0-alpha.17
 
 ### Patch Changes
