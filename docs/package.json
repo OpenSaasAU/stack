@@ -37,7 +37,7 @@
     "@types/react-dom": "^19.3.0",
     "@typescript/native": "npm:typescript@^7.0.2",
     "eslint": "^9.39.5",
-    "eslint-config-next": "^16.4.6",
+    "eslint-config-next": "^16.5.1",
     "prettier": "^3.9.9",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
