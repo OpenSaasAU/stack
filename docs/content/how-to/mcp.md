@@ -219,6 +219,8 @@ lists: {
 
 A custom or plugin tool can also declare an `outputSchema`, a Zod schema or a JSON Schema object whose root is `type: 'object'`. It is listed in `tools/list`, and the handler's result is returned as `structuredContent` next to the JSON text block. A Zod schema is checked against the handler's result before it is returned, and a result that fails is answered as a tool error. A JSON Schema is advertised but not checked at runtime. A schema that cannot be converted or does not describe an object is ignored with a logged error, and the tool stays text-only. Generated `list_<list>_<operation>` tools declare no `outputSchema`.
 
+A custom tool's handler receives the engine context, which has no `transaction`. A tool that must make several writes succeed or fail together is a procedure exposed over MCP (next section), not a custom tool.
+
 ### 5. Expose Procedures as Tools
 
 A [procedure](/docs/reference/core) is an action defined once, with typed input

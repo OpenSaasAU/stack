@@ -3551,6 +3551,11 @@ export type McpCustomTool = {
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   outputSchema?: any
+  /**
+   * Runs with the engine context, which has no `transaction`. Writes that must
+   * succeed or fail together belong in a Procedure exposed with
+   * `expose: ['mcp']` and passed to `createMcpHandlers`.
+   */
   handler: (args: {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     input: any
