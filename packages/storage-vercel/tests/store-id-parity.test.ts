@@ -1,6 +1,5 @@
 import { createServer } from 'node:http'
 import type { Server } from 'node:http'
-import type { AddressInfo } from 'node:net'
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { head } from '@vercel/blob'
 import { VercelBlobStorageProvider } from '../src/index.js'
@@ -21,12 +20,16 @@ describe('store id derivation parity with @vercel/blob', () => {
     })
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
     previousApiUrl = process.env.VERCEL_BLOB_API_URL
-    process.env.VERCEL_BLOB_API_URL = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+    const address = server.address()
+    if (address === null || typeof address === 'string')
+      throw new Error('server did not bind a port')
+    process.env.VERCEL_BLOB_API_URL = `http://127.0.0.1:${address.port}`
   })
 
   afterAll(async () => {
     if (previousApiUrl === undefined) delete process.env.VERCEL_BLOB_API_URL
     else process.env.VERCEL_BLOB_API_URL = previousApiUrl
+    server.closeAllConnections()
     await new Promise((resolve) => server.close(resolve))
   })
 
