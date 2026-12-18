@@ -1,5 +1,13 @@
 # create-opensaas-app
 
+## 0.4.0-alpha.19
+
+### Patch Changes
+
+- [#2816](https://github.com/OpenSaasAU/stack/pull/2816) [`8fab29b`](https://github.com/OpenSaasAU/stack/commit/8fab29b54390c7d7feb55fc8995aea8ff7f6d705) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
+- [#2794](https://github.com/OpenSaasAU/stack/pull/2794) [`c0f98a3`](https://github.com/OpenSaasAU/stack/commit/c0f98a3a10026b2970abee79074cec7230f535f3) Thanks [@dependabot](https://github.com/apps/dependabot)! - Scaffold projects on the `prisma` CLI 8.0.0-rc.43.
+
 ## 0.4.0-alpha.18
 
 ### Patch Changes

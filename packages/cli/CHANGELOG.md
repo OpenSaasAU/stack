@@ -1,5 +1,13 @@
 # @opensaas/stack-cli
 
+## 0.44.0-alpha.21
+
+### Patch Changes
+
+- [#2794](https://github.com/OpenSaasAU/stack/pull/2794) [`c0f98a3`](https://github.com/OpenSaasAU/stack/commit/c0f98a3a10026b2970abee79074cec7230f535f3) Thanks [@dependabot](https://github.com/apps/dependabot)! - Upgrade the `prisma` CLI to 8.0.0-rc.43
+- Updated dependencies [[`8fab29b`](https://github.com/OpenSaasAU/stack/commit/8fab29b54390c7d7feb55fc8995aea8ff7f6d705)]:
+  - @opensaas/stack-core@0.44.0-alpha.21
+
 ## 0.44.0-alpha.20
 
 ### Minor Changes

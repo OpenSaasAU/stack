@@ -1,5 +1,11 @@
 # @opensaas/stack-ui
 
+## 0.44.0-alpha.21
+
+### Patch Changes
+
+- [#2825](https://github.com/OpenSaasAU/stack/pull/2825) [`776ac1c`](https://github.com/OpenSaasAU/stack/commit/776ac1c58fda0afbc84507442582c82e028fa806) Thanks [@dependabot](https://github.com/apps/dependabot)! - Move `@radix-ui/react-dialog` to 1.3.4 and `@radix-ui/react-select` to 2.4.4 alongside `@radix-ui/react-popover` 1.3.4, so all three share one focus and dismiss stack and a date or picker popover inside a drawer stays clickable and focusable.
+
 ## 0.44.0-alpha.20
 
 No changes in this release.
