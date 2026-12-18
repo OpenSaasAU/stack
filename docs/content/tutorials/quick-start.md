@@ -62,7 +62,7 @@ cd my-app
 
 ```bash
 pnpm add @opensaas/stack-core @opensaas/stack-ui @prisma/orm-postgres@8.0.0-rc.28
-pnpm add -D @opensaas/stack-cli prisma@8.0.0-rc.40
+pnpm add -D @opensaas/stack-cli prisma@8.0.0-rc.43
 ```
 
 #### 3. Create Your Config
