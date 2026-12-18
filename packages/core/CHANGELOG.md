@@ -1,5 +1,11 @@
 # @opensaas/stack-core
 
+## 0.44.0-alpha.21
+
+### Patch Changes
+
+- [#2816](https://github.com/OpenSaasAU/stack/pull/2816) [`8fab29b`](https://github.com/OpenSaasAU/stack/commit/8fab29b54390c7d7feb55fc8995aea8ff7f6d705) Thanks [@borisno2](https://github.com/borisno2)! - Document that MCP `customTools` handlers have no `transaction`; writes that must succeed together belong in a Procedure exposed with `expose: ['mcp']`.
+
 ## 0.44.0-alpha.20
 
 No changes in this release.
