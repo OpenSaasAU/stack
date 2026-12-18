@@ -24,7 +24,7 @@
     "@vercel/analytics": "^2.0.1",
     "clipboard-copy": "^4.0.1",
     "lucide-react": "^1.91.0",
-    "next": "^16.4.6",
+    "next": "^16.5.1",
     "openai": "^7.53.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

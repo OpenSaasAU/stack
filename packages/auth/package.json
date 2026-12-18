@@ -104,7 +104,7 @@
     "@vitest/coverage-v8": "5.1.2",
     "@vitest/ui": "5.1.2",
     "better-auth": "^1.7.30",
-    "next": "^16.4.6",
+    "next": "^16.5.1",
     "pg": "^8.23.1",
     "prisma": "8.0.0-rc.40",
     "react": "^19.3.1",

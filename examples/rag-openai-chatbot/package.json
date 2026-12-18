@@ -26,7 +26,7 @@
     "@prisma/orm-postgres": "8.0.0-rc.28",
     "@prisma/orm-target-postgres": "8.0.0-rc.28",
     "ai": "^7.1.5",
-    "next": "^16.4.6",
+    "next": "^16.5.1",
     "openai": "^7.53.0",
     "pg": "^8.23.1",
     "react": "^19.3.1",
