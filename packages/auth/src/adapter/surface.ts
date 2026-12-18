@@ -1,12 +1,12 @@
 import type {
   AnyExpression,
-  CodecRef,
   Expression,
   OrderByItem,
   RawSqlBuilder,
   ScopeField,
   SqlOrmPlan,
 } from '@prisma/orm-family-sql/relational-core'
+import type { CodecRef } from '@prisma/orm-framework/components/codec'
 import type { UnsafeSurface } from '@opensaas/stack-core/unsafe'
 
 /**
@@ -66,9 +66,9 @@ export interface AuthCollection {
   first(): Promise<AuthRow | null>
   aggregate(fn: (aggregate: AuthAggregateBuilder) => { n: number }): Promise<{ n: number }>
   create(data: AuthRow): Promise<AuthRow>
-  update(data: AuthRow): Promise<AuthRow | null>
+  updateFirst(data: AuthRow): Promise<AuthRow | null>
   updateAndCount(data: AuthRow): Promise<number>
-  delete(): Promise<AuthRow | null>
+  deleteFirst(): Promise<AuthRow | null>
   deleteAndCount(): Promise<number>
 }
 

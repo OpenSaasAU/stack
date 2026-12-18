@@ -9,7 +9,8 @@ import type {
   DBAdapter,
 } from 'better-auth/adapters'
 import type { BetterAuthOptions } from 'better-auth'
-import type { CodecRef, Expression, ScopeField } from '@prisma/orm-family-sql/relational-core'
+import type { Expression, ScopeField } from '@prisma/orm-family-sql/relational-core'
+import type { CodecRef } from '@prisma/orm-framework/components/codec'
 import { listIdColumn } from '@opensaas/stack-core'
 import type { OpenSaasConfig } from '@opensaas/stack-core'
 import type { UnsafeSurface } from '@opensaas/stack-core/unsafe'
@@ -395,7 +396,7 @@ export function opensaasAuthAdapter(
                 `update on "${model}" expects an object of column values, got ${typeof update}.`,
               )
             }
-            const updated = await narrow(model, where).update(inward(model, update))
+            const updated = await narrow(model, where).updateFirst(inward(model, update))
             return asAdapterResult(outward(model, updated))
           },
 
@@ -405,7 +406,7 @@ export function opensaasAuthAdapter(
 
           async delete({ model, where }) {
             requirePredicate('delete', model, where)
-            await narrow(model, where).delete()
+            await narrow(model, where).deleteFirst()
           },
 
           async deleteMany({ model, where }) {

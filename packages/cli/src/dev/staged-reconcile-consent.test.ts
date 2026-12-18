@@ -9,8 +9,8 @@ import { runPrismaCli } from '../generator/index.js'
 import { planDatabaseUpdate } from './staged-reconcile.js'
 
 const resultLine = JSON.stringify({
-  kind: 'result',
-  envelope: { result: { accessChanges: [], plan: { operations: [] } } },
+  ok: true,
+  result: { accessChanges: [], operations: [] },
 })
 
 describe('replaying a plan with consent', () => {

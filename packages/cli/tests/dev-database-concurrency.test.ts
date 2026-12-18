@@ -58,14 +58,14 @@ async function cycle(tag, result) {
       return result.failures.push(\`\${tag}: read back "\${joined.notes[0].title}"\`)
     }
 
-    await notes().where({ id: note.id }).update({ title: \`edited \${tag}\` })
+    await notes().where({ id: note.id }).updateFirst({ title: \`edited \${tag}\` })
     const edited = await authors().where({ id: author.id }).include('notes').first()
     if (edited?.notes[0]?.title !== \`edited \${tag}\`) {
       return result.failures.push(\`\${tag}: the edit read back as "\${edited?.notes[0]?.title}"\`)
     }
 
-    await notes().where({ id: note.id }).delete()
-    await authors().where({ id: author.id }).delete()
+    await notes().where({ id: note.id }).deleteFirst()
+    await authors().where({ id: author.id }).deleteFirst()
     const gone = await authors().where({ id: author.id }).include('notes').first()
     if (gone !== null) return result.failures.push(\`\${tag}: the deleted author is still readable\`)
 

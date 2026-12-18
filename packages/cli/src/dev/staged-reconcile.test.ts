@@ -311,14 +311,14 @@ describe('refs after an applied reconcile', () => {
 
 describe('reading a plan out of the CLI envelope', () => {
   const envelope = (result: object): string =>
-    JSON.stringify({ kind: 'result', envelope: { result } })
+    JSON.stringify({ formatVersion: 1, ok: true, commandId: 'db.update', exitCode: 0, result })
 
-  it('counts an access change as destructive and carries its --allow text', () => {
+  it('counts an access change as destructive and carries its --allow argument', () => {
     const plan = readPlan(
       envelope({
         dataLoss: [],
-        accessChanges: [{ text: 'Post', answered: false }],
-        plan: { operations: [{ label: 'open Post', operationClass: 'additive' }] },
+        accessChanges: [{ argument: 'Post', answered: false }],
+        operations: [{ label: 'open Post', operationClass: 'additive' }],
       }),
     )
     expect(plan?.accessChanges).toEqual(['Post'])
@@ -326,20 +326,36 @@ describe('reading a plan out of the CLI envelope', () => {
   })
 
   it('changes the plan id when an access change is added', () => {
-    const base = { dataLoss: [], plan: { operations: [] } }
+    const base = { dataLoss: [], operations: [] }
     const without = readPlan(envelope({ ...base, accessChanges: [] }))
-    const withChange = readPlan(envelope({ ...base, accessChanges: [{ text: 'Post' }] }))
+    const withChange = readPlan(envelope({ ...base, accessChanges: [{ argument: 'Post' }] }))
     expect(planId(withChange!)).not.toBe(planId(without!))
   })
 
+  it('reads the previewed statements of a planned run', () => {
+    const plan = readPlan(
+      envelope({
+        mode: 'plan',
+        accessChanges: [],
+        operations: [],
+        preview: { statements: [{ body: 'CREATE TABLE "Post" ()', language: 'sql' }] },
+      }),
+    )
+    expect(plan?.statements).toEqual(['CREATE TABLE "Post" ()'])
+  })
+
   it('reads an apply result, which carries no accessChanges', () => {
-    const plan = readPlan(envelope({ mode: 'apply', plan: { operations: [] } }))
+    const plan = readPlan(envelope({ mode: 'apply', operations: [] }))
     expect(plan?.accessChanges).toEqual([])
   })
 
-  it('rejects a dry-run envelope that leaves accessChanges out', () => {
+  it('rejects a planned envelope that leaves accessChanges out', () => {
+    expect(readPlan(envelope({ mode: 'plan', dataLoss: [], operations: [] }))).toBeUndefined()
+  })
+
+  it('reads nothing from a failed run', () => {
     expect(
-      readPlan(envelope({ mode: 'dry-run', dataLoss: [], plan: { operations: [] } })),
+      readPlan(JSON.stringify({ formatVersion: 1, ok: false, error: { code: 'X' } })),
     ).toBeUndefined()
   })
 })

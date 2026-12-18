@@ -153,8 +153,8 @@ function recordingCollections(reached: string[]): AccessContext['ormHandle'] {
           all: async () => [],
           aggregate: async () => ({}),
           create: async () => ({ id: 'a1' }),
-          update: async () => ({ id: 'a1' }),
-          delete: async () => null,
+          updateFirst: async () => ({ id: 'a1' }),
+          deleteFirst: async () => null,
         }
         return collection
       },
@@ -725,8 +725,8 @@ describe('ragPlugin', () => {
         all: async () => [],
         aggregate: async () => ({}),
         create: async () => ({ id: 'a1' }),
-        update: async () => ({ id: 'a1' }),
-        delete: async () => null,
+        updateFirst: async () => ({ id: 'a1' }),
+        deleteFirst: async () => null,
       }
       const ormHandle: AccessContext['ormHandle'] = { Article: article }
 

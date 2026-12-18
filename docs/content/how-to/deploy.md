@@ -413,19 +413,22 @@ To apply migrations automatically on every Vercel deploy, add `prisma db migrate
 
 Ensure **`DIRECT_DATABASE_URL`** is set in your Vercel environment variables so the build-time migration uses the direct connection.
 
-### Upgrading from Prisma 8.0.0-rc.25 or earlier
+### Upgrading to Prisma 8.0.0-rc.29
 
-Prisma 8.0.0-rc.26 changed how contract hashes are computed, so a database migrated by an earlier release still carries a signature with the old hash. Before upgrading, deploy every pending migration with the release you are on. Then, in the first deploy on the new release, sign each existing database once before migrating:
+Before upgrading, deploy every pending migration with the release you are on. A database last deployed with Prisma 8.0.0-rc.25 or earlier needs one deploy with a stack release on Prisma 8.0.0-rc.26 to rc.28 first, because the guard those releases documented for it matches nothing under rc.29. If your deploy script still has that guard (it matches `"situation":"releaseCandidateSchema"`), delete it once every database has had that deploy.
+
+A project with no extension pack, which means no `ragPlugin` and no `db.extensions`, deploys as usual. With pgvector, the pack's contract space has a new hash in rc.29, so the first deploy on the new release signs each database that existed before, once:
 
 ```bash
 verify=$(prisma db verify --signature-only --json || true)
 case "$verify" in
-  *'"situation":"releaseCandidateSchema"'*) prisma db sign --no-advance-ref ;;
+  *'"code":"CONTRACT.SIGNATURE_MISSING"'*) ;;
+  *) prisma db sign --no-advance-ref ;;
 esac
 prisma db migrate
 ```
 
-`db sign` changes no table: it checks the schema against the contract and writes the new hash. The guard signs only a database an earlier release signed. A database whose change policy permits only migrations needs `prisma db sign --no-advance-ref --force`. See Prisma's [rc.25 → rc.26 upgrade guide](https://github.com/prisma/orm/blob/v8.0.0-rc.28/skills/prisma-8/upgrading/app/upgrades/8.0.0-rc.25-to-8.0.0-rc.26/instructions.md).
+`db sign` changes no table: it checks the schema against the contract and writes the new hash. The guard skips a database that was never signed, such as one the deploy creates. A database whose change policy permits only migrations needs `prisma db sign --no-advance-ref --force`. Once every database has been deployed, `prisma db verify --signature-only` passes and the guard can go. See Prisma's [rc.28 → rc.29 upgrade guide](https://github.com/prisma/orm/blob/v8.0.0-rc.29/skills/prisma-8/upgrading/app/upgrades/8.0.0-rc.28-to-8.0.0-rc.29/instructions.md).
 
 **Alternative — apply migrations manually before deploying:**
 

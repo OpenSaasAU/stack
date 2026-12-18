@@ -1,7 +1,5 @@
 import type { RuntimeScope, SqlOrmPlan } from '@prisma/orm-family-sql/relational-core'
-import { codecRefForStorageColumn } from '@prisma/orm-family-sql/relational-core/codec-descriptor-registry'
 import type { SqlStorage } from '@prisma/orm-postgres/family-contract/types'
-import { quoteIdentifier } from '@prisma/orm-target-postgres/target/sql-utils'
 import type { OrmRow } from '../access/types.js'
 import { DatabaseError } from '../lib/database-errors.js'
 import { withOrigin } from '../origin.js'
@@ -217,6 +215,28 @@ function soleKeyColumn(storage: SqlStorage, namespace: string, table: string): s
   return typeof column === 'string' ? column : undefined
 }
 
+function keyColumnCodecId(
+  storage: SqlStorage,
+  namespace: string,
+  table: string,
+  column: string,
+): string | undefined {
+  const entry: unknown = storage.namespaces[namespace]?.entries.table?.[table]
+  if (!isRecord(entry)) return undefined
+  const columns = entry.columns
+  if (!isRecord(columns) || !Object.hasOwn(columns, column)) return undefined
+  const definition = columns[column]
+  if (!isRecord(definition)) return undefined
+  return typeof definition.codecId === 'string' ? definition.codecId : undefined
+}
+
+function quoteIdentifier(name: string): string {
+  if (name.length === 0 || name.includes('\0')) {
+    throw new Error(`Not a usable SQL identifier: ${JSON.stringify(name)}`)
+  }
+  return `"${name.replaceAll('"', '""')}"`
+}
+
 const KEY_CASTS: Readonly<Record<string, string>> = {
   'pg/text@1': '',
   'pg/char@1': '',
@@ -323,19 +343,14 @@ export function createRowLockLane(
           `"${located.namespace}"."${located.table}" has no single-column primary key`,
         )
       }
-      const codec = codecRefForStorageColumn(
-        contract.storage,
-        located.namespace,
-        located.table,
-        column,
-      )
-      if (codec === undefined) {
+      const codecId = keyColumnCodecId(contract.storage, located.namespace, located.table, column)
+      if (codecId === undefined) {
         throw new RowLockIdentityError(
           listName,
           `the contract carries no codec for "${located.table}"."${column}"`,
         )
       }
-      return { ...located, column, codecId: codec.codecId }
+      return { ...located, column, codecId }
     },
 
     async lock(

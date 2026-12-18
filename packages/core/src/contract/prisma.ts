@@ -154,7 +154,7 @@ function pgColumn(
     case 'decimal': {
       const precision = firstNumber(type.args, 0)
       return precision === undefined
-        ? field.column(t.Decimal())
+        ? field.column(t.Decimal({ as: 'string' }))
         : field.column(numericStringColumn(precision, firstNumber(type.args, 1)))
     }
     case 'float':

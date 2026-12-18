@@ -203,13 +203,13 @@ describe('the Unsafe surface', () => {
         const postId = await post(id)
 
         recorder.clear()
-        await call(chain(model(unsafe, 'Post'), 'where', { id: postId }), 'update', {
+        await call(chain(model(unsafe, 'Post'), 'where', { id: postId }), 'updateFirst', {
           title: 'renamed',
         })
         expect(origins(recorder)).toEqual(['unsafe'])
 
         recorder.clear()
-        await call(chain(model(unsafe, 'Post'), 'where', { id: postId }), 'delete')
+        await call(chain(model(unsafe, 'Post'), 'where', { id: postId }), 'deleteFirst')
         expect(origins(recorder)).toEqual(['unsafe'])
       },
       BOOT,
@@ -269,7 +269,7 @@ describe('the Unsafe surface', () => {
         recorder.clear()
         await database.client.transaction(async (tx: UnsafeTransactionScope) => {
           const bound = createUnsafeTransactionSurface(database.client, tx)
-          await call(chain(model(bound, 'Post'), 'where', { id: postId }), 'update', {
+          await call(chain(model(bound, 'Post'), 'where', { id: postId }), 'updateFirst', {
             title: 'in-transaction',
           })
           await call(chain(model(bound, 'Post'), 'where', { id: postId }), 'first')
@@ -519,7 +519,7 @@ describe('the Unsafe surface', () => {
         recorder.clear()
 
         await database.context().transaction(async (tx) => {
-          await call(chain(model(tx.unsafe, 'Post'), 'where', { id: postId }), 'update', {
+          await call(chain(model(tx.unsafe, 'Post'), 'where', { id: postId }), 'updateFirst', {
             title: 'bound',
           })
           await call(chain(model(tx.unsafe, 'Post'), 'where', { id: postId }), 'first')

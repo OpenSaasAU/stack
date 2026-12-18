@@ -42,6 +42,7 @@ export interface PredicateAccessor {
 export interface WhereCombinators {
   and(...exprs: AnyExpression[]): AnyExpression
   or(...exprs: AnyExpression[]): AnyExpression
+  not(expr: AnyExpression): AnyExpression
   all(): AnyExpression
 }
 
@@ -63,8 +64,8 @@ function lazyImport<T>(load: () => Promise<T>): () => Promise<T> {
  * are already async.
  */
 export const whereCombinators = lazyImport(async (): Promise<WhereCombinators> => {
-  const { and, or, all } = await import('@prisma/orm-postgres/orm-client')
-  return { and, or, all }
+  const { and, or, not, all } = await import('@prisma/orm-postgres/orm-client')
+  return { and, or, not, all }
 })
 
 export function toColumnValue<T>(value: T): T | string {
@@ -156,7 +157,7 @@ export function lowerWhere(
         ops.or,
       )
     case 'not':
-      return lowerWhere(plan.node, accessor, ops).not()
+      return ops.not(lowerWhere(plan.node, accessor, ops))
     case 'scalar': {
       const member = memberOf(accessor, plan.listName, plan.column)
       return combine(
