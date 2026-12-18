@@ -19,18 +19,20 @@ describe('whereCombinators', () => {
 
     const and = vi.fn()
     const or = vi.fn()
+    const not = vi.fn()
     const all = vi.fn()
     vi.doUnmock('@prisma/orm-postgres/orm-client')
-    vi.doMock('@prisma/orm-postgres/orm-client', () => ({ and, or, all }))
+    vi.doMock('@prisma/orm-postgres/orm-client', () => ({ and, or, not, all }))
 
-    await expect(whereCombinators()).resolves.toEqual({ and, or, all })
+    await expect(whereCombinators()).resolves.toEqual({ and, or, not, all })
   })
 
   it('caches a successful import — one import call across repeated callers', async () => {
     const and = vi.fn()
     const or = vi.fn()
+    const not = vi.fn()
     const all = vi.fn()
-    const factory = vi.fn(() => ({ and, or, all }))
+    const factory = vi.fn(() => ({ and, or, not, all }))
     vi.doMock('@prisma/orm-postgres/orm-client', factory)
     vi.resetModules()
     const { whereCombinators } = await import('./lower.js')

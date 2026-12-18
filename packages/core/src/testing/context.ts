@@ -226,9 +226,29 @@ async function seedContractSpaces(
   migrationsDir: string,
   extensions: readonly ExtensionControlDescriptor[],
 ): Promise<void> {
-  if (extensions.length === 0) return
-  const { runContractSpaceSeedPhase } = await import('@prisma/orm-toolchain/cli/control-api')
-  await runContractSpaceSeedPhase({ migrationsDir, extensions })
+  const spaces = extensions
+    .flatMap((extension) =>
+      extension.contractSpace === undefined
+        ? []
+        : [{ spaceId: extension.id, contractSpace: extension.contractSpace }],
+    )
+    .sort((a, b) => (a.spaceId < b.spaceId ? -1 : a.spaceId > b.spaceId ? 1 : 0))
+  if (spaces.length === 0) return
+  const { emitContractSpaceArtifacts, spaceMigrationDirectory } =
+    await import('@prisma/orm-toolchain/migration-tools/spaces')
+  const { materialiseExtensionMigrationPackageIfMissing } =
+    await import('@prisma/orm-toolchain/migration-tools/io')
+  for (const { spaceId, contractSpace } of spaces) {
+    await emitContractSpaceArtifacts(migrationsDir, spaceId, {
+      contract: contractSpace.contractJson,
+      contractDts: 'export {}\n',
+      headRef: { hash: contractSpace.headRef.hash, invariants: contractSpace.headRef.invariants },
+    })
+    const spaceDir = spaceMigrationDirectory(migrationsDir, spaceId)
+    for (const migration of contractSpace.migrations) {
+      await materialiseExtensionMigrationPackageIfMissing(spaceDir, migration)
+    }
+  }
 }
 
 /**

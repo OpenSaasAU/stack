@@ -207,8 +207,8 @@ describe('calendarDay field (YYYY-MM-DD string end-to-end)', () => {
         where: vi.fn(() => event),
         first: vi.fn(),
         create: vi.fn(),
-        update: vi.fn(),
-        delete: vi.fn(),
+        updateFirst: vi.fn(),
+        deleteFirst: vi.fn(),
         all: vi.fn(),
         aggregate: vi.fn(),
       }
@@ -249,7 +249,7 @@ describe('calendarDay field (YYYY-MM-DD string end-to-end)', () => {
       const config = buildConfig()
       const existing = { id: '1', startsOn: '2025-01-15' }
       mockPrisma.Event.first.mockResolvedValue(existing)
-      mockPrisma.Event.update.mockResolvedValue({ ...existing, startsOn: '2025-02-20' })
+      mockPrisma.Event.updateFirst.mockResolvedValue({ ...existing, startsOn: '2025-02-20' })
       const context = await getContext(config, mockPrisma, null)
 
       await context.db.Event.update({
@@ -257,8 +257,8 @@ describe('calendarDay field (YYYY-MM-DD string end-to-end)', () => {
         data: { startsOn: '2025-02-20' },
       })
 
-      expect(mockPrisma.Event.update).toHaveBeenCalledTimes(1)
-      const written = mockPrisma.Event.update.mock.calls[0][0]
+      expect(mockPrisma.Event.updateFirst).toHaveBeenCalledTimes(1)
+      const written = mockPrisma.Event.updateFirst.mock.calls[0][0]
       expect(written.startsOn).toBe('2025-02-20')
     })
 

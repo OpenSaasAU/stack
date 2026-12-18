@@ -39,8 +39,8 @@ export interface WriteCollection {
     build: (aggregate: AggregateAccessor) => Record<string, AggregateReduction>,
   ): Promise<Record<string, unknown>>
   create(data: Record<string, unknown>): Promise<OrmRow>
-  update(data: Record<string, unknown>): Promise<OrmRow | null>
-  delete(): Promise<OrmRow | null>
+  updateFirst(data: Record<string, unknown>): Promise<OrmRow | null>
+  deleteFirst(): Promise<OrmRow | null>
 }
 
 function isWriteCollection(value: unknown): value is WriteCollection {
@@ -50,8 +50,8 @@ function isWriteCollection(value: unknown): value is WriteCollection {
     'all',
     'aggregate',
     'create',
-    'update',
-    'delete',
+    'updateFirst',
+    'deleteFirst',
   ])
 }
 
@@ -172,7 +172,9 @@ export function updateFirst(
   ops: WhereCombinators,
   data: Record<string, unknown>,
 ): Promise<OrmRow | null> {
-  return withOrigin('engine', () => scoped(collection, scope, ops).update(toColumnValues(data)))
+  return withOrigin('engine', () =>
+    scoped(collection, scope, ops).updateFirst(toColumnValues(data)),
+  )
 }
 
 export function deleteFirst(
@@ -180,5 +182,5 @@ export function deleteFirst(
   scope: WriteScope,
   ops: WhereCombinators,
 ): Promise<OrmRow | null> {
-  return withOrigin('engine', () => scoped(collection, scope, ops).delete())
+  return withOrigin('engine', () => scoped(collection, scope, ops).deleteFirst())
 }

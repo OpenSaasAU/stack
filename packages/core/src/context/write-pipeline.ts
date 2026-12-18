@@ -640,7 +640,7 @@ export function createWriteStrategy(
  *
  * Axis 1: read the row, check `update` access, re-read under a filter result.
  * Axis 2: runs all input phases.
- * Axis 3: `collection.where(scope).update(row)`; afterOperation gets `originalItem`.
+ * Axis 3: `collection.where(scope).updateFirst(row)`; afterOperation gets `originalItem`.
  */
 export function updateWriteStrategy(
   listName: string,
@@ -667,7 +667,7 @@ export function updateWriteStrategy(
  * Axis 1: enforce singleton constraint (even under sudo), read the row, check
  * `delete` access, re-read under a filter result.
  * Axis 2: skips input phases (runs only validate/field-validate).
- * Axis 3: `collection.where(scope).delete()`; afterOperation gets `originalItem`.
+ * Axis 3: `collection.where(scope).deleteFirst()`; afterOperation gets `originalItem`.
  */
 export function deleteWriteStrategy(
   listName: string,

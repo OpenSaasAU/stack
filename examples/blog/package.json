@@ -17,10 +17,10 @@
   "dependencies": {
     "@opensaas/stack-core": "workspace:*",
     "@opensaas/stack-ui": "workspace:*",
-    "@prisma/orm-family-sql": "8.0.0-rc.28",
-    "@prisma/orm-framework": "8.0.0-rc.28",
-    "@prisma/orm-postgres": "8.0.0-rc.28",
-    "@prisma/orm-target-postgres": "8.0.0-rc.28",
+    "@prisma/orm-family-sql": "8.0.0-rc.29",
+    "@prisma/orm-framework": "8.0.0-rc.29",
+    "@prisma/orm-postgres": "8.0.0-rc.29",
+    "@prisma/orm-target-postgres": "8.0.0-rc.29",
     "next": "^16.5.1",
     "pg": "^8.23.1",
     "react": "^19.3.1",
@@ -34,7 +34,7 @@
     "@types/react-dom": "^19.3.0",
     "@typescript/native": "npm:typescript@^7.0.2",
     "dotenv": "^18.0.4",
-    "prisma": "8.0.0-rc.43",
+    "prisma": "8.0.0-rc.45",
     "tsx": "^4.23.15",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   }

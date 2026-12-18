@@ -41,66 +41,55 @@ const operationSchema = z.object({
   operationClass: z.string(),
 })
 
-const askedSubjectSchema = z.object({ text: z.string() })
+const askedSubjectSchema = z.object({ argument: z.string() })
 
 const resultEnvelopeSchema = z.object({
-  kind: z.literal('result'),
-  envelope: z.object({
-    result: z
-      .object({
-        mode: z.string().optional(),
-        dataLoss: z.array(askedSubjectSchema).optional(),
-        accessChanges: z.array(askedSubjectSchema).optional(),
-        plan: z
-          .object({
-            operations: z.array(operationSchema).optional(),
-            preview: z
-              .object({ statements: z.array(z.object({ text: z.string() })).optional() })
-              .optional(),
-          })
-          .optional(),
-      })
-      .refine((result) => result.mode !== 'dry-run' || result.accessChanges !== undefined, {
-        message: 'a dry-run result must report accessChanges',
-      }),
-  }),
+  ok: z.literal(true),
+  result: z
+    .object({
+      mode: z.string().optional(),
+      operations: z.array(operationSchema).optional(),
+      preview: z
+        .object({ statements: z.array(z.object({ body: z.string() })).optional() })
+        .optional(),
+      dataLoss: z.array(askedSubjectSchema).optional(),
+      accessChanges: z.array(askedSubjectSchema).optional(),
+    })
+    .refine((result) => result.mode !== 'plan' || result.accessChanges !== undefined, {
+      message: 'a planned result must report accessChanges',
+    }),
 })
 
 /**
- * The plan out of a `--json` run. The CLI streams newline-delimited progress
- * envelopes and closes with the result one, so the last parseable `result`
- * line is the answer; anything the CLI wrote to stderr is not searched, which
- * is why only stdout is read here.
+ * The plan out of a `--json` run. The CLI prints exactly one envelope on
+ * stdout, so the whole of stdout is the answer; anything the CLI wrote to
+ * stderr is not searched, which is why only stdout is read here.
  */
 export function readPlan(stdout: string): ReconcilePlan | undefined {
-  let plan: ReconcilePlan | undefined
-  for (const line of stdout.split('\n')) {
-    const trimmed = line.trim()
-    if (trimmed.length === 0 || !trimmed.startsWith('{')) continue
-    let parsed: unknown
-    try {
-      parsed = JSON.parse(trimmed)
-    } catch {
-      continue
-    }
-    const envelope = resultEnvelopeSchema.safeParse(parsed)
-    if (!envelope.success) continue
-    const { result } = envelope.data.envelope
-    const operations = result.plan?.operations ?? []
-    const dataLoss = (result.dataLoss ?? []).map((subject) => subject.text)
-    const accessChanges = (result.accessChanges ?? []).map((subject) => subject.text)
-    plan = {
-      operations,
-      statements: (result.plan?.preview?.statements ?? []).map((statement) => statement.text),
-      dataLoss,
-      accessChanges,
-      destructive:
-        dataLoss.length > 0 ||
-        accessChanges.length > 0 ||
-        operations.some((operation) => operation.operationClass === 'destructive'),
-    }
+  const trimmed = stdout.trim()
+  if (!trimmed.startsWith('{')) return undefined
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(trimmed)
+  } catch {
+    return undefined
   }
-  return plan
+  const envelope = resultEnvelopeSchema.safeParse(parsed)
+  if (!envelope.success) return undefined
+  const { result } = envelope.data
+  const operations = result.operations ?? []
+  const dataLoss = (result.dataLoss ?? []).map((subject) => subject.argument)
+  const accessChanges = (result.accessChanges ?? []).map((subject) => subject.argument)
+  return {
+    operations,
+    statements: (result.preview?.statements ?? []).map((statement) => statement.body),
+    dataLoss,
+    accessChanges,
+    destructive:
+      dataLoss.length > 0 ||
+      accessChanges.length > 0 ||
+      operations.some((operation) => operation.operationClass === 'destructive'),
+  }
 }
 
 /**

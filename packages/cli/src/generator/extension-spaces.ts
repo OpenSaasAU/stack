@@ -2,16 +2,16 @@ import * as fs from 'fs'
 import * as path from 'path'
 import { createRequire } from 'module'
 import { pathToFileURL } from 'url'
-import { runContractSpaceSeedPhase } from '@prisma/orm-toolchain/cli/control-api'
-import type { ContractSpaceSeedPhaseInputs } from '@prisma/orm-toolchain/cli/control-api'
+import type { PostgresControlClientOptions } from '@prisma/orm-postgres/control'
+import { materialiseExtensionMigrationPackageIfMissing } from '@prisma/orm-toolchain/migration-tools/io'
 import {
   APP_SPACE_ID,
-  listContractSpaceDirectories,
-  verifyContractSpaces,
+  emitContractSpaceArtifacts,
+  spaceMigrationDirectory,
 } from '@prisma/orm-toolchain/migration-tools/spaces'
 import type { ContractData } from '@opensaas/stack-core'
 
-type SeedPhaseExtensionInput = ContractSpaceSeedPhaseInputs['extensions'][number]
+type SeedPhaseExtensionInput = NonNullable<PostgresControlClientOptions['extensions']>[number]
 
 const REQUIRED_SUBPATHS = ['pack', 'control', 'runtime'] as const
 
@@ -335,10 +335,7 @@ export async function seedExtensionContractSpaces(
     packBySpaceId.set(descriptor.id, extension.name)
   }
 
-  const result = await runContractSpaceSeedPhase({
-    migrationsDir,
-    extensions: descriptors,
-  })
+  const result = await seedContractSpaces(migrationsDir, descriptors)
 
   await refuseOrphanedExtensionSpaces(
     migrationsDir,
@@ -355,27 +352,112 @@ export async function seedExtensionContractSpaces(
   }
 }
 
-const POSTGRES_SIGNATURE_TABLE = 'prisma.signatures'
+interface SeededSpaceRecord {
+  readonly spaceId: string
+  readonly action: 'updated' | 'unchanged'
+  readonly newMigrationDirs: readonly string[]
+}
+
+async function seedContractSpaces(
+  migrationsDir: string,
+  extensions: readonly SeedPhaseExtensionInput[],
+): Promise<{ readonly seeded: readonly SeededSpaceRecord[] }> {
+  const spaces = extensions
+    .flatMap((extension) =>
+      extension.contractSpace === undefined
+        ? []
+        : [{ spaceId: extension.id, contractSpace: extension.contractSpace }],
+    )
+    .sort((a, b) => (a.spaceId < b.spaceId ? -1 : a.spaceId > b.spaceId ? 1 : 0))
+
+  const seeded: SeededSpaceRecord[] = []
+  for (const { spaceId, contractSpace } of spaces) {
+    const artifacts = await emitContractSpaceArtifacts(migrationsDir, spaceId, {
+      contract: contractSpace.contractJson,
+      contractDts: placeholderContractDts(spaceId),
+      headRef: { hash: contractSpace.headRef.hash, invariants: contractSpace.headRef.invariants },
+    })
+    const spaceDir = spaceMigrationDirectory(migrationsDir, spaceId)
+    const newMigrationDirs: string[] = []
+    for (const migration of contractSpace.migrations) {
+      const { written } = await materialiseExtensionMigrationPackageIfMissing(spaceDir, migration)
+      if (written) newMigrationDirs.push(migration.dirName)
+    }
+    seeded.push({
+      spaceId,
+      action:
+        artifacts.writtenPaths.length > 0 || newMigrationDirs.length > 0 ? 'updated' : 'unchanged',
+      newMigrationDirs,
+    })
+  }
+  return { seeded }
+}
+
+function placeholderContractDts(spaceId: string): string {
+  return [
+    '/**',
+    ` * Placeholder \`.d.ts\` for extension space "${spaceId}".`,
+    ' *',
+    ' * The framework re-emits this file on every `migration plan` run',
+    ' * alongside `contract.json` and `refs/head.json`. A typed `.d.ts`',
+    ' * rendering pass for extension contracts is tracked separately;',
+    ' * until that ships, consumers should import `contract.json`',
+    ' * and pass it through the target descriptor’s `contractSerializer`.',
+    ' */',
+    'export {};',
+    '',
+  ].join('\n')
+}
+
+const SPACE_DIRECTORIES_THAT_ARE_NOT_SPACES = new Set(['refs', 'snapshots'])
+const MIGRATION_MANIFEST = 'migration.json'
+
+async function listContractSpaceDirectories(migrationsDir: string): Promise<string[]> {
+  let entries: fs.Dirent[]
+  try {
+    entries = await fs.promises.readdir(migrationsDir, { withFileTypes: true })
+  } catch (error) {
+    if (isMissing(error)) return []
+    throw error
+  }
+  const candidates = entries
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .filter((name) => !name.startsWith('.') && !SPACE_DIRECTORIES_THAT_ARE_NOT_SPACES.has(name))
+    .sort()
+  const spaces: string[] = []
+  for (const name of candidates) {
+    try {
+      await fs.promises.stat(path.join(migrationsDir, name, MIGRATION_MANIFEST))
+    } catch (error) {
+      if (isMissing(error)) {
+        spaces.push(name)
+        continue
+      }
+      throw error
+    }
+  }
+  return spaces
+}
+
+function isMissing(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT'
+}
 
 async function refuseOrphanedExtensionSpaces(
   migrationsDir: string,
   loadedSpaces: ReadonlySet<string>,
 ): Promise<void> {
-  const spaceDirsOnDisk = await listContractSpaceDirectories(migrationsDir)
-  const result = verifyContractSpaces({
-    loadedSpaces,
-    spaceDirsOnDisk,
-    headRefsBySpace: new Map(),
-    signatureRowsBySpace: new Map(),
-    signatureLocation: POSTGRES_SIGNATURE_TABLE,
-  })
-  if (result.ok) return
-
-  const orphans = result.violations.filter((violation) => violation.kind === 'orphanSpaceDir')
+  const orphans = (await listContractSpaceDirectories(migrationsDir)).filter(
+    (spaceId) => !loadedSpaces.has(spaceId),
+  )
   if (orphans.length === 0) return
 
   throw new OrphanExtensionSpaceError(
-    orphans.map((violation) => violation.spaceId),
-    orphans.map((violation) => violation.remediation),
+    orphans,
+    orphans.map(
+      (spaceId) =>
+        `Orphan contract-space directory \`${path.join('migrations', spaceId)}/\` for an extension not in extensions; remove the directory or re-add the extension.`,
+    ),
   )
 }

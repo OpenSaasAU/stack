@@ -65,7 +65,7 @@ export interface PrismaCliRun {
   /** Combined stdout and stderr; empty for an `'interactive'` run. */
   readonly output: string
   /**
-   * Stdout alone, where `--json`'s newline-delimited envelopes arrive
+   * Stdout alone, where `--json`'s one envelope arrives
    * unmixed with the CLI's commentary.
    */
   readonly stdout: string

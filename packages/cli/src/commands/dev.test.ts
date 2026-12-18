@@ -441,12 +441,10 @@ describe('devCommand', () => {
     })
 
     const destructivePlan = JSON.stringify({
-      kind: 'result',
-      envelope: {
-        result: {
-          accessChanges: [],
-          plan: { operations: [{ label: 'drop Post.title', operationClass: 'destructive' }] },
-        },
+      ok: true,
+      result: {
+        accessChanges: [],
+        operations: [{ label: 'drop Post.title', operationClass: 'destructive' }],
       },
     })
     vi.mocked(runPrismaCli).mockImplementation(async () => ({
@@ -543,13 +541,11 @@ describe('devCommand', () => {
     })
 
     const destructivePlan = JSON.stringify({
-      kind: 'result',
-      envelope: {
-        result: {
-          accessChanges: [],
-          dataLoss: [{ text: 'Post.title' }],
-          plan: { operations: [{ label: 'drop Post.title', operationClass: 'destructive' }] },
-        },
+      ok: true,
+      result: {
+        accessChanges: [],
+        dataLoss: [{ argument: 'Post.title' }],
+        operations: [{ label: 'drop Post.title', operationClass: 'destructive' }],
       },
     })
     vi.mocked(runPrismaCli).mockImplementation(async () => ({
@@ -603,15 +599,13 @@ describe('devCommand', () => {
   describe('generating from what is on disk', () => {
     const planFor = (operations: { label: string; operationClass: string }[]): string =>
       JSON.stringify({
-        kind: 'result',
-        envelope: {
-          result: {
-            accessChanges: [],
-            dataLoss: operations
-              .filter((operation) => operation.operationClass === 'destructive')
-              .map((operation) => ({ text: operation.label })),
-            plan: { operations },
-          },
+        ok: true,
+        result: {
+          accessChanges: [],
+          dataLoss: operations
+            .filter((operation) => operation.operationClass === 'destructive')
+            .map((operation) => ({ argument: operation.label })),
+          operations,
         },
       })
 
@@ -1286,14 +1280,12 @@ describe('devCommand', () => {
 
   describe('an additive mid-session change against an environment database', () => {
     const additivePlan = JSON.stringify({
-      kind: 'result',
-      envelope: {
-        result: { plan: { operations: [{ label: 'add Item.sku', operationClass: 'additive' }] } },
-      },
+      ok: true,
+      result: { operations: [{ label: 'add Item.sku', operationClass: 'additive' }] },
     })
     const emptyPlan = JSON.stringify({
-      kind: 'result',
-      envelope: { result: { plan: { operations: [] } } },
+      ok: true,
+      result: { operations: [] },
     })
 
     const runChange = async (yes: boolean): Promise<{ said: string; applies: number }> => {
@@ -1430,12 +1422,10 @@ describe('devCommand', () => {
     })
 
     const destructivePlan = JSON.stringify({
-      kind: 'result',
-      envelope: {
-        result: {
-          accessChanges: [],
-          plan: { operations: [{ label: 'drop Post.title', operationClass: 'destructive' }] },
-        },
+      ok: true,
+      result: {
+        accessChanges: [],
+        operations: [{ label: 'drop Post.title', operationClass: 'destructive' }],
       },
     })
     vi.mocked(runPrismaCli).mockImplementation(async () => ({
@@ -1498,8 +1488,8 @@ describe('devCommand', () => {
         return { exitCode: 1, signal: null, output: 'database is not reachable', stdout: '' }
       }
       const plan = JSON.stringify({
-        kind: 'result',
-        envelope: { result: { accessChanges: [], plan: { operations: [] } } },
+        ok: true,
+        result: { accessChanges: [], operations: [] },
       })
       return { exitCode: 0, signal: null, output: plan, stdout: plan }
     })
@@ -1634,8 +1624,8 @@ describe('devCommand', () => {
       })
       vi.mocked(runPrismaCli).mockImplementation(async () => {
         const plan = JSON.stringify({
-          kind: 'result',
-          envelope: { result: { accessChanges: [], plan: { operations: [] } } },
+          ok: true,
+          result: { accessChanges: [], operations: [] },
         })
         return { exitCode: 0, signal: null, output: plan, stdout: plan }
       })
@@ -1723,8 +1713,8 @@ describe('devCommand', () => {
       })
       vi.mocked(runPrismaCli).mockImplementation(async () => {
         const plan = JSON.stringify({
-          kind: 'result',
-          envelope: { result: { accessChanges: [], plan: { operations: [] } } },
+          ok: true,
+          result: { accessChanges: [], operations: [] },
         })
         return { exitCode: 0, signal: null, output: plan, stdout: plan }
       })
@@ -1882,8 +1872,8 @@ describe('devCommand', () => {
       })
       vi.mocked(runPrismaCli).mockImplementation(async () => {
         const plan = JSON.stringify({
-          kind: 'result',
-          envelope: { result: { accessChanges: [], plan: { operations: [] } } },
+          ok: true,
+          result: { accessChanges: [], operations: [] },
         })
         return { exitCode: 0, signal: null, output: plan, stdout: plan }
       })
