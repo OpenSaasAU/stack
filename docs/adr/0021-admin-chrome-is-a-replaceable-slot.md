@@ -8,14 +8,14 @@
 - **A content-only `chrome={false}` mode**: maximum freedom, but a blunt boolean that can't express "my sidebar, your layout", and it pushes the shell and scroll container onto every host.
 - **Splitting into `AdminChrome` + `AdminContent`**: architecturally cleanest, but a second public component whose props contract every future routing change must stay compatible with.
 - **A render-prop or component-type `navigation`** that receives `AdminUI`'s already-resolved `currentPath`/`navCounts`: avoids the host re-resolving them, at the cost of a function or component prop crossing a server-component boundary and a wider contract to keep stable. Rejected in favour of a plain node plus public helpers (`resolveNavCounts`, and an exported derivation of `currentPath` from route params so that rule keeps one owner).
-- **Config-level nav entries under `UIConfig`**: rejected. `UIConfig` lives in `@opensaas/stack-core`, which must not import React, so config-borne icons could only ever be name strings resolved through a second registry. Host links are also routing owned by the host application, not schema that belongs in shared config.
+- **Config-level nav entries under `UIConfig`**: rejected. `UIConfig` lives in `@opensaas/stack-core`, which has no React, so config-borne icons could only ever be name strings resolved through a second registry. Host links are also routing owned by the host application, not schema that belongs in shared config.
 
 ## Consequences
 
 - This does **not** reopen ADR-0016. The line is: chrome may be replaced wholesale at the mount site; components _inside_ the built-in chrome still may not be swapped. "Can I swap the Button inside `AdminUI`?" remains no.
 - `NavLink` joins the public API, so its props and its `data-slot="nav-link"` handle become a compatibility promise. `active` and `icon` are optional (`active` defaults to `false`, correct for links leaving the mount; an icon-less entry still reserves the icon box so labels align).
-- `navigation` and `navItems` cannot merge — the slot is a prebuilt node — so the slot wins and `navItems` is ignored with a development-only warning. Both props absent reproduces today's rendering exactly.
-- Host-owned chrome resolves its own access-scoped counts; `AdminUI` skips `resolveNavCounts` when the slot is supplied, so the queries aren't paid twice.
+- `navigation` and `navItems` cannot merge, because the slot is a prebuilt node. Both props absent reproduces today's rendering exactly.
+- Host-owned chrome resolves its own access-scoped counts, and the queries aren't paid twice.
 - The `navCount` precedent (per-list opt-in in list config) still stands for the admin's _own_ lists. That is list configuration; host links are not.
 
 ## Checked by

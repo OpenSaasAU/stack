@@ -2,7 +2,7 @@
 
 Status: accepted
 
-When an application declares a model-level index on a derived auth list and that index covers the same column as an index the stack derived from better-auth's own table definitions, the **application's declaration wins**: the derived field-level `isIndexed` is suppressed for that column and only the app's entry is emitted. This is the opposite of the rule for app-declared lists, where a `db.indexes` entry colliding with a field's `isIndexed` is a config-time error.
+When an application declares a model-level index on a derived auth list and that index covers the same column as an index the stack derived from better-auth's own table definitions, the **application's declaration wins**. This is the opposite of the rule for app-declared lists, where a `db.indexes` entry colliding with a field's `isIndexed` is a config-time error.
 
 ## Context
 
