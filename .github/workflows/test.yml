@@ -2,7 +2,7 @@ name: Test
 
 on:
   pull_request:
-    branches: [main, prisma-8]
+    branches: [main]
 
 # Cancel any in-progress run for the same PR/branch when a new push arrives.
 concurrency:

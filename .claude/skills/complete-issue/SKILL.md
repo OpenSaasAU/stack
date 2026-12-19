@@ -57,18 +57,27 @@ Make a todo list for all the tasks below and work through them one at a time, ma
   Closes #<issue-number>
   ```
 
-### 6. CI Review Cycle
+### 6. Enable auto-merge, then let CI drive the review
 
-- Get a subagent to complete a full review using the /review skill - DO NOT run /review yourself ALWAYS use a subagent with a fresh context for this step.
-- Instruct the subagent to post a comment on the PR with the review results and any requested changes.
+The review is done by the **Claude review gate** (`.github/workflows/claude-review.yml`), not by you and not by a reviewer agent. Once the `Test` workflow is green on the PR's head commit, the gate reviews the diff, posts a PR review with inline comments on the lines it flags, and sets the required `claude-review` status.
 
-### 7. Address Review Feedback
+As soon as the PR is open, enable auto-merge with a squash: `gh api -X PUT repos/OpenSaasAU/stack/pulls/<PR>/ccr/auto_merge -f merge_method=squash`, or `gh pr merge --auto --squash <PR>` where `gh pr` works. GitHub merges once `Test` and `claude-review` are both green.
 
-- If changes are requested, make them in the branch, commit, and push.
-- Resolve any relevant issues raised (bug fixes, style, correctness)
-- Re-run `pnpm format` after changes, commit, and push
+Every outcome arrives as a new PR comment or review, which wakes you if you are watching the PR:
+
+| What arrives                                | `claude-review` | What you do                                                                    |
+| ------------------------------------------- | --------------- | ------------------------------------------------------------------------------ |
+| `### ❌ CI is red on …`                     | not set         | Fix the failed jobs it lists, push                                             |
+| `## ✅ Claude review: no blocking findings` | success         | Nothing; auto-merge lands it. Act on notes only if they are cheap and in scope |
+| `## ❌ Claude review: blocking findings`    | failure         | Fix each `🔴 Blocking` comment, push; the new commit is reviewed again         |
+| `## ⚠️ Claude review: needs a human`        | error           | Stop and report to the user what it says a human must decide                   |
+
+### 7. Address review feedback
+
+- Make fixes in the branch, re-run `pnpm format`, commit and push. A push gets a new head commit, so CI and the review run again.
+- Do not argue a blocking finding in a comment to get past the gate. If you believe it is wrong, report it to the user.
 
 ### 8. Done
 
-- Confirm CI is green and review concerns are addressed
-- Report back to the user with the PR URL
+- Done means merged, or stopped on `needs_human` with the user told why.
+- Report back to the user with the PR URL.
