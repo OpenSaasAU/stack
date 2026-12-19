@@ -92,14 +92,19 @@ describe('parseRuleCoverage', () => {
     ])
   })
 
-  test('a pattern row checks by the pattern module it names', () => {
-    const { entries } = parse(['| [0004](0004-x.md) | Client graph | pattern | `client-server` |'])
+  test('a pattern row has no checks and returns the pattern it names', () => {
+    const { entries, patterns } = parse([
+      '| [0004](0004-x.md) | Client graph | pattern | `client-server` |',
+    ])
     expect(entries[0]).toEqual({
       adr: 'ADR-0004',
       rule: 'Client graph',
       class: 'pattern',
-      checks: [{ file: 'patterns/client-server.ts' }],
+      checks: [],
     })
+    expect(patterns).toEqual([
+      { adr: 'ADR-0004', line: expect.any(Number), pattern: 'client-server' },
+    ])
   })
 
   test('uncovered and not code rows have no checks, whatever their cell says', () => {

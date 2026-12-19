@@ -25,9 +25,20 @@ export interface ClassTotal {
   rules: number
 }
 
-/** A rule-coverage table read: its rows as rules-file entries, and its totals as written. */
+/** A pattern row of a rule-coverage table: its ADR, the table line it sits on and the pattern it names. */
+export interface PatternRow {
+  adr: string
+  line: number
+  pattern: string
+}
+
+/**
+ * A rule-coverage table read: its rows as rules-file entries, the pattern each pattern row names,
+ * and its totals as written.
+ */
 export interface RuleCoverage {
   entries: RulesFileEntry[]
+  patterns: PatternRow[]
   totals: ClassTotal[]
 }
 
@@ -140,19 +151,18 @@ function parseLintTestChecks(cell: string): RuleCheck[] {
   return checks
 }
 
-function checksFor(ruleClass: RuleClass, cell: string): RuleCheck[] {
-  if (ruleClass === 'lint-test') return parseLintTestChecks(cell)
-  if (ruleClass === 'pattern') {
-    const name = PATTERN_CELL.exec(cell)
-    if (name === null) {
-      throw new TableError('a pattern rule names exactly one pattern, in backticks')
-    }
-    return [{ file: `patterns/${name[1]}.ts` }]
-  }
-  return []
+function patternName(cell: string): string {
+  const name = PATTERN_CELL.exec(cell)
+  if (name === null) throw new TableError('a pattern rule names exactly one pattern, in backticks')
+  return name[1]
 }
 
-function entryFromRow(cells: readonly string[]): RulesFileEntry {
+interface ParsedRow {
+  entry: RulesFileEntry
+  pattern?: string
+}
+
+function rowFromCells(cells: readonly string[]): ParsedRow {
   const [adrCell, rule, classCell, checkedBy] = cells
   const adr = ADR_CELL.exec(adrCell)
   if (adr === null || adr[1] !== adr[2]) {
@@ -164,7 +174,12 @@ function entryFromRow(cells: readonly string[]): RulesFileEntry {
   if (!isRuleClass(classCell)) {
     throw new TableError(`the class "${classCell}" must be one of ${CLASS_ORDER.join(', ')}`)
   }
-  return { adr: `ADR-${adr[1]}`, rule, class: classCell, checks: checksFor(classCell, checkedBy) }
+  const base = { adr: `ADR-${adr[1]}`, rule, class: classCell }
+  if (classCell === 'lint-test')
+    return { entry: { ...base, checks: parseLintTestChecks(checkedBy) } }
+  if (classCell === 'pattern')
+    return { entry: { ...base, checks: [] }, pattern: patternName(checkedBy) }
+  return { entry: { ...base, checks: [] } }
 }
 
 function withLabel<T>(label: string, read: () => T): T {
@@ -179,28 +194,33 @@ function withLabel<T>(label: string, read: () => T): T {
 /**
  * Read a rule-coverage table: the rows of its "Every rule and its check" table as rules-file
  * entries, validated as a rules file is, and the rows of its "Totals by class" table as written.
- * A pattern row's check is the pattern module `patterns/<name>.ts`; an uncovered or not code row
- * has none. Throws naming `label` and the line of a malformed row.
+ * A pattern row has no checks, since `graph publish` publishes the pattern itself, and its name is
+ * returned in `patterns`; an uncovered or not code row has none either. Throws naming `label` and
+ * the line of a malformed row.
  */
 export function parseRuleCoverage(markdown: string, label: string): RuleCoverage {
   const lines = markdown.split('\n')
   return withLabel(label, () => {
     const rules = findTable(lines, RULES_HEADING, RULES_HEADER)
-    const entries = rules.rows.map(({ line, cells }) => {
-      let entry: RulesFileEntry
+    const entries: RulesFileEntry[] = []
+    const patterns: PatternRow[] = []
+    for (const { line, cells } of rules.rows) {
+      let row: ParsedRow
       try {
-        entry = entryFromRow(cells)
+        row = rowFromCells(cells)
       } catch (cause) {
         if (cause instanceof TableError) throw new TableError(`line ${line}: ${cause.message}`)
         throw cause
       }
-      return parseRulesEntries([entry], `${label}: line ${line}`)[0]
-    })
+      const [entry] = parseRulesEntries([row.entry], `${label}: line ${line}`)
+      entries.push(entry)
+      if (row.pattern !== undefined) patterns.push({ adr: entry.adr, line, pattern: row.pattern })
+    }
     const totals = findTable(lines, TOTALS_HEADING, TOTALS_HEADER).rows.map(({ cells }) => ({
       class: cells[0],
       rules: /^\d+$/.test(cells[1]) ? Number(cells[1]) : Number.NaN,
     }))
-    return { entries, totals }
+    return { entries, patterns, totals }
   })
 }
 

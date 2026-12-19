@@ -263,7 +263,7 @@ ${STALE_TOTALS}
         adr: 'ADR-0002',
         rule: 'A pattern holds it',
         class: 'pattern',
-        checks: [{ file: 'patterns/client-server.ts' }],
+        checks: [],
       },
       { adr: 'ADR-0003', rule: 'Nothing holds it', class: 'uncovered', checks: [] },
     ])
@@ -317,6 +317,20 @@ ${STALE_TOTALS}
     fs.writeFileSync(table, original)
     expect(checked.status).toBe(1)
     expect(checked.stderr).toContain('ADR-0001: src/gone.test.ts')
+  })
+
+  test('refuses a pattern row whose pattern has no module, naming the row, and writes nothing', () => {
+    const original = fs.readFileSync(table, 'utf-8')
+    const before = fs.readFileSync(rules, 'utf-8')
+    fs.writeFileSync(table, original.replace('`client-server`', '`unbuilt`'))
+    const written = rulesCommand('--write', 'docs/adr/rules.json')
+    const checked = rulesCommand('--check', 'docs/adr/rules.json')
+    fs.writeFileSync(table, original)
+    for (const result of [written, checked]) {
+      expect(result.status).toBe(1)
+      expect(result.stderr).toMatch(/line \d+ \(ADR-0002\): patterns\/unbuilt\.ts/)
+    }
+    expect(fs.readFileSync(rules, 'utf-8')).toBe(before)
   })
 
   test('refuses a malformed row, naming its line, and writes nothing', () => {

@@ -49,5 +49,5 @@ export {
   rewriteTotals,
   sameTotals,
 } from './rules-table.js'
-export type { ClassTotal, RuleCoverage } from './rules-table.js'
+export type { ClassTotal, PatternRow, RuleCoverage } from './rules-table.js'
 export type { RuleCheck, RuleClass, RulesFileEntry } from './rules-file.js'

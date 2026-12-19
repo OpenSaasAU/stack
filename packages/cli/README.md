@@ -405,12 +405,14 @@ checks by class:
 | `lint-test`             | `` `path/a.test.ts`, `scripts/check-x.mjs` ``          | `{ "file": … }` for each                                                         |
 | `lint-test`             | ``ESLint `local/no-comments` ``                        | `{ "eslint": "local/no-comments" }`                                              |
 | `lint-test`             | ``ESLint allow-list `<id>` except `a/**` and `b/**` `` | `{ "eslint": "<id>", "appliesTo": "exempted", "exceptFiles": ["a/**", "b/**"] }` |
-| `pattern`               | `` `client-server` ``                                  | `{ "file": "patterns/client-server.ts" }`                                        |
+| `pattern`               | `` `client-server` ``                                  | none                                                                             |
 | `uncovered`, `not code` | anything, or empty                                     | none                                                                             |
 
 A lint-test cell mixes those forms, comma-separated, and `except …` is optional.
-Every `{ file }` check must name a file that exists under `--root`, else the
-working directory. A malformed row fails naming the file and its line, and every
+A pattern row needs no check, because `graph publish` publishes the pattern
+itself from `patterns/`, but the pattern it names must have a module
+`patterns/<name>.ts`. Every `{ file }` check and every such module must exist
+under `--root`, else the working directory. A malformed row fails naming the file and its line, and every
 entry is validated as `--rules` validates it.
 
 `--write` writes the rules file and rewrites the totals table to what the rows add
