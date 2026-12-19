@@ -1,3 +1,4 @@
+import path from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { eslintRuleFiles, matchesAnyGlob, type EslintConfig } from './eslint-config.js'
 import type { Graph } from './index-repo.js'
@@ -120,6 +121,29 @@ function importedRepositoryFiles(entry: RulesFileEntry, file: string, graph: Gra
   )
 }
 
+function fileStem(file: string): string {
+  return path.posix.basename(file).split('.')[0]
+}
+
+function isNamedFor(file: string, stem: string): boolean {
+  const own = fileStem(file)
+  return own === stem || (own === 'index' && path.posix.basename(path.posix.dirname(file)) === stem)
+}
+
+function testFolder(file: string): string {
+  const folder = path.posix.dirname(file)
+  return path.posix.basename(folder) === '__tests__' ? path.posix.dirname(folder) : folder
+}
+
+function checkSubjects(testFile: string, imported: string[]): string[] {
+  const stem = fileStem(testFile)
+  const named = imported.filter((file) => file !== testFile && isNamedFor(file, stem))
+  if (named.length > 0) return named
+  const folder = testFolder(testFile)
+  const local = imported.filter((file) => path.posix.dirname(file) === folder)
+  return local.length > 0 ? local : imported
+}
+
 /** The number of distinct indexed files that import each file through a `local`, `alias` or `workspace` edge. */
 export function repositoryFanIn(graph: Graph): Map<string, number> {
   const importers = new Map<string, Set<string>>()
@@ -146,7 +170,7 @@ function coveredFiles(entry: RulesFileEntry, scope: RuleScope): Set<string> {
   const covered = new Set<string>()
   for (const check of entry.checks) {
     if ('file' in check) {
-      const imported = importedRepositoryFiles(entry, check.file, graph)
+      const imported = checkSubjects(check.file, importedRepositoryFiles(entry, check.file, graph))
       const isHub = (file: string): boolean => (fanIn.get(file) ?? 0) > hubThreshold
       const subjects = imported.filter((file) => !isHub(file))
       if (subjects.length === 0) {
@@ -231,8 +255,10 @@ export interface PublishRuleThresholds {
  * The rules file's entries as the payload carries them. `eslint` is needed when any entry
  * has an ESLint check. A rule covering more than `repoWideThreshold` of the indexed files
  * is left out before its `appliesTo` is collapsed or held to the 2000-entry limit. A `{ file }`
- * check covers the files it imports that at most `hub` indexed files import, or every file it
- * imports when each is imported by more.
+ * check's subjects are the files it imports that are named after it (`http.test.ts` names
+ * `http.ts` and `http/index.ts`), else the files it imports from its own folder (the parent of a
+ * `__tests__` folder), else every file it imports. It covers the subjects that at most `hub`
+ * indexed files import, or every subject when each is imported by more.
  */
 export function buildPublishRules(
   entries: RulesFileEntry[],

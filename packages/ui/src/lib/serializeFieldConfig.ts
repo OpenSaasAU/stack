@@ -1,8 +1,7 @@
 import type { FieldConfig, OpenSaasConfig } from '@opensaas/stack-core'
 import type { SelectOption } from '@opensaas/stack-core/fields'
 import { isRelationshipField } from '@opensaas/stack-core/fields'
-import { resolveForeignKeyOwnership } from '@opensaas/stack-core/client-safe'
-import { isHookOnlyField } from '@opensaas/stack-core/internal'
+import { isHookOnlyField, relationshipOwnershipOf } from '@opensaas/stack-core/internal'
 import { junctionEdgeForRender, resolveToManyEdgePlan } from './relationshipEdges.js'
 import type { ComponentType } from 'react'
 import type { CellComponent } from '../components/cells/registry.js'
@@ -222,15 +221,15 @@ function invalidOwnershipReason(
 ): string | null {
   if (!isRelationshipField(fieldConfig)) return null
   if (!config.lists[fieldConfig.ref.split('.')[0] ?? '']) return null
-  const own = resolveForeignKeyOwnership(listKey, fieldName, fieldConfig, config)
-  if (own.kind === 'invalid') return own.reason
+  const own = relationshipOwnershipOf(config, listKey, fieldName)
+  if (own?.kind === 'invalid') return own.reason
   if (fieldConfig.many !== true) return null
   const [relatedListKey, backReferenceField] = fieldConfig.ref.split('.')
   if (!relatedListKey || !backReferenceField) return null
   const back = config.lists[relatedListKey]?.fields[backReferenceField]
   if (!back || !isRelationshipField(back) || back.many === true) return null
-  const backOwn = resolveForeignKeyOwnership(relatedListKey, backReferenceField, back, config)
-  return backOwn.kind === 'invalid' ? backOwn.reason : null
+  const backOwn = relationshipOwnershipOf(config, relatedListKey, backReferenceField)
+  return backOwn?.kind === 'invalid' ? backOwn.reason : null
 }
 
 /**
@@ -275,7 +274,7 @@ export function markUnwritableRelationships(
       continue
     }
     if (!config.lists[fieldConfig.ref.split('.')[0]]) continue
-    if (resolveForeignKeyOwnership(listKey, fieldName, fieldConfig, config).kind === 'owner') {
+    if (relationshipOwnershipOf(config, listKey, fieldName)?.kind === 'owner') {
       continue
     }
     serialized.readOnly = true

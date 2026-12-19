@@ -97,7 +97,7 @@ export async function executeValidate<
   await validateHook({
     ...args,
     addValidationError,
-  } as Parameters<typeof validateHook>[0])
+  })
 
   if (errors.length > 0) {
     throw new ValidationError(errors)
@@ -143,7 +143,7 @@ export async function executeBeforeOperation<
     return
   }
 
-  await hooks.beforeOperation(args as Parameters<typeof hooks.beforeOperation>[0])
+  await hooks.beforeOperation(args)
 }
 
 export async function executeAfterOperation<
@@ -181,7 +181,7 @@ export async function executeAfterOperation<
     return
   }
 
-  await hooks.afterOperation(args as Parameters<typeof hooks.afterOperation>[0])
+  await hooks.afterOperation(args)
 }
 
 /**
@@ -222,7 +222,7 @@ export async function executeBeforeTransaction<
   if (!hooks?.beforeTransaction) {
     return
   }
-  await hooks.beforeTransaction(args as Parameters<typeof hooks.beforeTransaction>[0])
+  await hooks.beforeTransaction(args)
 }
 
 /**
@@ -293,7 +293,7 @@ export async function executeAfterTransaction<
   if (!hooks?.afterTransaction) {
     return
   }
-  await hooks.afterTransaction(args as Parameters<typeof hooks.afterTransaction>[0])
+  await hooks.afterTransaction(args)
 }
 
 /**
@@ -324,7 +324,7 @@ export async function executeFieldBeforeTransactionHooks(
         operation: 'delete',
         item,
         context,
-      } as Parameters<typeof fieldConfig.hooks.beforeTransaction>[0])
+      })
     } else if (operation === 'create') {
       await fieldConfig.hooks.beforeTransaction({
         listKey,
@@ -332,7 +332,7 @@ export async function executeFieldBeforeTransactionHooks(
         operation: 'create',
         inputData,
         context,
-      } as Parameters<typeof fieldConfig.hooks.beforeTransaction>[0])
+      })
     } else {
       await fieldConfig.hooks.beforeTransaction({
         listKey,
@@ -341,7 +341,7 @@ export async function executeFieldBeforeTransactionHooks(
         inputData,
         item,
         context,
-      } as Parameters<typeof fieldConfig.hooks.beforeTransaction>[0])
+      })
     }
   }
 }
@@ -393,7 +393,7 @@ export async function executeFieldAfterTransactionHooks(
           status: 'rolled-back',
           originalItem,
           error: outcome.error,
-        } as Parameters<typeof fieldConfig.hooks.afterTransaction>[0])
+        })
       } else if (operation === 'create') {
         await fieldConfig.hooks.afterTransaction({
           ...base,
@@ -401,7 +401,7 @@ export async function executeFieldAfterTransactionHooks(
           status: 'rolled-back',
           inputData,
           error: outcome.error,
-        } as Parameters<typeof fieldConfig.hooks.afterTransaction>[0])
+        })
       } else {
         await fieldConfig.hooks.afterTransaction({
           ...base,
@@ -410,7 +410,7 @@ export async function executeFieldAfterTransactionHooks(
           inputData,
           originalItem,
           error: outcome.error,
-        } as Parameters<typeof fieldConfig.hooks.afterTransaction>[0])
+        })
       }
       return
     }
@@ -421,7 +421,7 @@ export async function executeFieldAfterTransactionHooks(
         operation: 'delete',
         status: 'committed',
         originalItem: committedOriginalItem,
-      } as Parameters<typeof fieldConfig.hooks.afterTransaction>[0])
+      })
     } else if (operation === 'create') {
       await fieldConfig.hooks.afterTransaction({
         ...base,
@@ -429,7 +429,7 @@ export async function executeFieldAfterTransactionHooks(
         status: 'committed',
         inputData,
         item: committedItem,
-      } as Parameters<typeof fieldConfig.hooks.afterTransaction>[0])
+      })
     } else {
       await fieldConfig.hooks.afterTransaction({
         ...base,
@@ -438,7 +438,7 @@ export async function executeFieldAfterTransactionHooks(
         inputData,
         originalItem: committedOriginalItem,
         item: committedItem,
-      } as Parameters<typeof fieldConfig.hooks.afterTransaction>[0])
+      })
     }
   }
 
@@ -487,7 +487,7 @@ export async function executeFieldResolveInputHooks(
       item,
       resolvedData: { ...result },
       context,
-    } as Parameters<typeof fieldConfig.hooks.resolveInput>[0])
+    })
 
     result = { ...result, [fieldKey]: resolvedValue }
   }
@@ -605,7 +605,7 @@ export async function executeFieldValidateHooks(
         item,
         context,
         addValidationError: addValidationError(fieldKey),
-      } as Parameters<typeof validateHook>[0])
+      })
     } else if (operation === 'create') {
       await validateHook({
         listKey,
@@ -616,7 +616,7 @@ export async function executeFieldValidateHooks(
         resolvedData,
         context,
         addValidationError: addValidationError(fieldKey),
-      } as Parameters<typeof validateHook>[0])
+      })
     } else {
       await validateHook({
         listKey,
@@ -627,7 +627,7 @@ export async function executeFieldValidateHooks(
         resolvedData,
         context,
         addValidationError: addValidationError(fieldKey),
-      } as Parameters<typeof validateHook>[0])
+      })
     }
   }
 
@@ -667,7 +667,7 @@ export async function executeFieldBeforeOperationHooks(
         operation: 'delete',
         item,
         context,
-      } as Parameters<typeof fieldConfig.hooks.beforeOperation>[0])
+      })
     } else if (operation === 'create') {
       await fieldConfig.hooks.beforeOperation({
         listKey,
@@ -676,7 +676,7 @@ export async function executeFieldBeforeOperationHooks(
         inputData,
         resolvedData,
         context,
-      } as Parameters<typeof fieldConfig.hooks.beforeOperation>[0])
+      })
     } else {
       await fieldConfig.hooks.beforeOperation({
         listKey,
@@ -686,7 +686,7 @@ export async function executeFieldBeforeOperationHooks(
         item,
         resolvedData,
         context,
-      } as Parameters<typeof fieldConfig.hooks.beforeOperation>[0])
+      })
     }
   }
 }
@@ -714,7 +714,7 @@ export async function executeFieldAfterOperationHooks(
         operation: 'delete',
         originalItem,
         context,
-      } as Parameters<typeof fieldConfig.hooks.afterOperation>[0])
+      })
     } else if (operation === 'create') {
       await fieldConfig.hooks.afterOperation({
         listKey,
@@ -724,7 +724,7 @@ export async function executeFieldAfterOperationHooks(
         item,
         resolvedData,
         context,
-      } as Parameters<typeof fieldConfig.hooks.afterOperation>[0])
+      })
     } else {
       await fieldConfig.hooks.afterOperation({
         listKey,
@@ -735,7 +735,7 @@ export async function executeFieldAfterOperationHooks(
         item,
         resolvedData,
         context,
-      } as Parameters<typeof fieldConfig.hooks.afterOperation>[0])
+      })
     }
   }
 }

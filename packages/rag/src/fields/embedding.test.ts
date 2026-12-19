@@ -188,8 +188,7 @@ describe('Embedding Field', () => {
     })
 
     it('is the check that would catch a dropped outputType', () => {
-      const field = embedding({ sourceField: 'content' })
-      delete field.outputType
+      const { outputType: _dropped, ...field } = embedding({ sourceField: 'content' })
 
       expect(
         validateFieldConfig(field, 'contentEmbedding', 'Article', CONFIG).map(

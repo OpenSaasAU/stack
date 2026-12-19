@@ -451,10 +451,12 @@ const config: OpenSaasConfig = {
         keeper: relationship({
           ref: 'Coach',
           access: {
-            read: ({ item }) => {
+            read: ({ item, session }) => {
               const titles = titlesOf(item.books)
               record('read', 'Shelf.keeper', item.name, titles)
-              return !(Array.isArray(titles) && titles.includes('INJECTED'))
+              if (!Array.isArray(titles)) return true
+              if (session?.empty === true && titles.length === 0) return false
+              return !titles.includes('INJECTED')
             },
           },
         }),
@@ -470,6 +472,7 @@ const config: OpenSaasConfig = {
               if (context.session?.mutate === true) {
                 books.push({ id: 0, title: 'INJECTED', pages: 0 })
               }
+              if (context.session?.empty === true) books.splice(0)
               return visible
             },
           },
@@ -1645,6 +1648,7 @@ async function seedShelves(withCoaches = true): Promise<void> {
 }
 
 const mutating: Session = { role: 'member', mutate: true }
+const emptying: Session = { role: 'member', empty: true }
 
 function shelf(id: number, books: unknown, weight: number): Record<string, unknown> {
   return {
@@ -2117,6 +2121,38 @@ describe('a hook mutating declared rows in place', () => {
     )
 
     expect(rows).toEqual([shelf(1, [book(1)], 2)])
+    expect(callsTo('read', 'Shelf.keeper')).toEqual([['read', 'Shelf.keeper', 'sh1', ['b1', 'b2']]])
+  })
+})
+
+describe('a hook emptying declared rows in place', () => {
+  test('a rule granting only on a non-empty relation still sees the rows', async () => {
+    await seedShelves()
+
+    const rows = await recorded(() =>
+      database
+        .context(emptying)
+        .db.Shelf.where({ id: { equals: 1 } })
+        .include('books', (books) => books.limit(1))
+        .all(),
+    )
+
+    expect(rows).toEqual([shelf(1, [book(1)], 2)])
+    expect(callsTo('read', 'Shelf.keeper')).toEqual([['read', 'Shelf.keeper', 'sh1', ['b1', 'b2']]])
+  })
+
+  test("a rows branch's rule still sees the rows", async () => {
+    await seedShelves()
+
+    const rows = await recorded(() =>
+      database
+        .context(emptying)
+        .db.Shelf.where({ id: { equals: 1 } })
+        .include('books', (books) => books.combine({ total: books.count(), all: books }))
+        .all(),
+    )
+
+    expect(rows).toEqual([shelf(1, { total: 2, all: [book(1), book(2)] }, 2)])
     expect(callsTo('read', 'Shelf.keeper')).toEqual([['read', 'Shelf.keeper', 'sh1', ['b1', 'b2']]])
   })
 })

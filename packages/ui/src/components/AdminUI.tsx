@@ -26,6 +26,7 @@ import { resolveListUi } from '../lib/resolveListUi.js'
 import { compileTheme } from '../lib/theme.js'
 import { deriveCurrentPath } from '../lib/currentPath.js'
 import { MAX_PAGE_SIZE } from '../lib/pageSize.js'
+import { isSingletonList } from '../lib/listMembers.js'
 
 export interface AdminUIProps {
   /** The app's context — what `getContext()` returned for this request. */
@@ -101,14 +102,15 @@ export async function AdminUI({
     : undefined
   if (urlSegment !== undefined && listKey === undefined) notFound()
   const routedList = listKey === undefined ? undefined : config.lists[listKey]
-  if (trailing.length > 0 && !routedList?.isSingleton) notFound()
+  const routedSingleton = listKey !== undefined && isSingletonList(config, listKey)
+  if (trailing.length > 0 && !routedSingleton) notFound()
   const currentPath = deriveCurrentPath(params)
 
   let content: React.ReactNode
 
   if (!listKey) {
     content = <Dashboard context={context} config={config} basePath={basePath} />
-  } else if (routedList?.isSingleton && action) {
+  } else if (routedSingleton && action) {
     redirect(`${basePath}/${getUrlKey(listKey)}`)
   } else if (action === 'create') {
     if ((await resolveListUi(routedList, engineContextOf(context))).hideCreate) notFound()
@@ -139,7 +141,7 @@ export async function AdminUI({
     ) : (
       <ItemNotFound config={config} listKey={listKey} basePath={basePath} />
     )
-  } else if (routedList?.isSingleton) {
+  } else if (routedSingleton) {
     content = (
       <SingletonView
         context={context}
@@ -212,7 +214,7 @@ export async function AdminUI({
   let fallback: React.ReactNode
   if (!listKey) {
     fallback = <DashboardSkeleton />
-  } else if (action || routedList?.isSingleton) {
+  } else if (action || routedSingleton) {
     fallback = <ItemFormSkeleton />
   } else {
     fallback = <ListViewSkeleton />

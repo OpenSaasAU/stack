@@ -57,6 +57,20 @@ function ConfirmedRows() {
   )
 }
 
+function ListedRows({ rows }: { rows: string[] }) {
+  const root = React.useRef<HTMLDivElement>(null)
+  useFocusRescue(root)
+  return (
+    <div ref={root} tabIndex={-1} data-testid="root">
+      {rows.map((row) => (
+        <button key={row} type="button">
+          Edit {row}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 describe('useFocusRescue', () => {
   it('moves focus to the landing when the focused control unmounts', async () => {
     const user = userEvent.setup()
@@ -85,5 +99,18 @@ describe('useFocusRescue', () => {
     await user.click(screen.getByRole('button', { name: 'Close' }))
 
     await waitFor(() => expect(screen.getByTestId('root')).toHaveFocus())
+  })
+
+  it('leaves focus alone when the user had already left before the control unmounted', async () => {
+    const { rerender } = render(<ListedRows rows={['a', 'b']} />)
+    const control = screen.getByRole('button', { name: 'Edit a' })
+    control.focus()
+    control.blur()
+    await Promise.resolve()
+
+    rerender(<ListedRows rows={['b']} />)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+
+    expect(document.body).toHaveFocus()
   })
 })

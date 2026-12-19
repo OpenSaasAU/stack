@@ -13,6 +13,7 @@ function focusLost(lastFocused: HTMLElement | null): boolean {
  * removed from the page and focus falls to `<body>`, as when a row's remove
  * button, a selection bar or a filter chip unmounts under the keyboard. It also
  * runs when a portaled dialog that held focus closes after that element went.
+ * Focus the user moved to `<body>` themselves is left there.
  * Falls back to `container` itself, which should carry `tabIndex={-1}`.
  */
 export function useFocusRescue(
@@ -32,6 +33,13 @@ export function useFocusRescue(
     const onFocusIn = (event: FocusEvent) => {
       if (event.target instanceof HTMLElement) lastFocused = event.target
     }
+    const onFocusOut = (event: FocusEvent) => {
+      const left = event.target
+      if (event.relatedTarget !== null || !(left instanceof HTMLElement)) return
+      queueMicrotask(() => {
+        if (lastFocused === left && left.isConnected) lastFocused = null
+      })
+    }
     const observer = new MutationObserver(() => {
       if (!focusLost(lastFocused)) return
       lastFocused = null
@@ -40,10 +48,12 @@ export function useFocusRescue(
     })
 
     root.addEventListener('focusin', onFocusIn)
+    root.addEventListener('focusout', onFocusOut)
     observer.observe(root, { childList: true, subtree: true })
     observer.observe(document.body, { childList: true })
     return () => {
       root.removeEventListener('focusin', onFocusIn)
+      root.removeEventListener('focusout', onFocusOut)
       observer.disconnect()
     }
   }, [container])

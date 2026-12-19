@@ -1,5 +1,5 @@
 import type { Session, AccessContext, AccessControl } from './types.js'
-import type { FieldAccess, FieldAccessControl } from './types.js'
+import type { FieldAccess } from './types.js'
 import type { FieldConfig, OpenSaasConfig } from '../config/types.js'
 import { FieldWriteRefusedError, ValidationError } from '../lib/validation-error.js'
 import { InvalidFieldAccessResultError } from './errors.js'
@@ -58,6 +58,20 @@ async function answerWithoutRow(
   }
 }
 
+type FieldRuleArgs = {
+  session: Session | null
+  item?: Record<string, unknown>
+  context: AccessContext
+  inputData?: Record<string, unknown>
+  operation: 'read' | 'create' | 'update'
+}
+
+type FieldRuleSlots = {
+  read?(args: FieldRuleArgs): boolean | Promise<boolean>
+  create?(args: FieldRuleArgs): boolean | Promise<boolean>
+  update?(args: FieldRuleArgs): boolean | Promise<boolean>
+}
+
 /**
  * Shared field-level access evaluation.
  *
@@ -106,7 +120,8 @@ export async function checkFieldAccess(
     return true
   }
 
-  const accessControl = fieldAccess[operation] as FieldAccessControl | undefined
+  const slots: FieldRuleSlots = fieldAccess
+  const accessControl = slots[operation]
   if (!accessControl) {
     return true
   }
@@ -121,7 +136,7 @@ export async function checkFieldAccess(
       context: args.context,
       inputData: args.inputData,
       operation,
-    } as Parameters<typeof accessControl>[0])
+    })
   } catch (err) {
     if (err instanceof TypeError && guard?.tripped()) return false
     throw err

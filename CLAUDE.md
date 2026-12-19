@@ -1098,7 +1098,7 @@ packages/my-field/
    }
    ```
 
-   A field whose descriptor is `kind: 'columns'` must also supply `assembleColumns` (and declare `outputType`); `opensaas generate` refuses it otherwise.
+   A field whose descriptor is `kind: 'columns'` must also supply `assembleColumns` (and declare `outputType`); `opensaas generate` refuses it otherwise. Declare such a field type over `ColumnsFieldConfig<TTypeInfo, TKey>` from `@opensaas/stack-core/extend` instead of `BaseFieldConfig`, and leaving either out is a compile error. A field that picks its descriptor kind at runtime, like storage's `image()`/`file()`, cannot.
 
    A field whose column type comes from an **Extension pack** names that pack in its descriptor (`type: { pack: 'pgvector', type: 'Vector', args: [1536] }`), and the package contributes the declaration through its own plugin's `addExtension` rather than asking the application to write `db.extensions` itself. A field naming a pack the config does not declare fails `pnpm generate`.
 
