@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest'
+import * as React from 'react'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useFocusRescue } from '../../src/lib/useFocusRescue.js'
+
+function Rows({ withLanding }: { withLanding: boolean }) {
+  const root = React.useRef<HTMLDivElement>(null)
+  const [rows, setRows] = React.useState(['a', 'b'])
+  useFocusRescue(root, () =>
+    withLanding ? (root.current?.querySelector<HTMLElement>('[data-landing]') ?? null) : null,
+  )
+  return (
+    <div ref={root} tabIndex={-1} data-testid="root">
+      {rows.map((row) => (
+        <button key={row} type="button" onClick={() => setRows(rows.filter((r) => r !== row))}>
+          Remove {row}
+        </button>
+      ))}
+      {withLanding && (
+        <button type="button" data-landing>
+          Undo
+        </button>
+      )}
+    </div>
+  )
+}
+
+describe('useFocusRescue', () => {
+  it('moves focus to the landing when the focused control unmounts', async () => {
+    const user = userEvent.setup()
+    render(<Rows withLanding />)
+
+    await user.click(screen.getByRole('button', { name: 'Remove a' }))
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus())
+  })
+
+  it('falls back to the container when there is no landing', async () => {
+    const user = userEvent.setup()
+    render(<Rows withLanding={false} />)
+
+    await user.click(screen.getByRole('button', { name: 'Remove a' }))
+
+    await waitFor(() => expect(screen.getByTestId('root')).toHaveFocus())
+  })
+})

@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { useFocusRescue } from '../lib/useFocusRescue.js'
 import Link from 'next/link.js'
 import { ArrowUpDown, Columns3, Funnel, Inbox, Plus, SearchX } from 'lucide-react'
 import { useRouter } from 'next/navigation.js'
@@ -389,6 +390,13 @@ export function ListViewClient({
   autoColumns = [],
   filterRemoval,
 }: ListViewClientProps) {
+  const viewRoot = React.useRef<HTMLDivElement>(null)
+  useFocusRescue(
+    viewRoot,
+    () =>
+      viewRoot.current?.querySelector<HTMLElement>('[data-slot="selection-status-dismiss"]') ??
+      null,
+  )
   const router = useRouter()
   const filterBuilder = React.useRef<FilterBuilderHandle>(null)
   const filterFields: FilterFields = React.useMemo(
@@ -752,7 +760,7 @@ export function ListViewClient({
     ) : null
 
   return (
-    <div className="space-y-4">
+    <div ref={viewRoot} tabIndex={-1} className="space-y-4 outline-none">
       {presets.length > 0 && (
         <PresetTabs
           presets={presets}

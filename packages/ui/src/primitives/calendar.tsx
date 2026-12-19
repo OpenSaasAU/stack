@@ -42,16 +42,16 @@ export interface CalendarProps {
 export function Calendar({ selected, onSelect, disabled, className }: CalendarProps) {
   const [currentMonth, setCurrentMonth] = React.useState(selected || new Date())
   const [focusedDay, setFocusedDay] = React.useState(selected || new Date())
-  const [moveFocus, setMoveFocus] = React.useState(false)
+  const moveFocus = React.useRef(false)
   const dayButtons = React.useRef(new Map<string, HTMLButtonElement>())
 
   const rovingDay = isSameMonth(focusedDay, currentMonth) ? focusedDay : startOfMonth(currentMonth)
 
   React.useEffect(() => {
-    if (!moveFocus) return
+    if (!moveFocus.current) return
+    moveFocus.current = false
     dayButtons.current.get(format(focusedDay, 'yyyy-MM-dd'))?.focus()
-    setMoveFocus(false)
-  }, [moveFocus, focusedDay])
+  }, [focusedDay, currentMonth])
 
   const handleGridKeyDown = (event: React.KeyboardEvent<HTMLTableElement>) => {
     const step = KEY_STEPS[event.key]
@@ -60,7 +60,7 @@ export function Calendar({ selected, onSelect, disabled, className }: CalendarPr
     const next = step(rovingDay)
     setFocusedDay(next)
     if (!isSameMonth(next, currentMonth)) setCurrentMonth(next)
-    setMoveFocus(true)
+    moveFocus.current = true
   }
 
   const monthStart = startOfMonth(currentMonth)

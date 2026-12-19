@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { useFocusRescue } from '../lib/useFocusRescue.js'
 import { useRouter } from 'next/navigation.js'
 import { cn, formatFieldName, formatListName, isNumericField } from '../lib/utils.js'
 import { STICKY_ACTIONS_CELL, VISIBLE_TABLE_MESSAGE } from '../lib/tableClasses.js'
@@ -318,6 +319,14 @@ export function RelationshipTableClient({
   editableColumns,
   rowAccess,
 }: RelationshipTableClientProps) {
+  const tableRoot = React.useRef<HTMLDivElement>(null)
+  useFocusRescue(
+    tableRoot,
+    () =>
+      tableRoot.current?.querySelector<HTMLElement>(
+        '[data-slot="relationship-table-notice"] button',
+      ) ?? null,
+  )
   const router = useRouter()
   const sumColumnSet = React.useMemo(() => new Set(sumColumns), [sumColumns])
 
@@ -453,7 +462,12 @@ export function RelationshipTableClient({
   const confirmLabel = confirmId === null ? '' : rowLabelOf(confirmId)
 
   return (
-    <Card data-slot="relationship-table" className="overflow-hidden">
+    <Card
+      ref={tableRoot}
+      tabIndex={-1}
+      data-slot="relationship-table"
+      className="overflow-hidden outline-none max-md:[&_[data-slot=table-container]]:scroll-pr-16"
+    >
       <div className="flex items-center justify-between gap-2 border-b border-border p-4 max-md:flex-wrap">
         <h2 className="font-heading text-lg font-semibold">{title}</h2>
         <div
