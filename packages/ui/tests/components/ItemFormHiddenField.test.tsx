@@ -7,6 +7,7 @@ import { json, relationship, text } from '@opensaas/stack-core/fields'
 import { createTestContext, type TestContext } from '@opensaas/stack-core/testing'
 import { ItemForm } from '../../src/components/ItemForm.js'
 import { ItemFormClient } from '../../src/components/ItemFormClient.js'
+import { SingletonView } from '../../src/components/SingletonView.js'
 
 vi.mock('next/navigation.js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation.js')>()),
@@ -47,6 +48,14 @@ const config: OpenSaasConfig = {
       fields: { sha: text(), repo: relationship({ ref: 'Repo.commits' }) },
       access: { operation: OPEN },
     }),
+    Settings: list({
+      isSingleton: { autoCreate: false },
+      fields: {
+        siteName: text(),
+        secrets: json({ ui: { itemView: { fieldMode: 'hidden' } } }),
+      },
+      access: { operation: OPEN },
+    }),
   },
 }
 
@@ -64,6 +73,7 @@ beforeAll(async () => {
   ids.repo = String(
     (await db.Repo.create({ data: { name: 'acme', payload: { marker: MARKER } } }))?.id,
   )
+  await db.Settings.create({ data: { siteName: 'Acme', secrets: { marker: MARKER } } })
 }, BOOT)
 
 afterAll(async () => {
@@ -142,6 +152,29 @@ describe('a field hidden from the item view', () => {
 
       expect(screen.getByLabelText('Name')).toBeInTheDocument()
       expect(screen.queryByText('Payload')).not.toBeInTheDocument()
+      expect(JSON.stringify(props)).not.toContain(MARKER)
+    },
+    BOOT,
+  )
+
+  it(
+    'is left off a singleton edit page',
+    async () => {
+      const tree = await resolveServer(
+        await SingletonView({
+          context,
+          config,
+          listKey: 'Settings',
+          basePath: '/admin',
+          serverAction: harness.context.serverAction,
+        }),
+      )
+      render(<>{tree}</>)
+      const props = formClientProps(tree)
+
+      expect(screen.getByLabelText('Site Name')).toBeInTheDocument()
+      expect(screen.queryByText('Secrets')).not.toBeInTheDocument()
+      expect(props?.fields).not.toHaveProperty('secrets')
       expect(JSON.stringify(props)).not.toContain(MARKER)
     },
     BOOT,

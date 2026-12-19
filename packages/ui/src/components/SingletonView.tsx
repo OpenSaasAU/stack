@@ -16,6 +16,7 @@ import {
   ValidationError,
 } from '@opensaas/stack-core'
 import { prepareItemForm } from '../lib/prepareItemForm.js'
+import { withoutItemViewHiddenFields } from '../lib/itemViewFields.js'
 import type { SessionVocabulary } from '@opensaas/stack-core/internal'
 import { vocabularyOrDeny } from '../lib/sessionFieldConfigs.js'
 
@@ -170,12 +171,17 @@ export async function SingletonView({
     )
   }
 
+  const editConfig = withoutItemViewHiddenFields(config, listKey)
+  const editFields = editConfig.lists[listKey].fields
+  const shownRecord = Object.fromEntries(
+    Object.entries(record).filter(([key]) => !(key in listConfig.fields) || key in editFields),
+  )
   const { serializableFields, initialData, relationshipData } = await prepareItemForm(
     context,
-    config,
+    editConfig,
     listKey,
-    listConfig,
-    record,
+    editConfig.lists[listKey],
+    shownRecord,
     'update',
   )
 
