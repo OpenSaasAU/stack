@@ -143,6 +143,11 @@ hooks split into two families by where they run relative to that transaction:
     `status: 'committed' | 'rolled-back'`. On `committed` it gets the persisted
     `item`; on `rolled-back` it gets the `error` that caused the rollback and **no
     `item`** — so it can undo whatever `beforeTransaction` did externally.
+  - Its `context.db` is bound to the base client, as the same session. Like
+    every hook context it has no `sudo()` or `withSession()`. A compensator that
+    must write past the session's access builds its own elevated context, for
+    example `(await getContext()).sudo()`. The transaction has settled, so that
+    write cannot escape it.
 
   Both fire **per list involved** in the write (the top-level list plus each
   nested create/update/delete list). The bracket is **symmetric**: a list's
