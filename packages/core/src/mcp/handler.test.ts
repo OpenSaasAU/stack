@@ -1139,6 +1139,18 @@ describe('the MCP surface', () => {
     )
 
     test(
+      'a virtual field is left out of the create and update data schemas',
+      async () => {
+        for (const tool of ['list_cycleOne_create', 'list_cycleOne_update']) {
+          const data = await dataSchemaFor(admin, tool)
+          expect(data?.name).toBeDefined()
+          expect(data?.echo).toBeUndefined()
+        }
+      },
+      BOOT,
+    )
+
+    test(
       'a write rule that reads the payload is row-dependent, not a denial',
       async () => {
         expect((await dataSchemaFor(author, 'list_memo_create'))?.draftedBy).toBeDefined()

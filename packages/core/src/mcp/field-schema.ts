@@ -4,7 +4,7 @@ import { classifyRowIndependentWrite } from '../access/field-access.js'
 import { controlFlowPredicateOf, decideAdvertisement } from '../access/decide-advertisement.js'
 import { mcpAdvertisement } from './advertise.js'
 import { mcpListReachable } from './reachability.js'
-import { declaredFieldsOf, relationFieldOf } from './relation-member.js'
+import { relationFieldOf, storedFieldsOf } from './relation-member.js'
 import { isZonelessNativeType } from '../fields/index.js'
 import { listIdJsonSchema } from '../contract/id-boundary.js'
 
@@ -152,7 +152,7 @@ export async function generateFieldSchemas(
   const required: string[] = []
   let deniedRequiredField: string | null = null
 
-  for (const [fieldName, fieldConfig] of declaredFieldsOf(config, listKey)) {
+  for (const [fieldName, fieldConfig] of storedFieldsOf(config, listKey)) {
     if (fieldName === 'id') continue
 
     const relation = relationFieldOf(config, listKey, fieldName)

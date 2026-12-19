@@ -68,3 +68,16 @@ export function declaredFieldsOf(
   }
   return fields
 }
+
+export function storedFieldsOf(
+  config: OpenSaasConfig,
+  listKey: string,
+): Array<[string, FieldConfig]> {
+  const fields: Array<[string, FieldConfig]> = []
+  for (const member of resolveListMembers(config, listKey).members.values()) {
+    if (member.kind === 'field' && member.storage.kind !== 'computed') {
+      fields.push([member.name, member.field])
+    }
+  }
+  return fields
+}
