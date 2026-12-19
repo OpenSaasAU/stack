@@ -1353,9 +1353,8 @@ mcp: {
   enabled?: boolean,
   basePath?: string,
   instructions?: string,
-  auth?: McpAuthConfig,
   defaultTools?: McpDefaultToolsConfig,
-  resource?: string,
+  scopes?: McpScopesConfig,
 }
 ```
 
@@ -1382,72 +1381,13 @@ Guidance for a connecting agent on how to use the server as a whole. Returned as
 **Type:** `string`
 **Default:** none (the `initialize` result carries no `instructions` key)
 
-##### `auth`
-
-Authentication metadata (optional, currently informational). The MCP runtime authenticates via the session provider passed to `createMcpHandlers` — for Better Auth, the OAuth flow is wired through the `mcp` plugin in `authPlugin`'s `betterAuthPlugins` plus `createBetterAuthMcpAdapter`. See the [MCP Setup Guide](/docs/how-to/mcp).
-
-**Type:** [`McpAuthConfig`](#mcpauthconfig)
-
 ##### `defaultTools`
 
 App-wide default for the generated query tool, overridable per list. It takes `read` only: write tools are enabled per list with [`tools`](#mcptoolsconfig), and a write key here is refused.
 
 **Type:** [`McpDefaultToolsConfig`](#mcpdefaulttoolsconfig)
 
-##### `resource`
-
-OAuth resource identifier for protected resource metadata (optional, currently informational — the `.well-known/oauth-protected-resource` route you create serves this metadata).
-
-**Type:** `string`
-
----
-
-### `McpAuthConfig`
-
-OAuth configuration for MCP authentication.
-
-#### Better Auth Integration
-
-```typescript
-mcp: {
-  auth: {
-    type: 'better-auth',
-    loginPage: string,
-    scopes?: string[],
-    oidcConfig?: {
-      codeExpiresIn?: number,
-      accessTokenExpiresIn?: number,
-      refreshTokenExpiresIn?: number,
-      defaultScope?: string,
-      scopes?: string[],
-    }
-  }
-}
-```
-
-**Example:**
-
-```typescript
-mcp: {
-  enabled: true,
-  auth: {
-    type: 'better-auth',
-    loginPage: '/sign-in',
-    scopes: ['openid', 'profile', 'email'],
-  }
-}
-```
-
-#### Custom Auth Provider
-
-```typescript
-mcp: {
-  auth: {
-    type: string,
-    // Additional provider-specific configuration
-  }
-}
-```
+The MCP handler authenticates through the session provider passed to `createMcpHandlers`. With Better Auth, the OAuth scopes and the protected resource are set once, on the `mcp()` plugin in `authPlugin`'s `betterAuthPlugins` and on `createBetterAuthMcpAdapter`. See the [MCP Setup Guide](/docs/how-to/mcp).
 
 ---
 

@@ -78,11 +78,6 @@ export default config({
   mcp: {
     enabled: true,
     basePath: '/api/mcp',
-    auth: {
-      type: 'better-auth',
-      loginPage: '/sign-in',
-      scopes: ['openid', 'profile', 'email', 'mcp:read', 'mcp:write', 'offline_access'],
-    },
     scopes: { read: 'mcp:read', write: 'mcp:write' },
     defaultTools: { read: true },
   },

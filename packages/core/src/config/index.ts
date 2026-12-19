@@ -190,7 +190,6 @@ export type {
   McpConfig,
   McpToolsConfig,
   McpDefaultToolsConfig,
-  McpAuthConfig,
   ListMcpConfig,
   McpCustomTool,
   McpScopesConfig,

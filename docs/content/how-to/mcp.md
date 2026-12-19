@@ -104,11 +104,6 @@ export default config({
     enabled: true,
     basePath: '/api/mcp',
     instructions: 'Call list tools before writing. Posts are drafts until published.',
-    auth: {
-      type: 'better-auth',
-      loginPage: '/sign-in',
-      scopes: ['openid', 'profile', 'email', 'mcp:read', 'mcp:write', 'offline_access'],
-    },
     // Enforce OAuth scopes per tool (see "Scopes" below)
     scopes: { read: 'mcp:read', write: 'mcp:write' },
     // App-wide default for the query tool; a list can override it
