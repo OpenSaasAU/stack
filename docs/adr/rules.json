@@ -3166,9 +3166,13 @@
   },
   {
     "adr": "ADR-0086",
-    "rule": "The MCP handler advertises no `outputSchema` for a procedure tool",
-    "class": "uncovered",
-    "checks": []
+    "rule": "Each procedure tool advertises an object `outputSchema` describing the result envelope",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/mcp/procedure-tools.test.ts"
+      }
+    ]
   },
   {
     "adr": "ADR-0086",
@@ -4055,9 +4059,13 @@
   },
   {
     "adr": "ADR-0099",
-    "rule": "A `fieldAccess` entry on an id-referencing field throws",
-    "class": "uncovered",
-    "checks": []
+    "rule": "A `fieldAccess` entry on an id-referencing field is applied to the relationship it derives to",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/derive-auth-lists.test.ts"
+      }
+    ]
   },
   {
     "adr": "ADR-0099",
