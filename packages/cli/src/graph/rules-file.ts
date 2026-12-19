@@ -132,13 +132,21 @@ export function readRulesFile(file: string): RulesFileEntry[] {
   } catch {
     throw new Error(`${file} is not valid JSON`)
   }
-  if (!Array.isArray(parsed)) throw new Error(`${file} must be a JSON array of rules`)
+  return parseRulesEntries(parsed, file)
+}
+
+/**
+ * Validate parsed rules-file JSON: an array of `{ adr, rule, class, checks }`. Throws naming
+ * `label`, and the entry's index, its `adr` when it has one, and the field when an entry is malformed.
+ */
+export function parseRulesEntries(parsed: unknown, label: string): RulesFileEntry[] {
+  if (!Array.isArray(parsed)) throw new Error(`${label} must be a JSON array of rules`)
   return parsed.map((value: unknown, index) => {
     try {
       return parseEntry(value)
     } catch (cause) {
       if (cause instanceof EntryError) {
-        throw new Error(`${entryLabel(file, value, index)}: ${cause.message}`)
+        throw new Error(`${entryLabel(label, value, index)}: ${cause.message}`)
       }
       throw cause
     }

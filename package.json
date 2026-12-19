@@ -30,6 +30,8 @@
     "check:client-side-effect-imports": "node scripts/check-client-side-effect-imports.mjs",
     "check:client-server-graph": "node scripts/check-client-server-graph.mjs",
     "check:patterns": "node scripts/check-patterns.mjs",
+    "check:rules": "node packages/cli/bin/opensaas.js graph rules docs/adr/rule-coverage.md --check docs/adr/rules.json",
+    "rules:write": "node packages/cli/bin/opensaas.js graph rules docs/adr/rule-coverage.md --write docs/adr/rules.json",
     "test:client-server-pattern": "node --test scripts/client-server-pattern.test.mjs",
     "test:adr-patterns": "node --test scripts/adr-patterns.test.mjs",
     "release": "node scripts/security-audit.mjs --report-only && pnpm check:published-ranges && pnpm build && changeset publish",
