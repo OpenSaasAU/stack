@@ -926,6 +926,12 @@ describe('the MCP surface', () => {
                 updatedAt: { type: 'boolean', description: 'Include the "updatedAt" field' },
                 body: { type: 'boolean', description: 'Include the "body" field' },
                 approved: { type: 'boolean', description: 'Include the "approved" field' },
+                postId: { type: 'boolean', description: 'Include the "postId" field' },
+                gatedPostId: { type: 'boolean', description: 'Include the "gatedPostId" field' },
+                restrictedPostId: {
+                  type: 'boolean',
+                  description: 'Include the "restrictedPostId" field',
+                },
               },
               additionalProperties: false,
             },

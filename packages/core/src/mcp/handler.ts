@@ -641,7 +641,9 @@ function whereScope(config: OpenSaasConfig, listKey: string): WhereScope {
 function whereDescription(listKey: string): string {
   return (
     `Which ${listKey} rows to return, in the Where vocabulary: a field name against a value or ` +
-    `an operator object (${SCALAR_OPERATORS.join(', ')}), a relation against ` +
+    `an operator object (${SCALAR_OPERATORS.join(', ')}; not-equals is { "not": value }, ` +
+    `and { "not": { "equals": value } } or { "not": { "in": [...] } } are accepted too), ` +
+    `a relation against ` +
     `${RELATION_QUANTIFIERS.join('/')} wrapping the related list's predicate ` +
     `(e.g. { "author": { "some": { "id": { "equals": "…" } } } }), and AND, OR, NOT`
   )

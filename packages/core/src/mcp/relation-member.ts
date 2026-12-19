@@ -7,6 +7,7 @@ export type McpRelation = {
   relatedList: string
   many: boolean
   ownsForeignKey: boolean
+  foreignKeyColumn?: string
 }
 
 /** The related list `name` on `listKey` reaches, and through what, as the List member resolver answers it. */
@@ -26,6 +27,7 @@ export function relationOf(
             relatedList: member.storage.relatedList,
             many: member.storage.many,
             ownsForeignKey: member.storage.foreignKey !== undefined,
+            foreignKeyColumn: member.storage.foreignKey?.name,
           }
         : undefined
     case 'foreignKey':

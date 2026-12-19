@@ -147,6 +147,44 @@ field, from `session`, the fetched `item` and — on `create`/`update` — the
 defaulting to allow, so filter-returning helpers cannot be reused here.
 {% /callout %}
 
+### Requiring a field on create
+
+A field's `create` rule runs only when the caller writes that field, so a create
+that leaves it out never reaches the rule. Set `evaluateCreateWhenOmitted: true`
+to run it also when the row would be written without the field at all: not from
+the caller, a `defaultValue` or a hook. The rule then sees `inputData[field]` as
+`undefined`, and a denial refuses the create with a `ValidationError`. `sudo()`
+skips it, and updates are unaffected.
+
+```typescript
+import { list } from '@opensaas/stack-core'
+import { relationship, text } from '@opensaas/stack-core/fields'
+
+const PushSubscription = list({
+  fields: {
+    endpoint: text(),
+    user: relationship({
+      ref: 'User',
+      access: {
+        create: ({ session, inputData }) => {
+          const user = inputData.user
+          return (
+            typeof user === 'object' &&
+            user !== null &&
+            'connect' in user &&
+            typeof user.connect === 'object' &&
+            user.connect !== null &&
+            'id' in user.connect &&
+            user.connect.id === session?.userId
+          )
+        },
+        evaluateCreateWhenOmitted: true,
+      },
+    }),
+  },
+})
+```
+
 ### What a read rule sees
 
 A `read` rule runs on the row the read fetched, so a rule that asks about a
