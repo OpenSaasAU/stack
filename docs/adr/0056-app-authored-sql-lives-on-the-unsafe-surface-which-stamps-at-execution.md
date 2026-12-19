@@ -76,3 +76,7 @@ The repository's only application-authored SQL is `packages/rag/src/storage/` (d
 - **A re-verification note.** Prisma ships raw guardrails that regex-refuse `insert|update|delete|create|alter|drop|truncate` on the raw lane by default (`packages/2-sql/5-runtime/src/guardrails/raw.ts`, per #1033). Any raw mutation will meet them (the DDL script that would have is deleted by ADR-0065); whether they are configurable per client, and whether the Unsafe surface should relax them, is an implementation question for the build effort, not a decision here. **Corrected by [ADR-0062](0062-the-row-lock-statement-is-composed-by-the-engine-over-the-orms-raw-lane.md):** nothing is refused by default. The guardrails are opt-in `lints()`/`budgets()` middleware from `family-runtime`, the client installs none, and that prefix regex only classifies a statement for the read-only-intent lint. The DDL script meets no guardrail unless an application installs one.
 - **The surface's identifier stays the build effort's to fix** (ADR-0038). This record names its shape.
 - **Everything here was reasoned against `8.0.0-rc.8`** from shipped sources and a live runtime round-trip on a programmatic contract; the builder's method list should be re-checked at GA with the rest of the map's re-verification items.
+
+## Checked by
+
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0056 in [rule-coverage.md](rule-coverage.md).

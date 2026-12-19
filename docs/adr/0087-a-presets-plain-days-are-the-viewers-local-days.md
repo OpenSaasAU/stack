@@ -19,3 +19,7 @@ Before the read, each such token becomes offset instants for that day in the zon
 ## What stays UTC
 
 A plain day typed into a URL, or a preset opened before the cookie exists, is the UTC day, and its chip says "(UTC)". Reading URL days in the viewer's zone would make a shared link name different rows for different people, which a URL should not do; a preset already resolves per viewer (its `search` sees their session), so its days can too.
+
+## Checked by
+
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0087 in [rule-coverage.md](rule-coverage.md).

@@ -74,3 +74,7 @@ The client is built by whichever bundle touched the database first, so every oth
 - **May not cross:** instances of classes imported at runtime from Prisma (`ParamRef`, expression/AST nodes) built in the bundle's copy.
 - The lock statement binds keys as plain values with the column's cast written into the statement text.
 - Not yet verified: `packages/auth/src/adapter` builds `param(...)` values (`index.ts`, `where.ts`) and hands them to the shared client; it needs the same treatment if it reproduces.
+
+## Checked by
+
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0070 in [rule-coverage.md](rule-coverage.md).

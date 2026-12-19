@@ -39,3 +39,7 @@ Verified for this record, against `8.0.0-rc.8`: the five `@prisma/orm-*` runtime
 - **Two items join the CLI re-verification gate ([#1070](https://github.com/OpenSaasAU/stack/issues/1070)):** a `next build` — webpack and Turbopack — of a bundle carrying `import … with { type: 'json' }`, since the attribute is standard syntax that TypeScript accepts under `module: esnext` but no bundler has been observed compiling this bundle; and `prisma contract emit --output-path prisma/` producing the sibling `contract.json` / `contract.d.ts` the imports above assume.
 - **ADR-0008 and ADR-0014 are amended in place; ADR-0011 is withdrawn.** Nothing is superseded: the bundler model stands and the async seam stands.
 - **The auth adapter question surfaces as graduated fog, not settled here.** ADR-0011's live module is better-auth's Prisma adapter, and better-auth 1.7.2 has no adapter for a Prisma 8 client — its Prisma adapter drives Prisma Client's per-model delegates, which do not exist. ADR-0049 assumes the adapter is handed the Unsafe surface; what that adapter _is_ becomes its own ticket. This record fixes only how the bundle loads. _Settled by [ADR-0060](0060-better-auth-is-driven-by-a-stack-authored-auth-adapter-over-the-unsafe-surface.md): a stack-authored Auth adapter over the Unsafe surface; the anchor script keeps its shape and now proves that adapter under plain Node._
+
+## Checked by
+
+5 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0054 in [rule-coverage.md](rule-coverage.md).

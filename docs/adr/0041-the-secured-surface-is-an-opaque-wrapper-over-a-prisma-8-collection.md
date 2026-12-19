@@ -57,3 +57,7 @@ The read subset above lists `where` and `orderBy` without saying what they accep
 ## Amendment — opacity extends to tests (ADR-0057)
 
 [ADR-0057](0057-engine-tests-run-against-an-in-process-postgres-through-the-clients-construction-options.md) confirms that the wrapper hands nothing to tests that it withholds from callers: no composed-Collection accessor, no `CollectionState` getter, no tripwire-skip flag. A test observes the engine's work through the ORM client's own construction options — a recording `beforeCompile` beside the engine's stamp, a real database behind it — handed to `getContext` at the injection point this record leaves unchanged. The `@internal` `state` field the spike found on a `Collection` is exactly the second way in that the subset principle above exists to refuse.
+
+## Checked by
+
+5 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0041 in [rule-coverage.md](rule-coverage.md).

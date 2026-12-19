@@ -46,3 +46,7 @@ This closes the other half of the accidental coupling named above. That paragrap
 The no-computed-output rule is unchanged and subsumed: a resolved value was never in a dependency set.
 
 The selective-computation rule itself is untouched, and becomes the input to the emitted set — the engine widens for the union of the sets belonging to the fields it is about to compute, which is the fields that will be returned.
+
+## Checked by
+
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0027 in [rule-coverage.md](rule-coverage.md).

@@ -55,3 +55,7 @@ The generator is not the only thing that constructs a runtime client: [ADR-0057]
 ## Amendment — Prisma runs `CREATE EXTENSION`; the contract space is the fourth emission (ADR-0065)
 
 [#1070](https://github.com/OpenSaasAU/stack/issues/1070) measured the consequence above false on both counts at `prisma@8.0.0-rc.12`: an extension pack is a contract space whose pack-shipped migration plans `CREATE EXTENSION IF NOT EXISTS vector` ahead of the app's DDL under `db init`, `db update` and `db migrate` alike, and it installed on PGlite. [ADR-0065](0065-the-extension-contract-space-is-a-generator-emission-and-prisma-runs-create-extension.md) makes `pnpm generate` materialise that space (five committed, dirty-tree-gated files) through `runContractSpaceSeedPhase` from `@prisma/orm-toolchain/cli/control-api`, hands `CREATE EXTENSION` to Prisma on every path, and narrows the deployment's job to provisioning: make pgvector available and let the migrating role create it or pre-create it, which the runner detects and skips. `install-pgvector.ts` is deleted rather than ported. The second re-verification item above — whether `ormConfig` needs `extensions` — closed as _required_, so the map did not shrink; it grew.
+
+## Checked by
+
+5 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0049 in [rule-coverage.md](rule-coverage.md).

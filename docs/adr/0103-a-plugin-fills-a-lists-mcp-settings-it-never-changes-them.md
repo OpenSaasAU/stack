@@ -19,3 +19,7 @@ When a plugin's `extendList` carries `mcp`, the engine merges it per key: `mcp.e
 - A plugin that needs a tool on a list the application configured asks the application to set it, or the plugin's own options pass the choice through, as ADR-0013's access passthrough does.
 - A plugin may no longer re-enable MCP on a list the application set `mcp.enabled: false` on.
 - Lists a plugin creates with `addList` are unaffected: the plugin sets their `mcp` like any other config.
+
+## Checked by
+
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0103 in [rule-coverage.md](rule-coverage.md).

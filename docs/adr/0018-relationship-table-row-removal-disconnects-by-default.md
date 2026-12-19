@@ -7,3 +7,7 @@ This is a deliberate deviation from the mock: anyone comparing the built UI to t
 _Amended by ADR-0048: across an explicit junction list there is no disconnect. Removing an edge deletes the junction row, gated on that list's own delete access; the non-destructive principle is unchanged (removing an edge must not destroy an endpoint row), and `removeAction: 'delete'` still means "delete the far endpoint too"._
 
 _Amended by ADR-0050 for the other direction: **adding** an edge across an explicit junction list creates the junction row, gated on that list's own create access. `connect` is refused across a junction, because there it is a second write against a list with its own access rules rather than a foreign-key assignment. Removal and addition are now symmetric._
+
+## Checked by
+
+1 of this ADR's rules is checked by a test or pattern. The rules and their checks are listed under ADR-0018 in [rule-coverage.md](rule-coverage.md).

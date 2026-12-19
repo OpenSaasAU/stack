@@ -18,3 +18,7 @@ The plugin engine records which plugin first introduced each field key (via `add
 
 - Ownership is engine-internal state, not exposed on the resolved config.
 - Hook chaining and the operation-access refusal are unchanged.
+
+## Checked by
+
+1 of this ADR's rules is checked by a test or pattern. The rules and their checks are listed under ADR-0077 in [rule-coverage.md](rule-coverage.md).

@@ -62,3 +62,7 @@ Two traps the harness must encode: the socket server defaults to one connection 
 - **Three items join the CLI re-verification gate**, all `8.0.0-rc.8` findings the harness encodes as workarounds: the socket server's `maxConnections` requirement, the `verifyMarker` deadlock on a single-connection database, and whether `dbUpdate`'s layout check still refuses a pack-declaring contract. _(The third is answered by [ADR-0065](0065-the-extension-contract-space-is-a-generator-emission-and-prisma-runs-create-extension.md): it refuses by design, and the harness runs `runContractSpaceSeedPhase` into its migrations directory before `dbUpdate`, so pgvector tests run on the default harness.)_
 - **The consumer sweep widens a tenth time.** The core `tests/` rewrite; UI, MCP, RAG and auth test doubles replaced by `createTestContext`; per-package Vitest configs; CI workflows setting `DATABASE_URL` on every job; PGlite packages as optional peers of core and dev dependencies of every package with a suite.
 - **Numbered 0057.** 0056 was taken on `main` by the Unsafe-surface record when this was written.
+
+## Checked by
+
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0057 in [rule-coverage.md](rule-coverage.md).

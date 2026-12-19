@@ -33,3 +33,7 @@ The generalisation is that whoever owns a list is the only party entitled to set
 - **`addList` ownership is unchanged.** A plugin that genuinely owns a list still creates it and may set its access at creation; the guardrail only fires on `extendList` into a pre-existing list.
 
 _Note (2026-08-29):_ this record governs **who may author** access policy, not **where enforcement runs**. ADR-0038 settles the latter under Prisma 8 — enforcement stays in `context.db`'s terminal operations rather than moving into the ORM's extension SPI — and nothing about that seat, or about a seat in the SPI, would have contradicted this record. The two are separate axes, recorded separately so a future reader does not have to re-derive that. The raw seam endorsed above (better-auth's flows operating through the driver adapter, outside access control) survives that decision deliberately: ADR-0038 keeps the raw surface and renames it to state the bypass rather than closing it.
+
+## Checked by
+
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0013 in [rule-coverage.md](rule-coverage.md).

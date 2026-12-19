@@ -64,3 +64,7 @@ The local `opensaas dev -- next start` workflow remains supported: the dev loop 
 ## Amendment — the Database escape reads Next's env files (#1831)
 
 `opensaas dev` and `generate` resolve `DATABASE_URL` from the files `next dev` loads, in its precedence (highest first): `.env.development.local`, `.env.local`, `.env.development`, `.env`. A shell variable wins over all of them. A `DATABASE_URL` from any file other than `.env` takes the escape with a warning naming the file; the loop starts no Dev database and every reconcile targets that URL.
+
+## Checked by
+
+7 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0063 in [rule-coverage.md](rule-coverage.md).

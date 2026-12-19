@@ -13,3 +13,7 @@ The admin UI had two parallel theming mechanisms that drifted apart: `ui.theme` 
 - Clean break on the `ui.theme` value format: bare HSL triplets (`'220 20% 97%'`) are no longer accepted; any valid CSS color string is. Blast radius is ~zero because the old pipeline was already emitting broken CSS for every user. A dev-mode warning detects bare triplets and suggests wrapping in `hsl()`.
 - Preset names (`modern`/`classic`/`neon`) are kept but their token values re-curated, so preset-only configs upgrade with no changes.
 - Developers can bypass config entirely and override tokens in their own stylesheet; both layers land on the same variables.
+
+## Checked by
+
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0015 in [rule-coverage.md](rule-coverage.md).

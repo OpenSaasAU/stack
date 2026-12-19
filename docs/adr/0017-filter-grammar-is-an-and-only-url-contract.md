@@ -15,3 +15,7 @@ The admin UI's filter builder stores its raw query in a URL search param and exe
 ## Amendment — OR groups and negation (ADR-0083)
 
 [ADR-0083](0083-the-filter-grammar-gains-or-groups-and-negation.md) supersedes the AND-only commitment. The claim above that OR, grouping and negation could be added without changing any existing URL did not hold, because those constructs were free text; ADR-0083 takes that break deliberately. The free-text degradation rule and the structural-only suggestions stand.
+
+## Checked by
+
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0017 in [rule-coverage.md](rule-coverage.md).

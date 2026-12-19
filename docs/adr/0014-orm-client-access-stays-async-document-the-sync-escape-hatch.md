@@ -36,3 +36,7 @@ Also, the generated `rawOpensaasContext` doc comment (`packages/cli/src/generato
 - **The synchronous escape hatch is a documented pattern, not a framework feature.** A consumer that builds its own client this way owns a **second client instance/connection**, separate from the framework's singleton, and that client is the **raw Prisma client** — it carries none of `context.db`'s access control or hooks. Both trade-offs are intentional for this use case (a third-party adapter typically wants exactly the raw client) and must be stated wherever the recipe is documented, not left implicit.
 - **Single source of truth stays the app's `prismaClientConstructor`.** The recipe reuses the same generated `PrismaClient` import and the same `prismaClientConstructor` the generated context calls — it does not re-derive adapter/connection selection by hand. Projects with more than one synchronous consumer should factor `prismaClientConstructor` invocation into a small shared module so both the generated context and the hand-built client stay in sync if the adapter setup changes.
 - **`rawOpensaasContext`'s generated doc comment is corrected** (`packages/cli/src/generator/context.ts`) to describe it as a `Promise<Context>` intended for the lazy-Proxy pattern, not a synchronous value — this affects newly generated `.opensaas/context.ts` files, not a runtime behavior change.
+
+## Checked by
+
+1 of this ADR's rules is checked by a test or pattern. The rules and their checks are listed under ADR-0014 in [rule-coverage.md](rule-coverage.md).

@@ -33,3 +33,7 @@ The comment thread on issue #1236 traced a second, worse consequence of the same
 
 - **Keep the default, and make the read-boundary workaround handle the nested case too** (recurse `restoreForeignKeys` the way `applyForeignKeys` already does, per the issue's own comment thread). Rejected: it treats the emitted contract's own collision as permanent and pays for it on every include-plus-select forever — a companion query per page, already measured as a cost taken knowingly — rather than removing the defect the workaround exists to route around. It also does nothing for the fail-open: the corrupted value a row-dependent rule reads is a property of the collision itself, not of how deep the include nests, so a nested-recursing restore pass would still need to run before every such rule evaluates, at every level, forever.
 - **Refuse the nested shape permanently** (keep `NestedToOneIncludeError`) rather than fixing the column. Rejected: it is the workaround already shipped, stated in the issue that opened this record as the treatment of the symptom rather than the defect, and it does not touch the fail-open either.
+
+## Checked by
+
+1 of this ADR's rules is checked by a test or pattern. The rules and their checks are listed under ADR-0069 in [rule-coverage.md](rule-coverage.md).

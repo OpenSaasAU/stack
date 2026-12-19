@@ -93,3 +93,7 @@ A hook's `item` is now **its declared dependencies plus the list's system fields
 - **ADR-0041 is amended**: what it widens for is a set from an emitted table rather than a walk, and its strip is a set difference rather than tracked provenance.
 - **ADR-0044's contradiction is resolved** in favour of its consequence: the pre-query omission exempts relations in a live dependency set.
 - **The vocabulary changes.** "Declaration closure" becomes **declared dependency set** in `CONTEXT.md`; the old term asserted a transitivity the mechanism no longer has.
+
+## Checked by
+
+5 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0051 in [rule-coverage.md](rule-coverage.md).

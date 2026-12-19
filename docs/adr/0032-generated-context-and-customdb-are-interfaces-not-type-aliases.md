@@ -44,3 +44,7 @@ The reported failure could not be reproduced in this repository's own toolchain 
 ## Amendment — the registry the rejected option lacked now exists (ADR-0052)
 
 The first rejected option above — one generic mapped type over the list-key union — was declined because each list's shapes were not "uniformly derivable from the key alone without introducing a type-level registry indirection". Under Prisma 8 that registry is the generated `Contract` type. [ADR-0052](0052-the-generated-types-declare-the-contract-remainder-and-instantiate-core-generics.md) therefore moves every contract-derivable shape into core generics keyed by `Contract` and a per-list **contract remainder**, and has the bundle instantiate them: `export interface PostList extends SecuredList<Contract, Remainder, 'Post'> {}`. The rule this record kept — one named, lazily-resolved `interface` per list and for each context shape — is unchanged and now also binds core: a generic the bundle instantiates must resolve to an object type, or an interface cannot extend it.
+
+## Checked by
+
+1 of this ADR's rules is checked by a test or pattern. The rules and their checks are listed under ADR-0032 in [rule-coverage.md](rule-coverage.md).

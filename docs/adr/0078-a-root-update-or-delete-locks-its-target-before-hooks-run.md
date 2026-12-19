@@ -60,3 +60,7 @@ What each side can do:
 - Inserting a child and then taking `.forUpdate()` on its parent has the same deadlock this record fixed for root updates, and stays. Take the lock before the insert, which is the order the capacity gate already uses. Whether `.forUpdate()` should weaken is a separate question.
 - The #2157 shape itself still deadlocks when the racers change a unique column, since each `UPDATE` escalates against the other's `FOR KEY SHARE`.
 - A `first()` in a hook followed by an `update` computed from it is an application-level lost update: the read is not under the lock. `item` in `resolveInput` is read under it.
+
+## Checked by
+
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0078 in [rule-coverage.md](rule-coverage.md).

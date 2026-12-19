@@ -60,3 +60,7 @@ The residual property, recorded rather than solved: a caller whose Access Filter
 - **A GA re-verification item.** If Prisma 8 GA ships a locking clause on the `Collection` or on `db.sql`, this collapses to a one-statement modifier. That is purely additive — the surface, the transaction restriction, the vanished-row rule and the advisory seat are all unchanged by it, and only the terminal's internals move. Nothing here needs reversing if the fact changes.
 - **The nested-writes question is sharpened, not reopened.** `where(...).update(...)` already takes its own row locks and a read-side modifier adds no obligation to the Write Pipeline. But the engine now owns a locking primitive with deterministic primary-key ordering, which is directly relevant to [ADR-0010](0010-nested-writes-decompose-into-a-single-transaction.md)'s decomposition of nested writes into one transaction — sibling writes acquiring locks in inconsistent order is exactly the deadlock shape that primitive addresses.
 - **Everything here was reasoned against `8.0.0-rc.8`**, read from published package sources. Prisma's documentation is egress-blocked from the session that established these facts, so none of the five negatives above was confirmed against Prisma's own docs or a stated rationale for the omission.
+
+## Checked by
+
+4 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0047 in [rule-coverage.md](rule-coverage.md).
