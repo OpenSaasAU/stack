@@ -10,7 +10,7 @@
 # enforcement rather than an exemption — a new literal in a changelog fails this check, and a
 # release that only prepends entries leaves these counts untouched.
 docs/adr/0004-generator-emits-keystone-compatible-defaults.md:1
-docs/adr/0012-interactive-transactions-rebind-the-secured-context.md:4
+docs/adr/0012-interactive-transactions-rebind-the-secured-context.md:3
 docs/adr/0028-a-transaction-boundary-hook-reports-the-outermost-transaction.md:1
 docs/adr/0042-transactions-lose-isolation-levels-and-errors-become-stack-owned.md:8
 docs/adr/0060-better-auth-is-driven-by-a-stack-authored-auth-adapter-over-the-unsafe-surface.md:3
