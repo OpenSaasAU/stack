@@ -297,7 +297,7 @@ export function walkContractMembers(config: OpenSaasConfig, walk: ContractMember
     }
     lists.set(listKey, list)
     walk.startList?.(listKey, listConfig, timestamps)
-    for (const [fieldKey, field] of Object.entries(listConfig.fields)) {
+    for (const [fieldKey, field] of Object.entries(listConfig.fields ?? {})) {
       const descriptor = walk.describe(listKey, fieldKey, field)
       if (descriptor === undefined) continue
       walkField(walk, listKey, list, fieldKey, field, descriptor)

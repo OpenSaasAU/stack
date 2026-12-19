@@ -8,6 +8,7 @@ import type {
 import { deriveRelatedLists, nestedSetOf } from '@opensaas/stack-core'
 import type { TypeDescriptor } from '@opensaas/stack-core/extend'
 import { isComputedField, typeDescriptorToTypeString } from '@opensaas/stack-core/extend'
+import { resolveListMembers } from '@opensaas/stack-core/internal'
 import * as fs from 'fs'
 import * as path from 'path'
 import { contractTypesImport, DEFAULT_CONTRACT_JSON_IMPORT } from './output-paths.js'
@@ -331,7 +332,7 @@ export function generateTypes(
       listName,
       listConfig.fields,
       dependencies,
-      !!listConfig.isSingleton,
+      resolveListMembers(config, listName).singleton,
       config,
     ),
   )

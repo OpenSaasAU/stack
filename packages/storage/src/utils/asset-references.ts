@@ -1,4 +1,5 @@
 import { withOrigin } from '@opensaas/stack-core/origin'
+import { partColumnsOf, resolveListMembers } from '@opensaas/stack-core/internal'
 import type { AccessContext } from '@opensaas/stack-core'
 
 interface ReferenceField {
@@ -45,7 +46,11 @@ export async function isAssetReferenced(
   if (!isRowReader(collection)) {
     throw new Error(`Cannot check references to '${filename}': no ORM model for list '${listKey}'`)
   }
-  const columns = field.getColumnNames ? field.getColumnNames(fieldKey) : [fieldKey]
+  const parts =
+    context._config === undefined
+      ? undefined
+      : partColumnsOf(resolveListMembers(context._config, listKey), fieldKey)
+  const columns = parts ?? field.getColumnNames?.(fieldKey) ?? [fieldKey]
   const rows = await withOrigin('engine', async () => collection.select('id', ...columns).all())
   return rows.some((row) => {
     if (excludeId !== undefined && String(row.id) === String(excludeId)) return false

@@ -22,7 +22,7 @@ import { PageHeader } from './PageHeader.js'
 import { Button } from '../primitives/button.js'
 import type { ServerActionInput } from '../server/types.js'
 import { isRelationshipField } from '@opensaas/stack-core/fields'
-import { resolveForeignKeyOwnership } from '@opensaas/stack-core/client-safe'
+import { foreignKeyNamesOf } from '../lib/listMembers.js'
 import {
   type AccessContext,
   type AnyStackContext,
@@ -376,10 +376,8 @@ function strippedRowKeysOf(
   for (const name of unreadable) {
     const field: FieldConfig | undefined = listConfig.fields[name]
     if (!isRelationshipField(field)) continue
-    if (!Object.hasOwn(config.lists, field.ref.split('.')[0])) continue
-    if (resolveForeignKeyOwnership(listKey, name, field, config).kind === 'owner') {
-      keys.add(`${name}Id`)
-    }
+    const foreignKeys = foreignKeyNamesOf(config, listKey, name) ?? [`${name}Id`]
+    for (const foreignKey of foreignKeys) keys.add(foreignKey)
   }
   return keys
 }

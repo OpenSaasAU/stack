@@ -131,6 +131,7 @@ export type {
   ListAccessControl,
   FieldConfig,
   BaseFieldConfig,
+  ColumnsFieldConfig,
   NeedsObject,
   TextField,
   IntegerField,
