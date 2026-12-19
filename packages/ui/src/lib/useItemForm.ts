@@ -115,6 +115,8 @@ function hasSelection(value: unknown): boolean {
  *   omitted. A relationship the form rendered read-only sends nothing.
  * - Password fields whose value is an `{ isSet }` sentinel (an unchanged password
  *   read back from the server) are skipped, so they are not re-submitted.
+ * - A field whose value is `undefined` is omitted, so it never reaches the
+ *   server action as `$undefined`.
  * - All other fields pass through unchanged (including `File` objects, which the
  *   Next.js server action serialises).
  *
@@ -140,6 +142,10 @@ export function transformItemFormData(
     }
 
     if (fieldConfig.readOnly) {
+      continue
+    }
+
+    if (value === undefined) {
       continue
     }
 

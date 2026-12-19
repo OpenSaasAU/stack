@@ -7,7 +7,7 @@ import { SelectField } from '../../src/components/fields/SelectField.js'
 import { ImageField } from '../../src/components/fields/ImageField.js'
 import { PasswordField } from '../../src/components/fields/PasswordField.js'
 import { projectFieldConfig } from '../../src/lib/serializeFieldConfig.js'
-import { plainBannerMessage } from '../../src/lib/useItemForm.js'
+import { plainBannerMessage, transformItemFormData } from '../../src/lib/useItemForm.js'
 
 describe('SelectField radio', () => {
   it('renders every option as a radio and reports the choice', async () => {
@@ -96,6 +96,22 @@ describe('PasswordField', () => {
 
     expect(screen.getByLabelText('Password')).toHaveValue('hunter22')
     expect(screen.getByLabelText('Confirm Password')).toHaveValue('hunter22')
+  })
+
+  it('sends no password when a remounted field is cleared', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<PasswordField name="password" value="hunter22" onChange={onChange} label="Password" />)
+
+    await user.clear(screen.getByLabelText('Password'))
+    await user.clear(screen.getByLabelText('Confirm Password'))
+
+    const cleared: unknown = onChange.mock.lastCall?.[0]
+    const submitted = transformItemFormData(
+      { password: { type: 'password' } },
+      { password: cleared },
+    )
+    expect(submitted).not.toHaveProperty('password')
   })
 })
 
