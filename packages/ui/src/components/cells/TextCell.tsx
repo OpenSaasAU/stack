@@ -18,5 +18,14 @@ export function TextCell({ value }: CellComponentProps) {
       </span>
     )
   }
-  return <span data-slot="cell-text">{String(value)}</span>
+  const text = String(value)
+  return (
+    <span
+      data-slot="cell-text"
+      title={text}
+      className="line-clamp-2 max-w-[40ch] [overflow-wrap:anywhere]"
+    >
+      {text}
+    </span>
+  )
 }

@@ -178,6 +178,15 @@ describe('TextCell', () => {
     expect(screen.getByText('-')).toBeInTheDocument()
   })
 
+  it('clamps long unbroken text so the table stays narrow, keeping the whole value in its title', () => {
+    const long = 'x'.repeat(500)
+    render(<TextCell value={long} field={{ type: 'text' }} fieldName="t" />)
+    const cell = screen.getByText(long)
+    expect(cell).toHaveAttribute('title', long)
+    expect(cell.className).toContain('line-clamp-2')
+    expect(cell.className).toContain('[overflow-wrap:anywhere]')
+  })
+
   it('renders an explicit placeholder for an object value instead of stringifying it', () => {
     render(<TextCell value={{ foo: 'bar' }} field={{ type: 'someUnknownType' }} fieldName="t" />)
     expect(screen.queryByText('[object Object]')).not.toBeInTheDocument()

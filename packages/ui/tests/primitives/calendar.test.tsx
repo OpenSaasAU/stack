@@ -237,3 +237,37 @@ describe.each(ZONES)('Calendar in %s', (zone) => {
     })
   })
 })
+
+describe('Calendar keyboard grid', () => {
+  it('takes one tab stop and moves between days with the arrow keys', async () => {
+    const user = userEvent.setup()
+    render(<Calendar selected={new Date(2026, 2, 31)} />)
+
+    const selected = screen.getByRole('button', { name: 'Tuesday, March 31st, 2026' })
+    const tabbable = screen
+      .getAllByRole('button')
+      .filter((button) => button.getAttribute('tabindex') === '0' && button.closest('td'))
+    expect(tabbable).toEqual([selected])
+
+    selected.focus()
+    await user.keyboard('{ArrowLeft}')
+    expect(screen.getByRole('button', { name: 'Monday, March 30th, 2026' })).toHaveFocus()
+
+    await user.keyboard('{ArrowUp}')
+    expect(screen.getByRole('button', { name: 'Monday, March 23rd, 2026' })).toHaveFocus()
+
+    await user.keyboard('{End}')
+    expect(screen.getByRole('button', { name: 'Sunday, March 29th, 2026' })).toHaveFocus()
+  })
+
+  it('turns the month when an arrow key leaves it', async () => {
+    const user = userEvent.setup()
+    render(<Calendar selected={new Date(2026, 2, 31)} />)
+
+    screen.getByRole('button', { name: 'Tuesday, March 31st, 2026' }).focus()
+    await user.keyboard('{ArrowDown}')
+
+    expect(screen.getByRole('heading', { name: 'April 2026' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tuesday, April 7th, 2026' })).toHaveFocus()
+  })
+})

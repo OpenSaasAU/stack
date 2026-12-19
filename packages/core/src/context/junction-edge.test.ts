@@ -424,8 +424,7 @@ describe('adding an edge across a junction', () => {
         targetId: 't',
       })
 
-      expect(result).toMatchObject({ success: false })
-      expect(String((result as { error?: string }).error)).toContain('not found in configuration')
+      expect(result).toEqual({ success: false, error: 'Access denied or operation failed' })
     },
     BOOT,
   )

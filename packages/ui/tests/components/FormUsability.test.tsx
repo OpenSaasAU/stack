@@ -74,6 +74,29 @@ describe('PasswordField', () => {
     )
     expect(screen.getByText('Password').parentElement?.textContent).toContain('*')
   })
+
+  it('never commits an empty password when both boxes are cleared', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<PasswordField name="password" value="" onChange={onChange} label="Password" />)
+
+    await user.type(screen.getByLabelText('Password'), 'a')
+    await user.type(screen.getByLabelText('Confirm Password'), 'a')
+    expect(onChange).toHaveBeenLastCalledWith('a')
+
+    await user.clear(screen.getByLabelText('Password'))
+    await user.clear(screen.getByLabelText('Confirm Password'))
+
+    expect(onChange).not.toHaveBeenCalledWith('')
+    expect(onChange).toHaveBeenLastCalledWith(undefined)
+  })
+
+  it('shows the confirmed password it holds after a remount, so Save sends what the boxes show', () => {
+    render(<PasswordField name="password" value="hunter22" onChange={vi.fn()} label="Password" />)
+
+    expect(screen.getByLabelText('Password')).toHaveValue('hunter22')
+    expect(screen.getByLabelText('Confirm Password')).toHaveValue('hunter22')
+  })
 })
 
 describe('plainBannerMessage', () => {

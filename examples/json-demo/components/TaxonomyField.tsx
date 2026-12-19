@@ -120,8 +120,8 @@ export function TaxonomyField({
   }
 
   return (
-    <div className="space-y-3">
-      <Label htmlFor={id}>
+    <div role="group" aria-labelledby={`${id}-label`} className="space-y-3">
+      <Label id={`${id}-label`}>
         {label}
         {required && <span className="text-destructive ml-1">*</span>}
       </Label>
@@ -154,6 +154,7 @@ export function TaxonomyField({
                 size="sm"
                 onClick={() => handleRemove(index)}
                 disabled={disabled}
+                aria-label={`Remove ${item.name}`}
                 className="h-7 w-7 p-0 ml-2 text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0"
               >
                 ×
@@ -168,7 +169,7 @@ export function TaxonomyField({
 
         <div className="grid grid-cols-3 gap-3">
           <div className="space-y-1.5">
-            <Label htmlFor={`${name}-type`} className="text-xs">
+            <Label htmlFor={`${id}-type`} className="text-xs">
               Type
             </Label>
             <Select
@@ -176,7 +177,7 @@ export function TaxonomyField({
               onValueChange={(val) => setNewType(val as 'tag' | 'category')}
               disabled={disabled}
             >
-              <SelectTrigger id={`${name}-type`} className="h-9">
+              <SelectTrigger id={`${id}-type`} className="h-9">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -187,11 +188,11 @@ export function TaxonomyField({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor={`${name}-name`} className="text-xs">
+            <Label htmlFor={`${id}-name`} className="text-xs">
               Name
             </Label>
             <Input
-              id={`${name}-name`}
+              id={`${id}-name`}
               type="text"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
@@ -208,11 +209,11 @@ export function TaxonomyField({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor={`${name}-value`} className="text-xs">
+            <Label htmlFor={`${id}-value`} className="text-xs">
               Value
             </Label>
             <Input
-              id={`${name}-value`}
+              id={`${id}-value`}
               type="text"
               value={newValue}
               onChange={(e) => setNewValue(e.target.value)}

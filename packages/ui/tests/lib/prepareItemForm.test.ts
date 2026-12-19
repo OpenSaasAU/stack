@@ -349,6 +349,19 @@ describe('prepareItemForm withheld fields', () => {
     },
   )
 
+  it('sends no foreign-key key of a relationship the session can never read', async () => {
+    const config = makeConfig()
+    const { initialData } = await prepareItemForm(
+      context,
+      config,
+      'Doc',
+      config.lists.Doc,
+      { id: '1', title: 't', hiddenReviewerId: null },
+      'update',
+    )
+    expect(JSON.stringify(initialData)).not.toContain('hiddenReviewer')
+  })
+
   it('fetches no relationship options for a withheld relationship field', async () => {
     const config = makeConfig()
     const { relationshipData } = await prepareItemForm(

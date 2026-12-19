@@ -40,7 +40,7 @@ const DECIMAL_PATTERN = /^-?(\d+(\.\d+)?|\.\d+)$/
  * for `bigInt()`'s `bigint`. This holds the raw text being typed in local
  * state (like `BigIntField`) rather than committing on every keystroke, since
  * an in-progress value like `-` or `1.` isn't canonical numeric text yet — a
- * keystroke that doesn't yet parse shows a warning and leaves the last valid
+ * keystroke that doesn't yet parse shows a field error and leaves the last valid
  * value uncommitted instead of clobbering it.
  */
 export function DecimalField({

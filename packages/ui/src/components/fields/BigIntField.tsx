@@ -36,7 +36,7 @@ const BIGINT_PATTERN = /^-?\d+$/
  * Holds the raw text being typed in local state (like `JsonField`) rather
  * than converting on every keystroke (like `IntegerField`'s `parseInt`) —
  * `BigInt('-')` throws on an in-progress negative number, so a keystroke
- * that doesn't yet parse shows a warning and leaves the last valid value
+ * that doesn't yet parse shows a field error and leaves the last valid value
  * uncommitted instead of clobbering it.
  */
 export function BigIntField({
