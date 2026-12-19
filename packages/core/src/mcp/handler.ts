@@ -7,7 +7,12 @@ import {
   type McpToolSnapshot,
 } from '../config/mcp-tool-names.js'
 import type { AccessContext } from '../access/types.js'
-import { engineContextOf, type AnyStackContext } from '../context/engine-context.js'
+import { AsyncLocalStorage } from 'node:async_hooks'
+import {
+  EngineContextUnavailableError,
+  engineContextOf,
+  type AnyStackContext,
+} from '../context/engine-context.js'
 import { classifyRowIndependentCreateAccess } from '../access/field-access.js'
 import { pascalToCamel } from '../lib/case-utils.js'
 import { isClientSafeError } from '../lib/client-safe-error.js'
@@ -22,7 +27,12 @@ import {
 } from './protocol.js'
 import type { McpSession, McpSessionProvider } from './types.js'
 import { agentActor, isActorClientId, type AgentActor } from '../access/actor.js'
-import { controlFlowPredicateOf, decideAdvertisement } from '../access/decide-advertisement.js'
+import {
+  controlFlowPredicateOf,
+  decideAdvertisement,
+  rethrowControlFlow,
+  type ControlFlowPredicate,
+} from '../access/decide-advertisement.js'
 import { mcpAdvertisement } from './advertise.js'
 import type { ProcedureHostContext, ProcedureRegistry } from '../procedures/procedure.js'
 import type { SessionOf } from '../procedures/http.js'
@@ -392,8 +402,13 @@ export function createMcpHandlers(
   options: McpHandlerOptions | McpProcedureHandlerOptions<McpProcedureContext>,
 ): McpHandlers {
   const { config, getSession } = options
-  const appContextFor = (session?: ContextSession): Promise<AnyStackContext> =>
-    options.getContext(session)
+  const requestControlFlow = new AsyncLocalStorage<{ predicate?: ControlFlowPredicate }>()
+  const appContextFor = async (session?: ContextSession): Promise<AnyStackContext> => {
+    const appContext = await options.getContext(session)
+    const slot = requestControlFlow.getStore()
+    if (slot !== undefined) slot.predicate = controlFlowPredicateOfApp(appContext, config)
+    return appContext
+  }
   const getContext = async (session?: ContextSession): Promise<AccessContext> =>
     engineContextOf(await appContextFor(session))
 
@@ -478,9 +493,13 @@ export function createMcpHandlers(
         ? (response: Response) => asModernResponse(response, parsed.method)
         : (response: Response) => Promise.resolve(response)
 
+    const slot: { predicate?: ControlFlowPredicate } = {}
     try {
-      return await respond(await dispatch(parsed, protocol.era, session))
+      return await requestControlFlow.run(slot, async () =>
+        respond(await dispatch(parsed, protocol.era, session)),
+      )
     } catch (error) {
+      rethrowControlFlow(error, slot.predicate ?? config.isFrameworkControlFlow)
       console.error('[opensaas] MCP request handling failed:', error)
       return new Response(
         JSON.stringify({
@@ -926,6 +945,18 @@ function isSafeMcpError(error: unknown): error is Error {
     error instanceof McpWriteRefusedError ||
     error instanceof McpToolError
   )
+}
+
+function controlFlowPredicateOfApp(
+  appContext: AnyStackContext,
+  config: OpenSaasConfig,
+): ControlFlowPredicate | undefined {
+  try {
+    return controlFlowPredicateOf(engineContextOf(appContext), config)
+  } catch (error) {
+    if (error instanceof EngineContextUnavailableError) return config.isFrameworkControlFlow
+    throw error
+  }
 }
 
 function redactMcpError(

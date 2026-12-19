@@ -338,18 +338,35 @@ describe('MCP', () => {
   )
 
   test(
-    'tools/list does not fold an injected control-flow throw into an omitted tool (the outer 500 is #2429)',
+    'tools/list rethrows an injected control-flow throw to the host instead of answering 500',
     async () => {
       const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
       try {
-        const response = await whileSignalling(() => toolsList(() => injectedContext()))
-        expect(response.status).toBe(500)
-        expect(error).toHaveBeenCalledWith(expect.any(String), signal)
+        await expect(whileSignalling(() => toolsList(() => injectedContext()))).rejects.toBe(signal)
+        expect(error).not.toHaveBeenCalled()
         expect(warn).not.toHaveBeenCalled()
       } finally {
         error.mockRestore()
         warn.mockRestore()
+      }
+    },
+    BOOT,
+  )
+
+  test(
+    'an ordinary throw still answers 500 and is logged',
+    async () => {
+      const failure = new Error('context unavailable')
+      const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      try {
+        const response = await toolsList(() => {
+          throw failure
+        })
+        expect(response.status).toBe(500)
+        expect(error).toHaveBeenCalledWith(expect.any(String), failure)
+      } finally {
+        error.mockRestore()
       }
     },
     BOOT,
