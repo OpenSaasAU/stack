@@ -541,5 +541,32 @@ export async function filterWritableFields<T extends Record<string, unknown>>(
     filtered[fieldName] = value
   }
 
+  if (operation === 'create') {
+    await refuseOmittedRequiredFields(members, Object.keys(data), owningField, {
+      ...checkArgs,
+      inputData: args.inputData ?? {},
+    })
+  }
+
   return filtered as Partial<T>
+}
+
+async function refuseOmittedRequiredFields(
+  members: ReturnType<typeof resolveListMembers>,
+  writtenKeys: readonly string[],
+  owningField: (key: string) => string,
+  args: Parameters<typeof checkFieldAccess>[2],
+): Promise<void> {
+  const written = new Set(writtenKeys.map(owningField))
+  for (const [fieldName, member] of members.members) {
+    if (member.kind !== 'field') continue
+    const access = member.field.access
+    if (access?.write === 'hooks' || access?.evaluateCreateWhenOmitted !== true) continue
+    if (written.has(fieldName)) continue
+    if (!(await checkFieldAccess(access, 'create', args))) {
+      throw new ValidationError([
+        `Cannot create without "${fieldName}": field-level access denied.`,
+      ])
+    }
+  }
 }

@@ -91,9 +91,14 @@ async function decideField(
   options: { relationsSelectable: boolean },
 ): Promise<AdvertisableField | null> {
   const relation = relationFieldOf(config, listKey, fieldName)
-  if (relation && !options.relationsSelectable) return null
-
   const answer = await classifyRowIndependentRead(fieldConfig.access, { session, context })
+
+  if (relation && !options.relationsSelectable) {
+    return relation.foreignKeyColumn !== undefined && answer === 'allow'
+      ? { name: relation.foreignKeyColumn, relation: null }
+      : null
+  }
+
   if (answer === 'deny') return null
 
   if (!relation) return { name: fieldName, relation: null }

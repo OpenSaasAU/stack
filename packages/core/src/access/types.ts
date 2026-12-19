@@ -490,6 +490,7 @@ type FieldAccessBase<
     >,
   ) => boolean | Promise<boolean>
   allowCreateDefault?: boolean
+  evaluateCreateWhenOmitted?: boolean
 }
 
 /**
@@ -498,6 +499,11 @@ type FieldAccessBase<
  * create or update payload (a `ValidationError` names the field). Only the
  * list's own list-level and field-level `resolveInput` may set it. It cannot be
  * combined with `create`/`update` rules; `read` is unaffected.
+ *
+ * `evaluateCreateWhenOmitted: true` also runs `create` on a non-sudo create
+ * that writes the row without this field at all — not from the caller, a
+ * default or a hook — with `inputData[field]` undefined, so the rule can
+ * require the field as well as constrain its value.
  *
  * @example
  * state: select({ options, access: { write: 'hooks' } })
@@ -513,4 +519,5 @@ export type FieldAccess<
       create?: never
       update?: never
       allowCreateDefault?: never
+      evaluateCreateWhenOmitted?: never
     })

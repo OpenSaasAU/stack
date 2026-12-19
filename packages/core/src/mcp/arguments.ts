@@ -47,9 +47,26 @@ function whereValues(path: string, raw: unknown): readonly WhereValue[] {
   return raw
 }
 
+/**
+ * Rewrite the nested negation agents tend to write, `{ not: { equals: v } }`
+ * and `{ not: { in: [...] } }`, into the Where vocabulary's own `{ not: v }`
+ * and `{ notIn: [...] }`. Any other nested `not` is left for the operator
+ * parser to refuse.
+ */
+export function flattenNegation(entries: Record<string, unknown>): Record<string, unknown> {
+  const negated = entries.not
+  if (!isPlainObject(negated)) return entries
+  const keys = Object.keys(negated)
+  if (keys.length !== 1) return entries
+  const { not: _not, ...rest } = entries
+  if (keys[0] === 'equals') return { ...rest, not: negated.equals }
+  if (keys[0] === 'in' && !Object.hasOwn(rest, 'notIn')) return { ...rest, notIn: negated.in }
+  return entries
+}
+
 function scalarOperators(path: string, entries: Record<string, unknown>): ScalarOperators {
   const operators: ScalarOperators = {}
-  for (const [operator, raw] of Object.entries(entries)) {
+  for (const [operator, raw] of Object.entries(flattenNegation(entries))) {
     const at = `${path}.${operator}`
     switch (operator) {
       case 'in':
@@ -63,7 +80,14 @@ function scalarOperators(path: string, entries: Record<string, unknown>): Scalar
         operators.contains = raw
         break
       default:
-        if (!isWhereValue(raw)) throw malformed(at, 'takes a value')
+        if (!isWhereValue(raw)) {
+          throw malformed(
+            at,
+            operator === 'not'
+              ? 'takes a value, { equals: value } or { in: [values] }'
+              : 'takes a value',
+          )
+        }
         if (operator === 'equals') operators.equals = raw
         else if (operator === 'not') operators.not = raw
         else if (operator === 'lt') operators.lt = raw

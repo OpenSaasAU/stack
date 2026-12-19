@@ -52,6 +52,12 @@ describe('coerceWhereIds', () => {
     expect(coerceWhereIds({ counterId: null }, config(), 'Tally')).toEqual({ counterId: null })
   })
 
+  test('a nested not-equals on an id column is coerced like the flat form', () => {
+    expect(coerceWhereIds({ counterId: { not: { equals: '7' } } }, config(), 'Tally')).toEqual({
+      counterId: { not: 7 },
+    })
+  })
+
   test('null operators on a foreign key pass; non-id operator values are left alone', () => {
     expect(coerceWhereIds({ counterId: { not: null } }, config(), 'Tally')).toEqual({
       counterId: { not: null },
