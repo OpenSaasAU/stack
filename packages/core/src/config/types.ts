@@ -618,8 +618,8 @@ export type BaseFieldConfig<
     }
     /**
      * How this field appears on the admin item (edit) page. `'hidden'` leaves
-     * it off the page and out of the page's read, so its value never reaches
-     * the browser there; the create form and list tables are unchanged.
+     * it off the page and out of what the page sends the browser; the create
+     * form and list tables are unchanged.
      *
      * This is a PRESENTATION choice, not an access control: the field stays
      * readable through `context.db`, MCP and procedures for every session its
