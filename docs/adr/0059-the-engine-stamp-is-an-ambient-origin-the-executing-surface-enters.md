@@ -62,7 +62,4 @@ Sixty concurrent `update()` calls (120 statements) alternating engine-scoped, un
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- Every statement must run inside an `'engine'` or `'unsafe'` origin scope; the tripwire throws on any other in every environment: `packages/core/src/origin.test.ts`
-- The Unsafe surface's ORM lane is a Proxy that enters the unsafe origin around every call, and a lazy result re-enters it on consumption: `packages/core/src/unsafe.test.ts`
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0059 in [rule-coverage.md](rule-coverage.md).

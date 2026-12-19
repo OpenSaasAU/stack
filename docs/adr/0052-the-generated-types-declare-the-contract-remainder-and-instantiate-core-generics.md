@@ -273,10 +273,4 @@ fact the contract cannot carry.
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- `.opensaas/types.ts` declares only each list's contract remainder and instantiates core generics keyed by `Contract` as named interfaces: `packages/cli/src/generator/types.test.ts`, `packages/cli/tests/bundle-typecheck.test.ts`
-- A typed `resolveOutput` hook's `item` is `Pick<StoredRow, needs | system fields>`, so reading an undeclared key is a compile error: `packages/cli/src/generator/types-large-schema.test.ts`
-- A field states its TypeScript face with `outputType`/`inputType` descriptors; a virtual field must declare `outputType`: `packages/cli/tests/field-packages-contract.test.ts`, `packages/core/src/validation/field-config.test.ts`
-- A multi-column field's part columns leave `Row`, `CreateInput` and `UpdateInput`, and its logical key is an optional input: `packages/cli/src/generator/types-field-packages.test.ts`
-- Every hook's `context.db` is keyed to the app's `DB`: `packages/cli/src/generator/types-large-schema.test.ts`
+5 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0052 in [rule-coverage.md](rule-coverage.md).

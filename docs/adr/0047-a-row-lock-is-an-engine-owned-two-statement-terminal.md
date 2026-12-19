@@ -63,9 +63,4 @@ The residual property, recorded rather than solved: a caller whose Access Filter
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- `.forUpdate()` is reachable only on a transaction-bound builder; elsewhere it is a compile error: `packages/cli/src/generator/types-row-lock.test.ts`
-- A `forUpdate()` terminal runs the scoped read, then locks exactly the returned primary keys ordered by primary key, and never returns a row it did not lock: `packages/core/src/secured/capacity-gate.test.ts`, `packages/core/src/secured/lock.test.ts`
-- Only `forUpdate()` exists: no `forShare`, `NOWAIT` or `SKIP LOCKED`, and `aggregate` and `nearest()` cannot carry it: `packages/core/src/secured/lock.test.ts`, `packages/core/src/secured/read.test.ts`
-- `advisoryLock(key)` sits on the transaction context, hashing the key with `hashtext()`: `packages/core/src/secured/lock.test.ts`
+4 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0047 in [rule-coverage.md](rule-coverage.md).

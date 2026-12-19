@@ -14,10 +14,4 @@ These were comments in `packages/core/src/mcp/` until ADR-0088. ADR-0053 covers 
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- A failed MCP tool call is a successful JSON-RPC response with the failure in its result: `packages/core/src/mcp/handler.test.ts`
-- A malformed id answers exactly as a missing row on update, delete and connect: `packages/core/src/context/unholdable-values.test.ts`
-- A malformed id in a query's `where` refuses the whole request at any depth: `packages/core/src/mcp/where-id-boundary.test.ts`
-- The create tool is dropped when a row-independent rule denies create or a required field is unwritable: `packages/core/src/mcp/handler.test.ts`
-- A count-only relation never falls back to rows: `packages/core/src/mcp/handler.test.ts`
+5 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0096 in [rule-coverage.md](rule-coverage.md).

@@ -56,10 +56,4 @@ The score is recomputed from the row's vector, because a Prisma 8 collection (rc
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- Semantic search is the core terminal `nearest()`, scoped like every other read, and returns `{ item, score }`: `packages/core/src/secured/nearest.test.ts`
-- `nearest()` requires read access to the embedding field and to its source field: `packages/rag/src/config/access-inheritance.test.ts`
-- The embedding column is a native vector; an indexed field over 2,000 dimensions emits `halfvec`, and over 4,000 generation fails: `packages/rag/src/fields/embedding.test.ts`
-- `ragPlugin` fails generation when a field's declared dimension disagrees with a provider whose dimension is known; Ollama declares `dimensions`: `packages/rag/src/config/plugin.test.ts`
-- The embedding and its metadata ship write-denied to application code: `packages/rag/src/fields/embedding.test.ts`
+5 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0045 in [rule-coverage.md](rule-coverage.md).

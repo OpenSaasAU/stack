@@ -31,9 +31,4 @@ A capacity gate ("re-read the live count inside the transaction, gate on `count 
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- `context.transaction` runs several access-checked, hook-firing `context.db` operations against one transaction, and a throw rolls all of them back: `packages/core/src/context/interactive-transaction.test.ts`
-- A transaction rebuilds the secured context without re-running plugin `runtime()`; plugin services stay bound to the top-level context: `packages/core/src/context/plugin-service-transaction.test.ts`
-- A nested `transaction()` call joins the enclosing one, and a nested callback that rejects rolls the owner back with `TransactionRolledBackError` even when caught: `packages/core/src/procedures/transactions.test.ts`, `packages/core/src/context/transaction-poison.test.ts`
-- A serialization failure inside the callback rejects `transaction()`; it never collapses to `null`: `packages/core/src/context/interactive-transaction.test.ts`
+4 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0012 in [rule-coverage.md](rule-coverage.md).

@@ -18,7 +18,4 @@ The admin UI's filter builder stores its raw query in a URL search param and exe
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- The filter parser treats unknown syntax as free text, never as an error: `packages/core/src/filter/filter.test.ts`
-- A to-many count filter is presence only (`:0`, `:>0`); any other count degrades to free text: `packages/core/src/filter/filter.test.ts`
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0017 in [rule-coverage.md](rule-coverage.md).

@@ -33,7 +33,4 @@ In both cases the app knows something the stack cannot: what the live database a
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- On a derived auth list, an application `db.indexes` entry covering a derived index's column suppresses that derived `isIndexed` for that column only: `packages/auth/tests/generated-fk-shape.test.ts`
-- On a list the application declares, a `db.indexes` entry duplicating a field-level `isIndexed` column is a generate-time error: `packages/core/src/contract/derive.test.ts`
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0035 in [rule-coverage.md](rule-coverage.md).

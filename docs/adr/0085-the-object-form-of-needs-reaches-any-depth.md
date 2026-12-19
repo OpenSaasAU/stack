@@ -62,14 +62,4 @@ In 0.43 an array-form `needs` folded through the related list's own declarations
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- The array form of `needs` reaches one hop; the object form reaches exactly as deep as it is written: `packages/core/src/secured/needs-object-form.test.ts`
-- In object-form `needs` a column takes `true` and a relation takes `true`, an array or a nested object: `packages/core/src/validation/needs-closure.test.ts`
-- A computed field, an unknown name or a wrong value anywhere in `needs` is refused, naming the list, the field and the path: `packages/core/src/validation/needs-closure.test.ts`
-- Every `needs` hop carries the target list's `query` access: `packages/core/src/secured/needs-object-form.test.ts`
-- A declaration in `needs` outranks a field-level `read` denial at every depth: `packages/core/src/secured/needs-object-form.test.ts`
-- A `read` rule sees one hop: the guard withholds every relation of a related row: `packages/core/src/secured/needs-object-form.test.ts`
-- A hook's `item` is cut to its own declaration at every depth, and its row objects are copies: `packages/core/src/secured/needs-object-form.test.ts`
-- An object-form declaration types the hook's item as `NeedsBranchRow`, with every to-one hop `| null`: `packages/cli/src/generator/types-large-schema.test.ts`
-- `pnpm generate` warns when an array-form `needs` relation reaches a list whose computed field needs relations of its own: `packages/cli/src/commands/generate.test.ts`
+9 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0085 in [rule-coverage.md](rule-coverage.md).

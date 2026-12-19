@@ -21,6 +21,4 @@ A field declared `access: { write: 'hooks' }` is refused in any create or update
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- A field declared `access: { write: 'hooks' }` is refused in any caller's `inputData`, sudo included; only the owning list's `resolveInput` or `defaultValue` sets it: `packages/core/src/context/hook-only-field.test.ts`
+1 of this ADR's rule is checked by a test or pattern. The rules and their checks are listed under ADR-0076 in [rule-coverage.md](rule-coverage.md).

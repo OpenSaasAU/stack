@@ -29,6 +29,4 @@ The scaffolder copies its templates from `examples/starter` and `examples/starte
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- The scaffolder strips `prisma.config.ts`, `prisma/contract.*` and `migrations/` from its templates: `packages/create-opensaas-app/tests/templates.test.ts`
+1 of this ADR's rule is checked by a test or pattern. The rules and their checks are listed under ADR-0067 in [rule-coverage.md](rule-coverage.md).

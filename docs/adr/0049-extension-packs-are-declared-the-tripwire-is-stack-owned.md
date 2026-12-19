@@ -58,10 +58,4 @@ The generator is not the only thing that constructs a runtime client: [ADR-0057]
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- `db.extensions` holds import descriptors, and one declaration drives the contract module, `prisma.config.ts`, the runtime client and the extension space: `packages/cli/src/generator/prisma-config.test.ts`, `packages/cli/tests/contract-equivalence.test.ts`, `packages/cli/src/generator/context.test.ts`, `packages/cli/src/generator/extension-spaces.test.ts`
-- A field whose type needs a pack the config does not declare fails generation, naming the list, the field and the pack: `packages/core/src/validation/extension-packs.test.ts`
-- A plugin contributes a pack through `addExtension`; a duplicate `name` with the same `from` is idempotent and with a different `from` is a generation error: `packages/core/src/config/plugin-engine.test.ts`
-- The generator always installs the tripwire in the runtime client's middleware; it is never a config option: `packages/cli/src/generator/context.test.ts`
-- `db.client.pg` is a lazy pool factory, so loading the config never opens a connection: `packages/cli/tests/bundle-client-construction.test.ts`
+5 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0049 in [rule-coverage.md](rule-coverage.md).

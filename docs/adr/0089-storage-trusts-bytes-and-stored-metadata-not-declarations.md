@@ -38,13 +38,4 @@ These decisions were recorded as comments in `packages/storage*` until ADR-0088.
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- `unknown/unknown`, `application/unknown` and `*/*` normalise to `application/octet-stream`, and `acceptedMimeTypes` cannot opt in to them: `packages/storage/tests/mime-essence.test.ts`
-- `uploadFile` refuses active content types by default, and `image()` uses the format sharp decodes as its effective type: `packages/storage/tests/upload-utils.test.ts`, `packages/storage/tests/mime-essence.test.ts`
-- With `generateUniqueFilenames: false` a traversal-shaped name is reduced to its basename on both separators: `packages/storage/tests/local-provider.test.ts`, `packages/storage-s3/tests/key-containment.test.ts`, `packages/storage-vercel/tests/pathname-containment.test.ts`
-- A metadata-shaped write is accepted only when it equals the row's stored value, or under `sudo()`: `packages/storage/tests/metadata-trust.test.ts`
-- One resolved nullability drives a storage field's column, TypeScript face and Zod schema: `packages/storage/tests/field-zod-schema.test.ts`
-- The storage package refuses `db.isNullable: false` in multi-column mode by throwing from `getContractField`: `packages/storage/tests/field-zod-schema.test.ts`
-- `StorageUtils.deleteImage` throws on a value that is not full `ImageMetadata`: `packages/storage/tests/storage-utils.test.ts`
-- The Vercel Blob provider requires no token in its constructor and downloads through the SDK's `get()`: `packages/storage-vercel/tests/vercel-blob-provider.test.ts`
+8 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0089 in [rule-coverage.md](rule-coverage.md).

@@ -52,9 +52,4 @@ This record answers the rest. **`.forUpdate()` stays as the stack's spelling; th
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- The row-lock statement is composed through Prisma's raw lane with the target's quoting helpers and each key bound with its identity codec as `IN (...) LIMIT n FOR UPDATE`: `packages/core/src/secured/lock.test.ts`
-- When the scoped read returns no keys, `forUpdate()` issues no lock statement: `packages/core/src/secured/lock.test.ts`
-- `forUpdate().all()` refuses a key set over a named bound with a stack-owned error: `packages/core/src/secured/lock.test.ts`
-- `advisoryLock(key)` runs `pg_advisory_xact_lock(hashtext($1))` through the raw tag: `packages/core/src/secured/lock.test.ts`
+4 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0062 in [rule-coverage.md](rule-coverage.md).

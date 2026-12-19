@@ -41,9 +41,4 @@ Supersedes nothing. Amends ADR-0004 (its surviving defaults are re-recorded here
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- `uuid7` is the default id, and `db.idField` names a list's strategy (`uuid7`, `cuid2`, `cuid`, `int autoincrement`): `packages/core/src/contract/derive.test.ts`
-- A singleton's id is `Int` defaulting to 1, and `db.idField` on a singleton is a generation error: `packages/core/src/validation/database-config.test.ts`, `packages/core/src/contract/derive.test.ts`
-- One contract-driven boundary coercion parses an id from the wire; a parse failure is a 404 or a validation error, never `NaN`: `packages/ui/tests/components/AdminUIIdCoercion.test.tsx`
-- `many: true` on both sides of a relationship is a generation error; a many-to-many is a junction list with a unique pair index: `packages/core/src/contract/derive.test.ts`
+4 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0048 in [rule-coverage.md](rule-coverage.md).

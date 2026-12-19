@@ -48,9 +48,4 @@ Prisma 8's shape was read from the published artifacts of `@prisma/orm-family-sq
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- A `create`/`update` payload carries scalars plus `connect`; nested `create`, `update`, `delete`, `connectOrCreate`, `disconnect` and `set` are refused: `packages/core/src/context/relationship-input.test.ts`
-- `connect` on a field that does not own the foreign key is refused: a compile error in the generated types and a runtime refusal: `packages/cli/src/generator/types-write-narrowing.test.ts`, `packages/core/src/context/relationship-input.test.ts`
-- `connect` requires query access on the target row and the relationship field's own create/update access; assigning `null` clears the edge: `packages/core/src/context/relation-connect.test.ts`
-- Every write opens a transaction, so a throwing `afterOperation` rolls its write back: `packages/core/src/context/write-transaction.test.ts`
+4 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0050 in [rule-coverage.md](rule-coverage.md).

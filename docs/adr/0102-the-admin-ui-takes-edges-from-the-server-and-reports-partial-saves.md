@@ -71,12 +71,4 @@ These were comments in `packages/ui/src` and `packages/ui/tests` until ADR-0088.
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- An unlink carries the parent the form believes, and the server refuses it when a concurrent write re-pointed the row: `packages/ui/tests/components/ItemFormEdgeWrites.test.tsx`
-- A link click is guarded by a ref, not `pending` state: `packages/ui/tests/components/RelationshipLinkControl.test.tsx`
-- Edge writes go first and a denial stops the submit; a later failure reports the save as partial: `packages/ui/tests/lib/useItemForm.test.ts`
-- The edge-diff baseline advances to what the writes persisted: `packages/ui/tests/lib/useItemForm.test.ts`
-- `calendarDay` conversions in the admin use local date components, never an ISO parse: `packages/ui/tests/components/CalendarDayField.test.tsx`
-- A required text field keeps `''` on clear: `packages/ui/tests/components/ClearToNull.test.tsx`
-- Bulk selection clears on a filter change and survives paging and sorting: `packages/ui/tests/components/RowSelection.test.tsx`, `packages/ui/tests/components/ListViewTableControls.test.tsx`
+7 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0102 in [rule-coverage.md](rule-coverage.md).

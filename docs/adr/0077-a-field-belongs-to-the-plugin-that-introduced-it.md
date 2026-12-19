@@ -21,6 +21,4 @@ The plugin engine records which plugin first introduced each field key (via `add
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- A plugin's `extendList` that redeclares a field another plugin introduced throws, naming both plugins, the list and the field: `packages/core/src/config/plugin-engine.test.ts`
+1 of this ADR's rule is checked by a test or pattern. The rules and their checks are listed under ADR-0077 in [rule-coverage.md](rule-coverage.md).

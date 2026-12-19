@@ -22,8 +22,4 @@ A plain day typed into a URL, or a preset opened before the cookie exists, is th
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- A preset's plain day on a timestamp field is resolved in the viewer's time zone from the `opensaas-tz` cookie: `packages/ui/tests/components/ListViewPresetTimeZone.test.tsx`
-- An invalid time zone in the `opensaas-tz` cookie is ignored: `packages/ui/tests/components/ListViewPresetTimeZone.test.tsx`
-- A plain day typed in a URL, or a preset opened before the cookie exists, is the UTC day: `packages/ui/tests/components/ListViewPresetTimeZone.test.tsx`
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0087 in [rule-coverage.md](rule-coverage.md).

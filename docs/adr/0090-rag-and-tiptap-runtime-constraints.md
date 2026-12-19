@@ -27,9 +27,4 @@ These were comments in `packages/rag`, `packages/tiptap` and the RAG examples un
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- A RAG field naming an undeclared provider never falls back to the default provider, and `beforeGenerate` refuses it: `packages/rag/src/config/plugin.test.ts`
-- `openai` is an optional peer, loaded with a dynamic import: `rag-no-static-openai` (pattern)
-- Tiptap's `setContent` and `setEditable` pass `emitUpdate: false`: `packages/tiptap/tests/tiptap-field.test.tsx`
-- Tiptap compares serialised forms before `setContent` when identity fails, and its last-emitted sentinel starts as `undefined`: `packages/tiptap/tests/tiptap-field.test.tsx`
+4 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0090 in [rule-coverage.md](rule-coverage.md).

@@ -45,10 +45,4 @@ The vocabulary is data because three producers already speak data and one of the
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- `where` and `orderBy` take a closed Where vocabulary, and lowering is total or throws a `ValidationError`, sudo included: `packages/core/src/secured/read.test.ts`
-- `contains` escapes `%`, `_` and `\` in the value: `packages/core/src/where/like.test.ts`
-- A relation predicate ANDs the related list's `query` access inside the `EXISTS`; a denied relation is the empty set, and `every` checks only visible rows: `packages/core/src/secured/read.test.ts`
-- Sorting by a to-many count is unavailable; a `?sort=` naming a to-many is ignored: `packages/ui/tests/components/ListView.test.tsx`
-- `packages/core/src/filter/` imports nothing from the ORM: `filter-no-orm` (pattern)
+5 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0055 in [rule-coverage.md](rule-coverage.md).

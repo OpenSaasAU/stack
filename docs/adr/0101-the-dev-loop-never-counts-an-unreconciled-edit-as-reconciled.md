@@ -60,13 +60,4 @@ These were comments in `packages/cli/src/commands`, `packages/cli/src/dev` and `
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- An edit landing during generation or planning still reads as unreconciled: `packages/cli/src/commands/dev.test.ts`
-- A refused staged generation leaves the app on its current contract: `packages/cli/tests/staged-reconcile.test.ts`
-- The SIGINT and SIGTERM handlers are registered before the Dev database starts: `packages/cli/src/commands/dev.test.ts`
-- The control token file is written with mode `0600`: `packages/cli/src/dev/control.test.ts`
-- An exchange that ends without a result line is reported as the loop going away mid-exchange: `packages/cli/src/dev/control.test.ts`
-- `generateCommand` reports a refusal by throwing `GenerationFailedError` and never calls `process.exit`: `packages/cli/src/commands/generate.test.ts`
-- `prisma contract emit` runs after plugin `afterGenerate` hooks: `packages/cli/tests/after-generate-ordering.test.ts`
-- The last generate gate compares the emitted contract's relation graph with the config's: `packages/core/src/contract/fixtures.test.ts`
+8 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0101 in [rule-coverage.md](rule-coverage.md).

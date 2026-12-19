@@ -39,7 +39,4 @@ The count understates it. The read fetches every child the session can see, on e
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- On a list whose computed field declares a relation, a write returns the row read through the same plan `first()` uses: `packages/core/src/secured/needs-relation-writes.test.ts`
-- A `delete` on such a list returns the row as `first()` read it at the lock, before any hook ran: `packages/core/src/secured/needs-relation-writes.test.ts`
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0081 in [rule-coverage.md](rule-coverage.md).

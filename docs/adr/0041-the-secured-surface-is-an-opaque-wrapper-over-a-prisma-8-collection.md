@@ -60,10 +60,4 @@ The read subset above lists `where` and `orderBy` without saying what they accep
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- `context.db.<List>` never hands out a Prisma `Collection`; a method appears only if the engine knows how to scope it: `packages/core/src/secured/read.test.ts`
-- The secured surface carries no `groupBy`, `upsert`, `*All` or `*AndCount` method: `packages/cli/src/generator/types-read-terminals.test.ts`
-- A terminal's result matches the caller's `.select()` exactly: whatever the engine widened for is stripped before return: `packages/cli/src/generator/types-read-select-narrowing.test.ts`
-- Denial returns the empty value of the terminal's type: `[]` from `all`, `null` from `first`, `create`, `update` and `delete`, `0` from a count: `packages/core/src/context/write-pipeline.test.ts`, `packages/core/src/secured/aggregate.test.ts`
-- `context.db` keys lists by their PascalCase config name: `packages/core/src/secured/read.test.ts`
+5 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0041 in [rule-coverage.md](rule-coverage.md).

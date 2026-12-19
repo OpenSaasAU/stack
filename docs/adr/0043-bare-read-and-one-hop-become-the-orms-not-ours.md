@@ -28,6 +28,4 @@ Two things the withdrawn ADRs carried do not go with them, and are re-homed here
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- `READ_INCLUDE_MAX_DEPTH` is a cost limit over the caller's own include tree and refuses loudly when exceeded: `packages/core/src/secured/include.test.ts`
+1 of this ADR's rule is checked by a test or pattern. The rules and their checks are listed under ADR-0043 in [rule-coverage.md](rule-coverage.md).

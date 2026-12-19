@@ -45,7 +45,4 @@ This record does not mandate whether the future contract module emits an unrefer
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- No key reaches the ORM that the Access Filter has not scoped, and none that key validation has not resolved against the list config: `packages/core/src/access/field-access.test.ts`
-- A key nested in an `include` entry's `where`/`orderBy`, or a synthetic back-relation key, is validated and scoped like a root key: `packages/core/src/secured/include.test.ts`
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0061 in [rule-coverage.md](rule-coverage.md).

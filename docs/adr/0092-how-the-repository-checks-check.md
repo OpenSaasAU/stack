@@ -28,8 +28,4 @@ These were comments in `scripts/` and `eslint.config.js` until ADR-0088.
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- Every TypeScript block in the docs compiles against the built packages: `scripts/check-doc-typescript-blocks.mjs`
-- Every `@opensaas/*` import in the docs resolves from source: `scripts/check-doc-import-specifiers.mjs`
-- No `P####` Prisma error-code literal appears outside the allowed files: `scripts/check-prisma-error-codes.mjs`
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0092 in [rule-coverage.md](rule-coverage.md).

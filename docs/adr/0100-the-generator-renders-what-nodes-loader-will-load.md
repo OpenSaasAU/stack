@@ -68,9 +68,4 @@ These were comments in `packages/cli/src/generator`, `packages/cli/src/mcp` and 
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- Contract module bindings are prefixed `model_` and enums sit in an `...Enum` namespace: `packages/cli/tests/contract-equivalence.test.ts`
-- Pack subpaths resolve under Node's import conditions and `PATTERN_KEY_COMPARE`, tested against a real `import`: `packages/cli/src/generator/extension-spaces.test.ts`
-- Orphaned contract-space directories are refused, never removed: `packages/cli/src/generator/extension-spaces.test.ts`
-- Seeding an extension space is byte-identical on a second run: `packages/cli/src/generator/extension-spaces.test.ts`
+4 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0100 in [rule-coverage.md](rule-coverage.md).

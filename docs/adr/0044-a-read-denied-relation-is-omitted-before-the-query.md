@@ -86,8 +86,4 @@ Two spellings here are superseded: "the `needs` closure" is now the **declared d
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- A denied scalar is fetched and stripped after the query; field-level `read` denial never becomes a projection: `packages/core/src/context/system-fields.test.ts`, `packages/core/src/secured/field-visibility.test.ts`
-- A relationship field whose session-only `read` rule denies is left out of the include before the query, unless a live declared dependency needs it: `packages/core/src/secured/include.test.ts`
-- Field Visibility re-checks every relation it is handed, whatever the pre-query phase did: `packages/core/src/secured/field-visibility-catalogue.test.ts`
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0044 in [rule-coverage.md](rule-coverage.md).

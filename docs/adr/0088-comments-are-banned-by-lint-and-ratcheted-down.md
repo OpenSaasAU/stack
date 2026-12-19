@@ -38,6 +38,4 @@ The exemption for public TSDoc also covers a declaration exported later through 
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- Every comment is a lint error except directives and TSDoc on an exported declaration in `packages/*/src` outside tests: ESLint `local/no-comments`
+1 of this ADR's rule is checked by a test or pattern. The rules and their checks are listed under ADR-0088 in [rule-coverage.md](rule-coverage.md).

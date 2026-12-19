@@ -21,9 +21,4 @@ Declaring `createdAt`/`updatedAt` does not opt a list in to auto-timestamps. A d
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- `text()`, `integer()` and `json()` emit their `defaultValue` as the column default: `packages/core/src/fields/contract-descriptors.test.ts`
-- A list's own declared `createdAt`/`updatedAt` are ordinary fields: writable, and subject to their field access: `packages/core/src/access/field-access.test.ts`, `packages/core/src/context/system-fields.test.ts`
-- `id` or an auto-pair timestamp in a `create`/`update` payload throws `ValidationError`, sudo included: `packages/core/src/context/system-fields.test.ts`, `packages/core/src/access/access-control.test.ts`
-- `select()` with a `defaultValue` is `NOT NULL` unless `db.isNullable: true`, and `db.enumName` names its native enum: `packages/core/src/fields/contract-descriptors.test.ts`
+4 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0004 in [rule-coverage.md](rule-coverage.md).

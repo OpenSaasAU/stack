@@ -47,6 +47,4 @@ The first rejected option above — one generic mapped type over the list-key un
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- The generated Context, BaseContext and CustomDB types are interfaces, with one named interface per list, never self-referential type aliases: `packages/cli/src/generator/types.test.ts`, `packages/cli/src/generator/types-large-schema.test.ts`
+1 of this ADR's rule is checked by a test or pattern. The rules and their checks are listed under ADR-0032 in [rule-coverage.md](rule-coverage.md).

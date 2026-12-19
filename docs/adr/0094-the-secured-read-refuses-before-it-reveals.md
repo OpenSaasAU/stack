@@ -47,13 +47,4 @@ These were comments in `packages/core/src/secured/` until ADR-0088. Each one fix
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- An `undefined` condition is refused, not dropped: `packages/core/src/access/access-control.test.ts`
-- A read-denied relation is omitted from an include, while an undeclared one is refused: `packages/core/src/secured/include.test.ts`
-- `distinct` and `distinctOn` do not accumulate: a second call is refused: `packages/core/src/secured/aggregate.test.ts`
-- `distinctOn` must lead the sort, and the engine refuses before the database does: `packages/core/src/secured/aggregate.test.ts`
-- `first()` honours `offset`: `packages/core/src/secured/typed-read-surface.test.ts`
-- `aggregate()` refuses `distinct`, `cursor` and `offset`: `packages/core/src/secured/aggregate.test.ts`, `packages/core/src/secured/typed-read-surface.test.ts`
-- `nearest()` refuses `cursor`, `distinct` and `offset`: `packages/core/src/secured/nearest.test.ts`
-- A relation both reduced and named in a sibling's `needs` carries both the reduction and the rows: `packages/core/src/secured/include.test.ts`
+8 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0094 in [rule-coverage.md](rule-coverage.md).

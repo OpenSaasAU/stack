@@ -36,8 +36,4 @@ _Note (2026-08-29):_ this record governs **who may author** access policy, not *
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- A plugin's `extendList` carrying `access.operation` for a list that already exists is a config-time error naming the plugin and the list: `packages/core/src/config/plugin-engine.test.ts`
-- A plugin-created list ships closed; the application authors its access through that plugin's own config passthrough: `packages/auth/tests/lists.test.ts`
-- The auth plugin's `getUser`/`getCurrentUser` read through `sudo()` so they do not depend on the application's user access: `packages/auth/tests/plugin-derived-keys.test.ts`
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0013 in [rule-coverage.md](rule-coverage.md).

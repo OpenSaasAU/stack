@@ -36,8 +36,4 @@ The "Out of scope" bullet above no longer holds. `deriveAuthLists` sets `db.time
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- Plugin auth tables derive through the same registry as the base auth models, and deleting a user cascades to their plugin rows: `packages/auth/tests/mcp-oauth-cascade-e2e.test.ts`, `packages/auth/tests/plugin-table-derivation.test.ts`
-- A better-auth reference to a model outside the registry throws, naming the model and field: `packages/auth/tests/plugin-table-derivation.test.ts`
-- A plugin table reference to a non-`id` field stays an indexed scalar column, not a relationship: `packages/auth/tests/generated-fk-shape.test.ts`
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0034 in [rule-coverage.md](rule-coverage.md).

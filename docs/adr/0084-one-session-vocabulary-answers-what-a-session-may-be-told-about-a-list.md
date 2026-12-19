@@ -70,18 +70,4 @@ The predicate travels on the config a context is built from, so every context co
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- One core module resolves the Session vocabulary per list and context: `packages/core/src/access/session-vocabulary.test.ts`
-- In the vocabulary no rule, `null` and `undefined` deny an operation; `true` or a filter means potentially allowed: `packages/core/src/access/session-vocabulary.test.ts`
-- A rule that throws for a reason other than reaching into the row answers deny in the vocabulary and is logged: `packages/core/src/access/session-vocabulary-for-item.test.ts`
-- Under `sudo()` the vocabulary allows everything except writes to a Hook-only field: `packages/core/src/access/session-vocabulary.test.ts`, `packages/core/src/access/session-vocabulary-for-item.test.ts`
-- A vocabulary entry for a relationship names its target and says nothing about the target's access: `packages/core/src/access/session-vocabulary.test.ts`
-- A vocabulary answer is kept on the context that asked and cleared when a secured write through it succeeds: `packages/core/src/access/session-vocabulary-lifetime.test.ts`
-- A transaction that commits with at least one successful secured write clears its opener's vocabulary memo before `afterTransaction` hooks run: `packages/core/src/access/session-vocabulary-lifetime.test.ts`
-- The process-lifetime context (`rawOpensaasContext`) keeps no vocabulary memo and answers every ask afresh: `packages/core/src/access/session-vocabulary-lifetime.test.ts`, `packages/cli/src/generator/context.test.ts`
-- Field configs cannot be serialised for a client without the vocabulary: `packages/ui/tests/lib/serializeFieldConfigs.test.ts`
-- The admin never calls access rules or the field-access evaluator itself: `packages/ui/tests/admin-access-boundary.test.ts`
-- A consumer holding one row resolves its row-dependent write answers through core by id, never by handing in its own copy of the row: `packages/core/src/access/session-vocabulary-for-item.test.ts`, `packages/core/src/access/session-vocabulary-row-parity.test.ts`
-- Framework control flow thrown from a rule propagates; core's recognition and the config's `isFrameworkControlFlow` are OR'ed: `packages/core/src/access/control-flow-injection.test.ts`
-- The generated context injects Next.js's `unstable_rethrow` when the project's `package.json` declares `next`, importing `next/navigation` lazily: `packages/cli/src/generator/context.test.ts`
+13 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0084 in [rule-coverage.md](rule-coverage.md).

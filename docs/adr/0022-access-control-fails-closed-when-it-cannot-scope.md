@@ -28,6 +28,4 @@ The overloaded signal was the root cause. `buildIncludeWithAccessControl` return
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- Field Visibility has no depth cap: everything a read fetched is field-filtered: `packages/core/src/secured/field-visibility.test.ts`
+1 of this ADR's rule is checked by a test or pattern. The rules and their checks are listed under ADR-0022 in [rule-coverage.md](rule-coverage.md).

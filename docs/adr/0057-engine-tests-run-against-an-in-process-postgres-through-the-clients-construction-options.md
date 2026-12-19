@@ -65,7 +65,4 @@ Two traps the harness must encode: the socket server defaults to one connection 
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- The test harness always installs the tripwire from the same core module the generator emits: `packages/core/src/testing/context.test.ts`
-- PGlite and its socket packages are optional peer dependencies of core, imported lazily by the testing subpath: `core-no-static-pglite` (pattern)
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0057 in [rule-coverage.md](rule-coverage.md).

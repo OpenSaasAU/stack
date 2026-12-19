@@ -36,14 +36,4 @@ These were comments elsewhere in `packages/core` until ADR-0088. Each line descr
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- `lib/database-errors.ts` imports nothing at runtime: `database-errors-imports-nothing` (pattern)
-- A driver error is matched on `kind` alone: `packages/core/src/lib/database-errors.test.ts`
-- `comparePassword` returns `false` on a malformed hash or any bcrypt error: `packages/core/src/utils/password.test.ts`
-- Only an empty predicate under `every` counts as allow-all when refusing an Access Filter that constrains nothing: `packages/core/src/secured/vacuous-access-filter.test.ts`
-- An empty filter token (`role:` or `""`) is skipped before the free-text path: `packages/core/src/filter/filter.test.ts`
-- The constraint map is keyed by the name the server stores after clipping to 63 bytes: `packages/core/src/contract/dependencies.test.ts`
-- `calendarDay` is a string end to end: `packages/core/src/fields/calendar-day.test.ts`
-- A required json field rejects `undefined` and `null` explicitly: `packages/core/src/validation/schema.test.ts`
-- `createdAt` keeps a database `now()` default: `packages/cli/tests/contract-equivalence.test.ts`
+9 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0098 in [rule-coverage.md](rule-coverage.md).

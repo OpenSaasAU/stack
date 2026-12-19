@@ -54,12 +54,4 @@ In the Filter builder, a lowercase `or` typed between two filters stays literal 
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- An OR group is `(` before its first token, two or more tokens joined by whitespace, uppercase `OR` and whitespace, and `)` after the last; anything else reads as literal words: `packages/core/src/filter/filter.test.ts`
-- "Is not" on a field includes rows where the field is empty: `packages/core/src/filter/filter.test.ts`, `packages/core/src/filter/engine.test.ts`
-- A filter token that cannot map is never dropped or negated: in an OR group it stays a free-text alternative, and negated it stays the literal word: `packages/core/src/filter/filter.test.ts`
-- Unmatched or nested parentheses degrade to literal words: `packages/core/src/filter/filter.test.ts`
-- Core owns the filter tree, parser and serialiser, and parse-then-serialise is a true inverse: `packages/core/src/filter/serialize.test.ts`
-- The serialiser quotes a group member's value holding a parenthesis and a free-text word that would open a group: `packages/core/src/filter/serialize.test.ts`, `packages/core/src/filter/filter.test.ts`
-- The Filter builder never puts a range it cannot write as `a..b` into an OR group: `packages/core/src/filter/filter.test.ts`
+7 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0083 in [rule-coverage.md](rule-coverage.md).

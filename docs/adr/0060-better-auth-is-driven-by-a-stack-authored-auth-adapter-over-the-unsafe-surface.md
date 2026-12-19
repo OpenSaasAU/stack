@@ -62,11 +62,4 @@ Read at Prisma `8.0.0-rc.8` (`packages/3-extensions/sql-orm-client/src/{collecti
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- better-auth runs through the stack-authored Auth adapter over the Unsafe surface, never a second client or better-auth's own adapter: `packages/auth/tests/adapter-tripwire.test.ts`
-- The Auth adapter follows better-auth's adapter contract, proven by better-auth's own conformance suites plus the probes they cannot run against a uuid column: `packages/auth/tests/adapter-conformance.test.ts`, `packages/auth/tests/adapter-behaviour.test.ts`
-- The Auth adapter implements `transaction`, so sign-up's user, account and session writes commit or roll back together: `packages/auth/tests/adapter-signup-atomicity.test.ts`
-- `consumeOne` answers a row only when its own delete claimed it: `packages/auth/tests/adapter-behaviour.test.ts`
-- `advanced.database.joins`, `advanced.database.generateId` and `betterAuthOptions.database` are refused by the passthrough guard: `packages/auth/tests/passthrough-keys.test.ts`
-- A plain-Node process creates a user through `createAuth` over the natively loaded generated bundle: `packages/auth/tests/auth-node-anchor.test.ts`
+6 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0060 in [rule-coverage.md](rule-coverage.md).

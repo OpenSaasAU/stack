@@ -10,6 +10,4 @@ _Amended by ADR-0050 for the other direction: **adding** an edge across an expli
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- Removing a row from a relationship table disconnects it by default; `removeAction: 'delete'` opts into a delete the user confirms first: `packages/ui/tests/components/RelationshipTableClient.test.tsx`, `packages/ui/tests/lib/deriveItemView.test.ts`
+1 of this ADR's rule is checked by a test or pattern. The rules and their checks are listed under ADR-0018 in [rule-coverage.md](rule-coverage.md).

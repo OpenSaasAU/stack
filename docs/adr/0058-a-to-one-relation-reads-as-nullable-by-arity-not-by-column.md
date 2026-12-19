@@ -52,7 +52,4 @@ Everything in this record concerns one denial: the **related list's operation-le
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- An included to-one is typed `Row<Target> | null` whatever its column's nullability, and a to-many `Row<Target>[]`: `packages/cli/src/generator/types-large-schema.test.ts`
-- A to-one the related list's `query` access scopes away reads as `null` (to-many `[]`), keeping the key and the parent row: `packages/core/src/secured/field-visibility-catalogue.test.ts`
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0058 in [rule-coverage.md](rule-coverage.md).

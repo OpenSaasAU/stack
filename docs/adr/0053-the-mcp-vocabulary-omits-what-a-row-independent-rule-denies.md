@@ -74,8 +74,4 @@ The mechanism now has consumers with four deliberately different semantics: ADR-
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- The MCP `fields` projection and `create`/`update` `data` schemas omit a field whose row-independent rule denies the session: `packages/core/src/mcp/handler.test.ts`
-- A `create` tool whose required field a row-independent rule denies is not advertised to that session: `packages/core/src/mcp/handler.test.ts`
-- Naming a dropped field gets the same refusal as naming a field that does not exist: `packages/core/src/mcp/handler.test.ts`
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0053 in [rule-coverage.md](rule-coverage.md).

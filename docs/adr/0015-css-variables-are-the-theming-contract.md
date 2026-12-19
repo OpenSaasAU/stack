@@ -16,7 +16,4 @@ The admin UI had two parallel theming mechanisms that drifted apart: `ui.theme` 
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- `ui.theme` compiles to the UI package's CSS custom properties verbatim and accepts any valid CSS colour string: `packages/ui/tests/lib/theme.test.ts`
-- A bare HSL triplet in `ui.theme` produces a dev-mode warning suggesting `hsl()`: `packages/ui/tests/lib/theme.test.ts`
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0015 in [rule-coverage.md](rule-coverage.md).

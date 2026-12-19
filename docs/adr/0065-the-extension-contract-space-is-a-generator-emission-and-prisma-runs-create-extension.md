@@ -50,8 +50,4 @@ Everything below was read from the `8.0.0-rc.8` packages and run against the `rc
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- `pnpm generate` writes each declared pack's extension contract space under `migrations/`, byte-identically on a rerun: `packages/cli/src/generator/extension-spaces.test.ts`
-- `db.extensions` names the package and the generator derives `/pack`, `/control` and `/runtime`, failing generation when one is missing: `packages/cli/src/generator/extension-spaces.test.ts`
-- Once `migrations/app` holds a migration package, a dev-loop reconcile restores the committed refs it would otherwise move: `packages/cli/src/dev/staged-reconcile.test.ts`
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0065 in [rule-coverage.md](rule-coverage.md).

@@ -22,8 +22,4 @@ When a plugin's `extendList` carries `mcp`, the engine merges it per key: `mcp.e
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- A plugin's `extendList` `mcp` fills a key the list leaves unset and throws on a different value for a key the list sets: `packages/core/src/config/plugin-engine.test.ts`
-- MCP scopes compare as sets in the merge: `packages/core/src/config/plugin-engine.test.ts`
-- A plugin's `mcp.customTools` naming a tool the list already has, or the same name twice, throws: `packages/core/src/config/plugin-engine.test.ts`
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0103 in [rule-coverage.md](rule-coverage.md).

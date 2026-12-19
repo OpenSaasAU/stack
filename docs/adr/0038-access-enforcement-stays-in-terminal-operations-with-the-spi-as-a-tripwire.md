@@ -38,6 +38,4 @@ The stamp this record relies on is, since [ADR-0059](0059-the-engine-stamp-is-an
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- Access enforcement runs in `context.db`'s terminals; the ORM's `beforeCompile` is used only as a tripwire that refuses a query neither surface declared: `packages/core/src/origin.test.ts`
+1 of this ADR's rule is checked by a test or pattern. The rules and their checks are listed under ADR-0038 in [rule-coverage.md](rule-coverage.md).

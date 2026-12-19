@@ -49,7 +49,4 @@ Everything below was run on the Test harness (PGlite + pgvector, `createTestData
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- A plugin writes a column it owns through writePluginOwnedField, which runs no hook, never through sudo().db: `packages/rag/src/config/embedding-write.test.ts`
-- `writePluginOwnedField` refuses an undeclared list or field, a virtual field, `undefined`, and a context with no ORM handle, each by name: `packages/core/src/access/multi-column-read-write.test.ts`
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0068 in [rule-coverage.md](rule-coverage.md).

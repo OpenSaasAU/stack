@@ -45,8 +45,4 @@ This record placed emission in the CLI and did not say where the contract is _de
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- `pnpm generate` emits a standalone, fully literal TypeScript Contract module that imports nothing from the config, then shells to `prisma contract emit`; no PSL is emitted: `packages/cli/tests/contract-equivalence.test.ts`, `packages/cli/tests/contract-emission.test.ts`
-- A `sort` key on a `db.indexes` field reference fails generation, naming the list and the entry: `packages/core/src/validation/database-config.test.ts`
-- The rendered Contract module and core's `deriveContract(config)` emit identical contract JSON: `packages/cli/tests/contract-equivalence.test.ts`
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0040 in [rule-coverage.md](rule-coverage.md).

@@ -39,6 +39,4 @@ Also, the generated `rawOpensaasContext` doc comment (`packages/cli/src/generato
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- `rawOpensaasContext` is a stable then-able whose construction is memoised only on success, so a boot that races the database retries on the next await: `packages/cli/tests/bundle-client-construction.test.ts`, `packages/cli/src/generator/context.test.ts`
+1 of this ADR's rule is checked by a test or pattern. The rules and their checks are listed under ADR-0014 in [rule-coverage.md](rule-coverage.md).

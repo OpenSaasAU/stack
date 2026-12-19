@@ -18,6 +18,4 @@ ADR-0028 accepted that a deferred hook throwing after a commit rejects the call 
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- A throwing `afterTransaction` hook never changes the write's result; its error goes to `onAfterTransactionError` (default `console.error`), and every hook still runs: `packages/core/src/context/transaction-boundary.test.ts`
+1 of this ADR's rule is checked by a test or pattern. The rules and their checks are listed under ADR-0074 in [rule-coverage.md](rule-coverage.md).

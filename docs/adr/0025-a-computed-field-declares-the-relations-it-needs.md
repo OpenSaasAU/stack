@@ -43,8 +43,4 @@ One rule here is also inverted: a declaration now **outranks** a caller-facing f
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- A computed field reads only what its `needs` declares; the read fetches those at every level the field is computed and strips them unless the caller asked too: `packages/core/src/secured/needs-object-form.test.ts`
-- A declared dependency the session cannot query is not fetched, and the field computes on what the session can see: `packages/core/src/secured/needs-relation-writes.test.ts`
-- A `needs` declaration outranks a caller-facing field `read` denial: `packages/core/src/secured/needs-relation-writes.test.ts`
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0025 in [rule-coverage.md](rule-coverage.md).

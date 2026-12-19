@@ -20,8 +20,4 @@
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- `AdminUI`'s `navigation` node replaces the built-in sidebar; given with `navItems`, the slot wins and `navItems` is ignored with a development warning: `packages/ui/tests/components/AdminUINavigationSlot.test.tsx`
-- `AdminUI` skips `resolveNavCounts` when the `navigation` slot is supplied: `packages/ui/tests/components/AdminUINavigationSlot.test.tsx`
-- `@opensaas/stack-core` never imports React: `core-no-react` (pattern)
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0021 in [rule-coverage.md](rule-coverage.md).

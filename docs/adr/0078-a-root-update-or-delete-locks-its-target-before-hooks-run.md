@@ -63,8 +63,4 @@ What each side can do:
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- A root `update` locks its target `FOR NO KEY UPDATE` and a root `delete` `FOR UPDATE` before any hook runs, then re-resolves it under the lock: `packages/core/src/secured/lock.test.ts`, `packages/core/src/context/root-write-target-lock.test.ts`, `packages/core/src/context/root-write-row-lock.test.ts`
-- A root write whose target moved out of scope or vanished before the lock resolves to `null` and runs no hook: `packages/core/src/context/root-write-target-lock.test.ts`
-- A deadlock victim reaches the caller as `SerializationFailure`: `packages/core/src/lib/database-errors.test.ts`
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0078 in [rule-coverage.md](rule-coverage.md).

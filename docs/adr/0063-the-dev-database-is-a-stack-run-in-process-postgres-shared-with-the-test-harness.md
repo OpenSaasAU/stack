@@ -67,12 +67,4 @@ The local `opensaas dev -- next start` workflow remains supported: the dev loop 
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- `opensaas dev` starts the Dev database, generates, reconciles and spawns the app, handing the child no `DATABASE_URL`: `packages/cli/src/commands/dev.test.ts`, `packages/cli/tests/dev-loop.test.ts`
-- `resolveDatabaseUrl()` returns `DATABASE_URL` if set, else the running Dev database's state file, else throws naming both remedies: `packages/core/src/db/url.test.ts`
-- Generation is staged behind reconciliation: a destructive plan mid-session promotes nothing and prints the plan id: `packages/cli/tests/staged-reconcile.test.ts`
-- `pnpm db:update` requires the dev loop to be running and fails clearly otherwise: `packages/cli/tests/staged-reconcile.test.ts`
-- Under `NODE_ENV=production`, state discovery accepts only an absolute state-file path, never the working-directory default: `packages/cli/tests/dev-loop.test.ts`, `packages/core/src/db/url.test.ts`
-- `DATABASE_URL` is read from Next's env files in Next's precedence, and one from a file other than `.env` takes the escape with a warning: `packages/cli/src/generator/config-load.test.ts`, `packages/cli/src/commands/dev.test.ts`
-- The dev loop restarts the app child after a destructive promote: `packages/cli/tests/staged-reconcile.test.ts`
+7 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0063 in [rule-coverage.md](rule-coverage.md).

@@ -21,8 +21,4 @@ The bound had to go on hook execution because that is where the cycle actually l
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- A `resolveOutput` hook already on the current resolve chain (same list and field) is refused with an error naming the chain: `packages/core/src/access/resolve-chain.test.ts`
-- Exceeding the resolve chain's cost cap omits the field and warns instead of throwing: `packages/core/src/access/resolve-chain.test.ts`
-- Resolve-chain state is carried per hook invocation, so a concurrent unrelated read never sees itself as inside a hook: `packages/core/src/access/resolve-chain.test.ts`
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0023 in [rule-coverage.md](rule-coverage.md).

@@ -44,8 +44,4 @@ This is the derivation the to-many case already makes: the `many: false` side is
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- A one-to-one's owning side carries the foreign key column, a unique constraint on it and `belongsTo`; the other side is `hasOne` with no column: `packages/core/src/contract/fixtures.test.ts`
-- Foreign-key ownership in a one-to-one is `db.foreignKey`, else the alphabetically smaller list, else the smaller field name; `true` on both sides is a config error: `packages/core/src/contract/fixtures.test.ts`, `packages/core/src/validation/relations.test.ts`
-- On the non-owning side of a one-to-one, `db.isNullable: false` and a `db.indexes` entry are refused: `packages/core/src/validation/relations.test.ts`
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0064 in [rule-coverage.md](rule-coverage.md).

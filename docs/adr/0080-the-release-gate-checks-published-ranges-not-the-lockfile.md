@@ -26,7 +26,4 @@ The case a consumer cannot fix for themselves is a range we declare that rules o
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- `pnpm release` blocks only when a published manifest declares a range that excludes every patched version of an advisory: `scripts/check-published-ranges.test.mjs`
-- An unavailable advisory audit blocks the release: `scripts/security-audit.test.mjs`
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0080 in [rule-coverage.md](rule-coverage.md).

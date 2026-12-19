@@ -46,10 +46,4 @@ ADR-0012's mechanism is not in question. #1037 found the rebind untouched by the
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- `context.transaction` takes no options; there is no isolation level to select: `packages/core/src/unsafe.test.ts`
-- A serialization failure or deadlock reaches the caller as `SerializationFailure`, normalised at the terminals and at the transaction owner's commit: `packages/core/src/lib/database-errors.test.ts`
-- A unique violation maps to field names through the generated constraint map, never by parsing the driver message: `packages/core/src/lib/database-errors.test.ts`, `packages/core/src/contract/engine.test.ts`
-- No `P####` Prisma error-code literal appears anywhere in the repository: `scripts/check-prisma-error-codes.mjs`
-- A unique violation keeps its field-mapped message even though it reveals that some row holds the value: `packages/core/src/lib/database-errors.test.ts`
+5 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0042 in [rule-coverage.md](rule-coverage.md).

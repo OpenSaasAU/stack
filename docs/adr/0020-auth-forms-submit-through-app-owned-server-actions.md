@@ -77,7 +77,4 @@ The limiter keys on the client IP and the stack does not choose its source. A ro
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- `createAuth` adds better-auth's `nextCookies()` as the last plugin: `packages/auth/tests/server.test.ts`
-- A sign-in action POSTs through `auth.handler` with `postAuthEndpoint`, so the rate limiter applies: `packages/auth/tests/rate-limit-e2e.test.ts`
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0020 in [rule-coverage.md](rule-coverage.md).

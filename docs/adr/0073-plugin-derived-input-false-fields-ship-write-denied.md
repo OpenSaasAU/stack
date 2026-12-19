@@ -43,10 +43,4 @@ A field an app adds through `credentialFields` takes the same write deny. Foreig
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- A derived auth field better-auth marks `input: false` ships with a `create`/`update` deny that composes with any credential read deny: `packages/auth/tests/derive-auth-lists.test.ts`
-- `authPlugin({ fieldAccess })` reopens a seeded write deny per operation but can never open `read` on a credential field: `packages/auth/tests/derive-auth-lists.test.ts`
-- `FieldAccess.allowCreateDefault` exempts a field's own default from its `create` deny when the caller and every hook left it omitted: `packages/core/src/access/field-access.test.ts`
-- `email`, `phoneNumber` and `username` on a derived auth user ship update-denied, and a drift test fails if better-auth stops refusing them upstream: `packages/auth/tests/derive-auth-lists.test.ts`
-- Credential fields and the `session.userId`/`account.userId` foreign keys ship create- and update-denied: `packages/auth/tests/derive-auth-lists.test.ts`
+5 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0073 in [rule-coverage.md](rule-coverage.md).

@@ -27,8 +27,4 @@ A caller-supplied `null` on an owning foreign key (`<field>: null` or `<field>Id
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- Field write access is checked over the keys the caller supplied, and keys a `resolveInput` hook introduced are trusted: `packages/core/src/access/field-access.test.ts`
-- Relationship reachability runs over caller-supplied edges only; a hook-introduced edge is lowered to the foreign key with no reachability query: `packages/core/src/context/hook-edge-reachability.test.ts`
-- A caller's `null` on an owning foreign key whose stored target it cannot query is dropped and the write proceeds: `packages/core/src/context/hidden-edge-clear.test.ts`
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0075 in [rule-coverage.md](rule-coverage.md).

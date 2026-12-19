@@ -36,6 +36,4 @@ The comment thread on issue #1236 traced a second, worse consequence of the same
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- A to-one's foreign-key column defaults to `<field>Id`, and `db.foreignKey.map` equal to the field's own name fails generation: `packages/core/src/contract/derive.test.ts`, `packages/core/src/fields/contract-descriptors.test.ts`
+1 of this ADR's rule is checked by a test or pattern. The rules and their checks are listed under ADR-0069 in [rule-coverage.md](rule-coverage.md).

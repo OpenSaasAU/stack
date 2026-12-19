@@ -77,8 +77,4 @@ The client is built by whichever bundle touched the database first, so every oth
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- The generated client's identity is a processGlobal registry entry written in every environment, with no globalForClient and no NODE_ENV branch: `packages/cli/src/generator/context.test.ts`
-- Two copies of the generated context in one production process construct one pool: `packages/cli/tests/bundle-client-construction.test.ts`
-- The process-wide client slot carries the contract's `storageHash`; a bundle over a different contract replaces the client rather than adopting it: `packages/cli/tests/bundle-client-construction.test.ts`
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0070 in [rule-coverage.md](rule-coverage.md).

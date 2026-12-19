@@ -68,19 +68,4 @@ These were comments in `packages/auth/src` and `packages/auth/tests` until ADR-0
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- An auth `fieldAccess` override key is copied only when it is a function, so a seeded deny can be replaced but never unset: `packages/auth/tests/derive-auth-lists.test.ts`
-- `read` on a credential field is refused when `'read' in access`, including an explicit `undefined`: `packages/auth/tests/derive-auth-lists.test.ts`
-- A `credentialFields` entry on an id-referencing field throws: `packages/auth/tests/derive-auth-lists.test.ts`
-- A `credentialFields` entry naming a field the derived model does not declare throws: `packages/auth/tests/derive-auth-lists.test.ts`
-- A read-denied credential field is left out of the admin's default table columns: `packages/auth/tests/derive-auth-lists.test.ts`
-- A LIKE or ILIKE pattern is always a bound parameter, never template text: `packages/auth/tests/adapter-behaviour.test.ts`
-- An empty insensitive `in` or `not_in` falls back to the lanes' own `in([])` and `notIn([])`: `packages/auth/tests/adapter-behaviour.test.ts`
-- Only columns better-auth declares `bigint` are widened and narrowed: `packages/auth/tests/adapter-behaviour.test.ts`
-- The derived email field lowercases on write: `packages/auth/tests/user-email-lowercase.test.ts`
-- An id-referencing field whose key does not end in `Id` stays a scalar: `packages/auth/tests/derive-auth-lists.test.ts`
-- Session refresh is turned off with `disableSessionRefresh`, not `updateAge: 0`: `packages/auth/tests/server.test.ts`
-- The memoised auth instance promise is cleared on rejection: `packages/auth/tests/server.test.ts`
-- The derived auth lists track better-auth's tables with no issuer-scoped account column: `packages/auth/tests/generated-fk-shape.test.ts`
-- better-auth's not-found probes are rerun with a well-formed uuid: `packages/auth/tests/adapter-behaviour.test.ts`
+14 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0099 in [rule-coverage.md](rule-coverage.md).

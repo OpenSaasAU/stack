@@ -14,8 +14,4 @@ A reader will see a registry where a one-line `switch` would obviously do, and w
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- `createStorageProvider` resolves a provider through a registry the host populates, never a hardcoded switch: `packages/storage/tests/provider-registry.test.ts`
-- `@opensaas/stack-storage` never imports `@opensaas/stack-storage-s3` or `@opensaas/stack-storage-vercel`: `storage-no-provider-packages` (pattern)
-- The image/file read path stamps only the provider name and never constructs a provider: `packages/storage/tests/provider-registry.test.ts`
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0009 in [rule-coverage.md](rule-coverage.md).

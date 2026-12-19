@@ -22,7 +22,4 @@ Issue #1950: the stored document must contain only what the editor offers. A fie
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- A `richText()` field's feature set is plain data in the package's vocabulary, and a write outside it is refused, never normalised: `packages/tiptap/tests/rich-text-features.test.ts`
-- Rich text attribute values are checked (link protocol, heading level, link `target`/`rel`): `packages/tiptap/tests/rich-text-features.test.ts`
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0079 in [rule-coverage.md](rule-coverage.md).

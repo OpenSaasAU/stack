@@ -15,7 +15,4 @@ The stack's own image-migration guidance previously told migrators to consolidat
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- `image()`/`file()` have a multi-column mode that maps onto existing per-part columns; a single JSON column stays the default: `packages/storage/tests/multi-column-fields.test.ts`
-- An already-shaped metadata value is never re-uploaded; only a `File`-like input triggers a storage upload: `packages/storage/tests/multi-column-fields.test.ts`, `packages/storage/tests/opensaas-image-file-write-validation.test.ts`
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0006 in [rule-coverage.md](rule-coverage.md).

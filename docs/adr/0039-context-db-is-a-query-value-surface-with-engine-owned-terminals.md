@@ -28,6 +28,4 @@ Not every current guarantee earns the trip. `findUnique` requiring a unique `whe
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- `context.db` is an immutable query value run by engine-owned terminals, and a denied terminal returns its type's empty value rather than throwing: `packages/core/src/secured/read.test.ts`, `packages/core/src/context/write-pipeline.test.ts`, `packages/core/src/secured/aggregate.test.ts`
+1 of this ADR's rule is checked by a test or pattern. The rules and their checks are listed under ADR-0039 in [rule-coverage.md](rule-coverage.md).

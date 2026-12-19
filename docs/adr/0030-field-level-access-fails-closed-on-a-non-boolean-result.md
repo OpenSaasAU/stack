@@ -21,7 +21,4 @@ This was not a fresh design call so much as enforcing one already on record. ADR
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- A field access rule returning anything but a strict boolean throws `InvalidFieldAccessResultError`; `FieldAccessControl` returns `boolean` only: `packages/core/src/access/field-access.test.ts`
-- A sudo context short-circuits field access before any field rule is called: `packages/core/src/access/field-access.test.ts`
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0030 in [rule-coverage.md](rule-coverage.md).

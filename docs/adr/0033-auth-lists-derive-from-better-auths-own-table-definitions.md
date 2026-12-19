@@ -32,7 +32,4 @@ See issue #987 for the full triage history, including the FK-translation spike t
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- Auth lists derive from better-auth's own getAuthTables output, never hand-transcribed; a deliberate divergence is justified in the drift test: `packages/auth/tests/auth-lists-drift.test.ts`
-- Derived auth list keys are PascalCased independently of better-auth's table keys: `packages/auth/tests/auth-lists-drift.test.ts`
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0033 in [rule-coverage.md](rule-coverage.md).

@@ -19,9 +19,4 @@ A future reader will also wonder why `rateLimit` is a fifth model rather than a 
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- Auth list keys, table names and field maps come from the better-auth config (`modelName`, `fields`), with no parallel `listKeys` option: `packages/auth/tests/config.test.ts`
-- The `RateLimit` list exists only when `rateLimit.storage` is `'database'`, with a `bigInt` `lastRequest` and a unique `key`: `packages/auth/tests/generated-fk-shape.test.ts`, `packages/auth/tests/auth-lists-drift.test.ts`
-- The auth lists can be placed in a non-`public` schema through the plugin's `schema` option, overridable per list: `packages/auth/tests/plugin-schema-placement.test.ts`
-- The auth user foreign keys are indexed, cascade on delete and use better-auth's `userId` column name: `packages/auth/tests/generated-fk-shape.test.ts`
+4 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0007 in [rule-coverage.md](rule-coverage.md).

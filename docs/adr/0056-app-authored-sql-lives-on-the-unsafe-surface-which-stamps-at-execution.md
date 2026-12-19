@@ -79,8 +79,4 @@ The repository's only application-authored SQL is `packages/rag/src/storage/` (d
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- App-authored SQL, typed or raw, runs only on the Unsafe surface, whose executors enter the unsafe origin; the secured surface has no SQL escape: `packages/core/src/unsafe.test.ts`, `packages/core/src/secured/read.test.ts`
-- The Unsafe surface does not expose the bare client's `runtime()` or `prepare`: `packages/core/src/unsafe.test.ts`
-- The transaction context carries a transaction-bound Unsafe surface: `packages/core/src/unsafe.test.ts`
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0056 in [rule-coverage.md](rule-coverage.md).

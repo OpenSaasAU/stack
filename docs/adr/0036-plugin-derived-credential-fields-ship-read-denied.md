@@ -34,7 +34,4 @@ Two properties make the deny cheap. `sudo()` skips field-level access checks, so
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- A plugin-derived field holding a live credential ships with a field-level `read` deny, so granting the list's `query` does not expose it: `packages/auth/tests/credential-field-read-deny-e2e.test.ts`
-- `authPlugin({ credentialFields })` only adds to the seeded credential set, never removes from it: `packages/auth/tests/derive-auth-lists.test.ts`
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0036 in [rule-coverage.md](rule-coverage.md).

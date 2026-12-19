@@ -49,7 +49,4 @@ The selective-computation rule itself is untouched, and becomes the input to the
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- A field with a `resolveOutput` hook is computed only when it is going to be returned, and its `needs` are fetched on the same condition: `packages/core/src/secured/field-visibility-catalogue.test.ts`
-- A `resolveOutput` hook never sees another computed field's output: `packages/core/src/validation/needs-closure.test.ts`
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0027 in [rule-coverage.md](rule-coverage.md).

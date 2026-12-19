@@ -26,11 +26,4 @@ These were comments in `packages/core/src/context/` until ADR-0088.
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- A write that ends as `null` after its hooks ran throws `WriteAbandonedSignal` so the hooks' writes roll back: `packages/core/src/context/abandoned-write-rollback.test.ts`
-- Multi-column splitting runs after validation: `packages/core/src/access/multi-column-read-write.test.ts`
-- `serverAction` returns a result object and never throws: `packages/core/src/context/server-actions.test.ts`
-- Bulk delete deletes row by row, reports "N of M" and never says which rows were denied: `e2e/starter-auth/05-bulk-delete.spec.ts`, `packages/core/src/context/server-actions.test.ts`
-- A custom bulk action's handler is looked up by key on the server and its `hasAccess` re-checked there: `packages/core/src/context/server-actions.test.ts`
-- A singleton `get()` auto-creates only for a strict `true` query rule or under `sudo()`: `packages/core/src/context/singleton.test.ts`
+6 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0095 in [rule-coverage.md](rule-coverage.md).

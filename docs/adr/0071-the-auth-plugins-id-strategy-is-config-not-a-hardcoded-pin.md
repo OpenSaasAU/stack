@@ -37,8 +37,4 @@ Two problems followed, both raised in review of #1221 (ADR-0060's implementation
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- `authPlugin` resolves the auth lists' `idField` from its own `idField`, else the app's `db.idField`, else `uuid7`, and refuses `int autoincrement`: `packages/auth/tests/config.test.ts`
-- An app-declared list under a derived auth key must resolve the same `idField` as the plugin, or `init` throws naming both: `packages/auth/tests/config.test.ts`
-- The Auth adapter derives `supportsUUIDs` from the resolved id strategy and never supports numeric ids: `packages/auth/tests/adapter-id-capabilities.test.ts`
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0071 in [rule-coverage.md](rule-coverage.md).

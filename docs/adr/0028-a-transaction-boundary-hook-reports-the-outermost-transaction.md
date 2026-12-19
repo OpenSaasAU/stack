@@ -40,7 +40,4 @@ _Amended by [ADR-0050](0050-nested-relation-input-leaves-the-secured-write-surfa
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- An afterTransaction hook reports the outermost transaction's outcome: a write that joins a transaction it did not open defers its afterTransaction until the transaction owner settles: `packages/core/src/context/transaction-boundary.test.ts`
-- `afterTransaction` always runs with a context bound to the base client, keeping the issuing write's session and sudo elevation: `packages/core/src/context/transaction-boundary.test.ts`
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0028 in [rule-coverage.md](rule-coverage.md).

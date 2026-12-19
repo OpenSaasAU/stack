@@ -18,7 +18,4 @@ A future reader will see explicit extensions and a "statically import the bundle
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- The generated bundle's relative imports carry explicit `.ts` extensions: `packages/cli/src/generator/context.test.ts`
-- A consuming project sets `allowImportingTsExtensions`, and the scaffolder templates set it by default: `packages/create-opensaas-app/tests/template-tsconfig.test.ts`
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0008 in [rule-coverage.md](rule-coverage.md).

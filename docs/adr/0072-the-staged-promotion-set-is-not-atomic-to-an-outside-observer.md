@@ -49,6 +49,4 @@ What this record commits to instead, all inside `promoteStagedGeneration`'s exis
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- A staged promotion moves the three contract artifacts first, then .opensaas/tables.ts, then the rest of the bundle, and prisma.config.ts always last: `packages/cli/src/dev/staged-reconcile.test.ts`
+1 of this ADR's rule is checked by a test or pattern. The rules and their checks are listed under ADR-0072 in [rule-coverage.md](rule-coverage.md).

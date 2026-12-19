@@ -39,8 +39,4 @@ The same record replaces this record's lowering: `fields` is now a translator on
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- The MCP `fields` projection enumerates two levels of a list's vocabulary and refuses anything it does not advertise: `packages/core/src/mcp/handler.test.ts`
-- A list whose `query` access denies the session outright has no MCP tools advertised to it: `packages/core/src/mcp/handler.test.ts`
-- A nested MCP to-many defaults to 5 rows and caps at 50: `packages/core/src/mcp/handler.test.ts`
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0037 in [rule-coverage.md](rule-coverage.md).

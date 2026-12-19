@@ -87,7 +87,4 @@ In isolation, a scalar rule goes from 0.002 µs to 0.03 µs per evaluation, and 
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- A read rule is handed a guarded item: reaching for a withheld relation key, or writing through the row, denies that rule whatever it returns: `packages/core/src/secured/rule-evidence.test.ts`, `packages/core/src/access/rule-item.test.ts`
-- A `TypeError` a rule raises after a trip becomes a denial, even when the rule catches it: `packages/core/src/access/rule-item.test.ts`
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0082 in [rule-coverage.md](rule-coverage.md).

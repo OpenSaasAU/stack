@@ -32,8 +32,4 @@ Detection is intentionally black-box rather than static analysis of the rule's s
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- A `where` or `orderBy` naming a field the session cannot read is refused with an error before the query runs: `packages/core/src/secured/read.test.ts`, `packages/core/src/secured/can-order-by.test.ts`
-- At predicate time a `read` rule that touches `item` counts as denied, while `InvalidFieldAccessResultError` still propagates: `packages/core/src/access/field-access.test.ts`
-- The admin's filter specs and `?sort=` exclude fields the session cannot read: `packages/ui/tests/components/ListView.test.tsx`, `packages/core/src/filter/filter.test.ts`
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0031 in [rule-coverage.md](rule-coverage.md).

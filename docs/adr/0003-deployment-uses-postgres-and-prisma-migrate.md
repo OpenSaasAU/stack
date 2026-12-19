@@ -50,6 +50,4 @@ A future reader will otherwise wonder why there are two database workflows, why 
 
 ## Checked by
 
-From [rule-coverage.md](rule-coverage.md).
-
-- PostgreSQL is the only provider: `db.provider` accepts `'postgresql'` and nothing else: `packages/core/src/validation/database-config.test.ts`
+1 of this ADR's rule is checked by a test or pattern. The rules and their checks are listed under ADR-0003 in [rule-coverage.md](rule-coverage.md).
