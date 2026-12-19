@@ -260,6 +260,18 @@ describe('Calendar keyboard grid', () => {
     expect(screen.getByRole('button', { name: 'Sunday, March 29th, 2026' })).toHaveFocus()
   })
 
+  it('moves its tab stop to a selection the parent changes', () => {
+    const { rerender } = render(<Calendar selected={new Date(2026, 2, 10)} />)
+
+    rerender(<Calendar selected={new Date(2026, 4, 20)} />)
+
+    expect(screen.getByRole('heading', { name: 'May 2026' })).toBeInTheDocument()
+    const tabbable = screen
+      .getAllByRole('button')
+      .filter((button) => button.getAttribute('tabindex') === '0' && button.closest('td'))
+    expect(tabbable).toEqual([screen.getByRole('button', { name: 'Wednesday, May 20th, 2026' })])
+  })
+
   it('turns the month when an arrow key leaves it', async () => {
     const user = userEvent.setup()
     render(<Calendar selected={new Date(2026, 2, 31)} />)

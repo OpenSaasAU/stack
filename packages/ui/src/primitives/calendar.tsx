@@ -43,6 +43,12 @@ export interface CalendarProps {
 export function Calendar({ selected, onSelect, disabled, className }: CalendarProps) {
   const [currentMonth, setCurrentMonth] = React.useState(selected || new Date())
   const [focusedDay, setFocusedDay] = React.useState(selected || new Date())
+  const [syncedSelection, setSyncedSelection] = React.useState(selected?.getTime())
+  if (selected !== undefined && selected.getTime() !== syncedSelection) {
+    setSyncedSelection(selected.getTime())
+    setFocusedDay(selected)
+    setCurrentMonth(selected)
+  }
   const moveFocus = React.useRef(false)
   const dayButtons = React.useRef(new Map<string, HTMLButtonElement>())
 
