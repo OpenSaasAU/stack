@@ -1,14 +1,10 @@
+import { isRelationshipField } from '../fields/index.js'
 import { isComputedField } from '../config/field-kind.js'
 import {
   resolveForeignKeyOwnership,
   type ForeignKeyOwnership,
 } from '../config/foreign-key-ownership.js'
-import type {
-  ContractFieldDescriptor,
-  FieldConfig,
-  OpenSaasConfig,
-  RelationshipField,
-} from '../config/types.js'
+import type { ContractFieldDescriptor, FieldConfig, OpenSaasConfig } from '../config/types.js'
 import { resolveIdStrategy, resolveListTimestamps } from '../contract/strategy.js'
 import type { ConfigRefusal, ConfigRefusalReason } from '../validation/config-refusal.js'
 import { refuseNonPascalListKeys } from '../validation/database-config.js'
@@ -417,10 +413,6 @@ export function resolveListMember(
   return resolveListMembers(config, listKey).members.get(name)
 }
 
-function isRelationship(field: FieldConfig): field is RelationshipField {
-  return field.type === 'relationship'
-}
-
 const ownerships = new WeakMap<OpenSaasConfig, Map<string, ForeignKeyOwnership | undefined>>()
 
 /**
@@ -446,10 +438,9 @@ export function relationshipOwnershipOf(
     listConfig && Object.hasOwn(listConfig.fields, fieldKey)
       ? listConfig.fields[fieldKey]
       : undefined
-  const ownership =
-    field !== undefined && isRelationship(field)
-      ? resolveForeignKeyOwnership(listKey, fieldKey, field, config)
-      : undefined
+  const ownership = isRelationshipField(field)
+    ? resolveForeignKeyOwnership(listKey, fieldKey, field, config)
+    : undefined
   known.set(key, ownership)
   return ownership
 }
