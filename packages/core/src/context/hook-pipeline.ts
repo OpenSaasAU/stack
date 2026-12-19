@@ -10,6 +10,9 @@ import {
   ValidationError,
 } from '../hooks/index.js'
 import { applyCreateDefaults } from './apply-defaults.js'
+import { checkFieldAccess, writeRuleRow } from '../access/field-access.js'
+import { FieldWriteRefusedError } from '../lib/validation-error.js'
+import { bindSessionReadOnly } from '../access/actor.js'
 import { resolveListMembers } from '../members/list-members.js'
 
 /**
@@ -51,6 +54,7 @@ export interface HookPipeline {
 
 async function runHookPipeline(args: HookPipelineArgs): Promise<HookPipelineResult> {
   const { operation, listName, listConfig, config, inputData, item, context, defaults } = args
+  const callerFields = Object.keys(inputData).filter((key) => inputData[key] !== undefined)
 
   let resolvedData = await executeResolveInput(
     listConfig.hooks,
@@ -121,6 +125,17 @@ async function runHookPipeline(args: HookPipelineArgs): Promise<HookPipelineResu
 
   const validation = validateFieldRules(resolvedData, listConfig.fields, operation, defaults)
   if (validation.errors.length > 0) {
+    await refuseUnwritableInvalidFields({
+      fieldErrors: validation.fieldErrors,
+      callerFields,
+      operation,
+      listName,
+      listConfig,
+      config,
+      inputData,
+      item,
+      context,
+    })
     throw new ValidationError(validation.errors, validation.fieldErrors)
   }
   Object.assign(resolvedData, validation.coerced)
@@ -135,6 +150,39 @@ async function runHookPipeline(args: HookPipelineArgs): Promise<HookPipelineResu
   )
 
   return { resolvedData, splitData, defaultedFields }
+}
+
+async function refuseUnwritableInvalidFields(args: {
+  fieldErrors: Record<string, string>
+  callerFields: readonly string[]
+  operation: 'create' | 'update'
+  listName: string
+  listConfig: HookPipelineArgs['listConfig']
+  config: OpenSaasConfig
+  inputData: Record<string, unknown>
+  item: Record<string, unknown> | undefined
+  context: AccessContext
+}): Promise<void> {
+  const { fieldErrors, operation, listConfig, context, item } = args
+  const ruleRow = writeRuleRow(item, listConfig.fields, args.config, args.listName)
+  for (const fieldName of args.callerFields) {
+    if (!Object.hasOwn(fieldErrors, fieldName)) continue
+    const fieldConfig = listConfig.fields[fieldName]
+    const canWrite = await checkFieldAccess(fieldConfig?.access, operation, {
+      session: context.session,
+      item,
+      context: bindSessionReadOnly({ ...context, _isSudo: context._isSudo }),
+      inputData: args.inputData,
+      ruleRow,
+    })
+    if (!canWrite) {
+      throw new FieldWriteRefusedError(
+        operation,
+        fieldName,
+        `Cannot ${operation} "${fieldName}": field-level access denied.`,
+      )
+    }
+  }
 }
 
 export const hookPipeline: HookPipeline = {

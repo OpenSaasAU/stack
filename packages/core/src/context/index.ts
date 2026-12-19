@@ -1,6 +1,7 @@
 import type { OpenSaasConfig, ListConfig } from '../config/types.js'
 import type { Session, AccessContext, AccessControlledDB, StorageUtils } from '../access/index.js'
 import { checkAccess, SingletonRowUnavailableError } from '../access/index.js'
+import { classifyRowIndependentRead } from '../access/field-access.js'
 import { bindSessionReadOnly, sealSession } from '../access/actor.js'
 import { ValidationError, DatabaseError, isPlainObject } from '../hooks/index.js'
 import { FieldWriteRefusedError } from '../lib/validation-error.js'
@@ -1065,6 +1066,14 @@ export function getContext<TConfig extends OpenSaasConfig>(
           return ACTION_DENIED
         }
         if (!_isSudo && !(await listQueryable(listConfig, props.listKey))) return ACTION_DENIED
+        if (
+          (await classifyRowIndependentRead(fieldConfig.access, {
+            session: context.session,
+            context,
+          })) === 'deny'
+        ) {
+          return ACTION_DENIED
+        }
 
         const linkedTargetIds = async (
           linkable: Extract<LinkableScope, { kind: 'junction' }>,
