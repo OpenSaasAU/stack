@@ -16,20 +16,21 @@ import {
   type Day,
 } from 'date-fns'
 
+import { cn } from '../lib/utils.js'
+import { Button } from './button.js'
+
+const WEEK: { weekStartsOn: Day } = { weekStartsOn: 1 }
+
 const KEY_STEPS: Record<string, (day: Date) => Date> = {
   ArrowLeft: (day) => addDays(day, -1),
   ArrowRight: (day) => addDays(day, 1),
   ArrowUp: (day) => addDays(day, -7),
   ArrowDown: (day) => addDays(day, 7),
-  Home: (day) => startOfWeek(day, { weekStartsOn: 1 }),
-  End: (day) => endOfWeek(day, { weekStartsOn: 1 }),
+  Home: (day) => startOfWeek(day, WEEK),
+  End: (day) => endOfWeek(day, WEEK),
   PageUp: (day) => subMonths(day, 1),
   PageDown: (day) => addMonths(day, 1),
 }
-import { cn } from '../lib/utils.js'
-import { Button } from './button.js'
-
-const WEEK: { weekStartsOn: Day } = { weekStartsOn: 1 }
 
 export interface CalendarProps {
   selected?: Date
