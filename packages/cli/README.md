@@ -382,6 +382,41 @@ use is a member access. Any other shape (passing the binding, spreading it,
 computed access, a rest element, `require`) records `*`, so filtering edges by
 name never misses an importer.
 
+### `opensaas graph rules`
+
+Build the rules file `graph publish --rules` reads from a rule-coverage markdown
+table, so the file is generated rather than hand-edited.
+
+```bash
+opensaas graph rules docs/adr/rule-coverage.md                            # print it
+opensaas graph rules docs/adr/rule-coverage.md --write docs/adr/rules.json
+opensaas graph rules docs/adr/rule-coverage.md --check docs/adr/rules.json
+```
+
+The table sits under a `## Every rule and its check` heading with the header
+`| ADR | Rule | Class | Checked by |`, and its totals under `## Totals by class`
+with the header `| Class | Rules |` and the rows `pattern`, `lint-test`,
+`uncovered`, `not code` and `**total**`. The ADR cell is a link such as
+`[0028](0028-a-slug.md)` and becomes `ADR-0028`. A `Checked by` cell maps to
+checks by class:
+
+| Class                   | `Checked by`                                           | Checks                                                                           |
+| ----------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| `lint-test`             | `` `path/a.test.ts`, `scripts/check-x.mjs` ``          | `{ "file": … }` for each                                                         |
+| `lint-test`             | ``ESLint `local/no-comments` ``                        | `{ "eslint": "local/no-comments" }`                                              |
+| `lint-test`             | ``ESLint allow-list `<id>` except `a/**` and `b/**` `` | `{ "eslint": "<id>", "appliesTo": "exempted", "exceptFiles": ["a/**", "b/**"] }` |
+| `pattern`               | `` `client-server` ``                                  | `{ "file": "patterns/client-server.ts" }`                                        |
+| `uncovered`, `not code` | anything, or empty                                     | none                                                                             |
+
+A lint-test cell mixes those forms, comma-separated, and `except …` is optional.
+Every `{ file }` check must name a file that exists under `--root`, else the
+working directory. A malformed row fails naming the file and its line, and every
+entry is validated as `--rules` validates it.
+
+`--write` writes the rules file and rewrites the totals table to what the rows add
+up to. `--check` writes nothing and exits 1 when the rules file differs from what
+the rows make or the totals do not add up.
+
 ## Usage in Projects
 
 ### Quick Start (New Projects)

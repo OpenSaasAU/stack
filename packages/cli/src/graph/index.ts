@@ -41,5 +41,13 @@ export type {
   PublishRuleThresholds,
   PublishRules,
 } from './publish.js'
-export { formatCheckedBy, readRulesFile } from './rules-file.js'
+export { formatCheckedBy, parseRulesEntries, readRulesFile } from './rules-file.js'
+export {
+  countTotals,
+  parseRuleCoverage,
+  renderRulesFile,
+  rewriteTotals,
+  sameTotals,
+} from './rules-table.js'
+export type { ClassTotal, RuleCoverage } from './rules-table.js'
 export type { RuleCheck, RuleClass, RulesFileEntry } from './rules-file.js'

@@ -208,3 +208,131 @@ describe('opensaas graph run', { timeout: 30_000 }, () => {
     expect(bad.stderr).toContain('Not a version 1 graph file')
   })
 })
+
+describe('opensaas graph rules', { timeout: 30_000 }, () => {
+  const root = path.join(scratch, 'rules-root')
+  const table = path.join(root, 'docs', 'adr', 'rule-coverage.md')
+  const rules = path.join(root, 'docs', 'adr', 'rules.json')
+  const STALE_TOTALS = `| Class | Rules |
+|---|---|
+| pattern | 0 |
+| lint-test | 0 |
+| uncovered | 0 |
+| not code | 0 |
+| **total** | 0 |`
+  const TABLE = `# Rule coverage
+
+## Totals by class
+
+${STALE_TOTALS}
+
+## Every rule and its check
+
+| ADR | Rule | Class | Checked by |
+|---|---|---|---|
+| [0001](0001-a.md) | A test holds it | lint-test | \`src/a.test.ts\` |
+| [0002](0002-b.md) | A pattern holds it | pattern | \`client-server\` |
+| [0003](0003-c.md) | Nothing holds it | uncovered | needs a test |
+`
+
+  beforeAll(() => {
+    fs.mkdirSync(path.dirname(table), { recursive: true })
+    fs.mkdirSync(path.join(root, 'src'), { recursive: true })
+    fs.mkdirSync(path.join(root, 'patterns'), { recursive: true })
+    fs.writeFileSync(path.join(root, 'src', 'a.test.ts'), '')
+    fs.writeFileSync(path.join(root, 'patterns', 'client-server.ts'), '')
+    fs.writeFileSync(table, TABLE)
+  })
+
+  function rulesCommand(...args: string[]) {
+    return opensaas(['rules', 'docs/adr/rule-coverage.md', ...args], root)
+  }
+
+  test('prints the rules file without --write or --check, loading nothing heavy', () => {
+    fs.writeFileSync(loadLog, '')
+    const printed = rulesCommand()
+    expect(printed.status).toBe(0)
+    expect(JSON.parse(printed.stdout)).toEqual([
+      {
+        adr: 'ADR-0001',
+        rule: 'A test holds it',
+        class: 'lint-test',
+        checks: [{ file: 'src/a.test.ts' }],
+      },
+      {
+        adr: 'ADR-0002',
+        rule: 'A pattern holds it',
+        class: 'pattern',
+        checks: [{ file: 'patterns/client-server.ts' }],
+      },
+      { adr: 'ADR-0003', rule: 'Nothing holds it', class: 'uncovered', checks: [] },
+    ])
+    const loaded = fs.readFileSync(loadLog, 'utf-8')
+    expect(loaded).toContain('/dist/graph-cli.js')
+    expect(loaded).not.toMatch(/@prisma|opensaas\.config|stack-core|\/dist\/program\.js/)
+  })
+
+  test('--check fails naming both the missing rules file and the stale totals', () => {
+    const checked = rulesCommand('--check', 'docs/adr/rules.json')
+    expect(checked.status).toBe(1)
+    expect(checked.stderr).toContain('docs/adr/rules.json is not what the rows of')
+    expect(checked.stderr).toContain('the totals by class do not add up to its rows')
+  })
+
+  test('--write writes the rules file and the totals, after which --check passes', () => {
+    const written = rulesCommand('--write', 'docs/adr/rules.json')
+    expect(written.status).toBe(0)
+    expect(written.stdout).toContain('3 rules -> docs/adr/rules.json')
+    expect(fs.readFileSync(table, 'utf-8')).toContain(
+      '| pattern   | 1     |\n| lint-test | 1     |\n| uncovered | 1     |\n| not code  | 0     |\n| **total** | 3     |',
+    )
+    const checked = rulesCommand('--check', 'docs/adr/rules.json')
+    expect(checked.stderr).toBe('')
+    expect(checked.status).toBe(0)
+  })
+
+  test('--check fails when the rules file is hand-edited', () => {
+    const original = fs.readFileSync(rules, 'utf-8')
+    fs.writeFileSync(rules, original.replace('Nothing holds it', 'Hand edited'))
+    const checked = rulesCommand('--check', 'docs/adr/rules.json')
+    fs.writeFileSync(rules, original)
+    expect(checked.status).toBe(1)
+    expect(checked.stderr).toContain('is not what the rows of')
+    expect(checked.stderr).not.toContain('totals')
+  })
+
+  test('--check fails when a row is added and the totals are not recounted', () => {
+    const original = fs.readFileSync(table, 'utf-8')
+    fs.writeFileSync(table, `${original.trimEnd()}\n| [0004](0004-d.md) | New | not code | |\n`)
+    const checked = rulesCommand('--check', 'docs/adr/rules.json')
+    fs.writeFileSync(table, original)
+    expect(checked.status).toBe(1)
+    expect(checked.stderr).toContain('the totals by class do not add up to its rows')
+  })
+
+  test('refuses a check naming a file that does not exist', () => {
+    const original = fs.readFileSync(table, 'utf-8')
+    fs.writeFileSync(table, original.replace('`src/a.test.ts`', '`src/gone.test.ts`'))
+    const checked = rulesCommand('--check', 'docs/adr/rules.json')
+    fs.writeFileSync(table, original)
+    expect(checked.status).toBe(1)
+    expect(checked.stderr).toContain('ADR-0001: src/gone.test.ts')
+  })
+
+  test('refuses a malformed row, naming its line, and writes nothing', () => {
+    const original = fs.readFileSync(table, 'utf-8')
+    const before = fs.readFileSync(rules, 'utf-8')
+    fs.writeFileSync(table, original.replace('| lint-test | `src', '| lint | `src'))
+    const written = rulesCommand('--write', 'docs/adr/rules.json')
+    fs.writeFileSync(table, original)
+    expect(written.status).toBe(1)
+    expect(written.stderr).toMatch(/docs\/adr\/rule-coverage\.md: line \d+: the class "lint"/)
+    expect(fs.readFileSync(rules, 'utf-8')).toBe(before)
+  })
+
+  test('refuses --write with --check', () => {
+    const both = rulesCommand('--write', 'a.json', '--check', 'b.json')
+    expect(both.status).toBe(1)
+    expect(both.stderr).toContain('Pass --write or --check, not both')
+  })
+})
