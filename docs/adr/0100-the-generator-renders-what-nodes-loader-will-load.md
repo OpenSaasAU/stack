@@ -13,7 +13,7 @@ These were comments in `packages/cli/src/generator`, `packages/cli/src/mcp` and 
 ## The Contract module
 
 - `literal()` omits an `undefined` object member, as `JSON.stringify` does, but refuses `undefined`, a function or a symbol as an array element or argument, because dropping it would shift the positions after it.
-- Binding prefixes: config names have no casing or reserved-word rules, so an unprefixed name could shadow the builder callback's `field`, `model`, `rel` or `type` parameter, or the `models` record. The prefixes are injective.
+- Model bindings are prefixed `model_`: config names have no casing or reserved-word rules, so an unprefixed name could shadow the builder callback's `field`, `model`, `rel` or `type` parameter, or the `models` record. The prefixes are injective.
 - Every relation target is reached through a `models` record, because `rel.belongsTo` reads its target eagerly and a const declared later, or the model itself, cannot satisfy it.
 - Both `.attributes()` and `.sql()` are always emitted, so the rendered module and `buildPrismaContract` reach the builder the same way.
 - A timestamp precision is spread onto the descriptor as `typeParams.precision`, because Prisma rc.8's `timestamp` and `timestamptz` descriptors are constants with no precision parameter.
@@ -29,9 +29,9 @@ These were comments in `packages/cli/src/generator`, `packages/cli/src/mcp` and 
 - `verifyExtensionSubpaths` is pure resolution. It runs before the Contract module and `prisma.config.ts` are written, so it neither executes the pack nor writes anything a later refusal would leave behind.
 - Node's loader is the resolver's test oracle rather than a second copy of the rule.
 - The per-extension descriptor type is projected out of the seed-phase inputs type, the only one the Prisma toolchain exports.
-- Orphaned contract-space directories: removal is left to the user, per the toolchain's `orphanSpaceDir` remediation.
+- Orphaned contract-space directories are refused, never removed: removal is left to the user, per the toolchain's `orphanSpaceDir` remediation.
 - The marker table name `prisma_contract.marker` is hardcoded, because `@prisma/orm-target-postgres` does not export it.
-- Byte-identical seeding: otherwise CI's dirty-tree check fails on every unrelated PR.
+- Seeding is byte-identical on a second run: otherwise CI's dirty-tree check fails on every unrelated PR.
 
 ## types.ts
 

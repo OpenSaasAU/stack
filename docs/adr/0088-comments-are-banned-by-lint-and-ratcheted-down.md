@@ -38,4 +38,4 @@ The exemption for public TSDoc also covers a declaration exported later through 
 
 ## Checked by
 
-1 of this ADR's rule is checked by a test or pattern. The rules and their checks are listed under ADR-0088 in [rule-coverage.md](rule-coverage.md).
+1 of this ADR's rules is checked by a test or pattern. The rules and their checks are listed under ADR-0088 in [rule-coverage.md](rule-coverage.md).

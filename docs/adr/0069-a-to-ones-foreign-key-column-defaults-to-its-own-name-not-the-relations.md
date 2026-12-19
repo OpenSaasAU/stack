@@ -36,4 +36,4 @@ The comment thread on issue #1236 traced a second, worse consequence of the same
 
 ## Checked by
 
-1 of this ADR's rule is checked by a test or pattern. The rules and their checks are listed under ADR-0069 in [rule-coverage.md](rule-coverage.md).
+1 of this ADR's rules is checked by a test or pattern. The rules and their checks are listed under ADR-0069 in [rule-coverage.md](rule-coverage.md).

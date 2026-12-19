@@ -16,7 +16,7 @@ These were comments in `packages/core/src/secured/` until ADR-0088. Each one fix
 
 ## Fail closed
 
-- `undefined` conditions: the Access Filter lowers through the same code, so `{ authorId: session?.userId }` would otherwise match every row for an anonymous caller (#1147).
+- An `undefined` condition is refused, not dropped: the Access Filter lowers through the same code, so `{ authorId: session?.userId }` would otherwise match every row for an anonymous caller (#1147).
 
 ## Accepted leak
 
@@ -28,8 +28,8 @@ These were comments in `packages/core/src/secured/` until ADR-0088. Each one fix
 - `forUpdate` is `true` or absent, never `false`, so absence is the only "not composed" state a terminal checks.
 - `distinctOn` leading the sort is Postgres's own rule (42P10); the engine compares the leading group as a set.
 - `first()` owns its row bound, so `limit` does not apply to it.
-- `aggregate()` ignores sort, include and projection, and refuses `limit` as well as the refusals Checked by lists: each would change a count but cannot be expressed beside one.
-- `nearest()`'s refusals: distance is the leading order, `distinct` would make `limit` inexact, and the score is recomputed in float64 over a float4 column, so page boundaries could disagree. See the amendment to ADR-0045.
+- `aggregate()` ignores sort, include and projection, and refuses `distinct`, `cursor`, `limit` and `offset`: each would change a count but cannot be expressed beside one.
+- `nearest()` refuses `cursor`, `distinct` and `offset`: distance is the leading order, `distinct` would make `limit` inexact, and the score is recomputed in float64 over a float4 column, so page boundaries could disagree. See the amendment to ADR-0045.
 - A combine's count branch takes sort and page from its own branch, never chained after the rows branch's bound.
 - Reduced and needed at once (`count`/`combine` plus a sibling's `needs`): #1357.
 - A refinement's request lives in a module `WeakMap`, so the refinement exposes nothing but its methods.

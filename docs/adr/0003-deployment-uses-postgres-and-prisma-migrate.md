@@ -50,4 +50,4 @@ A future reader will otherwise wonder why there are two database workflows, why 
 
 ## Checked by
 
-1 of this ADR's rule is checked by a test or pattern. The rules and their checks are listed under ADR-0003 in [rule-coverage.md](rule-coverage.md).
+1 of this ADR's rules is checked by a test or pattern. The rules and their checks are listed under ADR-0003 in [rule-coverage.md](rule-coverage.md).
