@@ -49,3 +49,7 @@ This record answers the rest. **`.forUpdate()` stays as the stack's spelling; th
 - **A table without a single-column primary key cannot be locked**, matching the ORM's own `ORM.ROW_IDENTITY_MISSING` on `update()`; composite keys are out of this map's scope ([#1047](https://github.com/OpenSaasAU/stack/issues/1047)).
 - **Two re-verification items at GA**, both additive: whether the raw tag accepts a typed query interpolation (collapsing the quoting call), and whether `adapter/column-types` grows a `uuidColumn` (ADR-0048's `uuid(7)` ids need one; `pgUuidColumn` in `target` is the `rc.8` route).
 - **Everything here was measured at `8.0.0-rc.8`** on PostgreSQL 14.20 and PGlite 0.5.8, from a programmatic contract.
+
+## Checked by
+
+4 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0062 in [rule-coverage.md](rule-coverage.md).

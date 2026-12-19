@@ -59,3 +59,7 @@ In 0.43 an array-form `needs` folded through the related list's own declarations
 - ADR-0051's one-hop rule holds for the array form only, and its "no known consumer" premise no longer holds.
 - A deep declaration on a list pays its nested fetch on every read that returns the field and on every write (ADR-0081). It fetches each hop at full stored width.
 - 0.43.x is not changed.
+
+## Checked by
+
+9 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0085 in [rule-coverage.md](rule-coverage.md).

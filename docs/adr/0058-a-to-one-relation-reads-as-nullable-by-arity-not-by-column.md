@@ -49,3 +49,7 @@ Everything in this record concerns one denial: the **related list's operation-le
 - **ADR-0041's empty-value rule gains a row: a to-one include denies to `null`, a to-many to `[]`**, and the lowering of an outright `false` on a related list is a never-matching refinement predicate on both. **ADR-0052's deferred "what"** is this record.
 - **Silent failure's glossary entry names the case**: a relation the related list's `query` access scopes away is `null` (to-one) or `[]` (to-many) in the row it hangs off, whatever the column says — and says in the same breath that a field-level `read` denial on the relationship field removes the key instead.
 - **The consumer sweep widens by one type-check.** Every first-party read of a to-one off an included row — examples, the admin UI's relationship cells, MCP's projection — compiles against `| null`; most already handled it because the runtime already returned it.
+
+## Checked by
+
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0058 in [rule-coverage.md](rule-coverage.md).

@@ -352,7 +352,7 @@ function resolveIndexColumn(
       )
     case 'computed':
       throw new Error(
-        `${entry} on list "${listKey}" references virtual field "${fieldKey}", which has no database column`,
+        `${entry} on list "${listKey}" references field "${fieldKey}", which stores no database column`,
       )
     case 'column':
       return fieldKey
@@ -744,9 +744,17 @@ function describeContractFields(config: OpenSaasConfig): DescribedFields {
   return described
 }
 
+const memberTables = new WeakMap<ContractData, { config: OpenSaasConfig; table: ListMemberTable }>()
+
 /** The List member table contract derivation reads its names from, refusing nothing. */
 export function deriveListMemberTable(config: OpenSaasConfig): ListMemberTable {
   return listMembersFromDescriptors(config, describeContractFields(config).descriptors)
+}
+
+/** The List member table `deriveContract` built `contract` from, or a fresh one for another config. */
+export function listMemberTableOf(config: OpenSaasConfig, contract: ContractData): ListMemberTable {
+  const derived = memberTables.get(contract)
+  return derived?.config === config ? derived.table : deriveListMemberTable(config)
 }
 
 /**
@@ -902,10 +910,12 @@ export function deriveContract(config: OpenSaasConfig): ContractData {
   assertNoCrossListNameClashes([...drafts.values()].map((draft) => draft.model))
 
   const models = [...drafts.values()].map((draft) => draft.model)
-  return {
+  const contract: ContractData = {
     models,
     namespaces: collectNamespaces(config, models),
     enums: collectEnums(models),
     extensions,
   }
+  memberTables.set(contract, { config, table })
+  return contract
 }

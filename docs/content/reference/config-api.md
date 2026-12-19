@@ -66,7 +66,6 @@ The root configuration object for your Stack application.
 export default config({
   db: DatabaseConfig,
   lists: Record<string, ListConfig>,
-  session?: SessionConfig,
   ui?: UIConfig,
   mcp?: McpConfig,
   storage?: StorageConfig,
@@ -100,12 +99,6 @@ lists: {
 }
 ```
 
-##### `session`
-
-Session configuration for authentication integration.
-
-**Type:** [`SessionConfig`](#sessionconfig)
-
 ##### `ui`
 
 Admin UI customization options.
@@ -119,6 +112,8 @@ Admin UI customization options.
 ##### `isFrameworkControlFlow`
 
 `(thrown: unknown) => boolean` — recognises a host framework's control flow (a redirect, a not-found, a rendering bailout) thrown from inside an access rule, so the Session vocabulary, MCP's advertised vocabulary and the admin's nav counts let it propagate to the framework instead of folding it into a logged deny. It is added to the built-in recognition of Next.js's control-flow digests and React's postpone, never in place of it, and an `Error` whose `cause` chain reaches a recognised value has that value rethrown. A predicate that throws recognises nothing: the built-in recognition still applies, a rule's own throw still denies and is logged, and the predicate's failure is written to `console.error` once per predicate.
+
+The MCP handler rethrows a recognised value to its host rather than answering it with a 500, so Next.js handles a `redirect()` or `notFound()` from an MCP request as it does from any route handler. Any other throw that escapes a request is still logged and answered 500.
 
 The generated `.opensaas/context.ts` sets this to Next.js's own `unstable_rethrow` when the project's `package.json` declares `next`, OR'ed with any predicate the config declares. It loads `next/navigation` lazily, so a script that loads the bundle under plain Node, where that module does not resolve, keeps the built-in recognition alone. Declare one yourself only for another framework:
 
@@ -1227,39 +1222,6 @@ thumbnail: text({
 
 ---
 
-### `SessionConfig`
-
-Session management configuration.
-
-```typescript
-session: {
-  getSession: () => Promise<Session>
-}
-```
-
-#### Properties
-
-##### `getSession` (required)
-
-Function that retrieves the current session.
-
-**Type:** `() => Promise<Session>`
-
-**Example:**
-
-```typescript
-import { auth } from '@/lib/auth'
-
-session: {
-  getSession: async () => {
-    const session = await auth()
-    return session?.user ? { userId: session.user.id } : null
-  }
-}
-```
-
----
-
 ### `UIConfig`
 
 Admin UI customization options.
@@ -1393,9 +1355,8 @@ mcp: {
   enabled?: boolean,
   basePath?: string,
   instructions?: string,
-  auth?: McpAuthConfig,
   defaultTools?: McpDefaultToolsConfig,
-  resource?: string,
+  scopes?: McpScopesConfig,
 }
 ```
 
@@ -1422,72 +1383,13 @@ Guidance for a connecting agent on how to use the server as a whole. Returned as
 **Type:** `string`
 **Default:** none (the `initialize` result carries no `instructions` key)
 
-##### `auth`
-
-Authentication metadata (optional, currently informational). The MCP runtime authenticates via the session provider passed to `createMcpHandlers` — for Better Auth, the OAuth flow is wired through the `mcp` plugin in `authPlugin`'s `betterAuthPlugins` plus `createBetterAuthMcpAdapter`. See the [MCP Setup Guide](/docs/how-to/mcp).
-
-**Type:** [`McpAuthConfig`](#mcpauthconfig)
-
 ##### `defaultTools`
 
 App-wide default for the generated query tool, overridable per list. It takes `read` only: write tools are enabled per list with [`tools`](#mcptoolsconfig), and a write key here is refused.
 
 **Type:** [`McpDefaultToolsConfig`](#mcpdefaulttoolsconfig)
 
-##### `resource`
-
-OAuth resource identifier for protected resource metadata (optional, currently informational — the `.well-known/oauth-protected-resource` route you create serves this metadata).
-
-**Type:** `string`
-
----
-
-### `McpAuthConfig`
-
-OAuth configuration for MCP authentication.
-
-#### Better Auth Integration
-
-```typescript
-mcp: {
-  auth: {
-    type: 'better-auth',
-    loginPage: string,
-    scopes?: string[],
-    oidcConfig?: {
-      codeExpiresIn?: number,
-      accessTokenExpiresIn?: number,
-      refreshTokenExpiresIn?: number,
-      defaultScope?: string,
-      scopes?: string[],
-    }
-  }
-}
-```
-
-**Example:**
-
-```typescript
-mcp: {
-  enabled: true,
-  auth: {
-    type: 'better-auth',
-    loginPage: '/sign-in',
-    scopes: ['openid', 'profile', 'email'],
-  }
-}
-```
-
-#### Custom Auth Provider
-
-```typescript
-mcp: {
-  auth: {
-    type: string,
-    // Additional provider-specific configuration
-  }
-}
-```
+The MCP handler authenticates through the session provider passed to `createMcpHandlers`. With Better Auth, the OAuth scopes and the protected resource are set once, on the `mcp()` plugin in `authPlugin`'s `betterAuthPlugins` and on `createBetterAuthMcpAdapter`. See the [MCP Setup Guide](/docs/how-to/mcp).
 
 ---
 

@@ -18,3 +18,7 @@ A field declared `access: { write: 'hooks' }` is refused in any create or update
 - Combining `write: 'hooks'` with a field `create`/`update` rule is a type error.
 - The admin form renders the field read-only and never submits it; MCP omits it from write vocabulary, so naming it is refused as an unknown name is (ADR-0053).
 - A write from another list's hook must have the target list derive the value in its own `resolveInput`.
+
+## Checked by
+
+1 of this ADR's rules is checked by a test or pattern. The rules and their checks are listed under ADR-0076 in [rule-coverage.md](rule-coverage.md).

@@ -1,68 +1,4623 @@
 [
   {
+    "adr": "ADR-0001",
+    "rule": "Field-level access is evaluated after the query against the fetched item and is never folded into the pre-query access filter",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0001",
+    "rule": "One shared evaluator, `checkFieldAccess`, decides field-level access on both the read and the write path",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0002",
+    "rule": "The coverage gate holds only core's `src/access`, `src/context` and `src/validation` to per-file thresholds; other packages report coverage without gating",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0002",
+    "rule": "Vitest test discovery excludes `**/dist/**`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0002",
+    "rule": "Examples and the networked `npm create` install stay off the PR gate and run nightly",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0002",
+    "rule": "An escape-only test skips visibly when `DATABASE_URL` names no Postgres",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0002",
+    "rule": "CI sets the `DATABASE_URL` escape on every job",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0003",
+    "rule": "PostgreSQL is the only provider: `db.provider` accepts `'postgresql'` and nothing else",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/validation/database-config.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0003",
+    "rule": "Dev reconciles with `db update`; production migrates from the committed `migrations/` directory",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0003",
+    "rule": "The pooled/direct URL split is an environment convention; the generator emits no `datasource` block",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0003",
+    "rule": "Production deployment is verified by a manual maintainer runbook, not a CI deploy job",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0004",
+    "rule": "`text()`, `integer()` and `json()` emit their `defaultValue` as the column default",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/fields/contract-descriptors.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0004",
+    "rule": "Auto-timestamps are off by default; only `db.timestamps: true` adds the system-managed `createdAt`/`updatedAt` pair",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0004",
+    "rule": "A list's own declared `createdAt`/`updatedAt` are ordinary fields: writable, and subject to their field access",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/field-access.test.ts"
+      },
+      {
+        "file": "packages/core/src/context/system-fields.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0004",
+    "rule": "`id` or an auto-pair timestamp in a `create`/`update` payload throws `ValidationError`, sudo included",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/system-fields.test.ts"
+      },
+      {
+        "file": "packages/core/src/access/access-control.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0004",
+    "rule": "`select()` with a `defaultValue` is `NOT NULL` unless `db.isNullable: true`, and `db.enumName` names its native enum",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/fields/contract-descriptors.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0005",
+    "rule": "The stack ships no GraphQL server, schema or typed-document runtime; `context.db` is the data surface",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0005",
+    "rule": "Keystone GraphQL call-site migration is judgement carried by the migration skill and guide, not a codemod CLI",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0006",
+    "rule": "`image()`/`file()` have a multi-column mode that maps onto existing per-part columns; a single JSON column stays the default",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/storage/tests/multi-column-fields.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0006",
+    "rule": "An already-shaped metadata value is never re-uploaded; only a `File`-like input triggers a storage upload",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/storage/tests/multi-column-fields.test.ts"
+      },
+      {
+        "file": "packages/storage/tests/opensaas-image-file-write-validation.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0006",
+    "rule": "JSON consolidation of an existing multi-column field is offered only as an explicitly destructive opt-in",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0007",
+    "rule": "Auth list keys, table names and field maps come from the better-auth config (`modelName`, `fields`), with no parallel `listKeys` option",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/config.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0007",
+    "rule": "The `RateLimit` list exists only when `rateLimit.storage` is `'database'`, with a `bigInt` `lastRequest` and a unique `key`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/generated-fk-shape.test.ts"
+      },
+      {
+        "file": "packages/auth/tests/auth-lists-drift.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0007",
+    "rule": "The auth lists can be placed in a non-`public` schema through the plugin's `schema` option, overridable per list",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/plugin-schema-placement.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0007",
+    "rule": "The auth user list is not assumed to be the application's `User`; linking them is the application's concern",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0007",
+    "rule": "The auth user foreign keys are indexed, cascade on delete and use better-auth's `userId` column name",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/generated-fk-shape.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0008",
+    "rule": "The generated bundle's relative imports carry explicit `.ts` extensions",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0008",
+    "rule": "A consuming project sets `allowImportingTsExtensions`, and the scaffolder templates set it by default",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/create-opensaas-app/tests/template-tsconfig.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0008",
+    "rule": "The host statically imports the generated bundle; a `webpackIgnore`d dynamic import is not a supported path",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0008",
+    "rule": "The generated bundle imports only relative paths and npm packages, never a path alias",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0009",
+    "rule": "`createStorageProvider` resolves a provider through a registry the host populates, never a hardcoded switch",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/storage/tests/provider-registry.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0009",
+    "rule": "`@opensaas/stack-storage` never imports `@opensaas/stack-storage-s3` or `@opensaas/stack-storage-vercel`",
+    "class": "pattern",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0009",
+    "rule": "The image/file read path stamps only the provider name and never constructs a provider",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/storage/tests/provider-registry.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0010",
+    "rule": "Superseded by ADR-0050; no rule of its own",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0012",
+    "rule": "`context.transaction` runs several access-checked, hook-firing `context.db` operations against one transaction, and a throw rolls all of them back",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/interactive-transaction.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0012",
+    "rule": "A transaction rebuilds the secured context without re-running plugin `runtime()`; plugin services stay bound to the top-level context",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/plugin-service-transaction.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0012",
+    "rule": "A nested `transaction()` call joins the enclosing one, and a nested callback that rejects rolls the owner back with `TransactionRolledBackError` even when caught",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/transactions.test.ts"
+      },
+      {
+        "file": "packages/core/src/context/transaction-poison.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0012",
+    "rule": "A serialization failure inside the callback rejects `transaction()`; it never collapses to `null`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/interactive-transaction.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0013",
+    "rule": "A plugin's `extendList` carrying `access.operation` for a list that already exists is a config-time error naming the plugin and the list",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/config/plugin-engine.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0013",
+    "rule": "A plugin-created list ships closed; the application authors its access through that plugin's own config passthrough",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/lists.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0013",
+    "rule": "The auth plugin's `getUser`/`getCurrentUser` read through `sudo()` so they do not depend on the application's user access",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/plugin-derived-keys.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0013",
+    "rule": "A pre-1.0 breaking behaviour change is named in its changeset text, because a minor bump does not signal it",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0014",
+    "rule": "There is no synchronous, framework-provided client accessor; client access is `getContext()` and `rawOpensaasContext`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0014",
+    "rule": "`rawOpensaasContext` is a stable then-able whose construction is memoised only on success, so a boot that races the database retries on the next await",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/bundle-client-construction.test.ts"
+      },
+      {
+        "file": "packages/cli/src/generator/context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0014",
+    "rule": "A consumer that must construct a client synchronously builds a second raw client from the committed `contract.json`, and says it is a second connection with no access control",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0015",
+    "rule": "`ui.theme` compiles to the UI package's CSS custom properties verbatim and accepts any valid CSS colour string",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/lib/theme.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0015",
+    "rule": "A bare HSL triplet in `ui.theme` produces a dev-mode warning suggesting `hsl()`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/lib/theme.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0016",
+    "rule": "There is no registry that swaps a primitive inside the prebuilt `AdminUI`; customise by tokens, `className`, `data-slot` or composition",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0016",
+    "rule": "`data-slot` attribute names are a public promise kept stable across releases",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0017",
+    "rule": "The filter parser treats unknown syntax as free text, never as an error",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/filter/filter.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0017",
+    "rule": "Filter suggestions are structural only; there is no distinct-values endpoint",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0017",
+    "rule": "A field is filterable only when its builder declares a Filter spec",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0017",
+    "rule": "A to-many count filter is presence only (`:0`, `:>0`); any other count degrades to free text",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/filter/filter.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0018",
+    "rule": "Removing a row from a relationship table disconnects it by default; `removeAction: 'delete'` opts into a delete the user confirms first",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/RelationshipTableClient.test.tsx"
+      },
+      {
+        "file": "packages/ui/tests/lib/deriveItemView.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0018",
+    "rule": "The opt-in relationship-table delete is gated on the related list's delete access",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0018",
+    "rule": "Where a required foreign key makes disconnect impossible, the remove control is hidden unless delete is opted into",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0018",
+    "rule": "Across a junction list, removing an edge deletes the junction row and adding one creates it, each gated on the junction list's own access",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0019",
+    "rule": "Every docs page has exactly one Diátaxis job, and a moved page keeps a permanent redirect from its old URL",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0011",
+    "rule": "Withdrawn by ADR-0054; the opt-in Node build it decided no longer exists",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0020",
+    "rule": "The auth forms take one server-action prop per concern and no `authClient` prop",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0020",
+    "rule": "`createAuth` adds better-auth's `nextCookies()` as the last plugin",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/server.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0020",
+    "rule": "A sign-in action POSTs through `auth.handler` with `postAuthEndpoint`, so the rate limiter applies",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/rate-limit-e2e.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0020",
+    "rule": "Sign-up and password-reset actions POST through `auth.handler` with `postAuthEndpoint`, so the rate limiter applies",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0020",
+    "rule": "`DISABLE_RATE_LIMITING` is ignored when `NODE_ENV` is `production`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0020",
+    "rule": "Email auth actions return an `AuthActionResult`; social sign-in redirects server-side to the provider",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0021",
+    "rule": "`AdminUI`'s `navigation` node replaces the built-in sidebar; given with `navItems`, the slot wins and `navItems` is ignored with a development warning",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/AdminUINavigationSlot.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0021",
+    "rule": "Host nav entries are supplied at the mount site, never through `UIConfig`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0021",
+    "rule": "`AdminUI` skips `resolveNavCounts` when the `navigation` slot is supplied",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/AdminUINavigationSlot.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0021",
+    "rule": "`@opensaas/stack-core` never imports React",
+    "class": "pattern",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0022",
+    "rule": "An engine that cannot compute an access scope denies; a caller include it cannot scope throws rather than passing through",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0022",
+    "rule": "Field Visibility has no depth cap: everything a read fetched is field-filtered",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/field-visibility.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0023",
+    "rule": "A `resolveOutput` hook already on the current resolve chain (same list and field) is refused with an error naming the chain",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/resolve-chain.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0023",
+    "rule": "Exceeding the resolve chain's cost cap omits the field and warns instead of throwing",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/resolve-chain.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0023",
+    "rule": "Resolve-chain state is carried per hook invocation, so a concurrent unrelated read never sees itself as inside a hook",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/resolve-chain.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0024",
+    "rule": "Withdrawn by ADR-0043; a bare read's shape is now the ORM's",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0025",
+    "rule": "A computed field reads only what its `needs` declares; the read fetches those at every level the field is computed and strips them unless the caller asked too",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/needs-object-form.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0025",
+    "rule": "A declared dependency the session cannot query is not fetched, and the field computes on what the session can see",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/needs-relation-writes.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0025",
+    "rule": "A `needs` declaration outranks a caller-facing field `read` denial",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/needs-relation-writes.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0026",
+    "rule": "Withdrawn by ADR-0043; one hop is now the ORM's behaviour",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0027",
+    "rule": "A field with a `resolveOutput` hook is computed only when it is going to be returned, and its `needs` are fetched on the same condition",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/field-visibility-catalogue.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0027",
+    "rule": "A `resolveOutput` hook never sees another computed field's output",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/validation/needs-closure.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0027",
+    "rule": "A computed field that is not computed has its key absent, never holding its pre-hook value",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
     "adr": "ADR-0028",
     "rule": "An afterTransaction hook reports the outermost transaction's outcome: a write that joins a transaction it did not open defers its afterTransaction until the transaction owner settles",
     "class": "lint-test",
-    "checks": [{ "file": "packages/core/src/context/transaction-boundary.test.ts" }]
+    "checks": [
+      {
+        "file": "packages/core/src/context/transaction-boundary.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0028",
+    "rule": "`afterTransaction` always runs with a context bound to the base client, keeping the issuing write's session and sudo elevation",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/transaction-boundary.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0029",
+    "rule": "A field whose wire form differs from its TypeScript type converts at that transport, documents it, and has a regression test there (`bigInt` is a decimal string in MCP output)",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0029",
+    "rule": "A field has at most two representations: the typed value and one serialised form",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0030",
+    "rule": "A field access rule returning anything but a strict boolean throws `InvalidFieldAccessResultError`; `FieldAccessControl` returns `boolean` only",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/field-access.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0030",
+    "rule": "A sudo context short-circuits field access before any field rule is called",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/field-access.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0031",
+    "rule": "A `where` or `orderBy` naming a field the session cannot read is refused with an error before the query runs",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/read.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/can-order-by.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0031",
+    "rule": "At predicate time a `read` rule that touches `item` counts as denied, while `InvalidFieldAccessResultError` still propagates",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/field-access.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0031",
+    "rule": "The admin's filter specs and `?sort=` exclude fields the session cannot read",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/ListView.test.tsx"
+      },
+      {
+        "file": "packages/core/src/filter/filter.test.ts"
+      }
+    ]
   },
   {
     "adr": "ADR-0032",
     "rule": "The generated Context, BaseContext and CustomDB types are interfaces, with one named interface per list, never self-referential type aliases",
     "class": "lint-test",
-    "checks": [{ "file": "packages/cli/src/generator/types-large-schema.test.ts" }]
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types.test.ts"
+      },
+      {
+        "file": "packages/cli/src/generator/types-large-schema.test.ts"
+      }
+    ]
   },
   {
     "adr": "ADR-0033",
     "rule": "Auth lists derive from better-auth's own getAuthTables output, never hand-transcribed; a deliberate divergence is justified in the drift test",
     "class": "lint-test",
-    "checks": [{ "file": "packages/auth/tests/auth-lists-drift.test.ts" }]
+    "checks": [
+      {
+        "file": "packages/auth/tests/auth-lists-drift.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0033",
+    "rule": "Derived auth list keys are PascalCased independently of better-auth's table keys",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/auth-lists-drift.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0033",
+    "rule": "The derived auth lists' field order is pinned",
+    "class": "uncovered",
+    "checks": []
   },
   {
     "adr": "ADR-0034",
     "rule": "Plugin auth tables derive through the same registry as the base auth models, and deleting a user cascades to their plugin rows",
     "class": "lint-test",
-    "checks": [{ "file": "packages/auth/tests/mcp-oauth-cascade-e2e.test.ts" }]
+    "checks": [
+      {
+        "file": "packages/auth/tests/mcp-oauth-cascade-e2e.test.ts"
+      },
+      {
+        "file": "packages/auth/tests/plugin-table-derivation.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0034",
+    "rule": "A better-auth reference to a model outside the registry throws, naming the model and field",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/plugin-table-derivation.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0034",
+    "rule": "A plugin table reference to a non-`id` field stays an indexed scalar column, not a relationship",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/generated-fk-shape.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0034",
+    "rule": "A plugin table sets `db.timestamps` only when it declares both `createdAt` and `updatedAt`; a lone `createdAt` is an ordinary required `timestamp()`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0035",
+    "rule": "On a derived auth list, an application `db.indexes` entry covering a derived index's column suppresses that derived `isIndexed` for that column only",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/generated-fk-shape.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0035",
+    "rule": "On a list the application declares, a `db.indexes` entry duplicating a field-level `isIndexed` column is a generate-time error",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/contract/derive.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0036",
+    "rule": "A plugin-derived field holding a live credential ships with a field-level `read` deny, so granting the list's `query` does not expose it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/credential-field-read-deny-e2e.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0036",
+    "rule": "`authPlugin({ credentialFields })` only adds to the seeded credential set, never removes from it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/derive-auth-lists.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0037",
+    "rule": "The MCP `fields` projection enumerates two levels of a list's vocabulary and refuses anything it does not advertise",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/mcp/handler.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0037",
+    "rule": "A list whose `query` access denies the session outright has no MCP tools advertised to it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/mcp/handler.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0037",
+    "rule": "A nested MCP to-many defaults to 5 rows and caps at 50",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/mcp/handler.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0037",
+    "rule": "The root MCP query tool defaults to 10 rows and caps at 100",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0038",
+    "rule": "Access enforcement runs in `context.db`'s terminals; the ORM's `beforeCompile` is used only as a tripwire that refuses a query neither surface declared",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/origin.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0038",
+    "rule": "The application-unscoped ORM surface is reachable only under a name that states the bypass",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0038",
+    "rule": "Plugins use core's exported access-filter builder rather than a copy of `checkAccess`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0039",
+    "rule": "`context.db` is an immutable query value run by engine-owned terminals, and a denied terminal returns its type's empty value rather than throwing",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/read.test.ts"
+      },
+      {
+        "file": "packages/core/src/context/write-pipeline.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/aggregate.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0040",
+    "rule": "`pnpm generate` emits a standalone, fully literal TypeScript Contract module that imports nothing from the config, then shells to `prisma contract emit`; no PSL is emitted",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/contract-equivalence.test.ts"
+      },
+      {
+        "file": "packages/cli/tests/contract-emission.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0040",
+    "rule": "A `sort` key on a `db.indexes` field reference fails generation, naming the list and the entry",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/validation/database-config.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0040",
+    "rule": "The contract artifacts are committed and CI fails when regeneration leaves a dirty tree",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0040",
+    "rule": "The rendered Contract module and core's `deriveContract(config)` emit identical contract JSON",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/contract-equivalence.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0041",
+    "rule": "`context.db.<List>` never hands out a Prisma `Collection`; a method appears only if the engine knows how to scope it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/read.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0041",
+    "rule": "The secured surface carries no `groupBy`, `upsert`, `*All` or `*AndCount` method",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types-read-terminals.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0041",
+    "rule": "A terminal's result matches the caller's `.select()` exactly: whatever the engine widened for is stripped before return",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types-read-select-narrowing.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0041",
+    "rule": "Denial returns the empty value of the terminal's type: `[]` from `all`, `null` from `first`, `create`, `update` and `delete`, `0` from a count",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/write-pipeline.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/aggregate.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0041",
+    "rule": "`context.db` keys lists by their PascalCase config name",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/read.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0042",
+    "rule": "`context.transaction` takes no options; there is no isolation level to select",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/unsafe.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0042",
+    "rule": "A serialization failure or deadlock reaches the caller as `SerializationFailure`, normalised at the terminals and at the transaction owner's commit",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/lib/database-errors.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0042",
+    "rule": "A unique violation maps to field names through the generated constraint map, never by parsing the driver message",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/lib/database-errors.test.ts"
+      },
+      {
+        "file": "packages/core/src/contract/engine.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0042",
+    "rule": "No `P####` Prisma error-code literal appears anywhere in the repository",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/check-prisma-error-codes.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0042",
+    "rule": "A unique violation keeps its field-mapped message even though it reveals that some row holds the value",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/lib/database-errors.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0043",
+    "rule": "`READ_INCLUDE_MAX_DEPTH` is a cost limit over the caller's own include tree and refuses loudly when exceeded",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/include.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0044",
+    "rule": "A denied scalar is fetched and stripped after the query; field-level `read` denial never becomes a projection",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/system-fields.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/field-visibility.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0044",
+    "rule": "A relationship field whose session-only `read` rule denies is left out of the include before the query, unless a live declared dependency needs it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/include.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0044",
+    "rule": "Field Visibility re-checks every relation it is handed, whatever the pre-query phase did",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/field-visibility-catalogue.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0045",
+    "rule": "Semantic search is the core terminal `nearest()`, scoped like every other read, and returns `{ item, score }`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/nearest.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0045",
+    "rule": "`nearest()` requires read access to the embedding field and to its source field",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/rag/src/config/access-inheritance.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0045",
+    "rule": "The embedding column is a native vector; an indexed field over 2,000 dimensions emits `halfvec`, and over 4,000 generation fails",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/rag/src/fields/embedding.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0045",
+    "rule": "`ragPlugin` fails generation when a field's declared dimension disagrees with a provider whose dimension is known; Ollama declares `dimensions`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/rag/src/config/plugin.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0045",
+    "rule": "The embedding and its metadata ship write-denied to application code",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/rag/src/fields/embedding.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0046",
+    "rule": "A secured read materialises: no terminal on the secured surface is an async iterable; a cursor is the Unsafe surface's",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0047",
+    "rule": "`.forUpdate()` is reachable only on a transaction-bound builder; elsewhere it is a compile error",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types-row-lock.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0047",
+    "rule": "A `forUpdate()` terminal runs the scoped read, then locks exactly the returned primary keys ordered by primary key, and never returns a row it did not lock",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/capacity-gate.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/lock.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0047",
+    "rule": "Only `forUpdate()` exists: no `forShare`, `NOWAIT` or `SKIP LOCKED`, and `aggregate` and `nearest()` cannot carry it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/lock.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/read.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0047",
+    "rule": "`advisoryLock(key)` sits on the transaction context, hashing the key with `hashtext()`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/lock.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0048",
+    "rule": "`uuid7` is the default id, and `db.idField` names a list's strategy (`uuid7`, `cuid2`, `cuid`, `int autoincrement`)",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/contract/derive.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0048",
+    "rule": "A singleton's id is `Int` defaulting to 1, and `db.idField` on a singleton is a generation error",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/validation/database-config.test.ts"
+      },
+      {
+        "file": "packages/core/src/contract/derive.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0048",
+    "rule": "One contract-driven boundary coercion parses an id from the wire; a parse failure is a 404 or a validation error, never `NaN`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/AdminUIIdCoercion.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0048",
+    "rule": "`updatedAt` is maintained application-side with no database backstop, and an empty update does not move it",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0048",
+    "rule": "`many: true` on both sides of a relationship is a generation error; a many-to-many is a junction list with a unique pair index",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/contract/derive.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0049",
+    "rule": "`db.extensions` holds import descriptors, and one declaration drives the contract module, `prisma.config.ts`, the runtime client and the extension space",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/prisma-config.test.ts"
+      },
+      {
+        "file": "packages/cli/tests/contract-equivalence.test.ts"
+      },
+      {
+        "file": "packages/cli/src/generator/context.test.ts"
+      },
+      {
+        "file": "packages/cli/src/generator/extension-spaces.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0049",
+    "rule": "A field whose type needs a pack the config does not declare fails generation, naming the list, the field and the pack",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/validation/extension-packs.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0049",
+    "rule": "A plugin contributes a pack through `addExtension`; a duplicate `name` with the same `from` is idempotent and with a different `from` is a generation error",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/config/plugin-engine.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0049",
+    "rule": "The generator always installs the tripwire in the runtime client's middleware; it is never a config option",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0049",
+    "rule": "`db.client.pg` is a lazy pool factory, so loading the config never opens a connection",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/bundle-client-construction.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0050",
+    "rule": "A `create`/`update` payload carries scalars plus `connect`; nested `create`, `update`, `delete`, `connectOrCreate`, `disconnect` and `set` are refused",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/relationship-input.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0050",
+    "rule": "`connect` on a field that does not own the foreign key is refused: a compile error in the generated types and a runtime refusal",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types-write-narrowing.test.ts"
+      },
+      {
+        "file": "packages/core/src/context/relationship-input.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0050",
+    "rule": "`connect` requires query access on the target row and the relationship field's own create/update access; assigning `null` clears the edge",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/relation-connect.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0050",
+    "rule": "Every write opens a transaction, so a throwing `afterOperation` rolls its write back",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/write-transaction.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0051",
+    "rule": "`pnpm generate` emits each field's declared dependency set into `.opensaas/`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/tables.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0051",
+    "rule": "The engine reads the emitted dependency-set table instead of walking the config",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0051",
+    "rule": "Generation fails when the emitted contract's relations disagree with the config the dependency sets were derived from",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/contract/fixtures.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0051",
+    "rule": "`needs` names stored columns as well as relations, and a hook's `item` holds its declared dependencies plus the list's system fields and nothing else",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/select.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0051",
+    "rule": "The array form of `needs` reaches one hop: no computed field runs on a branch fetched only for a declaration",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/validation/needs-closure.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/needs-object-form.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0051",
+    "rule": "`needs` on a field with no `resolveOutput` fails generation",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/validation/needs-closure.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0051",
+    "rule": "The declaration widening is exempt from `READ_INCLUDE_MAX_DEPTH`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0052",
+    "rule": "`.opensaas/types.ts` declares only each list's contract remainder and instantiates core generics keyed by `Contract` as named interfaces",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types.test.ts"
+      },
+      {
+        "file": "packages/cli/tests/bundle-typecheck.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0052",
+    "rule": "Every generic the generated bundle instantiates resolves to an object type, never a top-level conditional",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0052",
+    "rule": "A typed `resolveOutput` hook's `item` is `Pick<StoredRow, needs | system fields>`, so reading an undeclared key is a compile error",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types-large-schema.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0052",
+    "rule": "A field states its TypeScript face with `outputType`/`inputType` descriptors; a virtual field must declare `outputType`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/field-packages-contract.test.ts"
+      },
+      {
+        "file": "packages/core/src/validation/field-config.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0052",
+    "rule": "A multi-column field's part columns leave `Row`, `CreateInput` and `UpdateInput`, and its logical key is an optional input",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types-field-packages.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0052",
+    "rule": "Every hook's `context.db` is keyed to the app's `DB`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types-large-schema.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0052",
+    "rule": "A hook's `AccessContext<DB>` carries no `unsafe`, `sudo`, `withSession` or `transaction`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0053",
+    "rule": "The MCP `fields` projection and `create`/`update` `data` schemas omit a field whose row-independent rule denies the session",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/mcp/handler.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0053",
+    "rule": "A `create` tool whose required field a row-independent rule denies is not advertised to that session",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/mcp/handler.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0053",
+    "rule": "Naming a dropped field gets the same refusal as naming a field that does not exist",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/mcp/handler.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0053",
+    "rule": "MCP's `fields` argument lowers onto `.select()`, `.include()` refinements and `combine`, with no post-query trim",
+    "class": "uncovered",
+    "checks": []
   },
   {
     "adr": "ADR-0054",
     "rule": "The generated bundle is erasable-only TypeScript (no enum, no runtime namespace, no parameter properties, import type for every type-only import) so plain Node loads it natively",
     "class": "lint-test",
-    "checks": [{ "file": "packages/cli/tests/bundle-typecheck.test.ts" }]
+    "checks": [
+      {
+        "file": "packages/cli/tests/bundle-typecheck.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0054",
+    "rule": "Plain `node` with no flag or loader imports the generated `.opensaas/context.ts`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/bundle-node-load.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0054",
+    "rule": "`.opensaas/context.ts` constructs the runtime from the committed `contract.json`, not from the Contract module's builder value",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/commands/generate.test.ts"
+      },
+      {
+        "file": "packages/cli/src/generator/context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0054",
+    "rule": "The generated bundle's relative imports carry explicit `.ts` extensions",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0054",
+    "rule": "The generated bundle's value imports are alias-free",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0054",
+    "rule": "The scaffolder templates set `allowImportingTsExtensions`, `erasableSyntaxOnly` and `verbatimModuleSyntax`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/create-opensaas-app/tests/template-tsconfig.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0055",
+    "rule": "`where` and `orderBy` take a closed Where vocabulary, and lowering is total or throws a `ValidationError`, sudo included",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/read.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0055",
+    "rule": "`contains` escapes `%`, `_` and `\\` in the value",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/where/like.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0055",
+    "rule": "`contains` lowers to `ILIKE`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0055",
+    "rule": "A relation predicate ANDs the related list's `query` access inside the `EXISTS`; a denied relation is the empty set, and `every` checks only visible rows",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/read.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0055",
+    "rule": "Sorting by a to-many count is unavailable; a `?sort=` naming a to-many is ignored",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/ListView.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0055",
+    "rule": "`packages/core/src/filter/` imports nothing from the ORM",
+    "class": "pattern",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0056",
+    "rule": "App-authored SQL, typed or raw, runs only on the Unsafe surface, whose executors enter the unsafe origin; the secured surface has no SQL escape",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/unsafe.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/read.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0056",
+    "rule": "The Unsafe surface does not expose the bare client's `runtime()` or `prepare`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/unsafe.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0056",
+    "rule": "The transaction context carries a transaction-bound Unsafe surface",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/unsafe.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0057",
+    "rule": "Engine tests run through the secured surface against a real in-process Postgres built by `createTestContext`; no test fakes `context.db`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0057",
+    "rule": "Core adds no test-only seam to the secured wrapper: no Collection accessor, no state getter, no tripwire-skip flag",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0057",
+    "rule": "The test harness always installs the tripwire from the same core module the generator emits",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/testing/context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0057",
+    "rule": "PGlite and its socket packages are optional peer dependencies of core, imported lazily by the testing subpath",
+    "class": "pattern",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0058",
+    "rule": "An included to-one is typed `Row<Target> | null` whatever its column's nullability, and a to-many `Row<Target>[]`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types-large-schema.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0058",
+    "rule": "A to-one the related list's `query` access scopes away reads as `null` (to-many `[]`), keeping the key and the parent row",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/field-visibility-catalogue.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0059",
+    "rule": "Every statement must run inside an `'engine'` or `'unsafe'` origin scope; the tripwire throws on any other in every environment",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/origin.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0059",
+    "rule": "A terminal enters the origin around exactly the ORM call it issues, so hooks run outside it",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0059",
+    "rule": "The Unsafe surface's ORM lane is a Proxy that enters the unsafe origin around every call, and a lazy result re-enters it on consumption",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/unsafe.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0060",
+    "rule": "better-auth runs through the stack-authored Auth adapter over the Unsafe surface, never a second client or better-auth's own adapter",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/adapter-tripwire.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0060",
+    "rule": "The Auth adapter follows better-auth's adapter contract, proven by better-auth's own conformance suites plus the probes they cannot run against a uuid column",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/adapter-conformance.test.ts"
+      },
+      {
+        "file": "packages/auth/tests/adapter-behaviour.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0060",
+    "rule": "The Auth adapter implements `transaction`, so sign-up's user, account and session writes commit or roll back together",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/adapter-signup-atomicity.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0060",
+    "rule": "`consumeOne` answers a row only when its own delete claimed it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/adapter-behaviour.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0060",
+    "rule": "`advanced.database.joins`, `advanced.database.generateId` and `betterAuthOptions.database` are refused by the passthrough guard",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/passthrough-keys.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0060",
+    "rule": "A plain-Node process creates a user through `createAuth` over the natively loaded generated bundle",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/auth-node-anchor.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0061",
+    "rule": "No key reaches the ORM that the Access Filter has not scoped, and none that key validation has not resolved against the list config",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/field-access.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0061",
+    "rule": "A key nested in an `include` entry's `where`/`orderBy`, or a synthetic back-relation key, is validated and scoped like a root key",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/include.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0062",
+    "rule": "The row-lock statement is composed through Prisma's raw lane with the target's quoting helpers and each key bound with its identity codec as `IN (...) LIMIT n FOR UPDATE`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/lock.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0062",
+    "rule": "When the scoped read returns no keys, `forUpdate()` issues no lock statement",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/lock.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0062",
+    "rule": "`forUpdate().all()` refuses a key set over a named bound with a stack-owned error",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/lock.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0062",
+    "rule": "`advisoryLock(key)` runs `pg_advisory_xact_lock(hashtext($1))` through the raw tag",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/lock.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0063",
+    "rule": "`opensaas dev` starts the Dev database, generates, reconciles and spawns the app, handing the child no `DATABASE_URL`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/commands/dev.test.ts"
+      },
+      {
+        "file": "packages/cli/tests/dev-loop.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0063",
+    "rule": "`resolveDatabaseUrl()` returns `DATABASE_URL` if set, else the running Dev database's state file, else throws naming both remedies",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/db/url.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0063",
+    "rule": "Generation is staged behind reconciliation: a destructive plan mid-session promotes nothing and prints the plan id",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/staged-reconcile.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0063",
+    "rule": "`pnpm db:update` requires the dev loop to be running and fails clearly otherwise",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/staged-reconcile.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0063",
+    "rule": "On the Dev database the generated runtime binds a single-connection pool and disables the contract-marker read",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0063",
+    "rule": "Under `NODE_ENV=production`, state discovery accepts only an absolute state-file path, never the working-directory default",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/dev-loop.test.ts"
+      },
+      {
+        "file": "packages/core/src/db/url.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0063",
+    "rule": "`DATABASE_URL` is read from Next's env files in Next's precedence, and one from a file other than `.env` takes the escape with a warning",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/config-load.test.ts"
+      },
+      {
+        "file": "packages/cli/src/commands/dev.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0063",
+    "rule": "The dev loop restarts the app child after a destructive promote",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/staged-reconcile.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0064",
+    "rule": "A one-to-one's owning side carries the foreign key column, a unique constraint on it and `belongsTo`; the other side is `hasOne` with no column",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/contract/fixtures.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0064",
+    "rule": "Foreign-key ownership in a one-to-one is `db.foreignKey`, else the alphabetically smaller list, else the smaller field name; `true` on both sides is a config error",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/contract/fixtures.test.ts"
+      },
+      {
+        "file": "packages/core/src/validation/relations.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0064",
+    "rule": "On the non-owning side of a one-to-one, `db.isNullable: false` and a `db.indexes` entry are refused",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/validation/relations.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0065",
+    "rule": "`pnpm generate` writes each declared pack's extension contract space under `migrations/`, byte-identically on a rerun",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/extension-spaces.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0065",
+    "rule": "`db.extensions` names the package and the generator derives `/pack`, `/control` and `/runtime`, failing generation when one is missing",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/extension-spaces.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0065",
+    "rule": "Once `migrations/app` holds a migration package, a dev-loop reconcile restores the committed refs it would otherwise move",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/dev/staged-reconcile.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0065",
+    "rule": "Prisma runs `CREATE EXTENSION` on every path; the deployment only provisions the extension and the privilege",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0066",
+    "rule": "Superseded by ADR-0050 and ADR-0052; no rule of its own",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0067",
+    "rule": "Every database-backed example commits `prisma.config.ts`, `prisma/contract.*` and `migrations/`, and leaves `.opensaas/` ignored",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0067",
+    "rule": "CI regenerates converted examples and fails on a diff",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0067",
+    "rule": "The scaffolder strips `prisma.config.ts`, `prisma/contract.*` and `migrations/` from its templates",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/create-opensaas-app/tests/templates.test.ts"
+      }
+    ]
   },
   {
     "adr": "ADR-0068",
     "rule": "A plugin writes a column it owns through writePluginOwnedField, which runs no hook, never through sudo().db",
     "class": "lint-test",
-    "checks": [{ "file": "packages/rag/src/config/embedding-write.test.ts" }]
+    "checks": [
+      {
+        "file": "packages/rag/src/config/embedding-write.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0068",
+    "rule": "`writePluginOwnedField` refuses an undeclared list or field, a virtual field, `undefined`, and a context with no ORM handle, each by name",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/multi-column-read-write.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0069",
+    "rule": "A to-one's foreign-key column defaults to `<field>Id`, and `db.foreignKey.map` equal to the field's own name fails generation",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/contract/derive.test.ts"
+      },
+      {
+        "file": "packages/core/src/fields/contract-descriptors.test.ts"
+      }
+    ]
   },
   {
     "adr": "ADR-0070",
     "rule": "The generated client's identity is a processGlobal registry entry written in every environment, with no globalForClient and no NODE_ENV branch",
     "class": "lint-test",
-    "checks": [{ "file": "packages/cli/src/generator/context.test.ts" }]
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0070",
+    "rule": "Two copies of the generated context in one production process construct one pool",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/bundle-client-construction.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0070",
+    "rule": "The process-wide client slot carries the contract's `storageHash`; a bundle over a different contract replaces the client rather than adopting it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/bundle-client-construction.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0070",
+    "rule": "A value built from a bundle's own copy of Prisma's runtime classes never crosses into the process-wide client; only plain values and client-issued objects do",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0071",
+    "rule": "`authPlugin` resolves the auth lists' `idField` from its own `idField`, else the app's `db.idField`, else `uuid7`, and refuses `int autoincrement`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/config.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0071",
+    "rule": "An app-declared list under a derived auth key must resolve the same `idField` as the plugin, or `init` throws naming both",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/config.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0071",
+    "rule": "The Auth adapter derives `supportsUUIDs` from the resolved id strategy and never supports numeric ids",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/adapter-id-capabilities.test.ts"
+      }
+    ]
   },
   {
     "adr": "ADR-0072",
     "rule": "A staged promotion moves the three contract artifacts first, then .opensaas/tables.ts, then the rest of the bundle, and prisma.config.ts always last",
     "class": "lint-test",
-    "checks": [{ "file": "packages/cli/src/dev/staged-reconcile.test.ts" }]
+    "checks": [
+      {
+        "file": "packages/cli/src/dev/staged-reconcile.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0073",
+    "rule": "A derived auth field better-auth marks `input: false` ships with a `create`/`update` deny that composes with any credential read deny",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/derive-auth-lists.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0073",
+    "rule": "`authPlugin({ fieldAccess })` reopens a seeded write deny per operation but can never open `read` on a credential field",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/derive-auth-lists.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0073",
+    "rule": "`FieldAccess.allowCreateDefault` exempts a field's own default from its `create` deny when the caller and every hook left it omitted",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/field-access.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0073",
+    "rule": "`email`, `phoneNumber` and `username` on a derived auth user ship update-denied, and a drift test fails if better-auth stops refusing them upstream",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/derive-auth-lists.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0073",
+    "rule": "Credential fields and the `session.userId`/`account.userId` foreign keys ship create- and update-denied",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/derive-auth-lists.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0074",
+    "rule": "A throwing `afterTransaction` hook never changes the write's result; its error goes to `onAfterTransactionError` (default `console.error`), and every hook still runs",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/transaction-boundary.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0075",
+    "rule": "Field write access is checked over the keys the caller supplied, and keys a `resolveInput` hook introduced are trusted",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/field-access.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0075",
+    "rule": "Relationship reachability runs over caller-supplied edges only; a hook-introduced edge is lowered to the foreign key with no reachability query",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/hook-edge-reachability.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0075",
+    "rule": "A caller's `null` on an owning foreign key whose stored target it cannot query is dropped and the write proceeds",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/hidden-edge-clear.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0076",
+    "rule": "A field declared `access: { write: 'hooks' }` is refused in any caller's `inputData`, sudo included; only the owning list's `resolveInput` or `defaultValue` sets it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/hook-only-field.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0076",
+    "rule": "A hooks-only field is refused when another list's hook writes it",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0076",
+    "rule": "The admin form renders a hooks-only field read-only, and MCP omits it from its write vocabulary",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0077",
+    "rule": "A plugin's `extendList` that redeclares a field another plugin introduced throws, naming both plugins, the list and the field",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/config/plugin-engine.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0078",
+    "rule": "A root `update` locks its target `FOR NO KEY UPDATE` and a root `delete` `FOR UPDATE` before any hook runs, then re-resolves it under the lock",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/lock.test.ts"
+      },
+      {
+        "file": "packages/core/src/context/root-write-target-lock.test.ts"
+      },
+      {
+        "file": "packages/core/src/context/root-write-row-lock.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0078",
+    "rule": "A root write whose target moved out of scope or vanished before the lock resolves to `null` and runs no hook",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/root-write-target-lock.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0078",
+    "rule": "A deadlock victim reaches the caller as `SerializationFailure`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/lib/database-errors.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0079",
+    "rule": "A `richText()` field's feature set is plain data in the package's vocabulary, and a write outside it is refused, never normalised",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/tiptap/tests/rich-text-features.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0079",
+    "rule": "Rich text attribute values are checked (link protocol, heading level, link `target`/`rel`)",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/tiptap/tests/rich-text-features.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0080",
+    "rule": "`pnpm release` blocks only when a published manifest declares a range that excludes every patched version of an advisory",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/check-published-ranges.test.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0080",
+    "rule": "An unavailable advisory audit blocks the release",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/security-audit.test.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0081",
+    "rule": "On a list whose computed field declares a relation, a write returns the row read through the same plan `first()` uses",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/needs-relation-writes.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0081",
+    "rule": "A `delete` on such a list returns the row as `first()` read it at the lock, before any hook ran",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/needs-relation-writes.test.ts"
+      }
+    ]
   },
   {
     "adr": "ADR-0082",
     "rule": "A read rule is handed a guarded item: reaching for a withheld relation key, or writing through the row, denies that rule whatever it returns",
     "class": "lint-test",
-    "checks": [{ "file": "packages/core/src/secured/rule-evidence.test.ts" }]
+    "checks": [
+      {
+        "file": "packages/core/src/secured/rule-evidence.test.ts"
+      },
+      {
+        "file": "packages/core/src/access/rule-item.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0082",
+    "rule": "A `TypeError` a rule raises after a trip becomes a denial, even when the rule catches it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/rule-item.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0082",
+    "rule": "Any error other than a `TypeError` propagates from a rule even after a trip",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0083",
+    "rule": "An OR group is `(` before its first token, two or more tokens joined by whitespace, uppercase `OR` and whitespace, and `)` after the last; anything else reads as literal words",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/filter/filter.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0083",
+    "rule": "\"Is not\" on a field includes rows where the field is empty",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/filter/filter.test.ts"
+      },
+      {
+        "file": "packages/core/src/filter/engine.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0083",
+    "rule": "A filter token that cannot map is never dropped or negated: in an OR group it stays a free-text alternative, and negated it stays the literal word",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/filter/filter.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0083",
+    "rule": "Unmatched or nested parentheses degrade to literal words",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/filter/filter.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0083",
+    "rule": "Core owns the filter tree, parser and serialiser, and parse-then-serialise is a true inverse",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/filter/serialize.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0083",
+    "rule": "The admin UI carries no filter grammar of its own",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0083",
+    "rule": "A filter query is always ANDed with the Access Filter",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0083",
+    "rule": "The serialiser quotes a group member's value holding a parenthesis and a free-text word that would open a group",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/filter/serialize.test.ts"
+      },
+      {
+        "file": "packages/core/src/filter/filter.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0083",
+    "rule": "The Filter builder never puts a range it cannot write as `a..b` into an OR group",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/filter/filter.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0083",
+    "rule": "In the Filter builder a lowercase `or` between filters stays literal by default and the OR group is a secondary suggestion",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0084",
+    "rule": "One core module resolves the Session vocabulary per list and context",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/session-vocabulary.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0084",
+    "rule": "Every consumer reads the Session vocabulary instead of deriving its own",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0084",
+    "rule": "In the vocabulary no rule, `null` and `undefined` deny an operation; `true` or a filter means potentially allowed",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/session-vocabulary.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0084",
+    "rule": "A rule that throws for a reason other than reaching into the row answers deny in the vocabulary and is logged",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/session-vocabulary-for-item.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0084",
+    "rule": "Under `sudo()` the vocabulary allows everything except writes to a Hook-only field",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/session-vocabulary.test.ts"
+      },
+      {
+        "file": "packages/core/src/access/session-vocabulary-for-item.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0084",
+    "rule": "A vocabulary entry for a relationship names its target and says nothing about the target's access",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/session-vocabulary.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0084",
+    "rule": "A vocabulary answer is kept on the context that asked and cleared when a secured write through it succeeds",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/session-vocabulary-lifetime.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0084",
+    "rule": "A transaction that commits with at least one successful secured write clears its opener's vocabulary memo before `afterTransaction` hooks run",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/session-vocabulary-lifetime.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0084",
+    "rule": "The process-lifetime context (`rawOpensaasContext`) keeps no vocabulary memo and answers every ask afresh",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/session-vocabulary-lifetime.test.ts"
+      },
+      {
+        "file": "packages/cli/src/generator/context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0084",
+    "rule": "Field configs cannot be serialised for a client without the vocabulary",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/lib/serializeFieldConfigs.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0084",
+    "rule": "The admin never calls access rules or the field-access evaluator itself",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/admin-access-boundary.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0084",
+    "rule": "A consumer holding one row resolves its row-dependent write answers through core by id, never by handing in its own copy of the row",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/session-vocabulary-for-item.test.ts"
+      },
+      {
+        "file": "packages/core/src/access/session-vocabulary-row-parity.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0084",
+    "rule": "Framework control flow thrown from a rule propagates; core's recognition and the config's `isFrameworkControlFlow` are OR'ed",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/control-flow-injection.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0084",
+    "rule": "The generated context injects Next.js's `unstable_rethrow` when the project's `package.json` declares `next`, importing `next/navigation` lazily",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0085",
+    "rule": "The array form of `needs` reaches one hop; the object form reaches exactly as deep as it is written",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/needs-object-form.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0085",
+    "rule": "In object-form `needs` a column takes `true` and a relation takes `true`, an array or a nested object",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/validation/needs-closure.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0085",
+    "rule": "A computed field, an unknown name or a wrong value anywhere in `needs` is refused, naming the list, the field and the path",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/validation/needs-closure.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0085",
+    "rule": "Every `needs` hop carries the target list's `query` access",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/needs-object-form.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0085",
+    "rule": "A declaration in `needs` outranks a field-level `read` denial at every depth",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/needs-object-form.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0085",
+    "rule": "A `read` rule sees one hop: the guard withholds every relation of a related row",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/needs-object-form.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0085",
+    "rule": "A hook's `item` is cut to its own declaration at every depth, and its row objects are copies",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/needs-object-form.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0085",
+    "rule": "An object-form declaration types the hook's item as `NeedsBranchRow`, with every to-one hop `| null`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types-large-schema.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0085",
+    "rule": "`pnpm generate` warns when an array-form `needs` relation reaches a list whose computed field needs relations of its own",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/commands/generate.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "A procedure is registered by name in an application-owned registry, never in the config",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "A procedure name colliding with a reserved `list_<list>_<operation>` name, a custom tool or a plugin tool is refused when a host is created",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/validate.test.ts"
+      },
+      {
+        "file": "packages/core/src/mcp/procedure-tools.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "Registry lookup is by own property only",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/http.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "Each host serves a snapshot of the registry taken when it is created",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/server.test.ts"
+      },
+      {
+        "file": "packages/core/src/mcp/procedure-tools.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "The HTTP host refuses any `Authorization` header and reads a cookie session only from an allowed origin",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/http.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "Only a host mints an Actor; the context factory strips any other `actor`, and the context's session is a frozen copy",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/actor.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "A minted actor is honoured only on a session whose own `userId` matches it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/actor.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "An MCP session provider with no `clientId` is answered 500",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/actor.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "An absent actor is never read as human, and there is no system actor",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/actor.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "`createServerCaller().call` runs `runProcedure`, the HTTP host's pipeline, and parity tests hold the two hosts to the same answers",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/server.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "The in-process caller calls its argument-free `getSession` on every call and never caches it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/server.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "Only `'web'` exposure is callable in-process; an `'mcp'`-only procedure answers as an unknown name",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/server.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "Framework control flow is rethrown by the in-process caller and is `INTERNAL` over HTTP and MCP",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/server.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "Exposure is required and never empty",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/http.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "A surface answers an unexposed procedure exactly as an unknown name",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/http.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "Procedure access runs before the input is read and never sees it; only `true` admits",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/http.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "The context `run` receives is narrowed at runtime: no `sudo`, Unsafe surface or session switching",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/http.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "Procedure output is parsed by its own schema, and open-ended output schemas are refused when a host is created",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/validate.test.ts"
+      },
+      {
+        "file": "packages/core/src/mcp/procedure-tools.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "A schema that cannot convert to JSON Schema, or uses `z.any()`, `z.unknown()`, `z.json()` or a loose object, is refused when a host is created",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/validate.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "The reserved failure codes map to HTTP 401, 403, 400, 400, 409, 409 and 500",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/client.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "Only a client-safe error keeps its message; anything else is `INTERNAL`, logged and redacted",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/mcp/procedure-tools.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "`run` opens no transaction of its own; writes that must succeed together go in `context.transaction`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/transactions.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "A failure counts only for the procedure whose helper constructed it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/transactions.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "A reserved code cannot be declared, and a declared code is upper-case letters, digits and `_`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/procedure.types.test.ts"
+      },
+      {
+        "file": "packages/core/src/procedures/transactions.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "A serialization failure is `RETRY`, a unique violation `CONFLICT`, and every other database error `INTERNAL`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/http.test.ts"
+      },
+      {
+        "file": "packages/core/src/mcp/procedure-tools.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "Output that fails its schema is `INTERNAL` and undoes nothing already committed",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/http.test.ts"
+      },
+      {
+        "file": "packages/core/src/procedures/transactions.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "The procedure browser client imports nothing from the registry, only types and the dependency-free codes module",
+    "class": "pattern",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "The registry, its schemas and whatever `run` reaches stay out of the browser bundle: the procedure client is a client entry of the client-server graph check",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/check-client-server-graph.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "The client returns a transport failure (`unsent`, `network`, `refused`, `malformed`) and never throws",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/client.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "The client reads status and envelope shape together, so a non-host answer is `malformed`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/client.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "The client checks a procedure name against the host's pattern before sending it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/client.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "The client never retries and never follows a redirect",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/client.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "The client sends no `Authorization` header and offers no way to add one",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/client.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "CORS is off by default; with `cors: true` only origins in `allowedOrigins` get a preflight and `Access-Control-*` headers",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/http.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "The MCP handler serves each `'mcp'`-exposed procedure as one tool under its own name, and refuses a non-object top-level input",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/mcp/procedure-tools.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "A procedure is listed as an MCP tool only when the token holds its scopes and its access rule returns `true`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/mcp/procedure-tools.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "An omitted procedure `scopes` requires `mcp.scopes.write`; `[]` requires none",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/mcp/procedure-tools.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "A procedure's MCP tool result is the HTTP result envelope as JSON, with `isError` on failure",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/mcp/procedure-tools.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "The MCP handler advertises no `outputSchema` for a procedure tool",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "Generated MCP write tools are off unless a list enables each one, and a removed app-wide write key is refused",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/mcp/handler.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "A rule that must always hold goes in list access or a validate hook, not only in a procedure",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0087",
+    "rule": "A preset's plain day on a timestamp field is resolved in the viewer's time zone from the `opensaas-tz` cookie",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/ListViewPresetTimeZone.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0087",
+    "rule": "An invalid time zone in the `opensaas-tz` cookie is ignored",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/ListViewPresetTimeZone.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0087",
+    "rule": "A `timeZone` prop on `ListView` wins over the cookie",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0087",
+    "rule": "A plain day typed in a URL, or a preset opened before the cookie exists, is the UTC day",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/ListViewPresetTimeZone.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0087",
+    "rule": "A plain day resolved as the UTC day shows \"(UTC)\" on its chip",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0087",
+    "rule": "The zone changes which rows a filter names, never which rows the session may see",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0088",
+    "rule": "Every comment is a lint error except directives and TSDoc on an exported declaration in `packages/*/src` outside tests",
+    "class": "lint-test",
+    "checks": [
+      {
+        "eslint": "local/no-comments"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0088",
+    "rule": "Comments are never suppressed: there is no suppressions file and no `eslint-disable` for a comment",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0088",
+    "rule": "A decision or outside constraint goes in an ADR, a workaround in an issue, and an explanation in a better name",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0089",
+    "rule": "Every reader of a declared MIME type goes through the one strict essence parser in `utils/upload.ts`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0089",
+    "rule": "The MIME essence regex stays anchored at `^`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0089",
+    "rule": "`unknown/unknown`, `application/unknown` and `*/*` normalise to `application/octet-stream`, and `acceptedMimeTypes` cannot opt in to them",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/storage/tests/mime-essence.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0089",
+    "rule": "`uploadFile` refuses active content types by default, and `image()` uses the format sharp decodes as its effective type",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/storage/tests/upload-utils.test.ts"
+      },
+      {
+        "file": "packages/storage/tests/mime-essence.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0089",
+    "rule": "`uploadImage` checks `maxFileSize` before sharp decodes the buffer",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0089",
+    "rule": "With `generateUniqueFilenames: false` a traversal-shaped name is reduced to its basename on both separators",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/storage/tests/local-provider.test.ts"
+      },
+      {
+        "file": "packages/storage-s3/tests/key-containment.test.ts"
+      },
+      {
+        "file": "packages/storage-vercel/tests/pathname-containment.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0089",
+    "rule": "A metadata-shaped write is accepted only when it equals the row's stored value, or under `sudo()`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/storage/tests/metadata-trust.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0089",
+    "rule": "One resolved nullability drives a storage field's column, TypeScript face and Zod schema",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/storage/tests/field-zod-schema.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0089",
+    "rule": "The storage package refuses `db.isNullable: false` in multi-column mode by throwing from `getContractField`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/storage/tests/field-zod-schema.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0089",
+    "rule": "Field schemas use `.nullish()` or `.optional()`, never a union with `z.undefined()`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0089",
+    "rule": "`StorageUtils.deleteImage` throws on a value that is not full `ImageMetadata`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/storage/tests/storage-utils.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0089",
+    "rule": "The Vercel Blob provider requires no token in its constructor and downloads through the SDK's `get()`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/storage-vercel/tests/vercel-blob-provider.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0090",
+    "rule": "A RAG field naming an undeclared provider never falls back to the default provider, and `beforeGenerate` refuses it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/rag/src/config/plugin.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0090",
+    "rule": "Embedding regeneration re-reads the persisted row past access control",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0090",
+    "rule": "Tests and seeds poll for an embedding after a write; they do not sleep",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0090",
+    "rule": "RAG classifies core's refusals by `Error.name`, not `instanceof`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0090",
+    "rule": "The RAG MCP search tool narrows each argument and refuses a wrong type by name",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0090",
+    "rule": "`openai` is an optional peer, loaded with a dynamic import",
+    "class": "pattern",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0090",
+    "rule": "Seeding a create-denied list uses `sudo()` so seeds still get embeddings",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0090",
+    "rule": "CI proves the pgvector path with a deterministic fake provider registered under the `ollama` name",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0090",
+    "rule": "Tiptap's `setContent` and `setEditable` pass `emitUpdate: false`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/tiptap/tests/tiptap-field.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0090",
+    "rule": "Tiptap compares serialised forms before `setContent` when identity fails, and its last-emitted sentinel starts as `undefined`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/tiptap/tests/tiptap-field.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0090",
+    "rule": "Tiptap values are cloned before `onChange`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0090",
+    "rule": "`JSONContent` is re-exported from `@opensaas/stack-tiptap`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0091",
+    "rule": "Each example under e2e gets one database shared by every spec, retry and worker; specs isolate by data, not reset",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0091",
+    "rule": "Variables an app needs at boot are asserted in the Playwright config before any server starts",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0091",
+    "rule": "Global setup never writes `DATABASE_URL` and only appends missing variables to the starter's `.env`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0091",
+    "rule": "Fixtures carry per-attempt unique slugs and assertions are scoped by search or table",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0091",
+    "rule": "A spec awaits the server action's POST response, never `networkidle`",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0091",
+    "rule": "A spec waits for a modal to hide before a role-based count",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0092",
+    "rule": "Every TypeScript block in the docs compiles against the built packages",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/check-doc-typescript-blocks.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0092",
+    "rule": "A change to the secured surface updates the hand-written `context.db` mirror in the doc-blocks prelude",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0092",
+    "rule": "A redeclared shipped type in a doc prelude is compared member by member",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0092",
+    "rule": "Every `@opensaas/*` import in the docs resolves from source",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/check-doc-import-specifiers.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0092",
+    "rule": "Dist freshness is judged by hashing `src/` content, not by mtimes",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0092",
+    "rule": "No `P####` Prisma error-code literal appears outside the allowed files",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/check-prisma-error-codes.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0092",
+    "rule": "ESLint ignores `specs/**/spikes/**` and the self-test fixture directories",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0092",
+    "rule": "Base `no-redeclare` is off in favour of `@typescript-eslint/no-redeclare`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0093",
+    "rule": "`starter-auth`'s User item view never shows `accessToken`, `refreshToken` or `idToken`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0093",
+    "rule": "`composable-dashboard` projects every `User` it passes to a Client Component",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0093",
+    "rule": "`mcp-demo` registers `jwt()` beside `mcp()`, and its `resource` matches `mcp.basePath`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0093",
+    "rule": "Example vitest configs allow 60 seconds per test",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0093",
+    "rule": "`file-upload-demo`'s `createPost` action returns only the id",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0093",
+    "rule": "The docs search route returns no results without `OPENAI_API_KEY` and builds its provider on first request",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0093",
+    "rule": "The docs site shows the version from `packages/core/package.json`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0094",
+    "rule": "Operation access resolves before the Where vocabulary, so a denied caller never learns a field exists",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0094",
+    "rule": "Plan dispositions are refused after operation access, so a denied caller gets the Silent failure",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0094",
+    "rule": "A malformed nested predicate is refused whether or not the session may query the related list",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0094",
+    "rule": "A refinement naming an undeclared key is refused before omission is decided",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0094",
+    "rule": "`orderBy` checks read access before \"scalar columns only\", so a read-denied relationship and an undeclared key answer alike",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0094",
+    "rule": "An `undefined` condition is refused, not dropped",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/access-control.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0094",
+    "rule": "A read-denied relation is omitted from an include, while an undeclared one is refused",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/include.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0094",
+    "rule": "Every terminal states whether it applies, refuses or ignores each `ReadPlan` member",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0094",
+    "rule": "`distinct` and `distinctOn` do not accumulate: a second call is refused",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/aggregate.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0094",
+    "rule": "`distinctOn` must lead the sort, and the engine refuses before the database does",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/aggregate.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0094",
+    "rule": "`first()` honours `offset`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/typed-read-surface.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0094",
+    "rule": "`first()` ignores `limit`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0094",
+    "rule": "`aggregate()` refuses `distinct`, `cursor` and `offset`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/aggregate.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/typed-read-surface.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0094",
+    "rule": "`aggregate()` refuses `limit`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0094",
+    "rule": "`nearest()` refuses `cursor`, `distinct` and `offset`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/nearest.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0094",
+    "rule": "A relation both reduced and named in a sibling's `needs` carries both the reduction and the rows",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/include.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0094",
+    "rule": "Dates are encoded as UTC ISO text when lowered",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0095",
+    "rule": "A write that ends as `null` after its hooks ran throws `WriteAbandonedSignal` so the hooks' writes roll back",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/abandoned-write-rollback.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0095",
+    "rule": "Multi-column splitting runs after validation",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/multi-column-read-write.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0095",
+    "rule": "A context with no Prisma 8 client writes without a transaction and warns once per list and operation",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0095",
+    "rule": "`serverAction` returns a result object and never throws",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/server-actions.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0095",
+    "rule": "Bulk delete deletes row by row, reports \"N of M\" and never says which rows were denied",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "e2e/starter-auth/05-bulk-delete.spec.ts"
+      },
+      {
+        "file": "packages/core/src/context/server-actions.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0095",
+    "rule": "A custom bulk action's handler is looked up by key on the server and its `hasAccess` re-checked there",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/server-actions.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0095",
+    "rule": "A singleton `get()` auto-creates only for a strict `true` query rule or under `sudo()`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/singleton.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0095",
+    "rule": "A singleton `get()` auto-creates under an advisory lock",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0095",
+    "rule": "Every Prisma 8 namespace lookup goes through `Reflect.get`, never `in`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0096",
+    "rule": "A failed MCP tool call is a successful JSON-RPC response with the failure in its result",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/mcp/handler.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0096",
+    "rule": "Only framework-authored errors reach an MCP client verbatim; anything else is logged and replaced",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0096",
+    "rule": "A malformed id answers exactly as a missing row on update, delete and connect",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/unholdable-values.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0096",
+    "rule": "A malformed id in a query's `where` refuses the whole request at any depth",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/mcp/where-id-boundary.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0096",
+    "rule": "The create tool is dropped when a row-independent rule denies create or a required field is unwritable",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/mcp/handler.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0096",
+    "rule": "A count-only relation never falls back to rows",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/mcp/handler.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0096",
+    "rule": "Generated MCP tool names keep the camelCase list key",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0097",
+    "rule": "The dev database's stale-pid detection splits `/proc/<pid>/stat` after the last `)` and runs `ps` under `LC_ALL=C`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0097",
+    "rule": "Stale-lock replacement checks ownership on release, so the loser never deletes the winner's lock",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0097",
+    "rule": "`pglite.close()` is registered for teardown before awaiting readiness",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0097",
+    "rule": "A hand-built dev-database pool sets `connectionTimeoutMillis` to 20 seconds",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0097",
+    "rule": "The test harness maps known extension packs to PGlite extensions ahead of time",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0097",
+    "rule": "A missing optional module is detected anywhere in the error's cause chain",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0097",
+    "rule": "PGlite, the dev-database module and `pg` are reached only through dynamic `import()` from the testing entry point",
+    "class": "pattern",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0098",
+    "rule": "A value is a lazy `AsyncIterableResult` only when all five of its members are present",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0098",
+    "rule": "Unsafe-surface calls read through `Reflect.get` with the target as receiver",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0098",
+    "rule": "`lib/database-errors.ts` imports nothing at runtime",
+    "class": "pattern",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0098",
+    "rule": "A driver error is matched on `kind` alone",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/lib/database-errors.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0098",
+    "rule": "`comparePassword` returns `false` on a malformed hash or any bcrypt error",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/utils/password.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0098",
+    "rule": "`HashedPassword.toJSON` never returns the hash",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0098",
+    "rule": "Only an empty predicate under `every` counts as allow-all when refusing an Access Filter that constrains nothing",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/vacuous-access-filter.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0098",
+    "rule": "An empty filter token (`role:` or `\"\"`) is skipped before the free-text path",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/filter/filter.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0098",
+    "rule": "When the emitted dependency table lacks a list, that list's set is derived from the config",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0098",
+    "rule": "The constraint map is keyed by the name the server stores after clipping to 63 bytes",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/contract/dependencies.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0098",
+    "rule": "`calendarDay` is a string end to end",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/fields/calendar-day.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0098",
+    "rule": "A required json field rejects `undefined` and `null` explicitly",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/validation/schema.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0098",
+    "rule": "`createdAt` keeps a database `now()` default",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/contract-equivalence.test.ts"
+      }
+    ]
   },
   {
     "adr": "ADR-0099",
-    "rule": "The auth user foreign keys mirror better-auth's shape (indexed, cascade on delete, userId column) and the derived lists track better-auth's core schema",
+    "rule": "An auth `fieldAccess` override key is copied only when it is a function, so a seeded deny can be replaced but never unset",
     "class": "lint-test",
-    "checks": [{ "file": "packages/auth/tests/generated-fk-shape.test.ts" }]
+    "checks": [
+      {
+        "file": "packages/auth/tests/derive-auth-lists.test.ts"
+      }
+    ]
   },
   {
     "adr": "ADR-0099",
-    "rule": "The Auth adapter follows better-auth's adapter contract, proven by better-auth's own conformance suites plus the probes they cannot run against a uuid column",
+    "rule": "`read` on a credential field is refused when `'read' in access`, including an explicit `undefined`",
     "class": "lint-test",
-    "checks": [{ "file": "packages/auth/tests/adapter-behaviour.test.ts" }]
+    "checks": [
+      {
+        "file": "packages/auth/tests/derive-auth-lists.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0099",
+    "rule": "A `credentialFields` entry on an id-referencing field throws",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/derive-auth-lists.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0099",
+    "rule": "A `fieldAccess` entry on an id-referencing field throws",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0099",
+    "rule": "A `credentialFields` entry naming a field the derived model does not declare throws",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/derive-auth-lists.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0099",
+    "rule": "A read-denied credential field is left out of the admin's default table columns",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/derive-auth-lists.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0099",
+    "rule": "A `sessionFields` entry resolving to `undefined` is omitted from the session",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0099",
+    "rule": "The root auth adapter reads its lane from the same `AsyncLocalStorage` store as the transaction-bound instance",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0099",
+    "rule": "A LIKE or ILIKE pattern is always a bound parameter, never template text",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/adapter-behaviour.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0099",
+    "rule": "An empty insensitive `in` or `not_in` falls back to the lanes' own `in([])` and `notIn([])`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/adapter-behaviour.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0099",
+    "rule": "The auth adapter sets `supportsDates: false`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0099",
+    "rule": "Only columns better-auth declares `bigint` are widened and narrowed",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/adapter-behaviour.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0099",
+    "rule": "Unresolved row keys pass through under their own names",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0099",
+    "rule": "A derived model with only `createdAt` derives it as an ordinary column; `db.timestamps` needs both",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0099",
+    "rule": "The derived email field lowercases on write",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/user-email-lowercase.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0099",
+    "rule": "Suppressing a derived relationship index sets `isIndexed: false` explicitly",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0099",
+    "rule": "An id-referencing field whose key does not end in `Id` stays a scalar",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/derive-auth-lists.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0099",
+    "rule": "A `fields` remap onto another field's default key is refused at generate time",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0099",
+    "rule": "Auth schemas are merged into `db.schemas` with `public`, and lists without `db.schema` default to `public`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0099",
+    "rule": "Session refresh is turned off with `disableSessionRefresh`, not `updateAge: 0`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/server.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0099",
+    "rule": "The memoised auth instance promise is cleared on rejection",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/server.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0099",
+    "rule": "The derived auth lists track better-auth's tables with no issuer-scoped account column",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/generated-fk-shape.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0099",
+    "rule": "better-auth's not-found probes are rerun with a well-formed uuid",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/adapter-behaviour.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0100",
+    "rule": "A config load evicts the config path and only the cache entries it added, on the failure path too",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0100",
+    "rule": "jiti's async default export is awaited explicitly",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0100",
+    "rule": "`literal()` refuses `undefined`, a function or a symbol as an array element or argument",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0100",
+    "rule": "Contract module bindings are prefixed `model_` and enums sit in an `...Enum` namespace",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/contract-equivalence.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0100",
+    "rule": "Pack subpaths resolve under Node's import conditions and `PATTERN_KEY_COMPARE`, tested against a real `import`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/extension-spaces.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0100",
+    "rule": "Orphaned contract-space directories are refused, never removed",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/extension-spaces.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0100",
+    "rule": "Seeding an extension space is byte-identical on a second run",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/extension-spaces.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0100",
+    "rule": "Imported generics in `types.ts` are aliased `Stack$<Name>`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0100",
+    "rule": "`claimNames` refuses a config whose lists and computed fields would declare one name twice",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0100",
+    "rule": "Only the core types actually used are imported into `types.ts`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0100",
+    "rule": "A hook's `item` type is the stored row without computed keys",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0100",
+    "rule": "The MCP feature generator puts an explanatory comment above a field entry, never after it",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0100",
+    "rule": "When introspection fails, the migration generator falls back to an example config without saying so",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0100",
+    "rule": "The emitted `prisma.config.ts` is evaluated in tests with CI connection variables removed",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0100",
+    "rule": "Prisma CLI runs are async, never `spawnSync`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0101",
+    "rule": "Config saves are debounced 200 ms",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0101",
+    "rule": "The watcher skips a save whose config and resolved-module bytes match the last generation",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0101",
+    "rule": "An edit landing during generation or planning still reads as unreconciled",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/commands/dev.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0101",
+    "rule": "The watcher starts only after the boot generate and reconcile",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0101",
+    "rule": "A refused staged generation leaves the app on its current contract",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/staged-reconcile.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0101",
+    "rule": "`snapshotMigrationRefs` runs before staging",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0101",
+    "rule": "The SIGINT and SIGTERM handlers are registered before the Dev database starts",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/commands/dev.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0101",
+    "rule": "On Windows the app child's tree is killed with `taskkill /t`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0101",
+    "rule": "The control token file is written with mode `0600`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/dev/control.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0101",
+    "rule": "The control token file is written with flag `wx`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0101",
+    "rule": "An exchange that ends without a result line is reported as the loop going away mid-exchange",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/dev/control.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0101",
+    "rule": "The stdio MCP server writes its status to stderr",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0101",
+    "rule": "`generateCommand` reports a refusal by throwing `GenerationFailedError` and never calls `process.exit`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/commands/generate.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0101",
+    "rule": "Declared extension packs are resolved before `prisma.config.ts` and the Contract module are written",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0101",
+    "rule": "`prisma contract emit` runs after plugin `afterGenerate` hooks",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/after-generate-ordering.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0101",
+    "rule": "The last generate gate compares the emitted contract's relation graph with the config's",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/contract/fixtures.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0101",
+    "rule": "The staged-reconcile test waits for the promotion line, not for the app",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0102",
+    "rule": "Create-and-link sets the back-reference on the server from `field` and `parentId`, never from the client payload",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0102",
+    "rule": "An unlink carries the parent the form believes, and the server refuses it when a concurrent write re-pointed the row",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/ItemFormEdgeWrites.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0102",
+    "rule": "A link click is guarded by a ref, not `pending` state",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/RelationshipLinkControl.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0102",
+    "rule": "The details card form holds only scalar, to-one and picker fields, so Save is one update",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0102",
+    "rule": "Edge writes go first and a denial stops the submit; a later failure reports the save as partial",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/lib/useItemForm.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0102",
+    "rule": "The edge-diff baseline advances to what the writes persisted",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/lib/useItemForm.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0102",
+    "rule": "A to-many selection reaching the transform throws `UnwritableRelationshipError`",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0102",
+    "rule": "Numeric ids from a custom control are stringified at the id boundary",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0102",
+    "rule": "`handleFieldChange` ignores read-only and virtual fields",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0102",
+    "rule": "`calendarDay` conversions in the admin use local date components, never an ISO parse",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/CalendarDayField.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0102",
+    "rule": "A required text field keeps `''` on clear",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/ClearToNull.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0102",
+    "rule": "Control ids combine `useId` with the field name",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0102",
+    "rule": "Radix Select receives `''` for a `null` value",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0102",
+    "rule": "Bulk selection clears on a filter change and survives paging and sorting",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/RowSelection.test.tsx"
+      },
+      {
+        "file": "packages/ui/tests/components/ListViewTableControls.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0102",
+    "rule": "`COLOR_TOKENS` is a hand-written list checked against the stylesheet",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0103",
+    "rule": "A plugin's `extendList` `mcp` fills a key the list leaves unset and throws on a different value for a key the list sets",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/config/plugin-engine.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0103",
+    "rule": "MCP scopes compare as sets in the merge",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/config/plugin-engine.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0103",
+    "rule": "A plugin's `mcp.customTools` naming a tool the list already has, or the same name twice, throws",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/config/plugin-engine.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0103",
+    "rule": "`mcp.customTools` concatenates, the list's own first",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "ADR-0103",
+    "rule": "The merge covers exactly the keys `ListMcpConfig` declares, typed so a new key fails to compile until given a rule",
+    "class": "uncovered",
+    "checks": []
   }
 ]

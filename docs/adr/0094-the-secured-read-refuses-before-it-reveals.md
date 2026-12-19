@@ -16,23 +16,22 @@ These were comments in `packages/core/src/secured/` until ADR-0088. Each one fix
 
 ## Fail closed
 
-- An `undefined` condition is refused, not dropped. The Access Filter lowers through the same code, so `{ authorId: session?.userId }` would otherwise match every row for an anonymous caller (#1147).
+- An `undefined` condition is refused, not dropped: the Access Filter lowers through the same code, so `{ authorId: session?.userId }` would otherwise match every row for an anonymous caller (#1147).
 
 ## Accepted leak
 
-- A read-denied relation is omitted from an include, while an undeclared one is refused. A caller who can read the list can therefore enumerate relation names. Names are configuration, and closing this would mean fetching every denied relation or varying the refusal by session.
+- Because a read-denied relation is omitted and an undeclared one refused, a caller who can read the list can enumerate relation names. Names are configuration, and closing this would mean fetching every denied relation or varying the refusal by session.
 
 ## The plan
 
 - `ReadPlan`'s dispositions are a mapped type over `keyof ReadPlan`, and `scope()` is the only path to the collection. Adding a plan member is a compile error until every terminal states whether it applies, refuses or ignores it.
 - `forUpdate` is `true` or absent, never `false`, so absence is the only "not composed" state a terminal checks.
-- `distinct` and `distinctOn` do not accumulate: a second call is refused rather than replacing the first.
-- `distinctOn` must lead the sort (Postgres 42P10). The engine refuses before the database does and compares the leading group as a set.
-- `first()` owns its row bound, so `limit` does not apply to it, but `offset(10).first()` is `LIMIT 1 OFFSET 10`.
-- `aggregate()` ignores sort, include and projection, and refuses `distinct`, `cursor`, `limit` and `offset`, which would change a count but cannot be expressed beside one.
-- `nearest()` refuses `cursor`, `distinct` and `offset`. Distance is the leading order, `distinct` would make `limit` inexact, and the score is recomputed in float64 over a float4 column, so page boundaries could disagree. See the amendment to ADR-0045.
+- `distinctOn` leading the sort is Postgres's own rule (42P10); the engine compares the leading group as a set.
+- `first()` owns its row bound, so `limit` does not apply to it.
+- `aggregate()` ignores sort, include and projection, and refuses `distinct`, `cursor`, `limit` and `offset`: each would change a count but cannot be expressed beside one.
+- `nearest()` refuses `cursor`, `distinct` and `offset`: distance is the leading order, `distinct` would make `limit` inexact, and the score is recomputed in float64 over a float4 column, so page boundaries could disagree. See the amendment to ADR-0045.
 - A combine's count branch takes sort and page from its own branch, never chained after the rows branch's bound.
-- A relation that is both reduced (`count`/`combine`) and named in a sibling field's `needs` carries both: the reduction for the caller and real rows for the hook (#1357).
+- Reduced and needed at once (`count`/`combine` plus a sibling's `needs`): #1357.
 - A refinement's request lives in a module `WeakMap`, so the refinement exposes nothing but its methods.
 - The internal builder is typed with the branded `VisibleRow`, so a terminal returning a plain ORM row fails at the builder, not only at the public type (#1386).
 
@@ -45,3 +44,7 @@ These were comments in `packages/core/src/secured/` until ADR-0088. Each one fix
 - Dates are encoded as UTC ISO text: Prisma's string timestamp codecs refuse a `Date` from 8.0.0-rc.21, and every stack date column is `timestamptz`.
 - Column comparison methods are optional because the ORM offers them by codec trait (`ilike` on text, ordering on orderable columns). An absent method means the operator does not apply.
 - When an owner row vanishes between the read and its declared fetch, the hook gets an empty value and the relation is marked scoped-away, so a rule does not read it as "no row".
+
+## Checked by
+
+8 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0094 in [rule-coverage.md](rule-coverage.md).

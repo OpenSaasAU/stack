@@ -124,3 +124,7 @@ The reason is the same as exposure's: an agent should be able to do what the app
 - A procedure that calls `redirect()` behaves differently by surface: the in-process caller lets it reach the framework, while HTTP and MCP answer `INTERNAL`. A procedure exposed beyond the web should report an outcome with a declared failure and leave the redirect to the server action that called it.
 - The in-process caller's identity is only as good as its `getSession`. One that reads anything but the request's own cookies, or a module that builds a second caller with a different resolver, can act as anyone; the one-module rule for the context factory is a guardrail, not a boundary.
 - The first slice (#2533) ships the builder, the registry and the HTTP host, #2535 the startup refusals for unrepresentable schemas and name collisions, #2534 transactions and declared failures, #2536 the Actor, #2540 the browser client, #2539 the in-process caller, #2537 the MCP write default and #2538 MCP exposure.
+
+## Checked by
+
+38 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0086 in [rule-coverage.md](rule-coverage.md).

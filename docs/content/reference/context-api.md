@@ -711,6 +711,17 @@ export async function purgeExpiredSessions(context: Context) {
 
 Sudo is not an authorisation — it is you taking the decision instead of the engine. Check the caller's right to elevate _before_ you elevate, in code the caller cannot reach.
 
+`isSudo(context)` from `@opensaas/stack-core` tells you whether a context is elevated. It answers on every context: a request context, a `sudo()` context, a transaction's `tx`, and the context a hook or access rule receives. A write issued through `sudo()` hands its hooks a context for which `isSudo` is true.
+
+```typescript
+import { isSudo } from '@opensaas/stack-core'
+import type { Context } from '@/.opensaas/types'
+
+export function describeCaller(context: Context): string {
+  return isSudo(context) ? 'system' : 'session'
+}
+```
+
 ## `withSession()`
 
 `withSession(session)` returns a context carrying a different session, reusing this one's config, client (including a transaction client — a call inside `context.transaction()` stays in that transaction) and storage. Access control and hooks run normally against the new session.

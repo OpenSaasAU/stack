@@ -9,6 +9,7 @@ import {
 import { failure, type ProcedureResult } from '../procedures/result.js'
 import { guardReporter, runProcedure, type UnexpectedErrorReporter } from '../procedures/run.js'
 import { ProcedureHostError, snapshotProcedureRegistry } from '../procedures/validate.js'
+import type { McpToolSnapshot } from '../config/mcp-tool-names.js'
 
 /** The JSON Schema a tool advertises for its arguments, which MCP requires to be an object. */
 export interface McpToolInputSchema {
@@ -117,10 +118,11 @@ function outputSchemaOf<C extends ProcedureHostContext>(
 export function mcpProcedureTools<C extends ProcedureHostContext>(
   procedures: ProcedureRegistry<C> | undefined,
   config: OpenSaasConfig,
+  mcpTools?: McpToolSnapshot,
 ): ReadonlyMap<string, McpProcedureTool<C>> {
   const tools = new Map<string, McpProcedureTool<C>>()
   if (procedures === undefined) return tools
-  const snapshot = snapshotProcedureRegistry(procedures, { config })
+  const snapshot = snapshotProcedureRegistry(procedures, { config, mcpTools })
   for (const name of Object.keys(snapshot)) {
     const procedure = snapshot[name]
     if (!isProcedure<C>(procedure) || !procedure.expose.includes('mcp')) continue

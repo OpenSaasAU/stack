@@ -47,3 +47,7 @@ Everything below was read from the `8.0.0-rc.8` packages and run against the `rc
 ## Amendment (#1832): the dev loop does not move committed refs
 
 "`db update` advances `migrations/app/refs/db.json` by Prisma's design" stands for a project with no migration package, where `migration plan --name init` derives its baseline from that ref. Once `migrations/app` holds a migration package, every dev-loop reconcile (initial, staged promotion, `opensaas db update`) snapshots the refs beforehand and restores them afterwards, because a `db` ref outside the migration graph makes the next `pnpm migrate` fail with `MIGRATION.HASH_NOT_IN_GRAPH`.
+
+## Checked by
+
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0065 in [rule-coverage.md](rule-coverage.md).

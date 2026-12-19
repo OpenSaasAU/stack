@@ -42,3 +42,7 @@ The vocabulary is data because three producers already speak data and one of the
 ## Amendment: `every` under an Access Filter (#1123)
 
 `every` is the exception to ANDing the related list's access into the `EXISTS`. It lowers as "no visible row fails the predicate": ANDing the access filter into the `every` body would drop a parent because of a child row the caller cannot see. Denied still means the empty set, so `every` over a denied list is true.
+
+## Checked by
+
+5 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0055 in [rule-coverage.md](rule-coverage.md).

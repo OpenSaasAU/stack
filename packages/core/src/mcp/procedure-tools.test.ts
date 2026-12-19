@@ -859,6 +859,44 @@ describe('procedures as MCP tools', () => {
       expect(early.error).toBeUndefined()
     })
 
+    test('changing a tool object afterwards changes neither its listed name nor its call', async () => {
+      const config = schemaConfig()
+      const post = config.lists.Post
+      if (post === undefined) throw new Error('lists missing')
+      const listTool = lateTool('earlyListTool')
+      const pluginTool = lateTool('earlyPluginTool')
+      post.mcp = { customTools: [listTool] }
+      config._pluginData = { __mcpTools: [pluginTool] }
+      const { POST } = handlers(registry, config)
+      listTool.name = 'renamedListTool'
+      pluginTool.name = 'renamedPluginTool'
+      listTool.handler = async () => ({ late: 'swapped' })
+
+      const names = await namesFrom(POST)
+      expect(names).toEqual(expect.arrayContaining(['earlyListTool', 'earlyPluginTool']))
+      expect(names).not.toContain('renamedListTool')
+      expect(names).not.toContain('renamedPluginTool')
+      const renamed = await send(POST, 'tools/call', { name: 'renamedListTool', arguments: {} })
+      expect(renamed.error).toEqual({ code: -32603, message: 'Unknown tool: renamedListTool' })
+      const early = await send(POST, 'tools/call', { name: 'earlyListTool', arguments: {} })
+      expect(JSON.stringify(early.result)).not.toContain('swapped')
+      expect(early.error).toBeUndefined()
+    })
+
+    test('the procedure-name check reads the tools the handler serves', () => {
+      const config = schemaConfig()
+      const post = config.lists.Post
+      if (post === undefined) throw new Error('lists missing')
+      let reads = 0
+      const shifting = lateTool('placeholder')
+      Object.defineProperty(shifting, 'name', {
+        enumerable: true,
+        get: () => (reads++ === 0 ? 'shiftingTool' : 'whoAmI'),
+      })
+      post.mcp = { customTools: [shifting] }
+      expect(() => handlers(registry, config)).not.toThrow()
+    })
+
     test('a plugin tool registered before the handlers is listed and checked', async () => {
       const config = schemaConfig()
       config._pluginData = { __mcpTools: [lateTool('earlyPluginTool')] }
@@ -871,6 +909,46 @@ describe('procedures as MCP tools', () => {
 
       config._pluginData = { __mcpTools: [lateTool('list_post_query')] }
       expect(() => handlers(registry, config)).toThrow('reserved list_<list>_<operation> pattern')
+    })
+  })
+
+  describe('a custom tool whose Zod inputSchema has no JSON Schema', () => {
+    const unconvertible: McpCustomTool = {
+      name: 'opaque',
+      description: 'Takes a value Zod cannot describe',
+      inputSchema: z.object({ value: z.custom<string>((value) => typeof value === 'string') }),
+      handler: async () => ({}),
+    }
+
+    test('is refused when a list declares it, naming the list and the tool', () => {
+      const config = schemaConfig()
+      const post = config.lists.Post
+      if (post === undefined) throw new Error('lists missing')
+      post.mcp = { customTools: [unconvertible] }
+      expect(() => handlers(registry, config)).toThrow(
+        /MCP tool "opaque", a custom tool on list "Post", has a Zod inputSchema that cannot be converted to JSON Schema/,
+      )
+    })
+
+    test('is refused when a plugin registers it', () => {
+      const config = schemaConfig()
+      config._pluginData = { __mcpTools: [unconvertible] }
+      expect(() => handlers(registry, config)).toThrow(
+        /MCP tool "opaque", a plugin tool registered with registerMcpTool/,
+      )
+    })
+
+    test('is accepted as a JSON Schema object', async () => {
+      const config = schemaConfig()
+      config._pluginData = {
+        __mcpTools: [
+          {
+            ...unconvertible,
+            inputSchema: { type: 'object', properties: { value: { type: 'string' } } },
+          },
+        ],
+      }
+      expect(() => handlers(registry, config)).not.toThrow()
     })
   })
 

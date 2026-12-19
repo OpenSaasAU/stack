@@ -42,3 +42,7 @@ Prisma calls PSL the preferred mode and says "you give up nothing by staying wit
 ## Amendment — derivation lives in core, rendering in the CLI (ADR-0057)
 
 This record placed emission in the CLI and did not say where the contract is _derived_ from the config. [ADR-0057](0057-engine-tests-run-against-an-in-process-postgres-through-the-clients-construction-options.md) fixes it: core owns `deriveContract(config)`, producing contract data from the field builders' structured type descriptors; the CLI renders that data into the standalone, fully literal Contract module described above. An engine test builds a runtime from the same derivation in-process, and the generator's snapshot test becomes an equivalence — the rendered module and the programmatic derivation must emit identical contract JSON. Nothing about the module's purity changes: it is still literal, and it still imports nothing from the config.
+
+## Checked by
+
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0040 in [rule-coverage.md](rule-coverage.md).

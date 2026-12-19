@@ -141,6 +141,7 @@ describe('relationOf', () => {
       relatedList: 'User',
       many: false,
       ownsForeignKey: true,
+      foreignKeyColumn: 'authorId',
     })
     expect(relationOf(config(), 'Post', 'authorId')).toEqual({
       via: 'foreignKey',

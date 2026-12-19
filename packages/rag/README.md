@@ -317,10 +317,7 @@ export default config({
     }),
   ],
   db: { provider: 'postgresql' },
-  mcp: {
-    enabled: true,
-    auth: { type: 'better-auth', loginPage: '/sign-in' },
-  },
+  mcp: { enabled: true },
   lists: {
     Article: list({
       fields: {

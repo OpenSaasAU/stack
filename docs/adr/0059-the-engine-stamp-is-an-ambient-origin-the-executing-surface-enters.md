@@ -59,3 +59,7 @@ Sixty concurrent `update()` calls (120 statements) alternating engine-scoped, un
 - **One re-verification item at GA**, the opposite of the one retired: that `beforeCompile` keeps running in the caller's async context. ADR-0057's suite runs the whole engine under the tripwire, so a Prisma change that dropped async context fails the suite rather than a login in production. If Prisma ever propagates annotations into follow-ups, nothing here changes.
 - **Numbered 0059.** 0057 merged to `main` while this was written and 0058 was taken on an open branch.
 - **Everything here was measured at `8.0.0-rc.8` on PGlite**, whose serialised transactions make the interleaving result a statement about async-context isolation, not database concurrency — which is the property it was measuring.
+
+## Checked by
+
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0059 in [rule-coverage.md](rule-coverage.md).

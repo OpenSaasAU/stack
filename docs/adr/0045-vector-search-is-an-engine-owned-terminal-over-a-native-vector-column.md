@@ -53,3 +53,7 @@ Two statements above do not match the code, which records them as known limits:
 - **`hnsw.iterative_scan` is not set, and no index is authored.** `@prisma/orm-extension-pgvector@8.0.0-rc.8` registers no index types, so a declared index never becomes `CREATE INDEX` and every search is an exact scan (#1128, #1265). Under an exact scan the top-K guarantee holds; the approximate-scan paragraph applies once an index exists.
 
 The score is recomputed from the row's vector, because a Prisma 8 collection (rc.8) cannot project an expression.
+
+## Checked by
+
+5 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0045 in [rule-coverage.md](rule-coverage.md).

@@ -71,3 +71,7 @@ The mechanism now has consumers with four deliberately different semantics: ADR-
 - **`id` in the `update`/`delete` tools' `where` is per-list**, read from the contract through the boundary coercion #1047 defined. The `{ type: 'string' }` hardcoded today goes with it.
 - **`projection.ts`'s `pickFields`, `FieldSelection`, `ResolvedFieldsProjection.fieldSelection`, `projectMcpResult` and the `_count` folding are deletions.** The refusal class and the schema generator stay; the translator is new.
 - **The Prisma facts here are read from the shipped `.d.mts` and `.mjs` at `8.0.0-rc.8`, not from a compiler run** — `select`'s scalar-only variadic signature and replace-on-call, `combine` holding rows beside a reducer, the duplicate-`include` overwrite, and per-parent `limit`/`offset`. They join the map's CLI re-verification gate.
+
+## Checked by
+
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0053 in [rule-coverage.md](rule-coverage.md).

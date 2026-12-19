@@ -4,6 +4,7 @@ import { classifyRowIndependentRead } from '../access/field-access.js'
 import { relationOf } from './relation-member.js'
 import { listIdColumn, parseListId, type ListIdValue } from '../contract/id-boundary.js'
 import { RELATION_QUANTIFIERS } from '../secured/operators.js'
+import { flattenNegation } from './arguments.js'
 
 const LOGICAL_OPERATORS: ReadonlySet<string> = new Set(['AND', 'OR', 'NOT'])
 
@@ -47,13 +48,13 @@ function coerceIdCondition(
     return parsed.ok ? parsed.value : undefined
   }
 
-  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
+  if (!isPlainObject(raw)) {
     const parsed = parse(raw)
     return parsed === undefined ? null : parsed
   }
 
   const operators: Record<string, unknown> = {}
-  for (const [operator, value] of Object.entries(raw)) {
+  for (const [operator, value] of Object.entries(flattenNegation(raw))) {
     if (operator === 'in' || operator === 'notIn') {
       if (!Array.isArray(value)) return null
       const ids: Array<ListIdValue | null> = []

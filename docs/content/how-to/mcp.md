@@ -2,9 +2,16 @@
 
 Learn how to integrate the Model Context Protocol (MCP) with Stack to enable AI assistants like Claude to interact with your application's data.
 
-## Protocol version and procedure output
+## Protocol versions and procedure output
 
-`initialize` echoes the client's `protocolVersion` when it is `2025-06-18`, `2025-03-26` or `2024-11-05`, and answers any other value with `2025-06-18`. A procedure tool advertises an `outputSchema` describing its result envelope (`success`, `data` typed from the procedure's `output` schema, and `error`), and each result carries the envelope as `structuredContent` as well as JSON text in `content`. Generated and custom tools have no output schema and advertise none.
+The handler serves both eras of MCP on one endpoint:
+
+- **2026-07-28 (stateless).** A request whose `params._meta` carries `io.modelcontextprotocol/protocolVersion` is served without a handshake. It must also carry `io.modelcontextprotocol/clientCapabilities` and the `MCP-Protocol-Version` and `Mcp-Method` headers (plus `Mcp-Name` on `tools/call`), each matching the body. A missing or mismatched header is `400` with `HeaderMismatch` (`-32020`), and an unsupported version is `400` with `UnsupportedProtocolVersion` (`-32022`) listing every supported version. `server/discover` reports those versions, the `tools` capability and the server's identity. Every result carries `resultType: "complete"` and the server's identity in `_meta`, and `tools/list` and `server/discover` are marked `ttlMs: 0`, `cacheScope: "private"` because what they list depends on the session. A method this revision removed, such as `ping` or `initialize`, is `404` with `-32601`.
+- **2025-11-25 and earlier.** A request without that `_meta` key uses the `initialize` handshake. `initialize` echoes the client's `protocolVersion` when it is `2025-11-25`, `2025-06-18`, `2025-03-26` or `2024-11-05`, and answers any other value with `2025-11-25`. `notifications/initialized` is answered `202`.
+
+The handler never mints an `Mcp-Session-Id`, and `GET` and `DELETE` are `405`.
+
+A procedure tool advertises an `outputSchema` describing its result envelope (`success`, `data` typed from the procedure's `output` schema, and `error`), and each result carries the envelope as `structuredContent` as well as JSON text in `content`. Generated and custom tools have no output schema and advertise none.
 
 ## Overview
 
@@ -104,11 +111,6 @@ export default config({
     enabled: true,
     basePath: '/api/mcp',
     instructions: 'Call list tools before writing. Posts are drafts until published.',
-    auth: {
-      type: 'better-auth',
-      loginPage: '/sign-in',
-      scopes: ['openid', 'profile', 'email', 'mcp:read', 'mcp:write', 'offline_access'],
-    },
     // Enforce OAuth scopes per tool (see "Scopes" below)
     scopes: { read: 'mcp:read', write: 'mcp:write' },
     // App-wide default for the query tool; a list can override it
@@ -217,6 +219,8 @@ lists: {
 }
 ```
 
+A custom or plugin tool's `inputSchema` is a Zod schema or a JSON Schema object. A Zod schema is converted to JSON Schema for `tools/list`, and one that cannot be converted, such as a `z.custom()`, is refused when the config is resolved and when the handlers are created, with an error naming the tool and its list or plugin. Give such a tool a JSON Schema object instead. The handlers serve a copy of each tool taken when they are created, so changing a tool object afterwards changes nothing.
+
 A custom or plugin tool can also declare an `outputSchema`, a Zod schema or a JSON Schema object whose root is `type: 'object'`. It is listed in `tools/list`, and the handler's result is returned as `structuredContent` next to the JSON text block. A Zod schema is checked against the handler's result before it is returned, and a result that fails is answered as a tool error. A JSON Schema is advertised but not checked at runtime. A schema that cannot be converted or does not describe an object is ignored with a logged error, and the tool stays text-only. Generated `list_<list>_<operation>` tools declare no `outputSchema`.
 
 A custom tool's handler receives the engine context, which has no `transaction`. A tool that must make several writes succeed or fail together is a procedure exposed over MCP (next section), not a custom tool.
@@ -298,8 +302,6 @@ How a procedure behaves as a tool:
   is refused, as is a schema the registry check refuses on the web host.
 
 Procedures work whether or not a list enables its generated write tools.
-
-**Known gap:** procedure tools advertise their input schema but not an output schema. The handler speaks MCP protocol 2024-11-05, which has no `outputSchema`; this is tracked with the protocol upgrade in [#2580](https://github.com/OpenSaasAU/stack/issues/2580).
 
 ## Setup Route Handlers
 

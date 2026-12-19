@@ -24,3 +24,7 @@ The gate ran over `resolvedData`, after `resolveInput`. A field write-denied to 
 ## Amendment (#2299): a clear the session cannot see is a no-op
 
 A caller-supplied `null` on an owning foreign key (`<field>: null` or `<field>Id: null`) is dropped from the write when the stored target fails the session's `query` access on the related list. The rest of the write proceeds and returns as usual, so a hidden edge is indistinguishable from one already null; refusing would tell the session the edge exists. The check costs one reachability query per cleared edge and reuses the one `connect` runs. Hook-introduced clears stay trusted and `sudo()` is unaffected.
+
+## Checked by
+
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0075 in [rule-coverage.md](rule-coverage.md).

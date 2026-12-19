@@ -46,3 +46,7 @@ Everything below was run on the Test harness (PGlite + pgvector, `createTestData
 - `AccessContext` gains `_config`, the resolved config the context was built from. It is optional, because `AccessContext` is a public type a test double may build; a context core built always carries it, and the write refuses one that does not rather than falling back to the caller's word.
 - `Plugin['runtime']`'s `sudo` parameter is declared `StackContext` rather than `AccessContext`. A plugin that was reaching `sudo().db` is unaffected — `db` is the same surface on both — but one that was reaching `ormHandle` off it was already getting `undefined` at runtime and now fails to compile.
 - ADR-0045 stands as to _why_ the write is escalated. Its spelling of that write — `sudo().db.<list>.update()` — is superseded here.
+
+## Checked by
+
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0068 in [rule-coverage.md](rule-coverage.md).

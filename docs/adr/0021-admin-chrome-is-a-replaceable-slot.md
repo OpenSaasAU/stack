@@ -17,3 +17,7 @@
 - `navigation` and `navItems` cannot merge — the slot is a prebuilt node — so the slot wins and `navItems` is ignored with a development-only warning. Both props absent reproduces today's rendering exactly.
 - Host-owned chrome resolves its own access-scoped counts; `AdminUI` skips `resolveNavCounts` when the slot is supplied, so the queries aren't paid twice.
 - The `navCount` precedent (per-list opt-in in list config) still stands for the admin's _own_ lists. That is list configuration; host links are not.
+
+## Checked by
+
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0021 in [rule-coverage.md](rule-coverage.md).

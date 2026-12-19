@@ -11,3 +11,7 @@ The storage runtime's `createStorageProvider` is a closed `switch` that construc
 ## Why this is worth recording
 
 A reader will see a registry where a one-line `switch` would obviously do, and want to "simplify" it back. That regression would re-force every provider's SDK as a hard dependency of `@opensaas/stack-storage` and defeat the optional-provider-package design. Recording the trade-off — an open, host-populated registry versus a closed switch — stops that, and pins down what "supported provider" means: _registerable_, not _built into the factory_.
+
+## Checked by
+
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0009 in [rule-coverage.md](rule-coverage.md).

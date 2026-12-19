@@ -25,3 +25,7 @@ These were comments in `scripts/` and `eslint.config.js` until ADR-0088.
 - `check-prisma-error-codes.mjs` skips `pnpm-lock.yaml` and embedding files, whose hashes and floats match `P####` by accident.
 - ESLint ignores `specs/**/spikes/**`, because spikes deliberately reach pre-release `@internal` APIs, and the self-test fixture directories, because they must contain the shapes the checks reject.
 - Base `no-redeclare` is off in favour of `@typescript-eslint/no-redeclare`, because the base rule flags overload signatures.
+
+## Checked by
+
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0092 in [rule-coverage.md](rule-coverage.md).

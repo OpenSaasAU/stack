@@ -18,7 +18,7 @@ These were comments in `packages/cli/src/commands`, `packages/cli/src/dev` and `
 
 ## Staging
 
-- A staged generation that is refused leaves the app on its current contract. A half-saved config must not take the loop down.
+- Refused staged generations: a half-saved config must not take the loop down.
 - The config is read inside that refusal handling, so a config removed or renamed between the watcher event and the read is reported as one the loop cannot stage from, not as a crash.
 - `snapshotMigrationRefs` runs before staging, because generation seeds each declared pack's extension space into `migrations/`. A snapshot taken afterwards would restore the post-seed refs.
 - The `changedSince` check in `db update` only ever refuses; the plan id is what validates a plan. It catches a save between the start of the request and the apply, over the config and the modules from this request's own load.
@@ -26,7 +26,7 @@ These were comments in `packages/cli/src/commands`, `packages/cli/src/dev` and `
 ## Process lifecycle
 
 - `process.exit` skips `finally` blocks, so the `exit` listener is the only shutdown on that path. It does only synchronous work: kill the app child and remove the files that point other processes at the loop and the database.
-- The SIGINT and SIGTERM handlers are registered before the Dev database starts. Ctrl-C at Prisma's consent prompt is the natural way to decline a destructive plan, and default SIGINT handling would kill the process with PGlite still open.
+- Early signal handlers: Ctrl-C at Prisma's consent prompt is the natural way to decline a destructive plan, and default SIGINT handling would kill the process with PGlite still open.
 - The `.opensaas` directory is created before `startDevDatabase`, because PGlite's own mkdir of its data directory is not recursive.
 - On Windows with `shell: true` the tracked child is `cmd.exe`, not the `next-server` process behind the `next.cmd` shim. `child.kill()` would stop only the wrapper and orphan the app, so the tree is killed with `taskkill /t` from the wrapper pid.
 - `kill()` clears the restarting flag first. Otherwise a restart the child has not answered yet makes the pending exit respawn the app instead of resolving `run()`, and the loop never reaches shutdown.
@@ -34,16 +34,16 @@ These were comments in `packages/cli/src/commands`, `packages/cli/src/dev` and `
 ## The control channel
 
 - The control token file is written with flag `wx` (`O_CREAT|O_EXCL`) and mode `0600`. `mode` applies only to a file the call creates, and `writeFileSync` follows symlinks, so exclusive creation is what guarantees `0600` over a pre-created world-readable file and defeats a planted symlink. A stale file is removed first and the write retried, which keeps that guarantee.
-- An exchange that ends without a result line is reported as the loop going away mid-exchange, which may have left a schema change half applied. Reporting it as "no loop listening" would send the user to start a second loop.
+- An exchange without a result line may have left a schema change half applied. Reporting it as "no loop listening" would send the user to start a second loop.
 - The stdio MCP server writes its status to stderr, because stdout carries the JSON-RPC stream.
 
 ## generate
 
-- `generateCommand` reports a refusal by throwing `GenerationFailedError` and never calls `process.exit`, so a caller with something to keep alive (the dev loop) can catch it and run its cleanup (#1223). The CLI action in `src/index.ts` maps it to exit 1.
+- `generateCommand` throws rather than exiting so a caller with something to keep alive (the dev loop) can catch it and run its cleanup (#1223). The CLI action in `src/index.ts` maps it to exit 1.
 - Declared extension packs are resolved before `prisma.config.ts` and the Contract module are written. Both import the packs' subpaths, and a refusal after the writes would leave an unresolvable import.
 - When staging, the root `prisma.config.ts` is written into staging, not in place, because its extension import list is contract-derived. Promotion moves it with the rest.
-- `prisma contract emit` runs after plugin `afterGenerate` hooks, so a plugin's rewrite of the Contract module is what `contract.json`, `contract.d.ts` and the agreement gate describe (#1134). Emitting first would commit artifacts that disagree with `contract.ts`. `tests/after-generate-ordering.test.ts` guards the order.
-- The last gate compares the emitted contract's relation graph with the one the config describes, so a divergence is a build error rather than a Prisma rejection at query time.
+- Emitting after `afterGenerate` makes a plugin's rewrite of the Contract module what `contract.json`, `contract.d.ts` and the agreement gate describe (#1134). Emitting first would commit artifacts that disagree with `contract.ts`.
+- The relation-graph gate makes a divergence a build error rather than a Prisma rejection at query time.
 
 ## Tests
 
@@ -57,3 +57,7 @@ These were comments in `packages/cli/src/commands`, `packages/cli/src/dev` and `
 - The staged-reconcile test waits for the loop's "Database updated and the new contract promoted." line, not for the app, because `prisma.config.ts` lands last and only that line says the whole set is in place.
 - A save of identical bytes reproduces what truncate-then-write looks like to inotify. A save that changes nothing must reconcile nothing, or the second event promotes over the stamp.
 - The #1226 test (a config edit that declares a pack for the first time alongside a destructive change must not leave the seeded pack without refs) runs the loop over the Database escape against a second PGlite with vector loaded, because PGlite loads extensions only at construction.
+
+## Checked by
+
+8 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0101 in [rule-coverage.md](rule-coverage.md).
