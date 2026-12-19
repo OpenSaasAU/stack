@@ -33,7 +33,6 @@ export type {
 
 export type {
   DatabaseConfig,
-  SessionConfig,
   ThemeConfig,
   ThemePreset,
   ThemeColors,

@@ -165,7 +165,6 @@ export type {
   ListForeignKey,
   ListIndex,
   ListIndexFieldRef,
-  SessionConfig,
   UIConfig,
   ActionErrorClassification,
   ListUIConfig,

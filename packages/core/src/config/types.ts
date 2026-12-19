@@ -3321,11 +3321,6 @@ export type DatabaseConfig = {
   }
 }
 
-export type SessionConfig = {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  getSession: () => Promise<any>
-}
-
 export type ThemePreset = 'modern' | 'classic' | 'neon'
 
 /**
@@ -4077,7 +4072,6 @@ export interface OpenSaasConfig {
   isFrameworkControlFlow?: (thrown: unknown) => boolean
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Config must accept any list configuration
   lists: Record<string, ListConfig<any>>
-  session?: SessionConfig
   ui?: UIConfig
   /**
    * MCP (Model Context Protocol) server configuration

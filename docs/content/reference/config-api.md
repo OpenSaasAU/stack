@@ -66,7 +66,6 @@ The root configuration object for your Stack application.
 export default config({
   db: DatabaseConfig,
   lists: Record<string, ListConfig>,
-  session?: SessionConfig,
   ui?: UIConfig,
   mcp?: McpConfig,
   storage?: StorageConfig,
@@ -99,12 +98,6 @@ lists: {
   BlogPost: list({ /* ... */ }),
 }
 ```
-
-##### `session`
-
-Session configuration for authentication integration.
-
-**Type:** [`SessionConfig`](#sessionconfig)
 
 ##### `ui`
 
@@ -1223,39 +1216,6 @@ thumbnail: text({
     },
   },
 })
-```
-
----
-
-### `SessionConfig`
-
-Session management configuration.
-
-```typescript
-session: {
-  getSession: () => Promise<Session>
-}
-```
-
-#### Properties
-
-##### `getSession` (required)
-
-Function that retrieves the current session.
-
-**Type:** `() => Promise<Session>`
-
-**Example:**
-
-```typescript
-import { auth } from '@/lib/auth'
-
-session: {
-  getSession: async () => {
-    const session = await auth()
-    return session?.user ? { userId: session.user.id } : null
-  }
-}
 ```
 
 ---
