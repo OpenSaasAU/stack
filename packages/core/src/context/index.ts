@@ -8,6 +8,7 @@ import { databaseErrorMessage, normalizeDatabaseError } from '../lib/prisma-erro
 import { isClientSafeError } from '../lib/client-safe-error.js'
 import { nullPrototypeRegistry } from '../lib/null-prototype-registry.js'
 import { warnOnce } from '../lib/warn-once.js'
+import { isRelationshipField } from '../fields/index.js'
 import type { OpenedTransaction, OrmClient, OrmRow, TransactionOpener } from '../access/types.js'
 import { createSecuredRead, type SecuredQuery } from '../secured/read.js'
 import {
@@ -1058,9 +1059,9 @@ export function getContext<TConfig extends OpenSaasConfig>(
     try {
       if (props.action === 'relationshipOptions') {
         const fieldConfig = Object.hasOwn(listConfig.fields, props.field)
-          ? (listConfig.fields[props.field] as { type?: string; ref?: string })
+          ? listConfig.fields[props.field]
           : undefined
-        if (!fieldConfig || fieldConfig.type !== 'relationship' || !fieldConfig.ref) {
+        if (!isRelationshipField(fieldConfig) || !fieldConfig.ref) {
           return ACTION_DENIED
         }
         if (!_isSudo && !(await listQueryable(listConfig, props.listKey))) return ACTION_DENIED
