@@ -686,38 +686,37 @@ export type ChunkingOptions = { chunkSize?: number; chunkOverlap?: number } & {
 
 ## A name two specifiers export as different types
 
-`SessionConfig` is one shape from `@opensaas/stack-core/internal` (the
-custom-session escape hatch) and a different one from `@opensaas/stack-auth`
-(session expiry and refresh options for the auth plugin). A block is
+`Session` is one shape from `@opensaas/stack-core` (the augmentable session
+object every access rule receives) and a different one from
+`@opensaas/stack-auth/client` (better-auth's session row). A block is
 compared against the specifier it imports from, or against both when it
 imports from neither.
 
 <!-- expect: fail -->
 
 ```ts
-export type SessionConfig = { totallyBogus: string }
+export type Session = { totallyBogus: string }
 ```
 
 <!-- expect: fail -->
 
 ```ts
-import { hashPassword } from '@opensaas/stack-core/internal'
+import { getUrlKey } from '@opensaas/stack-core'
 
-export type SessionConfig = { expiresIn?: number; updateAge?: number | false }
-export const hashed = await hashPassword('secret')
+export interface Session {
+  totallyBogus: string
+}
+export const key = getUrlKey('BlogPost')
 ```
 
 <!-- expect: pass compared -->
 
 ```ts
-import { hashPassword } from '@opensaas/stack-core/internal'
+import { getUrlKey, type Actor } from '@opensaas/stack-core'
 
-export type SessionConfig = { getSession: () => Promise<any> }
-export const hashed = await hashPassword('secret')
-```
-
-<!-- expect: pass compared -->
-
-```ts
-export type SessionConfig = { expiresIn?: number; updateAge?: number | false }
+export interface Session {
+  [key: string]: unknown
+  actor?: Actor
+}
+export const key = getUrlKey('BlogPost')
 ```

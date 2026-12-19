@@ -61,11 +61,6 @@ In `opensaas.config.ts`:
 mcp: {
   enabled: true,
   basePath: '/api/mcp',
-  auth: {
-    type: 'better-auth',
-    loginPage: '/sign-in',
-    scopes: ['openid', 'profile', 'email']
-  },
   // The app-wide default covers the query tool only
   defaultTools: { read: true }
 }
