@@ -32,6 +32,7 @@ vi.mock('next/navigation.js', () => ({
 const sidebar = <nav className="sticky top-0 h-dvh w-64">Sidebar</nav>
 
 const widthOf = (element: Element) => Math.round(element.getBoundingClientRect().width)
+const layoutWidthOf = (element: HTMLElement) => element.offsetWidth
 
 const requireElement = (selector: string) => {
   const element = document.querySelector(selector)
@@ -269,7 +270,7 @@ describe('the admin under the prebuilt stylesheet', () => {
       await page.viewport(375, 667)
       renderDialog()
 
-      expect(widthOf(screen.getByRole('dialog'))).toBe(343)
+      expect(layoutWidthOf(screen.getByRole('dialog'))).toBe(343)
     })
 
     it('stays two thirds of the window at md, whatever max-width a caller sets', async () => {
@@ -279,7 +280,7 @@ describe('the admin under the prebuilt stylesheet', () => {
       document.head.append(cap)
       renderDialog('caller-cap')
 
-      expect(widthOf(screen.getByRole('dialog'))).toBe(512)
+      expect(layoutWidthOf(screen.getByRole('dialog'))).toBe(512)
 
       cap.remove()
     })

@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { useFocusRescue } from '../lib/useFocusRescue.js'
+import { readStoredColumns, storeColumns } from '../lib/storedColumns.js'
 import Link from 'next/link.js'
 import { ArrowUpDown, Columns3, Funnel, Inbox, Plus, SearchX } from 'lucide-react'
 import { useRouter } from 'next/navigation.js'
@@ -499,7 +500,7 @@ export function ListViewClient({
     buildUrl({ preset: key, search: '', sort: null, page: 1 })
 
   const sortTo = (field: string, direction: 'asc' | 'desc') =>
-    router.push(editUrl({ sort: { field, direction }, page: 1 }))
+    startFiltering(() => router.push(editUrl({ sort: { field, direction }, page: 1 })))
 
   const handleSort = (column: string) => {
     sortTo(column, sortBy === column ? (sortOrder === 'asc' ? 'desc' : 'asc') : 'asc')
@@ -570,13 +571,23 @@ export function ListViewClient({
       over: confirmedColumns,
       columns: backToDefault && defaultColumns ? defaultColumns : next,
     })
+    storeColumns(listKey, backToDefault ? null : next)
     router.push(editUrl({ columns: backToDefault ? null : next }))
   }
 
   const resetColumns = () => {
     setPendingColumns(null)
+    storeColumns(listKey, null)
     router.push(editUrl({ columns: null }))
   }
+
+  const restoreStoredColumns = React.useEffectEvent(() => {
+    if (columnsChosen || availableColumns === undefined) return
+    const stored = readStoredColumns(listKey, availableColumns)
+    if (stored.length === 0 || isDefaultSet(stored)) return
+    router.replace(editUrl({ columns: stored }))
+  })
+  React.useEffect(() => restoreStoredColumns(), [listKey])
 
   const canResetColumns = pending ? !isDefaultSet(pending) : columnsChosen
 
@@ -1045,7 +1056,9 @@ export function ListViewClient({
                       title="No matches found"
                       description={
                         activePresetLabel === undefined
-                          ? `Nothing matched “${initialSearch}”. Try a different search term.`
+                          ? appliedEntries.some((entry) => entry.token.field !== null)
+                            ? 'Nothing matched these filters. Try changing or removing one.'
+                            : `Nothing matched “${initialSearch}”. Try a different search term.`
                           : `No rows in “${activePresetLabel}”.`
                       }
                       actions={
@@ -1211,7 +1224,9 @@ export function ListViewClient({
                 slot="list-view-page-size"
                 options={pageSizeOptions}
                 value={pageSize}
-                onChange={(size) => router.push(editUrl({ page: 1, pageSize: size }))}
+                onChange={(size) =>
+                  startFiltering(() => router.push(editUrl({ page: 1, pageSize: size })))
+                }
                 className="min-w-10 tabular-nums"
               />
             )}
@@ -1219,7 +1234,7 @@ export function ListViewClient({
               <>
                 <Button
                   variant="outline"
-                  onClick={() => router.push(buildPaginationUrl(page - 1))}
+                  onClick={() => startFiltering(() => router.push(buildPaginationUrl(page - 1)))}
                   disabled={!hasPrevPage}
                 >
                   Previous
@@ -1229,7 +1244,7 @@ export function ListViewClient({
                 </span>
                 <Button
                   variant="outline"
-                  onClick={() => router.push(buildPaginationUrl(page + 1))}
+                  onClick={() => startFiltering(() => router.push(buildPaginationUrl(page + 1)))}
                   disabled={!hasNextPage}
                 >
                   Next

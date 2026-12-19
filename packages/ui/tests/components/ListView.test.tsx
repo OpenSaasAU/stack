@@ -1621,3 +1621,29 @@ describe('ListView reads the related list’s vocabulary for links and labels (#
     BOOT,
   )
 })
+
+describe('ListView sort', () => {
+  it(
+    'puts empty values last on a descending sort, as on an ascending one',
+    async () => {
+      await create('Editor', { email: 'nameless@example.com' })
+      const descending = await render(ada, {
+        listKey: 'Editor',
+        sort: { field: 'name', direction: 'desc' },
+      })
+      expect(descending.items.map((item) => item.email)).toEqual([
+        'editor@example.com',
+        'nameless@example.com',
+      ])
+      const ascending = await render(ada, {
+        listKey: 'Editor',
+        sort: { field: 'name', direction: 'asc' },
+      })
+      expect(ascending.items.map((item) => item.email)).toEqual([
+        'editor@example.com',
+        'nameless@example.com',
+      ])
+    },
+    BOOT,
+  )
+})

@@ -192,3 +192,65 @@ body {
   color: var(--color-foreground);
   font-family: var(--font-sans);
 }
+
+@keyframes stack-enter {
+  from {
+    opacity: var(--stack-enter-opacity, 1);
+    transform: translate3d(var(--stack-enter-x, 0), var(--stack-enter-y, 0), 0)
+      scale(var(--stack-enter-scale, 1));
+  }
+}
+
+@keyframes stack-exit {
+  to {
+    opacity: var(--stack-exit-opacity, 1);
+    transform: translate3d(var(--stack-exit-x, 0), var(--stack-exit-y, 0), 0)
+      scale(var(--stack-exit-scale, 1));
+  }
+}
+
+@utility animate-in {
+  animation: stack-enter 150ms ease-out;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@utility animate-out {
+  animation: stack-exit 150ms ease-in;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@utility fade-in-* {
+  --stack-enter-opacity: calc(--value(integer) * 1%);
+}
+
+@utility fade-out-* {
+  --stack-exit-opacity: calc(--value(integer) * 1%);
+}
+
+@utility zoom-in-* {
+  --stack-enter-scale: calc(--value(integer) * 1%);
+}
+
+@utility zoom-out-* {
+  --stack-exit-scale: calc(--value(integer) * 1%);
+}
+
+@utility slide-in-from-top-* {
+  --stack-enter-y: calc(--spacing(--value(integer)) * -1);
+}
+
+@utility slide-in-from-bottom-* {
+  --stack-enter-y: --spacing(--value(integer));
+}
+
+@utility slide-in-from-left-* {
+  --stack-enter-x: calc(--spacing(--value(integer)) * -1);
+}
+
+@utility slide-in-from-right-* {
+  --stack-enter-x: --spacing(--value(integer));
+}

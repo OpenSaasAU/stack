@@ -359,6 +359,23 @@ function notFilterableFieldsOf(
   return new Set([...names].filter((name) => vocabulary.fields.get(name)?.filterable !== true))
 }
 
+function warnUnmappedPresetTokens(
+  listKey: string,
+  presetKey: string,
+  search: string,
+  fields: FilterFields,
+): void {
+  const unmapped = hydrateEntries(search)
+    .map((entry) => entry.token)
+    .filter((token) => token.field !== null && !isFieldCondition(token, fields))
+    .map((token) => token.field)
+  if (unmapped.length === 0) return
+  console.warn(
+    `Preset "${presetKey}" on list "${listKey}" has a search that does not parse for ` +
+      `${unmapped.map((field) => `"${field}"`).join(', ')}; it is searched as free text instead.`,
+  )
+}
+
 function readableFieldsOf<T>(
   fields: Record<string, T>,
   unreadable: ReadonlySet<string>,
@@ -566,6 +583,9 @@ export async function ListView({
   const filterFields: FilterFields = new Map(
     filterSuggestions.map((suggestion) => [suggestion.field, suggestion]),
   )
+  if (activePreset && presetSearch !== undefined && process.env.NODE_ENV !== 'production') {
+    warnUnmappedPresetTokens(listKey, activePreset.key, presetSearch, filterFields)
+  }
   const activeSearch =
     presetSearch === undefined
       ? search
@@ -622,7 +642,9 @@ export async function ListView({
 
     const sorted = (
       activeSort
-        ? withRelations.orderBy({ [activeSort.field]: activeSort.direction })
+        ? withRelations.orderBy({
+            [activeSort.field]: { direction: activeSort.direction, nulls: 'last' },
+          })
         : withRelations
     ).orderBy(activeSort?.field === 'id' ? [] : { id: 'asc' })
 

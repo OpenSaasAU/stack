@@ -7,8 +7,9 @@ import { DENSITY_STORAGE_KEY, storeDensity } from '../../src/lib/density.js'
 
 const mockPush = vi.fn()
 const mockRefresh = vi.fn()
+const mockReplace = vi.fn()
 vi.mock('next/navigation.js', () => ({
-  useRouter: () => ({ push: mockPush, refresh: mockRefresh }),
+  useRouter: () => ({ push: mockPush, refresh: mockRefresh, replace: mockReplace }),
   usePathname: () => '/admin/post',
 }))
 
@@ -35,11 +36,49 @@ const props: ListViewClientProps = {
 beforeEach(() => {
   mockPush.mockClear()
   mockRefresh.mockClear()
+  mockReplace.mockClear()
   window.localStorage.clear()
   window.sessionStorage.clear()
 })
 
 describe('column picker', () => {
+  it('restores the last chosen columns when the list opens without ?columns=', async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(<ListViewClient {...props} />)
+    await user.click(screen.getByRole('button', { name: 'Columns' }))
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Views' }))
+    unmount()
+
+    render(<ListViewClient {...props} />)
+
+    expect(mockReplace).toHaveBeenCalledWith('/admin/post?page=2&columns=title%2Cstatus%2Cviews')
+  })
+
+  it('keeps the URL choice over the stored one', async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(<ListViewClient {...props} />)
+    await user.click(screen.getByRole('button', { name: 'Columns' }))
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Views' }))
+    unmount()
+
+    render(<ListViewClient {...props} columns={['title']} columnsChosen />)
+
+    expect(mockReplace).not.toHaveBeenCalled()
+  })
+
+  it('forgets the stored choice on reset', async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(<ListViewClient {...props} columns={['views']} columnsChosen />)
+    await user.click(screen.getByRole('button', { name: 'Columns' }))
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Title' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Reset columns' }))
+    unmount()
+
+    render(<ListViewClient {...props} />)
+
+    expect(mockReplace).not.toHaveBeenCalled()
+  })
+
   it('adds a column by writing ?columns=, keeping the page', async () => {
     const user = userEvent.setup()
     render(<ListViewClient {...props} />)

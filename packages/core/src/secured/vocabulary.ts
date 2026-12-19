@@ -85,9 +85,21 @@ export interface Where {
 /** A sort direction, as `orderBy` spells it. */
 export type OrderDirection = 'asc' | 'desc'
 
-/** What `orderBy` takes: the list's own scalar columns and a direction. */
+/** Where `NULL` lands in a sort, as `orderBy` spells it. */
+export type OrderNulls = 'first' | 'last'
+
+/** A direction with an explicit place for `NULL`. */
+export interface OrderSpec {
+  direction: OrderDirection
+  nulls: OrderNulls
+}
+
+/**
+ * What `orderBy` takes: the list's own scalar columns and a direction, or a
+ * direction with `nulls` to place empty values first or last.
+ */
 export interface OrderBy {
-  [column: string]: OrderDirection
+  [column: string]: OrderDirection | OrderSpec
 }
 
 const LOGICAL_OPERATORS: ReadonlySet<string> = new Set(['AND', 'OR', 'NOT'])
@@ -200,6 +212,7 @@ export interface OrderPlan {
   listName: string
   column: string
   direction: OrderDirection
+  nulls?: OrderNulls
 }
 
 /** What the resolution pass needs to decide a key. */
@@ -723,10 +736,8 @@ export async function resolveOrderBy(
 ): Promise<OrderPlan[]> {
   const plans: OrderPlan[] = []
   for (const order of orders) {
-    for (const [key, direction] of Object.entries(order)) {
-      if (direction !== 'asc' && direction !== 'desc') {
-        throw malformedCondition(ctx.listName, key, 'takes the direction "asc" or "desc"')
-      }
+    for (const [key, sort] of Object.entries(order)) {
+      const { direction, nulls } = orderSpecOf(sort, key, ctx.listName)
       const member = memberOf(key, ctx)
       const target = predicateKeyOf(member, ctx)
       await refuseUnlessReadable(key, memberGate(member, ctx), ctx)
@@ -736,10 +747,37 @@ export async function resolveOrderBy(
         ])
       }
       await refuseUnlessForeignKeyVisible(key, target.foreignKey, ctx)
-      plans.push({ listName: ctx.listName, column: key, direction })
+      plans.push({ listName: ctx.listName, column: key, direction, ...(nulls ? { nulls } : {}) })
     }
   }
   return plans
+}
+
+function isOrderDirection(value: unknown): value is OrderDirection {
+  return value === 'asc' || value === 'desc'
+}
+
+function orderSpecOf(
+  sort: unknown,
+  key: string,
+  listName: string,
+): { direction: OrderDirection; nulls: OrderNulls | undefined } {
+  if (isOrderDirection(sort)) return { direction: sort, nulls: undefined }
+  if (isPlainObject(sort)) {
+    const { direction, nulls, ...rest } = sort
+    if (
+      isOrderDirection(direction) &&
+      (nulls === 'first' || nulls === 'last') &&
+      Object.keys(rest).length === 0
+    ) {
+      return { direction, nulls }
+    }
+  }
+  throw malformedCondition(
+    listName,
+    key,
+    'takes the direction "asc" or "desc", or { direction, nulls: "first" | "last" }',
+  )
 }
 
 type ColumnKey =

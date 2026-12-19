@@ -375,6 +375,7 @@ The rules that decide what compiles and what throws:
 - **`undefined` is refused, never dropped.** A `ValidationError`, not an open read. This is the fail-closed rule that makes `({ session }) => ({ authorId: { equals: session?.userId } })` an error rather than a filter that silently matches everything. Decide the anonymous case explicitly — return `false` from the rule.
 - **`contains` is case-insensitive.** It lowers to `ilike` and matches its value literally, per-cent signs and underscores included.
 - **`orderBy` takes this list's own scalar columns only.** A relationship throws.
+- **`orderBy` places `NULL` with `nulls`.** `{ publishedAt: { direction: 'desc', nulls: 'last' } }` sorts empty values last. A bare `'asc'` or `'desc'` keeps PostgreSQL's default: `NULL` last ascending, first descending.
 - **An unknown key and a read-denied field give the identical message.** Deliberately: the refusal must not be an existence oracle ([ADR-0031](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0031-a-predicate-cannot-name-a-field-the-session-cannot-read.md)).
 
 There is **no `startsWith`, no `endsWith`, no `mode`, and no `is`/`isNot`**. `contains` covers substring matching; the rest were dropped rather than carried across from Prisma's own filter grammar.

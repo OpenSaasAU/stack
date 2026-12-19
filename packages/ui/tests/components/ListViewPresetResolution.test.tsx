@@ -55,6 +55,12 @@ const config: OpenSaasConfig = {
             },
             { key: 'drafts', label: 'Drafts', search: 'status:draft' },
             {
+              key: 'broken',
+              label: 'Broken',
+              search: 'status:draft nosuch:1 title:"a"',
+              hasAccess: ({ session }) => session?.role === 'tester',
+            },
+            {
               key: 'mine',
               label: 'Mine',
               search: ({ session }) => `status:draft author:#${String(session?.userId)}`,
@@ -217,4 +223,28 @@ describe('ListView Preset views', () => {
     },
     BOOT,
   )
+})
+
+describe('a preset whose search does not parse', () => {
+  it('warns in development, naming each field that fell back to free text', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      await render({ role: 'tester' }, { preset: 'broken' })
+      expect(warn).toHaveBeenCalledWith(
+        'Preset "broken" on list "Post" has a search that does not parse for "nosuch"; it is searched as free text instead.',
+      )
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  it('stays quiet for a preset that parses', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      await render({ role: 'editor' }, { preset: 'drafts' })
+      expect(warn).not.toHaveBeenCalled()
+    } finally {
+      warn.mockRestore()
+    }
+  })
 })
