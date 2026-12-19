@@ -1,4 +1,4 @@
-import type { OpenSaasConfig } from '@opensaas/stack-core'
+import { ValidationError, type OpenSaasConfig } from '@opensaas/stack-core'
 import type { StorageUtils } from '@opensaas/stack-core/internal'
 import type {
   StorageProvider,
@@ -25,6 +25,10 @@ import {
 import { randomBytes } from 'node:crypto'
 import { registerStaged, stableNameOf, stagingName } from '../utils/staged.js'
 import { getStorageProviderFactory } from './registry.js'
+
+function uploadRefused(reason: string | undefined): ValidationError {
+  return new ValidationError([reason ?? 'The file was refused'])
+}
 
 /**
  * Creates a storage provider instance from config.
@@ -147,7 +151,7 @@ export async function uploadFile(
 
   const declaredSizeError = checkFileSize(file.size, options?.validation?.maxFileSize)
   if (declaredSizeError) {
-    throw new Error(declaredSizeError.error)
+    throw uploadRefused(declaredSizeError.error)
   }
 
   const contentType = resolveStoredMimeType(file, options?.validation)
@@ -156,7 +160,7 @@ export async function uploadFile(
     options?.validation,
   )
   if (!validation.valid) {
-    throw new Error(validation.error)
+    throw uploadRefused(validation.error)
   }
 
   const storedName = withEffectiveExtension(file.name, contentType)
@@ -224,12 +228,12 @@ export async function uploadImage(
     checkFileSize(file.size, options?.validation?.maxFileSize) ??
     checkFileSize(buffer.byteLength, options?.validation?.maxFileSize)
   if (sizeError) {
-    throw new Error(sizeError.error)
+    throw uploadRefused(sizeError.error)
   }
 
   const detected = await detectImage(buffer)
   if (detected === null) {
-    throw new Error(`File '${file.name}' is not a recognized image format`)
+    throw new ValidationError([`File '${file.name}' is not a recognized image format`])
   }
 
   const validation = validateFile(
@@ -237,7 +241,7 @@ export async function uploadImage(
     options?.validation,
   )
   if (!validation.valid) {
-    throw new Error(validation.error)
+    throw uploadRefused(validation.error)
   }
 
   const contentType = detected.mimeType
@@ -245,9 +249,9 @@ export async function uploadImage(
 
   const maxPixels = options?.validation?.maxPixels ?? DEFAULT_MAX_IMAGE_PIXELS
   if (detected.width * detected.height > maxPixels) {
-    throw new Error(
+    throw new ValidationError([
       `Image dimensions ${detected.width}x${detected.height} exceed the maximum of ${maxPixels} pixels`,
-    )
+    ])
   }
 
   await claimStableKey(config, storageProviderName, storedName, options)

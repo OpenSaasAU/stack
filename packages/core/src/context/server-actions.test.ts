@@ -5,7 +5,7 @@ import { relationship, text } from '../fields/index.js'
 import { createTestContext, ormClientFor, type TestContext } from '../testing/context.js'
 import type { StackContext } from '../types/context.js'
 import { ValidationError } from '../hooks/index.js'
-import { getContext } from './index.js'
+import { BULK_ACTION_ID_LIMIT, getContext } from './index.js'
 
 const BOOT = 120_000
 
@@ -482,6 +482,70 @@ describe('context.serverAction', () => {
           ids: [],
         })
         expect(result).toEqual({ bulkAction: false, error: 'Reload.', code: 'CLAIM_CONFLICT' })
+      },
+      BOOT,
+    )
+  })
+
+  describe('malformed input', () => {
+    const call = (props: unknown): Promise<unknown> =>
+      Reflect.apply(harness.context.serverAction, undefined, [props])
+
+    test(
+      'a non-object props or a missing listKey gets the generic denial',
+      async () => {
+        for (const props of [null, undefined, 'Post', 42, [], { action: 'bulkDelete' }]) {
+          expect(await call(props)).toEqual({ success: false, error: 'Access denied' })
+        }
+      },
+      BOOT,
+    )
+
+    test(
+      'a bulkDelete whose ids are missing, not an array or not strings deletes nothing',
+      async () => {
+        await harness.context.db.Post.create({ data: { title: 'kept' } })
+        for (const ids of [undefined, 'abc', { 0: 'a' }, [1, 2], ['a', null]]) {
+          expect(await call({ listKey: 'Post', action: 'bulkDelete', ids })).toEqual({
+            deleted: 0,
+            total: 0,
+            reason: 'Access denied',
+          })
+        }
+        expect(await harness.context.db.Post.all()).toHaveLength(1)
+      },
+      BOOT,
+    )
+
+    test(
+      'a bulkDelete over the id limit deletes nothing',
+      async () => {
+        const post = await harness.context.db.Post.create({ data: { title: 'kept' } })
+        const ids = Array.from({ length: BULK_ACTION_ID_LIMIT + 1 }, () => String(post?.id))
+        expect(await call({ listKey: 'Post', action: 'bulkDelete', ids })).toEqual({
+          deleted: 0,
+          total: 0,
+          reason: 'Access denied',
+        })
+        expect(await harness.context.db.Post.all()).toHaveLength(1)
+      },
+      BOOT,
+    )
+
+    test(
+      'a bulkAction handler never sees malformed or oversized ids',
+      async () => {
+        const handler = vi.fn(async () => ({ message: 'ran' }))
+        const context = contextAt(withBulkAction({ handler }))
+        const oversized = Array.from({ length: BULK_ACTION_ID_LIMIT + 1 }, (_, i) => String(i))
+        for (const ids of [undefined, 'abc', [1], oversized]) {
+          expect(
+            await Reflect.apply(context.serverAction, undefined, [
+              { listKey: 'Post', action: 'bulkAction', key: 'publish', ids },
+            ]),
+          ).toEqual({ bulkAction: false, error: 'Access denied' })
+        }
+        expect(handler).not.toHaveBeenCalled()
       },
       BOOT,
     )

@@ -99,6 +99,57 @@ describe('a joined write that throws poisons its transaction owner', () => {
   )
 
   test(
+    'a caught failing write reports itself as a failed write',
+    async () => {
+      const rejection = await harness.context
+        .transaction(async (tx) => {
+          await tx.db.Bill.create({ data: { name: 'a' } })
+          try {
+            await tx.sudo().db.Credit.create({ data: {} })
+          } catch {
+            return 'caught'
+          }
+        })
+        .catch((err: unknown) => err)
+
+      expect(rejection).toBeInstanceOf(TransactionRolledBackError)
+      expect((rejection as TransactionRolledBackError).origin).toBe('write')
+      expect((rejection as TransactionRolledBackError).message).toContain(
+        'a write inside it failed',
+      )
+    },
+    BOOT,
+  )
+
+  test(
+    'a caught throw from a nested transaction with no write is named as the nested callback',
+    async () => {
+      const thrown = new Error('no write at all')
+      const rejection = await harness.context
+        .transaction(async (tx) => {
+          await tx.db.Bill.create({ data: { name: 'a' } })
+          try {
+            await tx.transaction(async () => {
+              throw thrown
+            })
+          } catch {
+            return 'caught'
+          }
+        })
+        .catch((err: unknown) => err)
+
+      expect(rejection).toBeInstanceOf(TransactionRolledBackError)
+      expect((rejection as TransactionRolledBackError).origin).toBe('nested-transaction')
+      expect((rejection as TransactionRolledBackError).cause).toBe(thrown)
+      expect((rejection as TransactionRolledBackError).message).toContain(
+        'nested context.transaction() callback threw',
+      )
+      expect(await count('Bill')).toBe(0)
+    },
+    BOOT,
+  )
+
+  test(
     'a caught unique violation rejects instead of resolving a rolled-back transaction',
     async () => {
       await harness.context.sudo().db.Credit.create({ data: { code: 'dup' } })

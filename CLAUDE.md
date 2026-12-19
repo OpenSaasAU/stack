@@ -1255,6 +1255,7 @@ These are decisions, not defects. `specs/prisma-8/architecture-spec.md` section 
 - A required column added to a populated table is classed `additive` by Prisma's planner, applied with no consent, and filled with `''`, `0`, `{}` or epoch; turning on `db.timestamps` gives every existing row `updatedAt = 1970-01-01`. Dev and production behave the same, and the plan output does not identify the backfilled column, so the stack prints no warning. Give the column a real `defaultValue`, or backfill in two steps (see the migration guide). (#2177)
 - A session cannot clear a to-one edge whose target it cannot query: the `null` is dropped and the write reports success, so it gets no signal that the edge stayed (ADR-0075)
 - A required-foreign-key cycle is unwritable through the secured surface
+- `onDelete: 'cascade'` deletes child rows in the database, past the child list's `delete` access and hooks, so a storage child's `cleanupOnDelete` never runs (#2300)
 - `contains` and text equality in filter URLs are case-insensitive; a to-many count filter other than presence degrades to free text
 - An approximate vector scan under a selective access filter can return fewer rows than asked for
 - The Auth adapter implements no joins and no schema creation, so better-auth's own CLI is unsupported

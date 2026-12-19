@@ -321,6 +321,18 @@ async function settleStaged<TMetadata extends { filename: string }>(
 
 type ReferenceField = Parameters<typeof isAssetReferenced>[3]
 
+async function refusedOnField<T>(fieldKey: string, upload: () => Promise<T>): Promise<T> {
+  try {
+    return await upload()
+  } catch (error) {
+    if (!(error instanceof ValidationError) || Object.keys(error.fieldErrors).length > 0) {
+      throw error
+    }
+    const reason = error.errors.join(', ')
+    throw new ValidationError([`${fieldKey}: ${reason}`], { [fieldKey]: reason })
+  }
+}
+
 function claimStableKeyFor(
   context: AccessContext,
   listKey: string,
@@ -558,15 +570,12 @@ export function file<
             const arrayBuffer = await fileObj.arrayBuffer()
             const buffer = Buffer.from(arrayBuffer)
 
-            const metadata = (await context.storage.uploadFile(
-              fieldConfig.storage,
-              fileObj,
-              buffer,
-              {
+            const metadata = (await refusedOnField(fieldKey, () =>
+              context.storage.uploadFile(fieldConfig.storage, fileObj, buffer, {
                 validation: fieldConfig.validation,
                 stageStable: true,
                 claimStableKey: claimStableKeyFor(context, listKey, fieldKey, fieldConfig, item),
-              },
+              }),
             )) as FileMetadata
 
             const previous = logicalValue(fieldConfig, fieldKey, item) as
@@ -737,16 +746,13 @@ export function image<
             const arrayBuffer = await fileObj.arrayBuffer()
             const buffer = Buffer.from(arrayBuffer)
 
-            const metadata = (await context.storage.uploadImage(
-              fieldConfig.storage,
-              fileObj,
-              buffer,
-              {
+            const metadata = (await refusedOnField(fieldKey, () =>
+              context.storage.uploadImage(fieldConfig.storage, fileObj, buffer, {
                 validation: fieldConfig.validation,
                 stageStable: true,
                 claimStableKey: claimStableKeyFor(context, listKey, fieldKey, fieldConfig, item),
                 transformations: multiColumn ? undefined : fieldConfig.transformations,
-              },
+              }),
             )) as ImageMetadata
 
             const previous = logicalValue(fieldConfig, fieldKey, item) as

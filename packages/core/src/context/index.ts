@@ -68,6 +68,19 @@ import type { TransactionSettleOutcome } from '../access/transaction-registry.js
 
 const LINKED_TARGET_LIMIT = 1000
 
+/** The most ids one `bulkDelete` or `bulkAction` server action takes. */
+export const BULK_ACTION_ID_LIMIT = 1000
+
+const MALFORMED_ACTION = { success: false, error: 'Access denied' } as const
+
+function isBulkIdList(ids: unknown): ids is string[] {
+  return (
+    Array.isArray(ids) &&
+    ids.length <= BULK_ACTION_ID_LIMIT &&
+    ids.every((id) => typeof id === 'string')
+  )
+}
+
 export type ServerActionProps =
   | { listKey: string; action: 'create'; data: Record<string, unknown> }
   | { listKey: string; action: 'update'; id: string; data: Record<string, unknown> }
@@ -390,7 +403,7 @@ function watchUnsafeReach(
 }
 
 function throwIfPoisoned(registry: TransactionRegistry): void {
-  if (registry.isPoisoned) throw new TransactionRolledBackError({ cause: registry.poisonCause })
+  if (registry.isPoisoned) throw registry.rolledBackError()
 }
 
 async function settleTransactionOwner<T>(
@@ -428,7 +441,7 @@ async function joinNested<T>(
   try {
     return await fn(face)
   } catch (err) {
-    owner.poison(err)
+    owner.poison(err, 'nested-transaction')
     throw err
   }
 }
@@ -662,6 +675,7 @@ export function getContext<TConfig extends OpenSaasConfig>(
     | { linked: boolean; error?: string; fieldErrors?: Record<string, string>; code?: string }
     | { options: RelationshipOption[]; searched: boolean }
   > {
+    if (!isPlainObject(props) || typeof props.listKey !== 'string') return MALFORMED_ACTION
     if (!Object.hasOwn(config.lists, props.listKey)) {
       return {
         success: false,
@@ -685,6 +699,7 @@ export function getContext<TConfig extends OpenSaasConfig>(
     }
 
     if (props.action === 'bulkDelete') {
+      if (!isBulkIdList(props.ids)) return { deleted: 0, total: 0, reason: 'Access denied' }
       let deleted = 0
       let reason: string | undefined
       for (const raw of props.ids) {
@@ -704,6 +719,7 @@ export function getContext<TConfig extends OpenSaasConfig>(
     }
 
     if (props.action === 'bulkAction') {
+      if (!isBulkIdList(props.ids)) return { bulkAction: false, error: 'Access denied' }
       const bulkActions = listConfig.ui?.listView?.bulkActions ?? []
       const action = bulkActions.find((a) => a.key === props.key)
       if (!action) {
@@ -1203,7 +1219,9 @@ export function getContext<TConfig extends OpenSaasConfig>(
         throwIfPoisoned(registry)
         if (!registry.hasReachedUnsafe) return result
         await createLivenessProbe(client?.raw, opened.unsafe)?.().catch((aborted: unknown) => {
-          throw new TransactionRolledBackError({ cause: registry.poisonCause ?? aborted })
+          throw registry.isPoisoned
+            ? registry.rolledBackError()
+            : new TransactionRolledBackError({ cause: aborted })
         })
         return result
       })
