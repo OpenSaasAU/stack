@@ -178,7 +178,7 @@ A successful reset revokes every session the user already has, so a stolen sessi
 authPlugin({
   passwordReset: { enabled: true },
   betterAuthOptions: {
-    emailAndPassword: { revokeSessionsOnPasswordReset: false },
+    emailAndPassword: { enabled: true, revokeSessionsOnPasswordReset: false },
   },
 })
 ```

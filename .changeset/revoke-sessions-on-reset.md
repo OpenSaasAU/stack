@@ -7,6 +7,6 @@ A password reset now revokes the user's existing sessions, so a stolen session s
 ```typescript
 authPlugin({
   passwordReset: { enabled: true },
-  betterAuthOptions: { emailAndPassword: { revokeSessionsOnPasswordReset: false } },
+  betterAuthOptions: { emailAndPassword: { enabled: true, revokeSessionsOnPasswordReset: false } },
 })
 ```

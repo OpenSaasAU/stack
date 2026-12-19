@@ -214,7 +214,9 @@ describe('createAuth', () => {
     const config = await buildBetterAuthConfig(
       makeAuthConfig({
         passwordReset: { enabled: true, tokenExpiration: 3600 },
-        betterAuthOptions: { emailAndPassword: { revokeSessionsOnPasswordReset: false } },
+        betterAuthOptions: {
+          emailAndPassword: { enabled: true, revokeSessionsOnPasswordReset: false },
+        },
       }),
     )
 
