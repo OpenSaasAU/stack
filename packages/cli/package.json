@@ -59,7 +59,7 @@
     "@electric-sql/pglite": "0.5.8",
     "@electric-sql/pglite-pgvector": "0.0.9",
     "@electric-sql/pglite-socket": "0.2.11",
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@opensaas/stack-core": "workspace:*",
     "@prisma/orm-family-sql": "8.0.0-rc.29",
     "@prisma/orm-framework": "8.0.0-rc.29",
