@@ -269,4 +269,19 @@ describe('validateDatabaseConfig surface refusals (#2319)', () => {
       refusals.some((r) => r.reason === 'invalid-list-key' && r.message.includes('"Post"')),
     ).toBe(true)
   })
+
+  it.each([
+    ['blog_post', 'BlogPost'],
+    ['Blog_post', 'BlogPost'],
+  ])('suggests a PascalCase key for "%s" that is itself accepted', (listKey, suggested) => {
+    const refused = validateDatabaseConfig(
+      base({ lists: { [listKey]: { fields: { title: text() } } } }),
+    )
+    const refusal = refused.find((r) => r.reason === 'invalid-list-key')
+    expect(refusal?.message).toContain(`(e.g. "${suggested}")`)
+    const accepted = validateDatabaseConfig(
+      base({ lists: { [suggested]: { fields: { title: text() } } } }),
+    )
+    expect(accepted.some((r) => r.reason === 'invalid-list-key')).toBe(false)
+  })
 })

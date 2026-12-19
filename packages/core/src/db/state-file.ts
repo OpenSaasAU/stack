@@ -37,8 +37,13 @@ export interface DevDatabaseStateLocation {
 
 /** Resolves the absolute state file path for a location. */
 export function devDatabaseStatePath(location: DevDatabaseStateLocation = {}): string {
-  if (location.stateFile !== undefined) return path.resolve(location.stateFile)
-  return path.join(location.cwd ?? process.cwd(), DEFAULT_BUNDLE_DIR, STATE_FILE_NAME)
+  if (location.stateFile !== undefined)
+    return path.resolve(/*turbopackIgnore: true*/ location.stateFile)
+  return path.join(
+    /*turbopackIgnore: true*/ location.cwd ?? process.cwd(),
+    DEFAULT_BUNDLE_DIR,
+    STATE_FILE_NAME,
+  )
 }
 
 /**
@@ -62,7 +67,7 @@ export function readDevDatabaseState(
 
   let contents: string
   try {
-    contents = readFileSync(stateFile, 'utf8')
+    contents = readFileSync(/*turbopackIgnore: true*/ stateFile, 'utf8')
   } catch {
     return undefined
   }

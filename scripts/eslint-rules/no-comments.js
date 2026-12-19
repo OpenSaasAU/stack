@@ -1,5 +1,5 @@
 const DIRECTIVE =
-  /^\s*(?:eslint(?:-disable|-enable)?\b|global\b|globals\b|exported\b|@ts-(?:expect-error|ignore|nocheck|check)\b|prettier-ignore\b|@vitest-environment\b|@jsx|@jsxImportSource\b|@vite-ignore\b|webpack[A-Z]\w*:|(?:istanbul|c8|v8) ignore\b|#__PURE__|@__PURE__)/
+  /^\s*(?:eslint(?:-disable|-enable)?\b|global\b|globals\b|exported\b|@ts-(?:expect-error|ignore|nocheck|check)\b|prettier-ignore\b|@vitest-environment\b|@jsx|@jsxImportSource\b|@vite-ignore\b|webpack[A-Z]\w*:|turbopack[A-Z]\w*:|(?:istanbul|c8|v8) ignore\b|#__PURE__|@__PURE__)/
 const TRIPLE_SLASH = /^\/\s*<(?:reference|amd-module)\b/
 
 const DOCUMENTABLE = new Set([

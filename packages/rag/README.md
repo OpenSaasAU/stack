@@ -77,8 +77,8 @@ pnpm db:update
 
 `pnpm db:update` needs `pnpm dev` running in another terminal — see
 [Migrations and the dev loop](https://stack.opensaas.au/docs/how-to/migrate).
-In a deployment there is no loop; plan and apply the change with
-`prisma migration plan` and `prisma db migrate` instead.
+In a deployment there is no loop; plan the change with
+`opensaas db plan`, commit it, and apply it with `prisma db migrate`.
 
 Either route enables pgvector along the way — see
 [Provisioning pgvector](#provisioning-pgvector) for what the server has to

@@ -116,6 +116,8 @@ In the action below `hasAccess` keeps the button off non-admin screens, and the
 `where` on each write is identity-only — a Bulk action addresses rows by the ids
 the selection handed it, never by a secondary column:
 
+<!-- doc-check: excuses="TS7031 'session', TS7031 'ids', TS7031 'context'" reason="parameters typed by what the block leaves to the app" -->
+
 ```typescript
 bulkActions: [
   {
@@ -152,6 +154,8 @@ The read below is the composed form: `.where({ id: { in: ids } })` narrows to th
 selection, `.select()` names the columns the CSV needs, and `.all()` is the
 terminal that runs it. `all()` returns `[]` when access denies everything, so
 `rows.length` is already the count of rows this admin may legitimately export:
+
+<!-- doc-check: excuses="TS7031 'ids', TS7031 'context', TS7006 'r'" reason="parameters typed by what the block leaves to the app" -->
 
 ```typescript
 bulkActions: [

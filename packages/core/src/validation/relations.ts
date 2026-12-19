@@ -155,6 +155,30 @@ function refuseRelationshipField(config: OpenSaasConfig, end: RelationshipEnd): 
     })
   }
 
+  const [, targetFieldKey] = end.field.ref.split('.')
+  const targetField =
+    targetListKey && targetFieldKey !== undefined
+      ? config.lists[targetListKey]?.fields[targetFieldKey]
+      : undefined
+  if (targetFieldKey !== undefined && targetField?.type !== 'relationship') {
+    return [
+      ...refusals,
+      {
+        listKey: end.listKey,
+        entry,
+        reason: 'unknown-relationship-field',
+        message:
+          targetField === undefined
+            ? `List "${end.listKey}": ${entry} refs "${end.field.ref}", but list "${targetListKey}" has no ` +
+              `field "${targetFieldKey}". Fix the ref, declare the field on "${targetListKey}", or ref ` +
+              `'${targetListKey}' alone for a list-only relationship.`
+            : `List "${end.listKey}": ${entry} refs "${end.field.ref}", but "${targetListKey}.${targetFieldKey}" ` +
+              `is a ${targetField.type} field, not a relationship. Point the ref at a relationship field, or ref ` +
+              `'${targetListKey}' alone for a list-only relationship.`,
+      },
+    ]
+  }
+
   const other = resolveOtherEnd(config, end.field)
   if (!other) {
     if (end.field.many) {

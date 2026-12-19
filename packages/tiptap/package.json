@@ -13,7 +13,8 @@
     "!dist/**/*.test.*",
     "!dist/**/__tests__",
     "README.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "!dist/**/*.map"
   ],
   "exports": {
     ".": {
@@ -34,7 +35,7 @@
     }
   },
   "scripts": {
-    "build": "tsc && npm run copy:css && node ../../scripts/lib/write-build-hash-cli.mjs",
+    "build": "tsc && npm run copy:css && node scripts/strip-declaration-css.mjs dist && node ../../scripts/lib/write-build-hash-cli.mjs",
     "copy:css": "node -e \"const fs=require('fs');fs.mkdirSync('dist/styles',{recursive:true});fs.copyFileSync('src/styles/tiptap.css','dist/styles/tiptap.css')\"",
     "dev": "tsc --watch",
     "typecheck": "tsc -p tsconfig.test.json",

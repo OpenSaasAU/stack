@@ -665,11 +665,11 @@ you get the Dev database the loop starts for you. `pnpm db:update` is for the on
 case the loop declines to decide by itself, below.
 
 **In a deployment there is no loop, so `db:update` has nothing to talk to.** Plan
-the migration once against a database you are willing to open a planning
-connection to, commit the result, then apply it: `prisma migration plan`, then
-`prisma db migrate`. The starter templates wire these as `pnpm migrate` and
-`pnpm migrate:deploy`; the RAG examples carry no such script, so run the Prisma
-commands. See [Deploy](https://stack.opensaas.au/docs/how-to/deploy).
+the migration once with `opensaas db plan` (offline, no connection), commit the
+result, then apply it with `prisma db migrate`. The starter templates wire these
+as `pnpm migrate` and `pnpm migrate:deploy`; the RAG examples carry no such
+script, so run the commands directly. Run `prisma migration plan` directly only
+with `--from`: without it a second change plans from the `db` ref (#2294). See [Deploy](https://stack.opensaas.au/docs/how-to/deploy).
 
 Either route runs the pgvector space's `CREATE EXTENSION IF NOT EXISTS`, which
 needs the extension available on the server and the create privilege (see
