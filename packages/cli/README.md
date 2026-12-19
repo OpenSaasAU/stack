@@ -339,11 +339,17 @@ block setting it to `off`, rather than the files the id checks. `"exceptFiles":
 ["**/*.test.ts"]` drops matching files, such as tests ignored alongside the allowed
 sites. Its `checkedBy` reads `eslint:<rule id> exempted`.
 
-A `{ "file": "<path>" }` check covers the files that file imports one hop away
-through `local`, `alias` and `workspace` edges, less any hub: a file more than 90
+A `{ "file": "<path>" }` check covers its subjects among the files it imports one
+hop away through `local`, `alias` and `workspace` edges. The subjects are the
+imports named after the check file, whatever follows the first dot
+(`http.test.ts` and `http.realPostgres.test.ts` name `http.ts` and
+`http/index.ts`); else the imports in its own folder, where a `__tests__`
+folder counts as its parent; else every import. A helper a test imports from
+another folder, such as an error module, is not what its rules are about. The
+subjects are then held to the hub threshold: a file more than 90
 indexed files import, such as a package barrel or a shared test helper, which
-would otherwise match every rule whose test imports it. When every file a check
-imports is a hub, it covers them all, since nothing narrower names its subject.
+would otherwise match every rule whose test imports it. When every subject is a
+hub, it covers them all, since nothing narrower names its subject.
 Each hub left out prints, sorted by path, before `Published ...`:
 
 ```

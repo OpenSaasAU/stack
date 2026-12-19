@@ -894,6 +894,96 @@ describe('opensaas graph publish', () => {
     })
   })
 
+  describe('--rules with file checks narrowed to their subject', () => {
+    function subjectGraph(test: string, imports: string[]): Graph {
+      return {
+        version: 1,
+        nodes: [
+          test,
+          ...imports,
+          ...new Set(imports.map((file) => `${path.dirname(file)}/unimported.ts`)),
+        ].map((file) => ({
+          path: file,
+          package: null,
+          directive: null,
+          exports: [],
+        })),
+        edges: imports.map((to) => ({
+          from: test,
+          specifier: to,
+          kind: 'static' as const,
+          names: [],
+          resolution: 'local' as const,
+          to,
+          package: null,
+          subpath: null,
+        })),
+      }
+    }
+
+    function appliesTo(test: string, imports: string[]): string[] {
+      const entry: RulesFileEntry = {
+        adr: 'ADR-0060',
+        rule: 'Subject',
+        class: 'lint-test',
+        checks: [{ file: test }],
+      }
+      return buildPublishRules([entry], subjectGraph(test, imports), undefined, { repoWide: 1 })
+        .rules[0].appliesTo
+    }
+
+    test('a test covers the imports named after it, wherever they live', () => {
+      expect(
+        appliesTo('src/secured/database-errors.test.ts', [
+          'src/lib/database-errors.ts',
+          'src/secured/engine.ts',
+          'src/testing/context.ts',
+        ]),
+      ).toStrictEqual(['src/lib/database-errors.ts'])
+    })
+
+    test('every suffix after the first dot is ignored when naming', () => {
+      expect(
+        appliesTo('src/secured/deadlock-retry.realPostgres.test.ts', [
+          'src/secured/deadlock-retry.ts',
+          'src/secured/engine.ts',
+        ]),
+      ).toStrictEqual(['src/secured/deadlock-retry.ts'])
+    })
+
+    test('a folder index is named by its folder', () => {
+      expect(
+        appliesTo('src/hooks.test.ts', ['src/hooks/index.ts', 'src/lib/errors.ts']),
+      ).toStrictEqual(['src/hooks/index.ts'])
+    })
+
+    test('with no named import, a test covers the imports in its own folder', () => {
+      expect(
+        appliesTo('src/procedures/http.test.ts', [
+          'src/lib/database-errors.ts',
+          'src/procedures/procedure.ts',
+          'src/procedures/validate.ts',
+          'src/testing/context.ts',
+        ]),
+      ).toStrictEqual(['src/procedures/procedure.ts', 'src/procedures/validate.ts'])
+    })
+
+    test('a test in a __tests__ folder treats its parent as its own folder', () => {
+      expect(
+        appliesTo('src/billing/__tests__/totals.test.ts', [
+          'src/billing/money.ts',
+          'src/test/helpers/db.ts',
+        ]),
+      ).toStrictEqual(['src/billing/money.ts'])
+    })
+
+    test('with no named or same-folder import, a test covers every file it imports', () => {
+      expect(
+        appliesTo('tests/flow.test.ts', ['src/lib/database-errors.ts', 'src/procedures/http.ts']),
+      ).toStrictEqual(['src/lib/database-errors.ts', 'src/procedures/http.ts'])
+    })
+  })
+
   describe('--rules with repo-wide rules', () => {
     const files = 'abcdefghij'.split('').map((letter) => `src/${letter}.ts`)
     const wideGraphFile = path.join(scratch, 'wide-graph.json')
