@@ -1953,6 +1953,7 @@ UI-specific configuration passed to field components.
 - `component?: React.Component` - Custom field component (per-field override)
 - `fieldType?: string` - Reference to globally registered field type
 - `valueForClientSerialization?: (args) => unknown` - Transform value before sending to browser
+- `itemView?: { fieldMode?: 'edit' | 'hidden' }` - `'hidden'` leaves the field off the admin item (edit) page, a singleton's page included, and out of what that page sends the browser. Don't hide the list's label field: the page title falls back to the default without it. The create form and list tables still show it. A presentation choice, not access control: the field stays readable through `context.db`, MCP and procedures
 - Additional field-type-specific options
 
 **Example:**
@@ -1978,6 +1979,16 @@ import { SlugField } from './components/SlugField'
 slug: text({
   ui: {
     component: SlugField, // Use custom component for this field only
+  },
+})
+```
+
+**Hidden From the Item Page Example:**
+
+```typescript
+nodes: json({
+  ui: {
+    itemView: { fieldMode: 'hidden' }, // Too large to render; still readable through context.db
   },
 })
 ```

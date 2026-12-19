@@ -617,6 +617,28 @@ export type BaseFieldConfig<
       defaultColumn?: boolean
     }
     /**
+     * How this field appears on the admin item (edit) page. `'hidden'` leaves
+     * it off the page and out of what the page sends the browser; the create
+     * form and list tables are unchanged.
+     *
+     * This is a PRESENTATION choice, not an access control: the field stays
+     * readable through `context.db`, MCP and procedures for every session its
+     * `access.read` allows.
+     *
+     * @default 'edit'
+     *
+     * @example Keep a large generated JSON blob off the item page
+     * ```typescript
+     * fields: {
+     *   nodes: json({ ui: { itemView: { fieldMode: 'hidden' } } }),
+     * }
+     * ```
+     */
+    itemView?: {
+      fieldMode?: 'edit' | 'hidden'
+      [key: string]: unknown
+    }
+    /**
      * Transform field value before sending to client (browser)
      * Useful for sensitive fields (e.g., passwords) or complex data structures
      * that shouldn't be serialized in their raw form

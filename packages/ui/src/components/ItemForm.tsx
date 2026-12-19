@@ -26,6 +26,7 @@ import { UnavailableState } from './UnavailableState.js'
 import { buildRelationshipInclude, prepareItemForm } from '../lib/prepareItemForm.js'
 import { readRelationshipPage, relationshipPagination } from '../lib/relationshipPages.js'
 import { deriveItemViewLayout, type ItemViewLayout } from '../lib/deriveItemView.js'
+import { withoutItemViewHiddenFields } from '../lib/itemViewFields.js'
 
 export interface ItemFormProps {
   context: AnyStackContext
@@ -320,7 +321,7 @@ async function ItemViewLayoutView({
 
 export async function ItemForm({
   context: appContext,
-  config,
+  config: appConfig,
   listKey,
   mode,
   itemId,
@@ -329,7 +330,10 @@ export async function ItemForm({
   searchParams = {},
 }: ItemFormProps) {
   const context = engineContextOf(appContext)
-  const listConfig = Object.hasOwn(config.lists, listKey) ? config.lists[listKey] : undefined
+  const listed = Object.hasOwn(appConfig.lists, listKey)
+  const config =
+    listed && mode === 'edit' ? withoutItemViewHiddenFields(appConfig, listKey) : appConfig
+  const listConfig = listed ? config.lists[listKey] : undefined
   const urlKey = getUrlKey(listKey)
 
   if (!listConfig) {
