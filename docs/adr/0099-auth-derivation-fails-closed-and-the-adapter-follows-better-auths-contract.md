@@ -8,7 +8,8 @@ These were comments in `packages/auth/src` and `packages/auth/tests` until ADR-0
 
 - `fieldAccess` override keys: under a plain spread, `{ update: undefined }` would overwrite a seeded `DENY_READ` or `DENY_WRITE`, and the engine reads `undefined` as allow.
 - The credential `read` refusal checks key presence, not `undefined`. Otherwise the gap would move to the merge above.
-- A `credentialFields` or `fieldAccess` entry on an id-referencing field throws. That field derives to a `relationship()`, so a deny keyed on its scalar name would never apply. The #1222 scalar fallback (a key not ending in `Id`) is the exception, because it stays a scalar.
+- A `credentialFields` entry on an id-referencing field throws. That field derives to a `relationship()`, which has no scalar column to deny a read of. The #1222 scalar fallback (a key not ending in `Id`) is the exception, because it stays a scalar.
+- A `fieldAccess` entry on an id-referencing field is keyed by its scalar name and applied to the `relationship()` it derives to, so the app names the field as better-auth does.
 - A `credentialFields` entry naming a field the derived model does not declare would never fire. An entry for a model the app does not derive (a plugin it does not use) is a silent no-op.
 - A read-denied credential field would render as an always-empty admin column, so the default columns read the same declared flag (#1018).
 - `getContext` refuses a session key holding `undefined` (#1397), so a `sessionFields` entry that resolves to `undefined` is omitted rather than passed through. Passing it would make every signed-in session fail.
