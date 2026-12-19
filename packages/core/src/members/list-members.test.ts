@@ -18,7 +18,12 @@ import { validateRelations } from '../validation/relations.js'
 import { validateFieldNames } from '../validation/field-names.js'
 import { MemberClaimRefusal, walkContractMembers } from './claims.js'
 import type { ConfigRefusalReason } from '../validation/config-refusal.js'
-import { resolveListMember, resolveListMembers, type ListMember } from './list-members.js'
+import {
+  relationshipOwnershipOf,
+  resolveListMember,
+  resolveListMembers,
+  type ListMember,
+} from './list-members.js'
 
 type Part = { name: string; map?: string }
 
@@ -988,5 +993,43 @@ describe('the resolver module', () => {
     expect(unresolved).toEqual([])
     expect([...bare].filter((specifier) => builtins.has(specifier))).toEqual([])
     expect([...bare].filter((specifier) => !ALLOWED_PACKAGES.has(specifier))).toEqual([])
+  })
+})
+
+describe('relationshipOwnershipOf', () => {
+  const oneToOne = (claimBoth: boolean): OpenSaasConfig => ({
+    db: { provider: 'postgresql' },
+    lists: {
+      Profile: {
+        fields: {
+          user: relationship({ ref: 'User.profile', db: { foreignKey: claimBoth || undefined } }),
+        },
+      },
+      User: {
+        fields: {
+          name: text(),
+          profile: relationship({ ref: 'Profile.user', db: { foreignKey: true } }),
+        },
+      },
+    },
+  })
+
+  it('answers owner and inverse for each side of a valid one-to-one', () => {
+    const config = oneToOne(false)
+    expect(relationshipOwnershipOf(config, 'User', 'profile')).toEqual({ kind: 'owner' })
+    expect(relationshipOwnershipOf(config, 'Profile', 'user')).toEqual({ kind: 'inverse' })
+  })
+
+  it('answers the invalid reason for a config generate refuses, without throwing', () => {
+    const config = oneToOne(true)
+    expect(() => resolveListMembers(config, 'User')).toThrow()
+    const ownership = relationshipOwnershipOf(config, 'User', 'profile')
+    expect(ownership?.kind).toBe('invalid')
+    expect(ownership?.kind === 'invalid' && ownership.reason).toContain('db.foreignKey')
+  })
+
+  it('answers undefined for a field that is not a relationship', () => {
+    expect(relationshipOwnershipOf(oneToOne(false), 'User', 'name')).toBeUndefined()
+    expect(relationshipOwnershipOf(oneToOne(false), 'Nope', 'name')).toBeUndefined()
   })
 })

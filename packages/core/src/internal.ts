@@ -73,5 +73,9 @@ export type {
 
 export { MAX_TAKE as RELATIONSHIP_OPTIONS_MAX_TAKE } from './query/relationship-options.js'
 
-export { resolveListMembers, partColumnsOf } from './members/list-members.js'
+export {
+  resolveListMembers,
+  partColumnsOf,
+  relationshipOwnershipOf,
+} from './members/list-members.js'
 export type { ListMember, ListMembers } from './members/list-members.js'
