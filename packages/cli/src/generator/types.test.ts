@@ -134,6 +134,7 @@ describe('the generated types file', () => {
                   { name: 'hero_width', type: { pack: 'pg', type: 'int' }, nullable: true },
                 ],
               }),
+              assembleColumns: (_fieldName, row) => row.hero_url,
             },
           },
         },

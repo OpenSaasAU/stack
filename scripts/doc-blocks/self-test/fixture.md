@@ -630,16 +630,21 @@ export type EmbeddingField = {
     config: OpenSaasConfig,
   ) => FilterSpec | undefined
   getColumnNames?: (fieldName: string) => string[]
-  assembleColumns?: (fieldName: string, row: Record<string, unknown>) => unknown
+  assembleColumns: (fieldName: string, row: Record<string, unknown>) => unknown
   splitColumns?: (fieldName: string, value: unknown) => Record<string, unknown>
-  getContractField?: (
+  getContractField: ((
     fieldName: string,
     listKey: string,
     config: OpenSaasConfig,
-  ) => ContractFieldDescriptor
+  ) => ContractFieldDescriptor) &
+    ((
+      fieldName: string,
+      listKey: string,
+      config: OpenSaasConfig,
+    ) => Extract<ContractFieldDescriptor, { kind: 'columns' }>)
   getVectorColumn?: (fieldName: string) => VectorColumnDescriptor
   isFilterable?: boolean
-  outputType?: TypeDescriptor
+  outputType: (TypeDescriptor | undefined) & NonNullable<TypeDescriptor | undefined>
   inputType?: TypeDescriptor
   needs?: readonly string[] | NeedsObject
   sourceField?: string

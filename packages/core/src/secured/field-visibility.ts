@@ -393,8 +393,6 @@ async function visitRow(
         const row = await visitRow(binding, original, relatedRow, node, views)
         shown[fieldName] = row.shown
         related.set(fieldName, [row])
-      } else if (reached.length > 0) {
-        shown[fieldName] = null
       }
       continue
     }
@@ -527,15 +525,6 @@ function systemFieldsRow(binding: VisibilityBinding, row: OrmRow): VisibleRow {
   return minted([kept])[0]
 }
 
-type ResolveOutputHookRuntime = (args: {
-  operation: 'query'
-  value: unknown
-  item: Record<string, unknown>
-  listKey: string
-  fieldName: string
-  context: AccessContext
-}) => unknown | Promise<unknown>
-
 type FieldVisibilityArgs = {
   session: AccessContext['session']
   context: AccessContext
@@ -575,7 +564,7 @@ async function resolveReadableFieldValue(params: {
   }
 
   if (fieldConfig?.hooks?.resolveOutput) {
-    const hook = fieldConfig.hooks.resolveOutput as unknown as ResolveOutputHookRuntime
+    const hook = fieldConfig.hooks.resolveOutput
     const link = { listKey, fieldKey: fieldName }
     const chain = args.context._resolveOutputChain
 

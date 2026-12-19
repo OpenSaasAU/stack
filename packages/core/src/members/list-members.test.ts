@@ -834,6 +834,19 @@ describe('a config generate refuses', () => {
     },
   )
 
+  it('walks a list whose fields are absent as a list with no fields (#2464)', () => {
+    const config = withLists({ Empty: { fields: {} }, Post: { fields: { title: text() } } })
+    Reflect.deleteProperty(config.lists.Empty, 'fields')
+    const described: string[] = []
+    walkContractMembers(config, {
+      describe: (listKey, fieldKey, field) => {
+        described.push(`${listKey}.${fieldKey}`)
+        return field.getContractField?.(fieldKey, listKey, config)
+      },
+    })
+    expect(described).toEqual(['Post.title'])
+  })
+
   it('refuses a multi-column field without assembleColumns, naming the list, field and member (#2481)', () => {
     const refused = withLists({
       Post: { fields: { title: text(), address: unassembled(addressField) } },

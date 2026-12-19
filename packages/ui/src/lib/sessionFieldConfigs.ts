@@ -1,3 +1,4 @@
+import { isSingletonList } from './listMembers.js'
 import { engineContextOf, parseListId } from '@opensaas/stack-core'
 import type {
   AccessContext,
@@ -167,7 +168,7 @@ function resolveList(context: AnyStackContext, listKey: string) {
   const config = engine._config
   const listConfig = config && Object.hasOwn(config.lists, listKey) ? config.lists[listKey] : null
   if (!config || !listConfig) throw new SessionVocabularyUnavailableError(listKey)
-  return { engine, config, fields: listConfig.fields, singleton: Boolean(listConfig.isSingleton) }
+  return { engine, config, fields: listConfig.fields, singleton: isSingletonList(config, listKey) }
 }
 
 /**

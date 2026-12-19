@@ -525,7 +525,17 @@ See the [packages/tiptap](https://github.com/OpenSaasAU/stack/tree/main/packages
 Key requirements:
 
 1. Implement `BaseFieldConfig` interface
-2. Provide `getZodSchema()` and `getContractField()`, plus `outputType` when the field has no single column to be typed from — a virtual field, or one spanning several columns. A field spanning several columns (`kind: 'columns'`) also supplies `assembleColumns()`, or `opensaas generate` refuses it
+2. Provide `getZodSchema()` and `getContractField()`, plus `outputType` when the field has no single column to be typed from — a virtual field, or one spanning several columns. A field spanning several columns (`kind: 'columns'`) also supplies `assembleColumns()`, or `opensaas generate` refuses it. Declare its type over `ColumnsFieldConfig` from `@opensaas/stack-core/extend` and a missing `assembleColumns` or `outputType` is a compile error instead:
+
+   ```typescript
+   import type { ColumnsFieldConfig, FieldKeys, TypeInfo } from '@opensaas/stack-core/extend'
+
+   export type MoneyField<
+     TTypeInfo extends TypeInfo = TypeInfo,
+     TKey extends FieldKeys<TTypeInfo['fields']> = FieldKeys<TTypeInfo['fields']>,
+   > = ColumnsFieldConfig<TTypeInfo, TKey> & { type: 'money' }
+   ```
+
 3. Export field builder function and React component
 4. Document client-side registration requirements
 

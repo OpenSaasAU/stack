@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { FieldAccess } from '@opensaas/stack-core'
 import type {
-  BaseFieldConfig,
+  ColumnsFieldConfig,
   ContractFieldDescriptor,
   FieldKeys,
   TypeInfo,
@@ -65,7 +65,7 @@ const COLUMN_TYPE_CONSTRUCTOR: Record<VectorColumnType, string> = {
 export type EmbeddingField<
   TTypeInfo extends TypeInfo = TypeInfo,
   TKey extends FieldKeys<TTypeInfo['fields']> = FieldKeys<TTypeInfo['fields']>,
-> = BaseFieldConfig<TTypeInfo, TKey> & {
+> = ColumnsFieldConfig<TTypeInfo, TKey> & {
   type: 'embedding'
 
   /**
@@ -245,7 +245,12 @@ function indexParameters(index: EmbeddingIndexConfig): Record<string, number> {
 export function embedding<
   TTypeInfo extends TypeInfo = TypeInfo,
   TKey extends FieldKeys<TTypeInfo['fields']> = FieldKeys<TTypeInfo['fields']>,
->(options?: Omit<EmbeddingField<TTypeInfo, TKey>, 'type'>): EmbeddingField<TTypeInfo, TKey> {
+>(
+  options?: Omit<
+    EmbeddingField<TTypeInfo, TKey>,
+    'type' | 'getContractField' | 'outputType' | 'assembleColumns'
+  >,
+): EmbeddingField<TTypeInfo, TKey> {
   const dimensions = options?.dimensions ?? DEFAULT_DIMENSIONS
   const distanceFunction: VectorDistanceFunction = options?.distanceFunction ?? 'cosine'
   const autoGenerate = options?.autoGenerate ?? options?.sourceField != null
@@ -324,7 +329,10 @@ export function embedding<
       return embeddingSchema.nullable().optional() as unknown as z.ZodTypeAny
     },
 
-    getContractField: (fieldName: string, listKey: string): ContractFieldDescriptor => {
+    getContractField: (
+      fieldName: string,
+      listKey: string,
+    ): Extract<ContractFieldDescriptor, { kind: 'columns' }> => {
       const columnType = resolveColumnType(fieldName, listKey, dimensions, index)
       resolveIndex(fieldName, listKey)
       return {

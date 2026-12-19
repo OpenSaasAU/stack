@@ -16,6 +16,7 @@ export { isComputedField, readContractDescriptorKind } from './config/field-kind
 
 export type {
   BaseFieldConfig,
+  ColumnsFieldConfig,
   NeedsObject,
   FieldKeys,
   TypeInfo,

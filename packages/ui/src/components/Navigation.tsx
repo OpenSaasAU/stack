@@ -2,6 +2,7 @@ import * as React from 'react'
 import Link from 'next/link.js'
 import { LayoutDashboard, List, Settings } from 'lucide-react'
 import { cn, formatListName, formatListPlural } from '../lib/utils.js'
+import { isSingletonList } from '../lib/listMembers.js'
 import { type AnyStackContext, getUrlKey, OpenSaasConfig } from '@opensaas/stack-core'
 import { Badge } from '../primitives/badge.js'
 import { UserMenu } from './UserMenu.js'
@@ -140,8 +141,8 @@ export function Navigation({
   const allLists = Object.keys(config.lists || {}).filter(
     (listKey) => !hiddenLists.includes(listKey),
   )
-  const lists = allLists.filter((listKey) => !config.lists[listKey]?.isSingleton)
-  const singletons = allLists.filter((listKey) => config.lists[listKey]?.isSingleton)
+  const lists = allLists.filter((listKey) => !isSingletonList(config, listKey))
+  const singletons = allLists.filter((listKey) => isSingletonList(config, listKey))
 
   return (
     <nav className="sticky top-0 flex h-dvh w-64 flex-col border-r border-border bg-card">

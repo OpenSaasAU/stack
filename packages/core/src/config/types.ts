@@ -819,6 +819,37 @@ export type BaseFieldConfig<
 }
 
 /**
+ * A field builder whose contract descriptor is always multi-column
+ * (`kind: 'columns'`). Declaring a field type with it makes a missing
+ * `assembleColumns` or `outputType` a compile error, which `BaseFieldConfig`
+ * alone only reports at `opensaas generate` and context construction.
+ *
+ * A field that picks its descriptor kind at runtime cannot use it.
+ *
+ * @example
+ * ```typescript
+ * import type { ColumnsFieldConfig, FieldKeys, TypeInfo } from '@opensaas/stack-core/extend'
+ *
+ * export type MoneyField<
+ *   TTypeInfo extends TypeInfo = TypeInfo,
+ *   TKey extends FieldKeys<TTypeInfo['fields']> = FieldKeys<TTypeInfo['fields']>,
+ * > = ColumnsFieldConfig<TTypeInfo, TKey> & { type: 'money' }
+ * ```
+ */
+export type ColumnsFieldConfig<
+  TTypeInfo extends TypeInfo = TypeInfo,
+  TKey extends FieldKeys<TTypeInfo['fields']> = FieldKeys<TTypeInfo['fields']>,
+> = BaseFieldConfig<TTypeInfo, TKey> & {
+  getContractField: (
+    fieldName: string,
+    listKey: string,
+    config: OpenSaasConfig,
+  ) => Extract<ContractFieldDescriptor, { kind: 'columns' }>
+  outputType: NonNullable<BaseFieldConfig<TTypeInfo, TKey>['outputType']>
+  assembleColumns: NonNullable<BaseFieldConfig<TTypeInfo, TKey>['assembleColumns']>
+}
+
+/**
  * The object form of {@link BaseFieldConfig.needs} (ADR-0085). Each key is a
  * stored column, a relationship field or a synthetic back-relation
  * (`from_<List>_<field>`) of the list at that level.
