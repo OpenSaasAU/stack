@@ -1,10 +1,5 @@
-import { Server } from '@modelcontextprotocol/sdk/server/index.js'
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
-import {
-  ListToolsRequestSchema,
-  CallToolRequestSchema,
-  type Tool,
-} from '@modelcontextprotocol/sdk/types.js'
+import { Server, type CallToolResult, type Tool } from '@modelcontextprotocol/server'
+import { serveStdio } from '@modelcontextprotocol/server/stdio'
 import { StackMCPServer } from './stack-mcp-server.js'
 
 const TOOLS: Tool[] = [
@@ -229,104 +224,33 @@ const TOOLS: Tool[] = [
 ]
 
 export async function startMCPServer() {
-  const server = new Server(
-    {
-      name: 'opensaas-stack-mcp',
-      version: '0.1.0',
-    },
-    {
-      capabilities: {
-        tools: {},
-      },
-    },
-  )
-
   const stackServer = new StackMCPServer()
 
-  server.setRequestHandler(ListToolsRequestSchema, async () => {
-    return { tools: TOOLS }
-  })
+  const createServer = (): Server => {
+    const server = new Server(
+      {
+        name: 'opensaas-stack-mcp',
+        version: '0.1.0',
+      },
+      {
+        capabilities: {
+          tools: {},
+        },
+      },
+    )
 
-  server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { name, arguments: args } = request.params
+    server.setRequestHandler('tools/list', async () => {
+      return { tools: TOOLS }
+    })
 
-    try {
-      switch (name) {
-        case 'opensaas_implement_feature':
-          return await stackServer.implementFeature(
-            args as { feature: string; description?: string },
-          )
+    server.setRequestHandler('tools/call', async (request) => {
+      return asToolResult(
+        await callTool(stackServer, request.params.name, request.params.arguments),
+      )
+    })
 
-        case 'opensaas_answer_feature':
-          return await stackServer.answerFeatureQuestion(
-            args as { sessionId: string; answer: string | boolean | string[] },
-          )
-
-        case 'opensaas_answer_followup':
-          return await stackServer.answerFollowUpQuestion(
-            args as { sessionId: string; answer: string },
-          )
-
-        case 'opensaas_feature_docs':
-          return await stackServer.searchFeatureDocs(args as { topic: string })
-
-        case 'opensaas_list_features':
-          return await stackServer.listFeatures()
-
-        case 'opensaas_suggest_features':
-          return await stackServer.suggestFeatures(args as { currentFeatures?: string[] })
-
-        case 'opensaas_validate_config':
-          return await stackServer.validateConfig(args as { feature?: string; configPath?: string })
-
-        case 'opensaas_start_migration':
-          return await stackServer.startMigration(
-            args as { projectType: 'prisma' | 'keystone' | 'nextjs' },
-          )
-
-        case 'opensaas_answer_migration':
-          return await stackServer.answerMigration(
-            args as { sessionId: string; answer: string | boolean | string[] },
-          )
-
-        case 'opensaas_introspect_prisma':
-          return await stackServer.introspectPrisma(args as { schemaPath?: string })
-
-        case 'opensaas_introspect_keystone':
-          return await stackServer.introspectKeystone(args as { configPath?: string })
-
-        case 'opensaas_search_migration_docs':
-          return await stackServer.searchMigrationDocs(args as { query: string })
-
-        case 'opensaas_get_example':
-          return await stackServer.getExample(args as { feature: string })
-
-        default:
-          return {
-            content: [
-              {
-                type: 'text' as const,
-                text: `Unknown tool: ${name}`,
-              },
-            ],
-            isError: true,
-          }
-      }
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error)
-      console.error(`Error executing tool ${name}:`, error)
-
-      return {
-        content: [
-          {
-            type: 'text' as const,
-            text: `Error: ${errorMessage}`,
-          },
-        ],
-        isError: true,
-      }
-    }
-  })
+    return server
+  }
 
   setInterval(
     () => {
@@ -335,14 +259,104 @@ export async function startMCPServer() {
     1000 * 60 * 15,
   )
 
-  const transport = new StdioServerTransport()
-  await server.connect(transport)
+  const handle = serveStdio(createServer)
 
   process.stdin.on('end', () => {
-    void server.close().finally(() => process.exit(0))
+    void handle.close().finally(() => process.exit(0))
   })
 
   console.error('OpenSaaS Stack MCP server running on stdio')
+}
+
+function asToolResult(result: {
+  content: ReadonlyArray<{ text: string }>
+  isError?: boolean
+}): CallToolResult {
+  return {
+    content: result.content.map((entry) => ({ type: 'text', text: entry.text })),
+    ...(result.isError === undefined ? {} : { isError: result.isError }),
+  }
+}
+
+async function callTool(
+  stackServer: StackMCPServer,
+  name: string,
+  args: Record<string, unknown> | undefined,
+) {
+  try {
+    switch (name) {
+      case 'opensaas_implement_feature':
+        return await stackServer.implementFeature(args as { feature: string; description?: string })
+
+      case 'opensaas_answer_feature':
+        return await stackServer.answerFeatureQuestion(
+          args as { sessionId: string; answer: string | boolean | string[] },
+        )
+
+      case 'opensaas_answer_followup':
+        return await stackServer.answerFollowUpQuestion(
+          args as { sessionId: string; answer: string },
+        )
+
+      case 'opensaas_feature_docs':
+        return await stackServer.searchFeatureDocs(args as { topic: string })
+
+      case 'opensaas_list_features':
+        return await stackServer.listFeatures()
+
+      case 'opensaas_suggest_features':
+        return await stackServer.suggestFeatures(args as { currentFeatures?: string[] })
+
+      case 'opensaas_validate_config':
+        return await stackServer.validateConfig(args as { feature?: string; configPath?: string })
+
+      case 'opensaas_start_migration':
+        return await stackServer.startMigration(
+          args as { projectType: 'prisma' | 'keystone' | 'nextjs' },
+        )
+
+      case 'opensaas_answer_migration':
+        return await stackServer.answerMigration(
+          args as { sessionId: string; answer: string | boolean | string[] },
+        )
+
+      case 'opensaas_introspect_prisma':
+        return await stackServer.introspectPrisma(args as { schemaPath?: string })
+
+      case 'opensaas_introspect_keystone':
+        return await stackServer.introspectKeystone(args as { configPath?: string })
+
+      case 'opensaas_search_migration_docs':
+        return await stackServer.searchMigrationDocs(args as { query: string })
+
+      case 'opensaas_get_example':
+        return await stackServer.getExample(args as { feature: string })
+
+      default:
+        return {
+          content: [
+            {
+              type: 'text' as const,
+              text: `Unknown tool: ${name}`,
+            },
+          ],
+          isError: true,
+        }
+    }
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : String(error)
+    console.error(`Error executing tool ${name}:`, error)
+
+    return {
+      content: [
+        {
+          type: 'text' as const,
+          text: `Error: ${errorMessage}`,
+        },
+      ],
+      isError: true,
+    }
+  }
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

@@ -12,6 +12,14 @@ import { classifyRowIndependentCreateAccess } from '../access/field-access.js'
 import { pascalToCamel } from '../lib/case-utils.js'
 import { isClientSafeError } from '../lib/client-safe-error.js'
 import { McpToolError } from './tool-error.js'
+import {
+  asModernResponse,
+  discoverResponse,
+  legacyVersionFor,
+  methodNotFound,
+  protocolEraOf,
+  SERVER_INFO,
+} from './protocol.js'
 import type { McpSession, McpSessionProvider } from './types.js'
 import { agentActor, isActorClientId, type AgentActor } from '../access/actor.js'
 import { controlFlowPredicateOf, decideAdvertisement } from '../access/decide-advertisement.js'
@@ -463,70 +471,15 @@ export function createMcpHandlers(
 
     if (!isRpcEnvelope(parsed)) return jsonRpcError(-32600, 'Invalid Request')
 
+    const protocol = protocolEraOf(req, parsed)
+    if (protocol.era === 'refused') return protocol.response
+    const respond =
+      protocol.era === 'modern'
+        ? (response: Response) => asModernResponse(response, parsed.method)
+        : (response: Response) => Promise.resolve(response)
+
     try {
-      const body = parsed
-
-      if (body.method === 'initialize') {
-        return handleInitialize(body.params, body.id, config.mcp?.instructions)
-      }
-
-      if (body.method === 'notifications/initialized') {
-        return new Response(null, { status: 204 })
-      }
-
-      if (body.method === 'ping') {
-        return new Response(JSON.stringify({ jsonrpc: '2.0', id: body.id ?? null, result: {} }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        })
-      }
-
-      if (body.method === 'tools/list') {
-        const appContext = await appContextFor(mcpContextSession(session))
-        const context = engineContextOf(appContext)
-        bindHeldScopes(context, session.scopes ?? [])
-        const procedureToolList =
-          procedureTools.size === 0
-            ? []
-            : await listedProcedureTools(
-                procedureTools,
-                procedureContextOf(appContext),
-                config,
-                session.scopes ?? [],
-                reportProcedureError,
-              )
-        return await handleToolsList(config, context, session, mcpTools, procedureToolList, body.id)
-      }
-
-      if (body.method === 'tools/call') {
-        const toolName: unknown = body.params?.name
-        const procedureTool =
-          typeof toolName === 'string' ? procedureTools.get(toolName) : undefined
-        if (procedureTool !== undefined) {
-          const args: unknown = body.params?.arguments
-          const result = await callProcedureTool(procedureTool, args, {
-            config,
-            held: session.scopes ?? [],
-            context: async () =>
-              procedureContextOf(await appContextFor(mcpContextSession(session))),
-            report: reportProcedureError,
-          })
-          return createToolResultResponse(result, body.id)
-        }
-        return await handleToolsCall(body.params, session, config, mcpTools, getContext, body.id)
-      }
-
-      return new Response(
-        JSON.stringify({
-          jsonrpc: '2.0',
-          id: body.id ?? null,
-          error: { code: -32601, message: 'Method not found' },
-        }),
-        {
-          status: 400,
-          headers: { 'Content-Type': 'application/json' },
-        },
-      )
+      return await respond(await dispatch(parsed, protocol.era, session))
     } catch (error) {
       console.error('[opensaas] MCP request handling failed:', error)
       return new Response(
@@ -540,6 +493,66 @@ export function createMcpHandlers(
         },
       )
     }
+  }
+
+  const dispatch = async (
+    body: RpcEnvelope,
+    era: 'legacy' | 'modern',
+    session: McpSession,
+  ): Promise<Response> => {
+    if (era === 'modern' && body.method === 'server/discover') {
+      return discoverResponse(body.id, config.mcp?.instructions)
+    }
+
+    if (era === 'legacy' && body.method === 'initialize') {
+      return handleInitialize(body.params, body.id, config.mcp?.instructions)
+    }
+
+    if (era === 'legacy' && body.method === 'notifications/initialized') {
+      return new Response(null, { status: 202 })
+    }
+
+    if (era === 'legacy' && body.method === 'ping') {
+      return new Response(JSON.stringify({ jsonrpc: '2.0', id: body.id ?? null, result: {} }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+
+    if (body.method === 'tools/list') {
+      const appContext = await appContextFor(mcpContextSession(session))
+      const context = engineContextOf(appContext)
+      bindHeldScopes(context, session.scopes ?? [])
+      const procedureToolList =
+        procedureTools.size === 0
+          ? []
+          : await listedProcedureTools(
+              procedureTools,
+              procedureContextOf(appContext),
+              config,
+              session.scopes ?? [],
+              reportProcedureError,
+            )
+      return await handleToolsList(config, context, session, mcpTools, procedureToolList, body.id)
+    }
+
+    if (body.method === 'tools/call') {
+      const toolName: unknown = body.params?.name
+      const procedureTool = typeof toolName === 'string' ? procedureTools.get(toolName) : undefined
+      if (procedureTool !== undefined) {
+        const args: unknown = body.params?.arguments
+        const result = await callProcedureTool(procedureTool, args, {
+          config,
+          held: session.scopes ?? [],
+          context: async () => procedureContextOf(await appContextFor(mcpContextSession(session))),
+          report: reportProcedureError,
+        })
+        return createToolResultResponse(result, body.id)
+      }
+      return await handleToolsCall(body.params, session, config, mcpTools, getContext, body.id)
+    }
+
+    return methodNotFound(body.id, era)
   }
 
   return {
@@ -601,14 +614,7 @@ function isRpcEnvelope(value: unknown): value is RpcEnvelope {
 
 type McpTool = ListedMcpTool
 
-export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'] as const
-
-function negotiatedVersion(requested: unknown): string {
-  return (
-    SUPPORTED_PROTOCOL_VERSIONS.find((version) => version === requested) ??
-    SUPPORTED_PROTOCOL_VERSIONS[0]
-  )
-}
+export { SUPPORTED_PROTOCOL_VERSIONS } from './protocol.js'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Initialize params are from the client
 function handleInitialize(params?: any, id?: number | string, instructions?: string): Response {
@@ -617,14 +623,11 @@ function handleInitialize(params?: any, id?: number | string, instructions?: str
       jsonrpc: '2.0',
       id: id ?? null,
       result: {
-        protocolVersion: negotiatedVersion(params?.protocolVersion),
+        protocolVersion: legacyVersionFor(params?.protocolVersion),
         capabilities: {
           tools: {},
         },
-        serverInfo: {
-          name: 'opensaas-mcp-server',
-          version: '1.0.0',
-        },
+        serverInfo: SERVER_INFO,
         ...(instructions ? { instructions } : {}),
       },
     }),

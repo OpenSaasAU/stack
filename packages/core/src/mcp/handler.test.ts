@@ -588,16 +588,19 @@ describe('the MCP surface', () => {
     )
 
     test(
-      'initialize answers with the protocol version, and the notification is a bare 204',
+      'initialize answers with a legacy protocol version, and the notification is a bare 202',
       async () => {
         const { body } = await rpc('initialize', { protocolVersion: '2024-11-05' })
         expect(body?.result).toMatchObject({ protocolVersion: '2024-11-05' })
 
-        const current = await rpc('initialize', { protocolVersion: '2025-06-18' })
-        expect(current.body?.result).toMatchObject({ protocolVersion: '2025-06-18' })
+        const current = await rpc('initialize', { protocolVersion: '2025-11-25' })
+        expect(current.body?.result).toMatchObject({ protocolVersion: '2025-11-25' })
 
         const unknown = await rpc('initialize', { protocolVersion: '2031-01-01' })
-        expect(unknown.body?.result).toMatchObject({ protocolVersion: '2025-06-18' })
+        expect(unknown.body?.result).toMatchObject({ protocolVersion: '2025-11-25' })
+
+        const modern = await rpc('initialize', { protocolVersion: '2026-07-28' })
+        expect(modern.body?.result).toMatchObject({ protocolVersion: '2025-11-25' })
 
         const handlers = handlersFor()
         const response = await handlers.POST(
@@ -607,10 +610,190 @@ describe('the MCP surface', () => {
             body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }),
           }),
         )
-        expect(response.status).toBe(204)
+        expect(response.status).toBe(202)
       },
       BOOT,
     )
+
+    describe('the 2026-07-28 protocol', () => {
+      const MODERN = '2026-07-28'
+
+      function modernMeta(version = MODERN) {
+        return {
+          'io.modelcontextprotocol/protocolVersion': version,
+          'io.modelcontextprotocol/clientInfo': { name: 'test-client', version: '1.0.0' },
+          'io.modelcontextprotocol/clientCapabilities': {},
+        }
+      }
+
+      async function modern(
+        method: string,
+        params: Record<string, unknown> = {},
+        headers: Record<string, string> = {},
+      ): Promise<{ status: number; body: Record<string, unknown> | null }> {
+        const name = typeof params.name === 'string' ? { 'Mcp-Name': params.name } : {}
+        const response = await handlersFor().POST(
+          new Request('http://localhost/api/mcp', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'MCP-Protocol-Version': MODERN,
+              'Mcp-Method': method,
+              ...name,
+              ...headers,
+            },
+            body: JSON.stringify({
+              jsonrpc: '2.0',
+              id: 9,
+              method,
+              params: { _meta: modernMeta(), ...params },
+            }),
+          }),
+        )
+        const text = await response.text()
+        return { status: response.status, body: text ? JSON.parse(text) : null }
+      }
+
+      test(
+        'server/discover reports both eras, the tools capability and the server',
+        async () => {
+          const { status, body } = await modern('server/discover')
+          expect(status).toBe(200)
+          expect(body?.result).toMatchObject({
+            resultType: 'complete',
+            supportedVersions: [
+              '2026-07-28',
+              '2025-11-25',
+              '2025-06-18',
+              '2025-03-26',
+              '2024-11-05',
+            ],
+            capabilities: { tools: {} },
+            _meta: { 'io.modelcontextprotocol/serverInfo': { name: 'opensaas-mcp-server' } },
+            ttlMs: 0,
+            cacheScope: 'private',
+          })
+        },
+        BOOT,
+      )
+
+      test(
+        'tools/list and tools/call answer with resultType and the server identity',
+        async () => {
+          const listed = await modern('tools/list')
+          expect(listed.status).toBe(200)
+          const result = listed.body?.result as Record<string, unknown>
+          expect(result).toMatchObject({ resultType: 'complete', ttlMs: 0, cacheScope: 'private' })
+          expect((result.tools as ToolList).map((tool) => tool.name)).toContain('list_post_query')
+
+          const called = await modern('tools/call', { name: 'list_post_query', arguments: {} })
+          expect(called.status).toBe(200)
+          expect(called.body?.result).toMatchObject({
+            resultType: 'complete',
+            _meta: { 'io.modelcontextprotocol/serverInfo': { name: 'opensaas-mcp-server' } },
+          })
+        },
+        BOOT,
+      )
+
+      test(
+        'an unsupported version is refused naming every supported one',
+        async () => {
+          const response = await handlersFor().POST(
+            new Request('http://localhost/api/mcp', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'MCP-Protocol-Version': '1900-01-01',
+                'Mcp-Method': 'tools/list',
+              },
+              body: JSON.stringify({
+                jsonrpc: '2.0',
+                id: 3,
+                method: 'tools/list',
+                params: { _meta: modernMeta('1900-01-01') },
+              }),
+            }),
+          )
+          expect(response.status).toBe(400)
+          expect(await response.json()).toMatchObject({
+            id: 3,
+            error: {
+              code: -32022,
+              data: { requested: '1900-01-01', supported: expect.arrayContaining([MODERN]) },
+            },
+          })
+        },
+        BOOT,
+      )
+
+      test(
+        'a header that is missing or disagrees with the body is a HeaderMismatch',
+        async () => {
+          const versionMismatch = await modern(
+            'tools/list',
+            {},
+            { 'MCP-Protocol-Version': '2025-11-25' },
+          )
+          const methodMismatch = await modern('tools/list', {}, { 'Mcp-Method': 'tools/call' })
+          const nameMismatch = await modern(
+            'tools/call',
+            { name: 'list_post_query', arguments: {} },
+            { 'Mcp-Name': 'list_user_query' },
+          )
+          for (const refused of [versionMismatch, methodMismatch, nameMismatch]) {
+            expect(refused.status).toBe(400)
+            expect(refused.body?.error).toMatchObject({ code: -32020 })
+          }
+
+          const encoded = `=?base64?${Buffer.from('list_post_query').toString('base64')}?=`
+          const decoded = await modern(
+            'tools/call',
+            { name: 'list_post_query', arguments: {} },
+            { 'Mcp-Name': encoded },
+          )
+          expect(decoded.status).toBe(200)
+        },
+        BOOT,
+      )
+
+      test(
+        'a method this era removed is 404 Method not found',
+        async () => {
+          for (const method of ['ping', 'initialize', 'logging/setLevel']) {
+            const { status, body } = await modern(method)
+            expect(status).toBe(404)
+            expect(body?.error).toMatchObject({ code: -32601 })
+          }
+        },
+        BOOT,
+      )
+
+      test(
+        'a request without client capabilities is Invalid params',
+        async () => {
+          const response = await handlersFor().POST(
+            new Request('http://localhost/api/mcp', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'MCP-Protocol-Version': MODERN,
+                'Mcp-Method': 'tools/list',
+              },
+              body: JSON.stringify({
+                jsonrpc: '2.0',
+                id: 4,
+                method: 'tools/list',
+                params: { _meta: { 'io.modelcontextprotocol/protocolVersion': MODERN } },
+              }),
+            }),
+          )
+          expect(response.status).toBe(400)
+          expect(await response.json()).toMatchObject({ error: { code: -32602 } })
+        },
+        BOOT,
+      )
+    })
 
     test(
       'initialize returns mcp.instructions, and omits the key when unset or empty',
