@@ -47,3 +47,11 @@ Everything below was read from the `8.0.0-rc.8` packages and run against the `rc
 ## Amendment (#1832): the dev loop does not move committed refs
 
 "`db update` advances `migrations/app/refs/db.json` by Prisma's design" stands for a project with no migration package, where `migration plan --name init` derives its baseline from that ref. Once `migrations/app` holds a migration package, every dev-loop reconcile (initial, staged promotion, `opensaas db update`) snapshots the refs beforehand and restores them afterwards, because a `db` ref outside the migration graph makes the next `pnpm migrate` fail with `MIGRATION.HASH_NOT_IN_GRAPH`.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- `pnpm generate` writes each declared pack's extension contract space under `migrations/`, byte-identically on a rerun: `packages/cli/src/generator/extension-spaces.test.ts`
+- `db.extensions` names the package and the generator derives `/pack`, `/control` and `/runtime`, failing generation when one is missing: `packages/cli/src/generator/extension-spaces.test.ts`
+- Once `migrations/app` holds a migration package, a dev-loop reconcile restores the committed refs it would otherwise move: `packages/cli/src/dev/staged-reconcile.test.ts`

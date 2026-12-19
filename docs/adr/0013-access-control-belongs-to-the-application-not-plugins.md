@@ -33,3 +33,11 @@ The generalisation is that whoever owns a list is the only party entitled to set
 - **`addList` ownership is unchanged.** A plugin that genuinely owns a list still creates it and may set its access at creation; the guardrail only fires on `extendList` into a pre-existing list.
 
 _Note (2026-08-29):_ this record governs **who may author** access policy, not **where enforcement runs**. ADR-0038 settles the latter under Prisma 8 — enforcement stays in `context.db`'s terminal operations rather than moving into the ORM's extension SPI — and nothing about that seat, or about a seat in the SPI, would have contradicted this record. The two are separate axes, recorded separately so a future reader does not have to re-derive that. The raw seam endorsed above (better-auth's flows operating through the driver adapter, outside access control) survives that decision deliberately: ADR-0038 keeps the raw surface and renames it to state the bypass rather than closing it.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- A plugin's `extendList` carrying `access.operation` for a list that already exists is a config-time error naming the plugin and the list: `packages/core/src/config/plugin-engine.test.ts`
+- A plugin-created list ships closed; the application authors its access through that plugin's own config passthrough: `packages/auth/tests/lists.test.ts`
+- The auth plugin's `getUser`/`getCurrentUser` read through `sudo()` so they do not depend on the application's user access: `packages/auth/tests/plugin-derived-keys.test.ts`

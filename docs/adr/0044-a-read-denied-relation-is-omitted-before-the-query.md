@@ -83,3 +83,11 @@ Two spellings here are superseded: "the `needs` closure" is now the **declared d
 ## Amendment — a third and fourth consumer, and a name (ADR-0053)
 
 [ADR-0053](0053-the-mcp-vocabulary-omits-what-a-row-independent-rule-denies.md) reads the same classifier from MCP's `tools/list`: the advertised `fields` projection and the `create`/`update` `data` schemas **omit from the vocabulary** a field a row-independent rule denies, on reads and — with the payload poisoned alongside the row — on writes. The semantics differ again ("may you be told this exists?"), and the rule of this section holds: none of the consumers is to be harmonised into another. The objection this record raised against projecting scalars — a second _authority_ — does not reach a schema that is never authoritative; Field Visibility still decides visibility alone. The mechanism itself is now **Row-independent rule** in `CONTEXT.md`; "Predicate-time read check" stays the name of ADR-0031's consumer.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- A denied scalar is fetched and stripped after the query; field-level `read` denial never becomes a projection: `packages/core/src/context/system-fields.test.ts`, `packages/core/src/secured/field-visibility.test.ts`
+- A relationship field whose session-only `read` rule denies is left out of the include before the query, unless a live declared dependency needs it: `packages/core/src/secured/include.test.ts`
+- Field Visibility re-checks every relation it is handed, whatever the pre-query phase did: `packages/core/src/secured/field-visibility-catalogue.test.ts`

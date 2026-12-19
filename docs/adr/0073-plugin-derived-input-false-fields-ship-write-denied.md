@@ -40,3 +40,13 @@ The stack therefore also seeds an **update-only** deny on a curated list, `HOOK_
 An owner-update rule on `Session` or `Account` let a session repoint `user` at another user, or rewrite `token`/`password`, which is full impersonation. The stack therefore also seeds `create`/`update` denies on every `CREDENTIAL_FIELDS` entry (ADR-0036's set, which now includes `oauthRefreshToken.rotationReplayResponse`) and on the `session.userId` and `account.userId` foreign keys (`IDENTITY_FOREIGN_KEYS` in `derive-auth-lists.ts`). Both are reopenable through `authPlugin({ fieldAccess })`, which now accepts an id-referencing foreign key; a credential's `read` stays closed. better-auth's own flows write through the Auth adapter and are unaffected.
 
 A field an app adds through `credentialFields` takes the same write deny. Foreign keys on other models (`oauthAccessToken`, `member`, …) are out of this amendment's scope, as the issue named only `session` and `account`; they stay closed unless the app opens the list.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- A derived auth field better-auth marks `input: false` ships with a `create`/`update` deny that composes with any credential read deny: `packages/auth/tests/derive-auth-lists.test.ts`
+- `authPlugin({ fieldAccess })` reopens a seeded write deny per operation but can never open `read` on a credential field: `packages/auth/tests/derive-auth-lists.test.ts`
+- `FieldAccess.allowCreateDefault` exempts a field's own default from its `create` deny when the caller and every hook left it omitted: `packages/core/src/access/field-access.test.ts`
+- `email`, `phoneNumber` and `username` on a derived auth user ship update-denied, and a drift test fails if better-auth stops refusing them upstream: `packages/auth/tests/derive-auth-lists.test.ts`
+- Credential fields and the `session.userId`/`account.userId` foreign keys ship create- and update-denied: `packages/auth/tests/derive-auth-lists.test.ts`

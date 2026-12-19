@@ -12,3 +12,10 @@ Keystone stores an image field across seven columns (`<field>_url`, `<field>_wid
 ## Why this is worth recording
 
 The stack's own image-migration guidance previously told migrators to consolidate to a JSON column and drop the originals — a destructive operation that contradicts the no-destructive-migration guardrail the whole migration program is gated on. A future reader will wonder why `image()` has a multi-column mode at all when JSON is simpler; the answer is that schema parity over a live Keystone database requires reading the original columns in place. Reversing this (forcing consolidation) would reintroduce a destructive migration, so the trade-off is worth pinning down.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- `image()`/`file()` have a multi-column mode that maps onto existing per-part columns; a single JSON column stays the default: `packages/storage/tests/multi-column-fields.test.ts`
+- An already-shaped metadata value is never re-uploaded; only a `File`-like input triggers a storage upload: `packages/storage/tests/multi-column-fields.test.ts`, `packages/storage/tests/opensaas-image-file-write-validation.test.ts`

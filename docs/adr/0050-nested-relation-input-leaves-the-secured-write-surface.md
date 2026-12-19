@@ -45,3 +45,12 @@ Prisma 8's shape was read from the published artifacts of `@prisma/orm-family-sq
 - **Consumer impact, and it is wider than a payload rename.** `nested-operations.ts` and its tests are deleted. MCP's `connect` field schema and the examples' `{ connect: { id } }` survive unchanged in spelling — all of them write the FK-owning side — but two first-party callers change shape, not just lowering: `removeRelated`'s disconnect branch becomes a `null` assignment for a to-one back-reference and a junction-row delete for what used to be a many-to-many (ADR-0048), and **`useItemForm`'s `many` branch (`packages/ui/src/lib/useItemForm.ts:56`) emits `connect` through an inverse field**, which is now a generation error — the admin UI must write those edges against the related list instead. Any application passing nested `create`/`update`/`delete`/`connectOrCreate` breaks with no codemod, per the map's standing no-backward-compatibility rule.
 - **ADR-0010 is superseded** — its decision is reversed, but its Considered Options is the surviving record of why decomposition was avoided, which this ADR leans on. **ADR-0018 is amended** for the create side of a junction edge; **ADR-0041** for nested input's removal from the write subset; **ADR-0028** gains a pointer to the simplified enumerator.
 - **Everything about Prisma 8 here is pre-release** (`8.0.0-rc.8` for the ORM family; the CLI is already out of step at `8.0.0-rc.12`) and read from typings and shipped JavaScript. One docblock in those artifacts is already provably stale, so the three-kind vocabulary and the annotation gap both need re-verification before the spec is frozen.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- A `create`/`update` payload carries scalars plus `connect`; nested `create`, `update`, `delete`, `connectOrCreate`, `disconnect` and `set` are refused: `packages/core/src/context/relationship-input.test.ts`
+- `connect` on a field that does not own the foreign key is refused: a compile error in the generated types and a runtime refusal: `packages/cli/src/generator/types-write-narrowing.test.ts`, `packages/core/src/context/relationship-input.test.ts`
+- `connect` requires query access on the target row and the relationship field's own create/update access; assigning `null` clears the edge: `packages/core/src/context/relation-connect.test.ts`
+- Every write opens a transaction, so a throwing `afterOperation` rolls its write back: `packages/core/src/context/write-transaction.test.ts`

@@ -25,3 +25,9 @@ Not every current guarantee earns the trip. `findUnique` requiring a unique `whe
 - **`findUnique`/`findFirst` and singleton `get()` need re-derivation, not translation.** The build effort has to establish how the new DSL expresses "this lookup must be unique" and "this list holds one row" before the surface is settled; #565's reasoning is the input, not the answer.
 - **ADR-0032 is unaffected in principle but not in content.** The generated context stays an interface; what that interface declares changes completely.
 - **Whether the two-phase read survives is a separate decision**, now unblocked by this one: Prisma 8's native projection raises the possibility that field-level access is expressible on the query rather than as a post-hoc walk, which would collapse Field Visibility into the Access Filter. That turns on ADR-0001 and ADR-0022 and is recorded elsewhere.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- `context.db` is an immutable query value run by engine-owned terminals, and a denied terminal returns its type's empty value rather than throwing: `packages/core/src/secured/read.test.ts`, `packages/core/src/context/write-pipeline.test.ts`, `packages/core/src/secured/aggregate.test.ts`

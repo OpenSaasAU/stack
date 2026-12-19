@@ -34,3 +34,11 @@ Two problems followed, both raised in review of #1221 (ADR-0060's implementation
 - **Drop the pin entirely and let the Auth lists always inherit the app-wide `db.idField` default, with no per-plugin override.** Rejected: it reopens the `'int autoincrement'` case with no way to opt the Auth lists out, and gives an app on a mixed-strategy setup (most lists `int autoincrement`, Auth lists needing a string) no way to diverge without changing its own global default.
 - **Force the `extendList` branch to adopt the plugin's resolved `idField` outright**, overwriting whatever the app-declared list's own `db.idField` says, rather than checking agreement and refusing a mismatch. Rejected: a plugin silently rewriting a config value the application owns on a list the application declared itself is a bigger authority violation than the refusal, and out of step with how `extendList` already treats `access` (ADR-0013) — ownership of a list's own config belongs to whoever declared it.
 - **Let `supportsUUIDs`/`supportsNumericIds` stay hardcoded, on the grounds that they are provably inert today.** Rejected: "inert until better-auth changes something we don't control" is not a property this codebase relies on elsewhere, and the acceptance criterion is that the adapter's declared capabilities cannot contradict the emitted column type — a hardcoded `true` next to a `cuid2` column is a contradiction regardless of whether anything currently reads it.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- `authPlugin` resolves the auth lists' `idField` from its own `idField`, else the app's `db.idField`, else `uuid7`, and refuses `int autoincrement`: `packages/auth/tests/config.test.ts`
+- An app-declared list under a derived auth key must resolve the same `idField` as the plugin, or `init` throws naming both: `packages/auth/tests/config.test.ts`
+- The Auth adapter derives `supportsUUIDs` from the resolved id strategy and never supports numeric ids: `packages/auth/tests/adapter-id-capabilities.test.ts`

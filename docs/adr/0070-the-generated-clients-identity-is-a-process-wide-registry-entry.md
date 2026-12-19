@@ -74,3 +74,11 @@ The client is built by whichever bundle touched the database first, so every oth
 - **May not cross:** instances of classes imported at runtime from Prisma (`ParamRef`, expression/AST nodes) built in the bundle's copy.
 - The lock statement binds keys as plain values with the column's cast written into the statement text.
 - Not yet verified: `packages/auth/src/adapter` builds `param(...)` values (`index.ts`, `where.ts`) and hands them to the shared client; it needs the same treatment if it reproduces.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- The generated client's identity is a processGlobal registry entry written in every environment, with no globalForClient and no NODE_ENV branch: `packages/cli/src/generator/context.test.ts`
+- Two copies of the generated context in one production process construct one pool: `packages/cli/tests/bundle-client-construction.test.ts`
+- The process-wide client slot carries the contract's `storageHash`; a bundle over a different contract replaces the client rather than adopting it: `packages/cli/tests/bundle-client-construction.test.ts`

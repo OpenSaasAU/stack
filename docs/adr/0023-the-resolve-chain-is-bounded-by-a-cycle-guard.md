@@ -18,3 +18,11 @@ The bound had to go on hook execution because that is where the cycle actually l
 - **The `resolveOutput` guard on the read path becomes accurate**, which fixes a second, independent defect present in both 0.32 and 0.33: because the old counter was shared and mutable, a plain top-level read that merely ran concurrently with an unrelated hook observed "I am inside a hook" and silently collapsed its nested auto-include. Sibling hooks on one read were counted as depth 3, 2, 1 rather than 1, 1, 1. Concurrent reads stop losing nested relations.
 - The context field carrying this state changes shape. It is underscore-prefixed internal plumbing, but it sits on a publicly exported type, so hand-built context mocks must be updated — a compile error, not a silent break.
 - ADR-0022's read-path decisions stand; only its claim that loop prevention was unaffected by the first-hop change is corrected there. Nothing in this record reopens what a caller-supplied include may return.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- A `resolveOutput` hook already on the current resolve chain (same list and field) is refused with an error naming the chain: `packages/core/src/access/resolve-chain.test.ts`
+- Exceeding the resolve chain's cost cap omits the field and warns instead of throwing: `packages/core/src/access/resolve-chain.test.ts`
+- Resolve-chain state is carried per hook invocation, so a concurrent unrelated read never sees itself as inside a hook: `packages/core/src/access/resolve-chain.test.ts`

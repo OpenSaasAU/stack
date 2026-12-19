@@ -46,3 +46,9 @@ What this record commits to instead, all inside `promoteStagedGeneration`'s exis
 - `packages/cli/tests/staged-reconcile.test.ts`'s existing comment on why it waits for the loop's own log line rather than the app's answer is now backed by a stated guarantee rather than an implementation detail that happened to hold.
 - `CLAUDE.md`'s "Costs taken knowingly" section and `specs/prisma-8/architecture-spec.md` gain a line naming this record.
 - No runtime behaviour changes for a promotion that isn't observed mid-flight; the ordering change only moves where `tables.ts` falls relative to the rest of the `.opensaas` bundle.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- A staged promotion moves the three contract artifacts first, then .opensaas/tables.ts, then the rest of the bundle, and prisma.config.ts always last: `packages/cli/src/dev/staged-reconcile.test.ts`

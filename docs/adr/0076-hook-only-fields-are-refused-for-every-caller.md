@@ -18,3 +18,9 @@ A field declared `access: { write: 'hooks' }` is refused in any create or update
 - Combining `write: 'hooks'` with a field `create`/`update` rule is a type error.
 - The admin form renders the field read-only and never submits it; MCP omits it from write vocabulary, so naming it is refused as an unknown name is (ADR-0053).
 - A write from another list's hook must have the target list derive the value in its own `resolveInput`.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- A field declared `access: { write: 'hooks' }` is refused in any caller's `inputData`, sudo included; only the owning list's `resolveInput` or `defaultValue` sets it: `packages/core/src/context/hook-only-field.test.ts`

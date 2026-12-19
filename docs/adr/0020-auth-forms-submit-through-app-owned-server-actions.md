@@ -74,3 +74,10 @@ Actions that keep calling `auth.api.*` directly are not rate limited.
 ## Amendment: client IP for rate limiting
 
 The limiter keys on the client IP and the stack does not choose its source. A rotating `X-Forwarded-For` from an untrusted position gets a fresh bucket per request, and with no header every client shares one per-path bucket. A deployment sets the trusted header with `betterAuthOptions.advanced.ipAddress` (see `docs/content/reference/auth.md`); it must match the proxy in front of the app. `DISABLE_RATE_LIMITING` is ignored when `NODE_ENV` is `production`.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- `createAuth` adds better-auth's `nextCookies()` as the last plugin: `packages/auth/tests/server.test.ts`
+- A sign-in action POSTs through `auth.handler` with `postAuthEndpoint`, so the rate limiter applies: `packages/auth/tests/rate-limit-e2e.test.ts`

@@ -36,3 +36,11 @@ The session filtering is narrower than it first appears, and the type system is 
 [ADR-0053](0053-the-mcp-vocabulary-omits-what-a-row-independent-rule-denies.md) moves the grain of the per-session filtering from tools to fields without touching the principle. The `fields` projection schema, at both enumerated levels, and the `create`/`update` tools' `data` schemas omit a field whose rule is **row-independent** (ADR-0031's classifier, now named in `CONTEXT.md`) and denies the session; a rule that needs the row or the payload leaves the field advertised. A `create` tool whose required field is denied that way is not advertised at all, on the same reasoning this record used for a list whose `query` denies. The refusal for a dropped field is identical to the one for an unknown field. Tool-level filtering, depth 2, the wire shape and strict refusal all stand; "Access control is untouched" in the consequences still holds, because the schema decides disclosure and never visibility.
 
 The same record replaces this record's lowering: `fields` is now a translator onto the secured surface (`.select()`, `.include()` refinements, `combine` for rows plus count), and the `_count` folding and `pickFields` trim are deleted with the fragment API (ADR-0041).
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- The MCP `fields` projection enumerates two levels of a list's vocabulary and refuses anything it does not advertise: `packages/core/src/mcp/handler.test.ts`
+- A list whose `query` access denies the session outright has no MCP tools advertised to it: `packages/core/src/mcp/handler.test.ts`
+- A nested MCP to-many defaults to 5 rows and caps at 50: `packages/core/src/mcp/handler.test.ts`

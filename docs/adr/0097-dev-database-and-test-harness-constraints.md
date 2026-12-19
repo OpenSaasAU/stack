@@ -23,4 +23,10 @@ These were comments in `packages/core/src/db/` and `packages/core/src/testing/` 
 - PGlite loads extensions at construction, so the harness maps known packs (pgvector to `vector`) ahead of time. A pack missing from the map reaches `CREATE EXTENSION` with nothing to install.
 - The harness's raw SQL is built only from server-derived identifiers such as table names, never caller input, so it is passed without bind parameters.
 - A missing optional module is detected anywhere in the error's cause chain, because loaders, Vitest's included, wrap the original error.
-- PGlite, the dev-database module and `pg` are reached only through dynamic `import()` from the testing entry point, so a production install without them can still load `@opensaas/stack-core`.
+- The testing entry point's dynamic imports let a production install without PGlite, the dev-database module or `pg` still load `@opensaas/stack-core`.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- PGlite, the dev-database module and `pg` are reached only through dynamic `import()` from the testing entry point: `core-no-static-pglite` (pattern)

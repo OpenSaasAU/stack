@@ -31,3 +31,10 @@ Two properties make the deny cheap. `sudo()` skips field-level access checks, so
 - **`Verification.identifier` is a credential despite its name.** better-auth stores the live password-reset, magic-link and one-time-token secret in `identifier` (e.g. `reset-password:<token>`) and the user id in `value`, so reading or filtering on it confers account takeover (issue #1820). `jwks.privateKey` and `deviceCode.deviceCode`/`userCode` are seeded for the same reason.
 - **The rule is about the credential, not the list.** A derived field that merely identifies (`Session.ipAddress`, `Account.providerId`) stays open. The test is whether reading the value confers the ability to act as someone — that is what earns a deny.
 - **The rule applies uniformly to plugin tables, keyed by better-auth's own model/field keys — not by whatever store mode the value happens to sit in.** `oauth-provider`'s token/secret columns default to hashed storage (encrypted when `disableJwtPlugin`) and `twoFactor`'s `secret`/`backupCodes` are stored encrypted; the deny does not condition on `storeTokens`/`storeClientSecret` or any other at-rest mode, and it is not derived from better-auth's own `returned: false` flag — that flag is both noisy (it also marks plain identifiers, e.g. `twoFactor.userId`) and incomplete (`oauth-provider` never sets it). The stack seeds the set for the plugins it has first-class support for; `authPlugin({ credentialFields })` lets an application extend it to a plugin the stack has never seen, additive-only over the seeded set (issue #1014).
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- A plugin-derived field holding a live credential ships with a field-level `read` deny, so granting the list's `query` does not expose it: `packages/auth/tests/credential-field-read-deny-e2e.test.ts`
+- `authPlugin({ credentialFields })` only adds to the seeded credential set, never removes from it: `packages/auth/tests/derive-auth-lists.test.ts`

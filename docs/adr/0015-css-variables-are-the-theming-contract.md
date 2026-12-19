@@ -13,3 +13,10 @@ The admin UI had two parallel theming mechanisms that drifted apart: `ui.theme` 
 - Clean break on the `ui.theme` value format: bare HSL triplets (`'220 20% 97%'`) are no longer accepted; any valid CSS color string is. Blast radius is ~zero because the old pipeline was already emitting broken CSS for every user. A dev-mode warning detects bare triplets and suggests wrapping in `hsl()`.
 - Preset names (`modern`/`classic`/`neon`) are kept but their token values re-curated, so preset-only configs upgrade with no changes.
 - Developers can bypass config entirely and override tokens in their own stylesheet; both layers land on the same variables.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- `ui.theme` compiles to the UI package's CSS custom properties verbatim and accepts any valid CSS colour string: `packages/ui/tests/lib/theme.test.ts`
+- A bare HSL triplet in `ui.theme` produces a dev-mode warning suggesting `hsl()`: `packages/ui/tests/lib/theme.test.ts`

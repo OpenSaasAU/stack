@@ -19,3 +19,11 @@ When a plugin's `extendList` carries `mcp`, the engine merges it per key: `mcp.e
 - A plugin that needs a tool on a list the application configured asks the application to set it, or the plugin's own options pass the choice through, as ADR-0013's access passthrough does.
 - A plugin may no longer re-enable MCP on a list the application set `mcp.enabled: false` on.
 - Lists a plugin creates with `addList` are unaffected: the plugin sets their `mcp` like any other config.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- A plugin's `extendList` `mcp` fills a key the list leaves unset and throws on a different value for a key the list sets: `packages/core/src/config/plugin-engine.test.ts`
+- MCP scopes compare as sets in the merge: `packages/core/src/config/plugin-engine.test.ts`
+- A plugin's `mcp.customTools` naming a tool the list already has, or the same name twice, throws: `packages/core/src/config/plugin-engine.test.ts`

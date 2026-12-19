@@ -51,3 +51,15 @@ A valid group after an unmatched `(` still reads as a group.
 The serialiser quotes whatever would otherwise change shape on the way back: a group member's value that holds a parenthesis, and a free-text word outside a group that would open one, quoted as the text it is written as. A range member whose bounds hold a parenthesis cannot be written as a range inside a group, since a quoted value is never a range; it is written as its quoted literal `"a..b"`, which is what its URL means. The Filter builder never produces one: it refuses to put a range it cannot write as `a..b` into a group. The engine reads a structured group as its serialised form reads back, so a query built in code filters the same rows as its URL.
 
 In the Filter builder, a lowercase `or` typed between two filters stays literal by default, as it is in the URL. The builder offers the OR group as a secondary suggestion after the literal search, and never splits an `or` inside quotes or inside an enumerated value's exact label. Text typed or pasted in the URL grammar, `(a OR b)`, is offered first as exactly that group. Groups do not nest, so an alternative added to a group is exactly one filter.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- An OR group is `(` before its first token, two or more tokens joined by whitespace, uppercase `OR` and whitespace, and `)` after the last; anything else reads as literal words: `packages/core/src/filter/filter.test.ts`
+- "Is not" on a field includes rows where the field is empty: `packages/core/src/filter/filter.test.ts`, `packages/core/src/filter/engine.test.ts`
+- A filter token that cannot map is never dropped or negated: in an OR group it stays a free-text alternative, and negated it stays the literal word: `packages/core/src/filter/filter.test.ts`
+- Unmatched or nested parentheses degrade to literal words: `packages/core/src/filter/filter.test.ts`
+- Core owns the filter tree, parser and serialiser, and parse-then-serialise is a true inverse: `packages/core/src/filter/serialize.test.ts`
+- The serialiser quotes a group member's value holding a parenthesis and a free-text word that would open a group: `packages/core/src/filter/serialize.test.ts`, `packages/core/src/filter/filter.test.ts`
+- The Filter builder never puts a range it cannot write as `a..b` into an OR group: `packages/core/src/filter/filter.test.ts`

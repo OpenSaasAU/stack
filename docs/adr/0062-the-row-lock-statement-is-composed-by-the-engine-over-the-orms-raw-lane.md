@@ -49,3 +49,12 @@ This record answers the rest. **`.forUpdate()` stays as the stack's spelling; th
 - **A table without a single-column primary key cannot be locked**, matching the ORM's own `ORM.ROW_IDENTITY_MISSING` on `update()`; composite keys are out of this map's scope ([#1047](https://github.com/OpenSaasAU/stack/issues/1047)).
 - **Two re-verification items at GA**, both additive: whether the raw tag accepts a typed query interpolation (collapsing the quoting call), and whether `adapter/column-types` grows a `uuidColumn` (ADR-0048's `uuid(7)` ids need one; `pgUuidColumn` in `target` is the `rc.8` route).
 - **Everything here was measured at `8.0.0-rc.8`** on PostgreSQL 14.20 and PGlite 0.5.8, from a programmatic contract.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- The row-lock statement is composed through Prisma's raw lane with the target's quoting helpers and each key bound with its identity codec as `IN (...) LIMIT n FOR UPDATE`: `packages/core/src/secured/lock.test.ts`
+- When the scoped read returns no keys, `forUpdate()` issues no lock statement: `packages/core/src/secured/lock.test.ts`
+- `forUpdate().all()` refuses a key set over a named bound with a stack-owned error: `packages/core/src/secured/lock.test.ts`
+- `advisoryLock(key)` runs `pg_advisory_xact_lock(hashtext($1))` through the raw tag: `packages/core/src/secured/lock.test.ts`

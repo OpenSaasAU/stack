@@ -43,3 +43,13 @@ ADR-0012's mechanism is not in question. #1037 found the rebind untouched by the
 - **ADR-0028 keeps its rule and loses one sentence.** "Transaction errors take precedence over hook errors, so a serialization failure still reaches the caller unwrapped and the documented `P2034` retry loop is unaffected" holds in substance — precedence is unchanged — but the failure now reaches the caller as `SerializationFailure`, not unwrapped. The warning that a broadly-catching retry loop would re-apply a committed transaction is unchanged and now matters more, since the typed error makes narrow catching easy.
 - **Verified against a release candidate.** Every finding behind this ADR is from `8.0.0-rc.8`. If GA ships an isolation-level option, reinstating it is additive and does not disturb the error decisions, which stand on their own.
 - **Amendment: a unique violation is an existence oracle, and the field-mapped message stays.** A violation means the write cannot happen, so whatever the caller receives — the field-mapped message, a generic error, even `null` — differs from a successful write and reveals that some row holds the value. Unlike `connect` ([ADR-0050](0050-nested-relation-input-leaves-the-secured-write-surface.md)), the engine has nothing to check beforehand; only the database knows of the colliding row. Stack-owned errors therefore keep `fieldErrors` (best-effort: a hand-managed constraint gets the generic message and none) on purpose, since a generic message would degrade the error for legitimate callers without closing the channel. The same holds for a restrictive foreign key blocking a delete. The mitigation is schema-level: scope the constraint to the access boundary. See "Uniqueness and existence" in `docs/content/concepts/access-control.md`.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- `context.transaction` takes no options; there is no isolation level to select: `packages/core/src/unsafe.test.ts`
+- A serialization failure or deadlock reaches the caller as `SerializationFailure`, normalised at the terminals and at the transaction owner's commit: `packages/core/src/lib/database-errors.test.ts`
+- A unique violation maps to field names through the generated constraint map, never by parsing the driver message: `packages/core/src/lib/database-errors.test.ts`, `packages/core/src/contract/engine.test.ts`
+- No `P####` Prisma error-code literal appears anywhere in the repository: `scripts/check-prisma-error-codes.mjs`
+- A unique violation keeps its field-mapped message even though it reveals that some row holds the value: `packages/core/src/lib/database-errors.test.ts`

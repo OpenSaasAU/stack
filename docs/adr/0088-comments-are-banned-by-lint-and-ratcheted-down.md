@@ -35,3 +35,9 @@ The `/delete-comment` skill (`.claude/skills/delete-comment/`) is the procedure 
 The follow-up pass cleared `packages/auth`, `packages/cli` and `packages/ui`, and `eslint-suppressions.json` was deleted. Every comment is now a plain lint error.
 
 The exemption for public TSDoc also covers a declaration exported later through `export { name }`, a member of a mapped type, and a constructor parameter property. TSDoc on a type that an exported type uses but does not export is not exempt, so a type whose members consumers see on hover is exported. `no-empty` allows an empty `catch`, so a deliberate swallow needs no prose.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- Every comment is a lint error except directives and TSDoc on an exported declaration in `packages/*/src` outside tests: ESLint `local/no-comments`

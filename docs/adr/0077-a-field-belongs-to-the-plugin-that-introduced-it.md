@@ -18,3 +18,9 @@ The plugin engine records which plugin first introduced each field key (via `add
 
 - Ownership is engine-internal state, not exposed on the resolved config.
 - Hook chaining and the operation-access refusal are unchanged.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- A plugin's `extendList` that redeclares a field another plugin introduced throws, naming both plugins, the list and the field: `packages/core/src/config/plugin-engine.test.ts`

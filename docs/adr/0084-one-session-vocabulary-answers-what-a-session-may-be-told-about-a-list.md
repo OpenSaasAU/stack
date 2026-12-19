@@ -67,3 +67,21 @@ The memo is request-scoped, and four rules bound it (#2413):
 A throwing rule still denies, except where the throw is the host framework's control flow, which propagates so the framework acts on it. Core keeps its framework-neutral recognition (Next.js's control-flow digests, React's postpone, followed down `cause`), and a host adds its own through the config's `isFrameworkControlFlow`. The two are OR'ed, never substituted, so a digest a host's predicate misses still propagates rather than becoming a logged deny, and the `cause` walk applies to both: the recognised link, not its wrapper, is what is rethrown.
 
 The predicate travels on the config a context is built from, so every context core builds (`getContext`, `sudo()`, `withSession()`, a transaction, a write's hooks and `afterTransaction`, a derived `resolveOutput` context, the process-lifetime context) carries it. MCP and the admin's nav counts read it from the engine context's own config before the config they were handed, because that is the one the host resolved. The generated context injects Next.js's `unstable_rethrow` when the project's `package.json` declares `next`, adapted to a predicate that recognises only a value it throws back unchanged (#2421). It imports `next/navigation` lazily, from the config's resolution: Next's bundler resolves that module only by its extensionless specifier, which plain Node cannot resolve, so where it does not load the context keeps the built-in recognition alone.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- One core module resolves the Session vocabulary per list and context: `packages/core/src/access/session-vocabulary.test.ts`
+- In the vocabulary no rule, `null` and `undefined` deny an operation; `true` or a filter means potentially allowed: `packages/core/src/access/session-vocabulary.test.ts`
+- A rule that throws for a reason other than reaching into the row answers deny in the vocabulary and is logged: `packages/core/src/access/session-vocabulary-for-item.test.ts`
+- Under `sudo()` the vocabulary allows everything except writes to a Hook-only field: `packages/core/src/access/session-vocabulary.test.ts`, `packages/core/src/access/session-vocabulary-for-item.test.ts`
+- A vocabulary entry for a relationship names its target and says nothing about the target's access: `packages/core/src/access/session-vocabulary.test.ts`
+- A vocabulary answer is kept on the context that asked and cleared when a secured write through it succeeds: `packages/core/src/access/session-vocabulary-lifetime.test.ts`
+- A transaction that commits with at least one successful secured write clears its opener's vocabulary memo before `afterTransaction` hooks run: `packages/core/src/access/session-vocabulary-lifetime.test.ts`
+- The process-lifetime context (`rawOpensaasContext`) keeps no vocabulary memo and answers every ask afresh: `packages/core/src/access/session-vocabulary-lifetime.test.ts`, `packages/cli/src/generator/context.test.ts`
+- Field configs cannot be serialised for a client without the vocabulary: `packages/ui/tests/lib/serializeFieldConfigs.test.ts`
+- The admin never calls access rules or the field-access evaluator itself: `packages/ui/tests/admin-access-boundary.test.ts`
+- A consumer holding one row resolves its row-dependent write answers through core by id, never by handing in its own copy of the row: `packages/core/src/access/session-vocabulary-for-item.test.ts`, `packages/core/src/access/session-vocabulary-row-parity.test.ts`
+- Framework control flow thrown from a rule propagates; core's recognition and the config's `isFrameworkControlFlow` are OR'ed: `packages/core/src/access/control-flow-injection.test.ts`
+- The generated context injects Next.js's `unstable_rethrow` when the project's `package.json` declares `next`, importing `next/navigation` lazily: `packages/cli/src/generator/context.test.ts`

@@ -19,3 +19,11 @@ Before the read, each such token becomes offset instants for that day in the zon
 ## What stays UTC
 
 A plain day typed into a URL, or a preset opened before the cookie exists, is the UTC day, and its chip says "(UTC)". Reading URL days in the viewer's zone would make a shared link name different rows for different people, which a URL should not do; a preset already resolves per viewer (its `search` sees their session), so its days can too.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- A preset's plain day on a timestamp field is resolved in the viewer's time zone from the `opensaas-tz` cookie: `packages/ui/tests/components/ListViewPresetTimeZone.test.tsx`
+- An invalid time zone in the `opensaas-tz` cookie is ignored: `packages/ui/tests/components/ListViewPresetTimeZone.test.tsx`
+- A plain day typed in a URL, or a preset opened before the cookie exists, is the UTC day: `packages/ui/tests/components/ListViewPresetTimeZone.test.tsx`

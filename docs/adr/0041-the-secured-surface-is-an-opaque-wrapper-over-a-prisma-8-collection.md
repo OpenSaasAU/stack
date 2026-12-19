@@ -57,3 +57,13 @@ The read subset above lists `where` and `orderBy` without saying what they accep
 ## Amendment — opacity extends to tests (ADR-0057)
 
 [ADR-0057](0057-engine-tests-run-against-an-in-process-postgres-through-the-clients-construction-options.md) confirms that the wrapper hands nothing to tests that it withholds from callers: no composed-Collection accessor, no `CollectionState` getter, no tripwire-skip flag. A test observes the engine's work through the ORM client's own construction options — a recording `beforeCompile` beside the engine's stamp, a real database behind it — handed to `getContext` at the injection point this record leaves unchanged. The `@internal` `state` field the spike found on a `Collection` is exactly the second way in that the subset principle above exists to refuse.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- `context.db.<List>` never hands out a Prisma `Collection`; a method appears only if the engine knows how to scope it: `packages/core/src/secured/read.test.ts`
+- The secured surface carries no `groupBy`, `upsert`, `*All` or `*AndCount` method: `packages/cli/src/generator/types-read-terminals.test.ts`
+- A terminal's result matches the caller's `.select()` exactly: whatever the engine widened for is stripped before return: `packages/cli/src/generator/types-read-select-narrowing.test.ts`
+- Denial returns the empty value of the terminal's type: `[]` from `all`, `null` from `first`, `create`, `update` and `delete`, `0` from a count: `packages/core/src/context/write-pipeline.test.ts`, `packages/core/src/secured/aggregate.test.ts`
+- `context.db` keys lists by their PascalCase config name: `packages/core/src/secured/read.test.ts`

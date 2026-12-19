@@ -29,3 +29,11 @@ Detection is intentionally black-box rather than static analysis of the rule's s
 - **Scoped to the current list only.** The predicate walk checks whether a relationship field on _this_ list may be named at all (its own `read` access), but does not recurse into a related list's fields nested inside a relation filter (`{ author: { is: { email: ... } } }`) — that is #916's separate change. A field on a related list is unaffected by this record.
 - **`sudo` is unaffected**, matching every other access seam — `checkFieldAccess` (and so `isFieldReadableForPredicate`) short-circuits to allow before a sudo context ever calls a field rule.
 - **Denial is an error, not a narrowed or empty result** — a caller can never mistake "you may not ask that" for "nothing matched", which is the property that closes the probing oracle: the `count()` for a matching and a non-matching prefix now throws identically instead of differing.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- A `where` or `orderBy` naming a field the session cannot read is refused with an error before the query runs: `packages/core/src/secured/read.test.ts`, `packages/core/src/secured/can-order-by.test.ts`
+- At predicate time a `read` rule that touches `item` counts as denied, while `InvalidFieldAccessResultError` still propagates: `packages/core/src/access/field-access.test.ts`
+- The admin's filter specs and `?sort=` exclude fields the session cannot read: `packages/ui/tests/components/ListView.test.tsx`, `packages/core/src/filter/filter.test.ts`

@@ -25,3 +25,9 @@ The overloaded signal was the root cause. `buildIncludeWithAccessControl` return
 - ~~The write path has the same shape of fail-open — `processNestedOperations` returns caller data unprocessed past its cap, and the Write Pipeline persists it — tracked separately rather than folded in here, so a verified read-path security fix is not held up by an unverified write-path change.~~
 
   **Correction (#835).** This was wrong, and it is left struck through rather than deleted because it is why the write path was excluded from scope above. Reproduction showed the write path does **not** fail open: `processNestedOperations` never passes `depth` on either of its recursive calls (nor does the Write Pipeline), so its `depth >= MAX_DEPTH` branch is unreachable dead code and nested writes are access-checked at every depth. The guard being dead is precisely why no hole exists — making it live, in its current unprocessed-passthrough form, would create one. The real write-side defect is narrower: `enumerateInvolvedLists` _does_ increment depth, so lists reachable only past its cap are never enumerated and their transaction-boundary hooks never fire. Tracked in #835; the read-path decisions recorded here are unaffected.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- Field Visibility has no depth cap: everything a read fetched is field-filtered: `packages/core/src/secured/field-visibility.test.ts`

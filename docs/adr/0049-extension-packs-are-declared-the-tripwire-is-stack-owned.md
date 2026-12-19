@@ -55,3 +55,13 @@ The generator is not the only thing that constructs a runtime client: [ADR-0057]
 ## Amendment — Prisma runs `CREATE EXTENSION`; the contract space is the fourth emission (ADR-0065)
 
 [#1070](https://github.com/OpenSaasAU/stack/issues/1070) measured the consequence above false on both counts at `prisma@8.0.0-rc.12`: an extension pack is a contract space whose pack-shipped migration plans `CREATE EXTENSION IF NOT EXISTS vector` ahead of the app's DDL under `db init`, `db update` and `db migrate` alike, and it installed on PGlite. [ADR-0065](0065-the-extension-contract-space-is-a-generator-emission-and-prisma-runs-create-extension.md) makes `pnpm generate` materialise that space (five committed, dirty-tree-gated files) through `runContractSpaceSeedPhase` from `@prisma/orm-toolchain/cli/control-api`, hands `CREATE EXTENSION` to Prisma on every path, and narrows the deployment's job to provisioning: make pgvector available and let the migrating role create it or pre-create it, which the runner detects and skips. `install-pgvector.ts` is deleted rather than ported. The second re-verification item above — whether `ormConfig` needs `extensions` — closed as _required_, so the map did not shrink; it grew.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- `db.extensions` holds import descriptors, and one declaration drives the contract module, `prisma.config.ts`, the runtime client and the extension space: `packages/cli/src/generator/prisma-config.test.ts`, `packages/cli/tests/contract-equivalence.test.ts`, `packages/cli/src/generator/context.test.ts`, `packages/cli/src/generator/extension-spaces.test.ts`
+- A field whose type needs a pack the config does not declare fails generation, naming the list, the field and the pack: `packages/core/src/validation/extension-packs.test.ts`
+- A plugin contributes a pack through `addExtension`; a duplicate `name` with the same `from` is idempotent and with a different `from` is a generation error: `packages/core/src/config/plugin-engine.test.ts`
+- The generator always installs the tripwire in the runtime client's middleware; it is never a config option: `packages/cli/src/generator/context.test.ts`
+- `db.client.pg` is a lazy pool factory, so loading the config never opens a connection: `packages/cli/tests/bundle-client-construction.test.ts`

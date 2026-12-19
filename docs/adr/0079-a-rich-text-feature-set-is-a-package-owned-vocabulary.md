@@ -19,3 +19,10 @@ Issue #1950: the stored document must contain only what the editor offers. A fie
 - Writes are refused, never normalised: a field schema's parse output is discarded, so validation can only accept or reject.
 - Attribute values are checked separately (link protocol, heading level, pinned link `target`/`rel`). ProseMirror's schema check covers node and mark types only.
 - Enforcement is on writes only. A stored document that predates its field's feature set fails when it is next saved, not when it is read.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- A `richText()` field's feature set is plain data in the package's vocabulary, and a write outside it is refused, never normalised: `packages/tiptap/tests/rich-text-features.test.ts`
+- Rich text attribute values are checked (link protocol, heading level, link `target`/`rel`): `packages/tiptap/tests/rich-text-features.test.ts`

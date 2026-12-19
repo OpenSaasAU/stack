@@ -29,3 +29,10 @@ Concretely:
 - Out of scope: plugin-contributed tables (`oauthApplication`/etc.) still derive via the separate `convertBetterAuthSchema` converter, which this change does not touch or consolidate with (tracked separately — see #991 on the two converters' list-key casing). **Resolved by [ADR-0034](0034-plugin-tables-derive-through-the-same-registry-as-the-base-auth-models.md)**, which absorbs `convertBetterAuthSchema` into `deriveAuthLists`.
 
 See issue #987 for the full triage history, including the FK-translation spike that de-risked this change before it was written.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- Auth lists derive from better-auth's own getAuthTables output, never hand-transcribed; a deliberate divergence is justified in the drift test: `packages/auth/tests/auth-lists-drift.test.ts`
+- Derived auth list keys are PascalCased independently of better-auth's table keys: `packages/auth/tests/auth-lists-drift.test.ts`

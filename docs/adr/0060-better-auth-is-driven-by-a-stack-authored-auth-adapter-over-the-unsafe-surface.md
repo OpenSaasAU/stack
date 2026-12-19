@@ -59,3 +59,14 @@ Read at Prisma `8.0.0-rc.8` (`packages/3-extensions/sql-orm-client/src/{collecti
 - **`CONTEXT.md` gains Auth adapter.** The Unsafe surface entry's "better-auth's own flows run here by design" is unchanged in meaning; ADR-0059 is rewriting that entry concurrently and this record does not touch it.
 - **Re-verification items.** better-auth's adapter contract grew two mandatory methods between 1.4 and 1.7; the conformance suites are what notice the next one. Prisma's `or()` import path and the `Collection`'s operator list were read at `8.0.0-rc.8` and join the map's GA gate.
 - **Numbered 0060 provisionally**, per the map's numbering rule: 0058 was on `main` and 0059 on an open wayfinder branch at write-up time.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- better-auth runs through the stack-authored Auth adapter over the Unsafe surface, never a second client or better-auth's own adapter: `packages/auth/tests/adapter-tripwire.test.ts`
+- The Auth adapter follows better-auth's adapter contract, proven by better-auth's own conformance suites plus the probes they cannot run against a uuid column: `packages/auth/tests/adapter-conformance.test.ts`, `packages/auth/tests/adapter-behaviour.test.ts`
+- The Auth adapter implements `transaction`, so sign-up's user, account and session writes commit or roll back together: `packages/auth/tests/adapter-signup-atomicity.test.ts`
+- `consumeOne` answers a row only when its own delete claimed it: `packages/auth/tests/adapter-behaviour.test.ts`
+- `advanced.database.joins`, `advanced.database.generateId` and `betterAuthOptions.database` are refused by the passthrough guard: `packages/auth/tests/passthrough-keys.test.ts`
+- A plain-Node process creates a user through `createAuth` over the natively loaded generated bundle: `packages/auth/tests/auth-node-anchor.test.ts`

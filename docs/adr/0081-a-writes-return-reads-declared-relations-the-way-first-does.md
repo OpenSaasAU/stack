@@ -36,3 +36,10 @@ The count understates it. The read fetches every child the session can see, on e
 | 1,000                  | 4 ms     |
 | 20,000                 | 33 ms    |
 | 100,000                | 150 ms   |
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- On a list whose computed field declares a relation, a write returns the row read through the same plan `first()` uses: `packages/core/src/secured/needs-relation-writes.test.ts`
+- A `delete` on such a list returns the row as `first()` read it at the lock, before any hook ran: `packages/core/src/secured/needs-relation-writes.test.ts`

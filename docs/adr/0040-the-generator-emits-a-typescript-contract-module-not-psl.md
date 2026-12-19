@@ -42,3 +42,11 @@ Prisma calls PSL the preferred mode and says "you give up nothing by staying wit
 ## Amendment — derivation lives in core, rendering in the CLI (ADR-0057)
 
 This record placed emission in the CLI and did not say where the contract is _derived_ from the config. [ADR-0057](0057-engine-tests-run-against-an-in-process-postgres-through-the-clients-construction-options.md) fixes it: core owns `deriveContract(config)`, producing contract data from the field builders' structured type descriptors; the CLI renders that data into the standalone, fully literal Contract module described above. An engine test builds a runtime from the same derivation in-process, and the generator's snapshot test becomes an equivalence — the rendered module and the programmatic derivation must emit identical contract JSON. Nothing about the module's purity changes: it is still literal, and it still imports nothing from the config.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- `pnpm generate` emits a standalone, fully literal TypeScript Contract module that imports nothing from the config, then shells to `prisma contract emit`; no PSL is emitted: `packages/cli/tests/contract-equivalence.test.ts`, `packages/cli/tests/contract-emission.test.ts`
+- A `sort` key on a `db.indexes` field reference fails generation, naming the list and the entry: `packages/core/src/validation/database-config.test.ts`
+- The rendered Contract module and core's `deriveContract(config)` emit identical contract JSON: `packages/cli/tests/contract-equivalence.test.ts`

@@ -35,3 +35,9 @@ The bypass is also not the live defect. `context.prisma` has four consumers: cor
 ## Amendment — the tripwire reads an ambient origin; the ALS rejection above is unaffected (ADR-0059)
 
 The stamp this record relies on is, since [ADR-0059](0059-the-engine-stamp-is-an-ambient-origin-the-executing-surface-enters.md), an `AsyncLocalStorage` origin the executing surface enters around exactly the execution it performs — the only mechanism that reaches every statement Prisma 8 issues for one logical call. That is not the ALS option rejected above. The rejection concerned carrying a **session** set by a **caller**, where a query value that outlived its scope ran unscoped; here the executor enters the store around its own execution, no application idiom touches it, and a value that escaped a scope would be refused, not run. Session scoping stays a rebind; ADR-0012 stays untouched; "the tripwire carries no policy and no session" is unchanged.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- Access enforcement runs in `context.db`'s terminals; the ORM's `beforeCompile` is used only as a tripwire that refuses a query neither surface declared: `packages/core/src/origin.test.ts`

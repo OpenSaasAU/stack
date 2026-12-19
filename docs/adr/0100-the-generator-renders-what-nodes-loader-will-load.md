@@ -13,25 +13,25 @@ These were comments in `packages/cli/src/generator`, `packages/cli/src/mcp` and 
 ## The Contract module
 
 - `literal()` omits an `undefined` object member, as `JSON.stringify` does, but refuses `undefined`, a function or a symbol as an array element or argument, because dropping it would shift the positions after it.
-- Model bindings are prefixed `model_` and enums sit in an `...Enum` namespace. Config names have no casing or reserved-word rules, so an unprefixed name could shadow the builder callback's `field`, `model`, `rel` or `type` parameter, or the `models` record. The prefixes are injective.
+- Binding prefixes: config names have no casing or reserved-word rules, so an unprefixed name could shadow the builder callback's `field`, `model`, `rel` or `type` parameter, or the `models` record. The prefixes are injective.
 - Every relation target is reached through a `models` record, because `rel.belongsTo` reads its target eagerly and a const declared later, or the model itself, cannot satisfy it.
 - Both `.attributes()` and `.sql()` are always emitted, so the rendered module and `buildPrismaContract` reach the builder the same way.
 - A timestamp precision is spread onto the descriptor as `typeParams.precision`, because Prisma rc.8's `timestamp` and `timestamptz` descriptors are constants with no precision parameter.
 
 ## Extension packs
 
-- Pack subpaths are resolved under Node's import conditions (`node`, `import`, `default`), the way the generated `prisma.config.ts` and Contract module import them. `require` conditions would refuse a correct ESM-only pack and pick the CJS half of a dual publish.
-- Overlapping `exports` patterns are ranked by Node's `PATTERN_KEY_COMPARE` (base length, then key length), not by prefix alone, which could pick a file the loader does not load.
+- Import conditions (`node`, `import`, `default`) are how the generated `prisma.config.ts` and Contract module import pack subpaths. `require` conditions would refuse a correct ESM-only pack and pick the CJS half of a dual publish.
+- Ranking overlapping `exports` patterns by prefix alone could pick a file the loader does not load.
 - A pattern's `*` must match at least one character, as in Node: `./control*` does not match `./control`.
 - An existing directory is not a resolution. ESM has no directory index, and importing a directory throws `ERR_UNSUPPORTED_DIR_IMPORT`.
 - The resolved `/control` URL is the one the seeder then imports, so the subpath check and the load cannot disagree.
 - Only the control descriptor's `id` is checked. The seed phase validates the rest and names the pack by id, but it cannot report a missing descriptor, which has no id to name.
 - `verifyExtensionSubpaths` is pure resolution. It runs before the Contract module and `prisma.config.ts` are written, so it neither executes the pack nor writes anything a later refusal would leave behind.
-- The resolver is tested differentially against a real `import` from an identical project, so Node's loader is the oracle rather than a second copy of the rule.
+- Node's loader is the resolver's test oracle rather than a second copy of the rule.
 - The per-extension descriptor type is projected out of the seed-phase inputs type, the only one the Prisma toolchain exports.
-- Orphaned contract-space directories are refused, never removed. Removal is left to the user, per the toolchain's `orphanSpaceDir` remediation.
+- Orphaned contract-space directories: removal is left to the user, per the toolchain's `orphanSpaceDir` remediation.
 - The marker table name `prisma_contract.marker` is hardcoded, because `@prisma/orm-target-postgres` does not export it.
-- Seeding is byte-identical on a second run. Otherwise CI's dirty-tree check fails on every unrelated PR.
+- Byte-identical seeding: otherwise CI's dirty-tree check fails on every unrelated PR.
 
 ## types.ts
 
@@ -65,3 +65,12 @@ These were comments in `packages/cli/src/generator`, `packages/cli/src/mcp` and 
 - The emitted `prisma.config.ts` is evaluated, not only read, with CI connection variables removed. A `.env` that never loads or an unguarded `loadEnvFile` breaks every Prisma command, and only evaluation shows it.
 - The emitted-surface and auto-timestamp suites import core by relative path into `core/src`, because `@opensaas/stack-core` resolves to `dist` and they must run against the tree under test.
 - Prisma CLI runs are async. `spawnSync` blocks the event loop the Dev database socket is served on, which deadlocks the first db update (ADR-0063).
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- Contract module bindings are prefixed `model_` and enums sit in an `...Enum` namespace: `packages/cli/tests/contract-equivalence.test.ts`
+- Pack subpaths resolve under Node's import conditions and `PATTERN_KEY_COMPARE`, tested against a real `import`: `packages/cli/src/generator/extension-spaces.test.ts`
+- Orphaned contract-space directories are refused, never removed: `packages/cli/src/generator/extension-spaces.test.ts`
+- Seeding an extension space is byte-identical on a second run: `packages/cli/src/generator/extension-spaces.test.ts`

@@ -47,3 +47,9 @@ Scaffolded apps default to SQLite with `prisma db push` for a zero-setup local l
 ### Why this is worth recording
 
 A future reader will otherwise wonder why there are two database workflows, why `prisma.config.ts` points at a _direct_ URL while the application connects via a _pooled_ one, and why production deployment isn't gated in CI. Each is a deliberate trade-off (zero-setup local dev vs safe versioned production schema changes; serverless connection-pooling constraints; CI cost vs signal), and reversing any of them touches templates, generated config, and docs together.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- PostgreSQL is the only provider: `db.provider` accepts `'postgresql'` and nothing else: `packages/core/src/validation/database-config.test.ts`

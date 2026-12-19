@@ -84,3 +84,10 @@ A rule pays for one `Proxy` and one handler object per evaluation, built only wh
 A read where a rule runs is about 10% slower. A read where none does costs nothing measurable, and that depends on `checkRowRead` staying synchronous when there is no rule to run: it is called for every field on every row, and as an `async` function it added about 10% to a sudo read on its own.
 
 In isolation, a scalar rule goes from 0.002 µs to 0.03 µs per evaluation, and a rule walking 5 related rows from 0.03 µs to 0.9 µs. A rule walking 1,000 related rows goes from 5 µs to 145 µs, because each row it touches is guarded in turn, so the cost follows what the rule reads rather than what the read fetched.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- A read rule is handed a guarded item: reaching for a withheld relation key, or writing through the row, denies that rule whatever it returns: `packages/core/src/secured/rule-evidence.test.ts`, `packages/core/src/access/rule-item.test.ts`
+- A `TypeError` a rule raises after a trip becomes a denial, even when the rule catches it: `packages/core/src/access/rule-item.test.ts`

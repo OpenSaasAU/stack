@@ -42,3 +42,10 @@ This record does not mandate whether the future contract module emits an unrefer
 - CONTEXT.md's **Access Filter** entry is amended so its denial rule visibly covers a key the list config never declared, not only a caller include the phase could not scope for depth reasons. It previously read as though the undeclared-key case was already handled, which is how the gap survived review across four separate issues.
 - This changes no runtime behaviour and fixes none of the four instances — each is fixed under its own issue, against this rule.
 - No package under `packages/` is modified, so no changeset accompanies this record.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- No key reaches the ORM that the Access Filter has not scoped, and none that key validation has not resolved against the list config: `packages/core/src/access/field-access.test.ts`
+- A key nested in an `include` entry's `where`/`orderBy`, or a synthetic back-relation key, is validated and scoped like a root key: `packages/core/src/secured/include.test.ts`

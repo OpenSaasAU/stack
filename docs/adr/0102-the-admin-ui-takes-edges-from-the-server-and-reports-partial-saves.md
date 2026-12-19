@@ -7,8 +7,8 @@ These were comments in `packages/ui/src` and `packages/ui/tests` until ADR-0088.
 ## Edges
 
 - Create-and-link sets the back-reference on the server from `field` and `parentId`. The client payload is never trusted for it, and the related list's create access and hooks govern the write.
-- An unlink carries the parent the form believes the row links to, so the server refuses it, rather than silently reverting, when a concurrent write has re-pointed the row (#1358).
-- A link click is guarded by a ref, not by `pending` state, because state does not settle before the next click handler runs. A double click would otherwise create the edge twice on a junction without a unique pair index.
+- Unlinks carry the believed parent so a concurrent re-point is refused rather than silently reverted (#1358).
+- Link clicks: `pending` state does not settle before the next click handler runs. A double click would otherwise create the edge twice on a junction without a unique pair index.
 - A to-many is counted only where a column shows the count. Naming a relation in the read suppresses the engine's declared-dependency widening for it, and masks the reduced relation to `[]` for the rules and computed fields that read it.
 - `ListTable` receives raw relationship values, not `ListView`'s access-scoped counts, so its synthesised field config omits `many` and `RelationshipCell` renders values rather than a count (#748).
 - The details card form holds only scalar, to-one and picker fields, so Save stays one update with one hook pass. Relationship tables are never part of the form payload (#734).
@@ -17,9 +17,8 @@ These were comments in `packages/ui/src` and `packages/ui/tests` until ADR-0088.
 
 ## Saving an item
 
-- Edge writes go first, and a denial stops the submit, because `onSubmit` navigates away on success and a revert has to happen while the form is still shown.
-- Edge writes go to another list and are not rolled back, so any failure after they land reports the save as partial.
-- The baseline for edge diffs advances to what the writes persisted, so a retry after a partial denial resends only the outstanding edges.
+- Edge writes first: `onSubmit` navigates away on success, and a revert has to happen while the form is still shown. Edge writes go to another list and are not rolled back, which is why a later failure is partial.
+- The advancing edge-diff baseline means a retry after a partial denial resends only the outstanding edges.
 - A to-many selection that reaches the transform (a standalone form serialising its own configs) throws `UnwritableRelationshipError` instead of being dropped from a payload that would then report success.
 - Numeric ids a custom control hands back for an `int autoincrement` list are stringified at the id boundary. Dropping them would diff as a deselect and clear a foreign key.
 - `handleFieldChange` ignores read-only and virtual fields, so a third-party control that ignores `mode='read'` cannot show a value the submit then discards.
@@ -32,8 +31,8 @@ These were comments in `packages/ui/src` and `packages/ui/tests` until ADR-0088.
 
 - `decimal()` values arrive as numeric strings from Prisma 8's `pg/numeric@1` codec, never as a `decimal.js` `Decimal`, so cells render them unchanged (see the amendment to ADR-0029).
 - `TextCell`, the fallback for unregistered field types, shows a placeholder for plain objects and arrays instead of `[object Object]`, but renders class instances with their own `toString` (`Decimal`, `Date`) as they are.
-- `calendarDay` conversions use local date components, never an ISO parse or `toISOString`, because `new Date('YYYY-MM-DD')` is UTC midnight and shows the previous day west of Greenwich.
-- A required text field keeps `''` on clear, because `text()` validation answers `''` with "is required" while `null` only gets "must be text".
+- `calendarDay` conversions: `new Date('YYYY-MM-DD')` is UTC midnight and shows the previous day west of Greenwich.
+- Required text on clear: `text()` validation answers `''` with "is required" while `null` only gets "must be text".
 - `isRelatedRowShape` takes `object`, so deleting the caller's `value === null` check becomes a type error that a cast would hide.
 - Control ids combine `useId` with the field name, because a create drawer can sit over a form holding a field of the same name.
 - A pending upload is recognised by duck typing, not `instanceof File`, so the check works during SSR.
@@ -52,7 +51,7 @@ These were comments in `packages/ui/src` and `packages/ui/tests` until ADR-0088.
 - After a bulk delete, `router.refresh()` runs before page 1 is pushed, so Next's client Router Cache does not serve a stale page 1.
 - Sign-out reloads with `window.location.reload()`. `router.push` would let Next's client cache show the signed-in admin on Back, and a hard-coded path would skip `basePath`.
 - The user menu reloads on a persisted `pageshow`, because a page frozen in the back-forward cache still shows the user after they sign out.
-- Bulk selection is keyed on the active search filter: a filter change clears it, while paging and sorting keep it (#733).
+- Bulk selection is keyed on the active search filter (#733).
 - On an avatar-enabled list only a per-field `ui.cell` replaces the avatar label cell. A `ui.fieldType` hint does not, matching how `ui.cell` outranks `ui.fieldType` in the cell chain.
 - `useRowSelection` notifies same-document subscribers through an in-module listener map, because the `storage` event does not fire for writes from the same document.
 - `useBulkStatus` defers its unmount cleanup a tick, so a remount in the same commit can take the stored entry before it is removed.
@@ -69,3 +68,15 @@ These were comments in `packages/ui/src` and `packages/ui/tests` until ADR-0088.
 - `React.Children.toArray` clones elements to assign keys, which breaks `toBe` identity, so the navigation slot test walks the raw children arrays.
 - `prepareItemForm` tests mock `getRelationshipOptions` at its function boundary, since core pins it against its `QueryRunnerContext` seam, rather than hand-faking `AccessContext` (#1373).
 - `COLOR_TOKENS` is a hand-written list, not derived from a preset, so a preset dropping a token or the stylesheet gaining one fails a test instead of falling through to another preset.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- An unlink carries the parent the form believes, and the server refuses it when a concurrent write re-pointed the row: `packages/ui/tests/components/ItemFormEdgeWrites.test.tsx`
+- A link click is guarded by a ref, not `pending` state: `packages/ui/tests/components/RelationshipLinkControl.test.tsx`
+- Edge writes go first and a denial stops the submit; a later failure reports the save as partial: `packages/ui/tests/lib/useItemForm.test.ts`
+- The edge-diff baseline advances to what the writes persisted: `packages/ui/tests/lib/useItemForm.test.ts`
+- `calendarDay` conversions in the admin use local date components, never an ISO parse: `packages/ui/tests/components/CalendarDayField.test.tsx`
+- A required text field keeps `''` on clear: `packages/ui/tests/components/ClearToNull.test.tsx`
+- Bulk selection clears on a filter change and survives paging and sorting: `packages/ui/tests/components/RowSelection.test.tsx`, `packages/ui/tests/components/ListViewTableControls.test.tsx`

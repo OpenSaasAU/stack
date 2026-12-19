@@ -18,3 +18,12 @@ A future reader will look at the generator and wonder why it deliberately omits 
 ## Amendment (issue #1639)
 
 Declaring `createdAt`/`updatedAt` does not opt a list in to auto-timestamps. A declared pair is an ordinary field the application maintains: its access rules, hooks, validation and `defaultValue` apply and caller writes persist. Only `db.timestamps` produces the auto pair, and only those auto columns are system-managed. `id` and an auto-pair timestamp named in a `create`/`update` payload throw a `ValidationError`, sudo included; explicit ids go through `context.unsafe`.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- `text()`, `integer()` and `json()` emit their `defaultValue` as the column default: `packages/core/src/fields/contract-descriptors.test.ts`
+- A list's own declared `createdAt`/`updatedAt` are ordinary fields: writable, and subject to their field access: `packages/core/src/access/field-access.test.ts`, `packages/core/src/context/system-fields.test.ts`
+- `id` or an auto-pair timestamp in a `create`/`update` payload throws `ValidationError`, sudo included: `packages/core/src/context/system-fields.test.ts`, `packages/core/src/access/access-control.test.ts`
+- `select()` with a `defaultValue` is `NOT NULL` unless `db.isNullable: true`, and `db.enumName` names its native enum: `packages/core/src/fields/contract-descriptors.test.ts`

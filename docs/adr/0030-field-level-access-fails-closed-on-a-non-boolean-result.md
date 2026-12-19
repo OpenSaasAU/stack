@@ -18,3 +18,10 @@ This was not a fresh design call so much as enforcing one already on record. ADR
 - **The evaluator throws, it does not return `false`, when a non-boolean reaches it.** `InvalidFieldAccessResultError` is a sibling of `AccessScopeDepthExceededError` and `ResolveOutputCycleError` (ADR-0022, ADR-0023): a loud engine failure distinct from `ValidationError`, because this is not bad user input, it is a rule that cannot be interpreted as an access decision at all. Callers that already distinguish thrown errors from `false` (`filterWritableFields`'s #568 throw, the write pipeline, `nested-operations.ts`'s connect gate) need no further change; the admin UI's `isFieldPotentiallyWritable` already treats any throw from `checkFieldAccess` as "cannot decide statically, keep the affordance" and defers to the secured commit, which now throws for real instead of silently widening access.
 - **`sudo` is unaffected.** `checkFieldAccess` still short-circuits to `true` before a sudo context ever calls the field rule, so a sudo-invoked filter-returning rule never reaches the throw.
 - **`matchesFilter` is deleted, not wired up.** It was dead code with a real security cost — an evaluator sitting next to a fail-open default it was clearly meant to close and didn't — so once the type stops admitting filters at all, keeping it around as unreachable code would only replace one form of a "reads as coverage that does not exist" with another.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- A field access rule returning anything but a strict boolean throws `InvalidFieldAccessResultError`; `FieldAccessControl` returns `boolean` only: `packages/core/src/access/field-access.test.ts`
+- A sudo context short-circuits field access before any field rule is called: `packages/core/src/access/field-access.test.ts`

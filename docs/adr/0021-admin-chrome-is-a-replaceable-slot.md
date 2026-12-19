@@ -17,3 +17,11 @@
 - `navigation` and `navItems` cannot merge — the slot is a prebuilt node — so the slot wins and `navItems` is ignored with a development-only warning. Both props absent reproduces today's rendering exactly.
 - Host-owned chrome resolves its own access-scoped counts; `AdminUI` skips `resolveNavCounts` when the slot is supplied, so the queries aren't paid twice.
 - The `navCount` precedent (per-list opt-in in list config) still stands for the admin's _own_ lists. That is list configuration; host links are not.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- `AdminUI`'s `navigation` node replaces the built-in sidebar; given with `navItems`, the slot wins and `navItems` is ignored with a development warning: `packages/ui/tests/components/AdminUINavigationSlot.test.tsx`
+- `AdminUI` skips `resolveNavCounts` when the `navigation` slot is supplied: `packages/ui/tests/components/AdminUINavigationSlot.test.tsx`
+- `@opensaas/stack-core` never imports React: `core-no-react` (pattern)

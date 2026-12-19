@@ -42,3 +42,13 @@ The vocabulary is data because three producers already speak data and one of the
 ## Amendment: `every` under an Access Filter (#1123)
 
 `every` is the exception to ANDing the related list's access into the `EXISTS`. It lowers as "no visible row fails the predicate": ANDing the access filter into the `every` body would drop a parent because of a child row the caller cannot see. Denied still means the empty set, so `every` over a denied list is true.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- `where` and `orderBy` take a closed Where vocabulary, and lowering is total or throws a `ValidationError`, sudo included: `packages/core/src/secured/read.test.ts`
+- `contains` escapes `%`, `_` and `\` in the value: `packages/core/src/where/like.test.ts`
+- A relation predicate ANDs the related list's `query` access inside the `EXISTS`; a denied relation is the empty set, and `every` checks only visible rows: `packages/core/src/secured/read.test.ts`
+- Sorting by a to-many count is unavailable; a `?sort=` naming a to-many is ignored: `packages/ui/tests/components/ListView.test.tsx`
+- `packages/core/src/filter/` imports nothing from the ORM: `filter-no-orm` (pattern)

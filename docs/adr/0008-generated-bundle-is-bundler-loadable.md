@@ -15,3 +15,10 @@ The generator emits the **Generated bundle** (`.opensaas/context.ts` plus the `p
 ## Why this is worth recording
 
 A future reader will see explicit extensions and a "statically import the bundle" deploy recipe and wonder why — especially since the repo previously forced the bundle out of every compile graph with a `webpackIgnore`d dynamic `import()`, precisely to dodge an un-type-checkable artifact. The answer is that the artifact now type-checks and is meant to be bundled by the host. Reversing this — returning to a runtime dynamic import, or shipping a separate compiled bundle by default — would either reintroduce the missing-file-tracing deploy failure or eagerly drag the whole app dependency surface into every route, so the trade-off is worth pinning down.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- The generated bundle's relative imports carry explicit `.ts` extensions: `packages/cli/src/generator/context.test.ts`
+- A consuming project sets `allowImportingTsExtensions`, and the scaffolder templates set it by default: `packages/create-opensaas-app/tests/template-tsconfig.test.ts`

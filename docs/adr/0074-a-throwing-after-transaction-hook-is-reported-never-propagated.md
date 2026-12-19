@@ -15,3 +15,9 @@ ADR-0028 accepted that a deferred hook throwing after a commit rejects the call 
 - The rule is the same at a top-level write, a joined write's deferred bracket and `context.transaction()`'s settle.
 - `AfterTransactionError` is removed. `beforeTransaction` errors still abort and reject.
 - Hook authors no longer need a blanket `try/catch` to protect the caller, though one remains good practice for local handling.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- A throwing `afterTransaction` hook never changes the write's result; its error goes to `onAfterTransactionError` (default `console.error`), and every hook still runs: `packages/core/src/context/transaction-boundary.test.ts`

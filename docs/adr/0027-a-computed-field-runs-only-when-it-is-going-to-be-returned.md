@@ -46,3 +46,10 @@ This closes the other half of the accidental coupling named above. That paragrap
 The no-computed-output rule is unchanged and subsumed: a resolved value was never in a dependency set.
 
 The selective-computation rule itself is untouched, and becomes the input to the emitted set — the engine widens for the union of the sets belonging to the fields it is about to compute, which is the fields that will be returned.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- A field with a `resolveOutput` hook is computed only when it is going to be returned, and its `needs` are fetched on the same condition: `packages/core/src/secured/field-visibility-catalogue.test.ts`
+- A `resolveOutput` hook never sees another computed field's output: `packages/core/src/validation/needs-closure.test.ts`

@@ -60,3 +60,11 @@ What each side can do:
 - Inserting a child and then taking `.forUpdate()` on its parent has the same deadlock this record fixed for root updates, and stays. Take the lock before the insert, which is the order the capacity gate already uses. Whether `.forUpdate()` should weaken is a separate question.
 - The #2157 shape itself still deadlocks when the racers change a unique column, since each `UPDATE` escalates against the other's `FOR KEY SHARE`.
 - A `first()` in a hook followed by an `update` computed from it is an application-level lost update: the read is not under the lock. `item` in `resolveInput` is read under it.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- A root `update` locks its target `FOR NO KEY UPDATE` and a root `delete` `FOR UPDATE` before any hook runs, then re-resolves it under the lock: `packages/core/src/secured/lock.test.ts`, `packages/core/src/context/root-write-target-lock.test.ts`, `packages/core/src/context/root-write-row-lock.test.ts`
+- A root write whose target moved out of scope or vanished before the lock resolves to `null` and runs no hook: `packages/core/src/context/root-write-target-lock.test.ts`
+- A deadlock victim reaches the caller as `SerializationFailure`: `packages/core/src/lib/database-errors.test.ts`

@@ -23,3 +23,10 @@ The case a consumer cannot fix for themselves is a range we declare that rules o
 - An advisory with no patched version is reported as a warning, not a failure, because no range bump can fix it.
 - An unavailable audit still blocks: the range check needs the advisory data.
 - Lockfile hygiene moves to Dependabot and ordinary issues rather than the release.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- `pnpm release` blocks only when a published manifest declares a range that excludes every patched version of an advisory: `scripts/check-published-ranges.test.mjs`
+- An unavailable advisory audit blocks the release: `scripts/security-audit.test.mjs`

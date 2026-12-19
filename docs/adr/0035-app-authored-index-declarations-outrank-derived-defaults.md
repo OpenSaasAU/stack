@@ -30,3 +30,10 @@ In both cases the app knows something the stack cannot: what the live database a
 - **The application can now emit a schema better-auth would not.** Suppressing a derived `unique` in favour of a non-unique entry is expressible, and would break better-auth's own assumptions. This is accepted: the seam exists for apps adopting a live database, and an app that lies about its live database gets the schema it described. The failure surfaces at `prisma db update --dry-run` against the real table, which is where it belongs.
 - **The rule is scoped to derived lists.** For lists the application declares itself, the existing collision error stands unchanged — there is no derived declaration to yield, so both entries are the author's and the error is still the right call.
 - **Plugin-derived tables are not covered.** They carry no app-facing config surface to declare indexes through (ADR-0034); extending this seam to them is separate work.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- On a derived auth list, an application `db.indexes` entry covering a derived index's column suppresses that derived `isIndexed` for that column only: `packages/auth/tests/generated-fk-shape.test.ts`
+- On a list the application declares, a `db.indexes` entry duplicating a field-level `isIndexed` column is a generate-time error: `packages/core/src/contract/derive.test.ts`

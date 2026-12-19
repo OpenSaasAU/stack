@@ -26,3 +26,9 @@ The scaffolder copies its templates from `examples/starter` and `examples/starte
 - A stale `prisma.config.ts` is a CI failure on a converted example, not a discovery in a pull request that happened to run `generate`.
 - The dev loop dirties `migrations/` on a contributor's first reconcile of an example whose config changed; that diff is the change, and it is committed with the config.
 - `packages/create-opensaas-app/src/copy-templates.ts` names the stripped paths; the scaffold first-run guard and the nightly cold-clone job both prove a scaffolded project reaches a Generated bundle and a database without them.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- The scaffolder strips `prisma.config.ts`, `prisma/contract.*` and `migrations/` from its templates: `packages/create-opensaas-app/tests/templates.test.ts`

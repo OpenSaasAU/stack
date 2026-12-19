@@ -24,3 +24,11 @@ The gate ran over `resolvedData`, after `resolveInput`. A field write-denied to 
 ## Amendment (#2299): a clear the session cannot see is a no-op
 
 A caller-supplied `null` on an owning foreign key (`<field>: null` or `<field>Id: null`) is dropped from the write when the stored target fails the session's `query` access on the related list. The rest of the write proceeds and returns as usual, so a hidden edge is indistinguishable from one already null; refusing would tell the session the edge exists. The check costs one reachability query per cleared edge and reuses the one `connect` runs. Hook-introduced clears stay trusted and `sudo()` is unaffected.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- Field write access is checked over the keys the caller supplied, and keys a `resolveInput` hook introduced are trusted: `packages/core/src/access/field-access.test.ts`
+- Relationship reachability runs over caller-supplied edges only; a hook-introduced edge is lowered to the foreign key with no reachability query: `packages/core/src/context/hook-edge-reachability.test.ts`
+- A caller's `null` on an owning foreign key whose stored target it cannot query is dropped and the write proceeds: `packages/core/src/context/hidden-edge-clear.test.ts`

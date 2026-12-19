@@ -124,3 +124,46 @@ The reason is the same as exposure's: an agent should be able to do what the app
 - A procedure that calls `redirect()` behaves differently by surface: the in-process caller lets it reach the framework, while HTTP and MCP answer `INTERNAL`. A procedure exposed beyond the web should report an outcome with a declared failure and leave the redirect to the server action that called it.
 - The in-process caller's identity is only as good as its `getSession`. One that reads anything but the request's own cookies, or a module that builds a second caller with a different resolver, can act as anyone; the one-module rule for the context factory is a guardrail, not a boundary.
 - The first slice (#2533) ships the builder, the registry and the HTTP host, #2535 the startup refusals for unrepresentable schemas and name collisions, #2534 transactions and declared failures, #2536 the Actor, #2540 the browser client, #2539 the in-process caller, #2537 the MCP write default and #2538 MCP exposure.
+
+## Checked by
+
+From [rule-coverage.md](rule-coverage.md).
+
+- A procedure name colliding with a reserved `list_<list>_<operation>` name, a custom tool or a plugin tool is refused when a host is created: `packages/core/src/procedures/validate.test.ts`, `packages/core/src/mcp/procedure-tools.test.ts`
+- Registry lookup is by own property only: `packages/core/src/procedures/http.test.ts`
+- Each host serves a snapshot of the registry taken when it is created: `packages/core/src/procedures/server.test.ts`, `packages/core/src/mcp/procedure-tools.test.ts`
+- The HTTP host refuses any `Authorization` header and reads a cookie session only from an allowed origin: `packages/core/src/procedures/http.test.ts`
+- Only a host mints an Actor; the context factory strips any other `actor`, and the context's session is a frozen copy: `packages/core/src/access/actor.test.ts`
+- A minted actor is honoured only on a session whose own `userId` matches it: `packages/core/src/access/actor.test.ts`
+- An MCP session provider with no `clientId` is answered 500: `packages/core/src/access/actor.test.ts`
+- An absent actor is never read as human, and there is no system actor: `packages/core/src/access/actor.test.ts`
+- `createServerCaller().call` runs `runProcedure`, the HTTP host's pipeline, and parity tests hold the two hosts to the same answers: `packages/core/src/procedures/server.test.ts`
+- The in-process caller calls its argument-free `getSession` on every call and never caches it: `packages/core/src/procedures/server.test.ts`
+- Only `'web'` exposure is callable in-process; an `'mcp'`-only procedure answers as an unknown name: `packages/core/src/procedures/server.test.ts`
+- Framework control flow is rethrown by the in-process caller and is `INTERNAL` over HTTP and MCP: `packages/core/src/procedures/server.test.ts`
+- Exposure is required and never empty: `packages/core/src/procedures/http.test.ts`
+- A surface answers an unexposed procedure exactly as an unknown name: `packages/core/src/procedures/http.test.ts`
+- Procedure access runs before the input is read and never sees it; only `true` admits: `packages/core/src/procedures/http.test.ts`
+- The context `run` receives is narrowed at runtime: no `sudo`, Unsafe surface or session switching: `packages/core/src/procedures/http.test.ts`
+- Procedure output is parsed by its own schema, and open-ended output schemas are refused when a host is created: `packages/core/src/procedures/validate.test.ts`, `packages/core/src/mcp/procedure-tools.test.ts`
+- A schema that cannot convert to JSON Schema, or uses `z.any()`, `z.unknown()`, `z.json()` or a loose object, is refused when a host is created: `packages/core/src/procedures/validate.test.ts`
+- The reserved failure codes map to HTTP 401, 403, 400, 400, 409, 409 and 500: `packages/core/src/procedures/client.test.ts`
+- Only a client-safe error keeps its message; anything else is `INTERNAL`, logged and redacted: `packages/core/src/mcp/procedure-tools.test.ts`
+- `run` opens no transaction of its own; writes that must succeed together go in `context.transaction`: `packages/core/src/procedures/transactions.test.ts`
+- A failure counts only for the procedure whose helper constructed it: `packages/core/src/procedures/transactions.test.ts`
+- A reserved code cannot be declared, and a declared code is upper-case letters, digits and `_`: `packages/core/src/procedures/procedure.types.test.ts`, `packages/core/src/procedures/transactions.test.ts`
+- A serialization failure is `RETRY`, a unique violation `CONFLICT`, and every other database error `INTERNAL`: `packages/core/src/procedures/http.test.ts`, `packages/core/src/mcp/procedure-tools.test.ts`
+- Output that fails its schema is `INTERNAL` and undoes nothing already committed: `packages/core/src/procedures/http.test.ts`, `packages/core/src/procedures/transactions.test.ts`
+- The procedure browser client imports nothing from the registry, only types and the dependency-free codes module: `procedure-client-no-registry` (pattern)
+- The registry, its schemas and whatever `run` reaches stay out of the browser bundle: the procedure client is a client entry of the client-server graph check: `scripts/check-client-server-graph.mjs`
+- The client returns a transport failure (`unsent`, `network`, `refused`, `malformed`) and never throws: `packages/core/src/procedures/client.test.ts`
+- The client reads status and envelope shape together, so a non-host answer is `malformed`: `packages/core/src/procedures/client.test.ts`
+- The client checks a procedure name against the host's pattern before sending it: `packages/core/src/procedures/client.test.ts`
+- The client never retries and never follows a redirect: `packages/core/src/procedures/client.test.ts`
+- The client sends no `Authorization` header and offers no way to add one: `packages/core/src/procedures/client.test.ts`
+- CORS is off by default; with `cors: true` only origins in `allowedOrigins` get a preflight and `Access-Control-*` headers: `packages/core/src/procedures/http.test.ts`
+- The MCP handler serves each `'mcp'`-exposed procedure as one tool under its own name, and refuses a non-object top-level input: `packages/core/src/mcp/procedure-tools.test.ts`
+- A procedure is listed as an MCP tool only when the token holds its scopes and its access rule returns `true`: `packages/core/src/mcp/procedure-tools.test.ts`
+- An omitted procedure `scopes` requires `mcp.scopes.write`; `[]` requires none: `packages/core/src/mcp/procedure-tools.test.ts`
+- A procedure's MCP tool result is the HTTP result envelope as JSON, with `isError` on failure: `packages/core/src/mcp/procedure-tools.test.ts`
+- Generated MCP write tools are off unless a list enables each one, and a removed app-wide write key is refused: `packages/core/src/mcp/handler.test.ts`
