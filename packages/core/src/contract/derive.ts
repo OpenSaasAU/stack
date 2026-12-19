@@ -744,10 +744,7 @@ function describeContractFields(config: OpenSaasConfig): DescribedFields {
   return described
 }
 
-const memberTables = new WeakMap<
-  ContractData,
-  { config: OpenSaasConfig; table: ListMemberTable }
->()
+const memberTables = new WeakMap<ContractData, { config: OpenSaasConfig; table: ListMemberTable }>()
 
 /** The List member table contract derivation reads its names from, refusing nothing. */
 export function deriveListMemberTable(config: OpenSaasConfig): ListMemberTable {
