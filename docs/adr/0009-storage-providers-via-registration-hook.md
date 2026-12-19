@@ -4,9 +4,9 @@ The storage runtime's `createStorageProvider` is a closed `switch` that construc
 
 ## Decisions
 
-- **A registration hook, not a switch.** `createStorageProvider` consults a registry that maps a provider `type` to its constructor; the host registers the (optional) provider packages it uses, or a custom provider instance/constructor. The runtime no longer hardcodes which providers exist.
-- **Provider packages stay optional dependencies.** `@opensaas/stack-storage` does not depend on `@opensaas/stack-storage-s3` / `-vercel`. Wiring them into the factory directly would force the AWS / Vercel SDKs onto every storage user and bloat every serverless function — the same eager-dependency problem flagged in ADR-0008. The host opts in by registering.
-- **Reads never construct a provider.** The multi-column READ path (`assembleImageMetadata`) stamps only the provider _name_ (a string), so existing assets render with no provider call. The registration gap therefore only ever affected _uploads_ — which is why this corrects, rather than blocks, the "Vercel Blob is first-class" intent of ADR-0006.
+- **A registration hook, not a switch.** Custom providers become possible, and the runtime stops deciding which providers exist.
+- **Provider packages stay optional dependencies.** Wiring them into the factory directly would force the AWS / Vercel SDKs onto every storage user and bloat every serverless function — the same eager-dependency problem flagged in ADR-0008. The host opts in by registering.
+- **Reads never construct a provider.** Existing assets render with no provider call. The registration gap therefore only ever affected _uploads_ — which is why this corrects, rather than blocks, the "Vercel Blob is first-class" intent of ADR-0006.
 
 ## Why this is worth recording
 

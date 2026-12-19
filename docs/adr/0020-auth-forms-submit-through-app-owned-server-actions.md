@@ -26,9 +26,9 @@ in as props, **one prop per concern** (`signInAction`, `signUpAction`,
   the form.
 - **The app (and the `starter-auth` template / CLI generator) owns the action
   implementations** in `lib/actions/auth.ts`, calling `auth.api.*` directly.
-- **`createAuth` auto-adds better-auth's `nextCookies()` plugin as the last plugin**,
-  so a session cookie set during a server-action call is written into Next's
-  `cookies()` without every app remembering the one step that makes sign-in persist.
+- **`createAuth` owns the cookie step**, so a session cookie set during a
+  server-action call persists without every app remembering the one step that
+  makes sign-in persist.
 - **Redirect is asymmetric by design:** email actions return an `AuthActionResult`
   and the client form redirects (`redirectTo` + `onSuccess`/`onError` preserved),
   while social sign-in must navigate away, so its action performs a server-side
@@ -63,10 +63,7 @@ in as props, **one prop per concern** (`signInAction`, `signUpAction`,
 
 better-auth's rate limiter runs only in `auth.handler`, so actions calling `auth.api.*`
 were never throttled (#2152). `@opensaas/stack-auth/server` now exports
-`postAuthEndpoint(auth, { path, body, headers, setCookie })`, which POSTs a constructed
-`Request` to the handler, returns an `AuthActionResult`-shaped value (429 included) and
-passes `Set-Cookie` values to `setCookie` (Next's `cookies().set`). The templates'
-`signInAction`, `signUpAction` and `requestPasswordResetAction` use it. The earlier
+`postAuthEndpoint` for those actions. The earlier
 rejection of shared action logic was about friction; this is a safety reason. Forms
 still submit through server actions with no browser dependency on the REST route.
 Actions that keep calling `auth.api.*` directly are not rate limited.

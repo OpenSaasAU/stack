@@ -10,7 +10,7 @@
 
 ## Amendment: the split is re-axed onto history, not provider (Prisma 8)
 
-- **One provider.** Postgres everywhere — local, CI, production. `db.provider` survives as a config key with `'postgresql'` as its only accepted value, so the seam is still there if Prisma's SQLite target ever ships documented; it is a key that cannot currently be varied.
+- **One provider.** Postgres everywhere — local, CI, production. `db.provider` survives as a config key so the seam is still there if Prisma's SQLite target ever ships documented.
 - **The two loops survive, on a new axis.** Dev **reconciles** (`prisma contract emit` then `prisma db update` — the `db push` successor, which requires no migration history). Production **migrates** (`prisma migration plan` then `prisma db migrate`, graph edges keyed on contract hashes). The rationale is unchanged — fast disposable local iteration vs. safe reviewable production schema change — but it no longer rides on the provider differing between them.
 - **`pnpm db:push` is renamed `pnpm db:update`.** The old name would point developers at a deleted Prisma command. `pnpm generate` keeps its name and absorbs the `prisma contract emit` shell-out (ADR-0040).
 - **Local database: `prisma dev`, with a documented escape.** CLI-owned, PGlite-backed, no Docker and no Postgres install, which is what preserves the cold-clone claim. It **cannot install Postgres extensions**, accepts **one connection at a time**, and is unsupported on Windows for the Composer path — so anything needing an extension, real concurrency, or Windows sets `DATABASE_URL` at any Postgres the stack does not own. That escape is the single documented mechanism serving pgvector RAG, the e2e suite, CI, and Windows alike.
