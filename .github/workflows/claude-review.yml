@@ -139,6 +139,7 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
+          allowed_bots: ${{ vars.RELEASE_APP_SLUG }}
           prompt: |
             Review pull request #${{ env.PR }} in ${{ env.REPO }}. Its base branch is `${{ env.BASE }}` and its head commit is `${{ env.SHA }}`.
 
