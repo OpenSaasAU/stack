@@ -202,6 +202,28 @@ describe('createAuth', () => {
     expect(emailAndPassword.sendResetPassword).toBe(sendResetPassword)
   })
 
+  it('revokes existing sessions on a password reset by default', async () => {
+    const config = await buildBetterAuthConfig(
+      makeAuthConfig({ passwordReset: { enabled: true, tokenExpiration: 3600 } }),
+    )
+
+    expect(config.emailAndPassword?.revokeSessionsOnPasswordReset).toBe(true)
+  })
+
+  it('lets an app keep sessions across a password reset through betterAuthOptions', async () => {
+    const config = await buildBetterAuthConfig(
+      makeAuthConfig({
+        passwordReset: { enabled: true, tokenExpiration: 3600 },
+        betterAuthOptions: {
+          emailAndPassword: { enabled: true, revokeSessionsOnPasswordReset: false },
+        },
+      }),
+    )
+
+    expect(config.emailAndPassword?.revokeSessionsOnPasswordReset).toBe(false)
+    expect(config.emailAndPassword?.enabled).toBe(true)
+  })
+
   it('does not add sendResetPassword when passwordReset is disabled', async () => {
     const config = await buildBetterAuthConfig(
       makeAuthConfig({ passwordReset: { enabled: false, tokenExpiration: 3600 } }),

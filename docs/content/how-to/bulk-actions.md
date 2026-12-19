@@ -87,6 +87,12 @@ Two rules keep custom actions safe:
    Clicking the button sends the `key` and the selected ids back through the
    admin's server action, which looks the handler up by `key` and runs it with a
    freshly-rebuilt secured context.
+3. **The ids are checked before the handler runs.** The server action is a
+   public endpoint, so it refuses anything but an array of strings, and at most
+   `BULK_ACTION_ID_LIMIT` (1,000) of them, with `Access denied` before the
+   handler is called. The same limit applies to bulk delete. Each id is still
+   only a string: whatever the handler does with it outside `context.db` is
+   the handler's to validate.
 
 ## Options
 

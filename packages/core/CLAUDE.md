@@ -222,7 +222,10 @@ Key points:
   NOT converted to a silent `null`, so the caller can write a retry loop; built-in
   retry is not provided — the caller owns it (matching Keystone 6's
   `context.transaction`). Keep the loop narrow: a broadly-catching one re-applies
-  a transaction that already committed.
+  a transaction that already committed. The loop goes around the whole
+  transaction: a caught failed write, or a caught throw from a nested
+  `transaction()`, still rejects the owner with `TransactionRolledBackError`,
+  whose `origin` says which.
 - **Errors raised at `COMMIT` are normalised the same way**, at the transaction
   owner's settle and before the deferred-hook flush, so a deferred constraint
   never escapes as a raw driver error and an `afterTransaction` hook's

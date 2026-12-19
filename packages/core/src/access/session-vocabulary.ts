@@ -17,6 +17,7 @@ import {
 import { resolveListMember, resolveListMembers, unhandledMember } from '../members/list-members.js'
 import { resolveListTimestamps } from '../contract/derive.js'
 import { isRelationshipField } from '../fields/index.js'
+import { isRelationshipLabelReadable } from '../query/relationship-options.js'
 import { columnOrderedKeys } from '../secured/read.js'
 import { readStoredRows, writeTargetAllows } from '../context/write-target.js'
 import type { FilterSpec } from '../filter/types.js'
@@ -269,7 +270,16 @@ function declaredFieldQuestions(
     scope.composable && hasFilterSpec(field) && (await read()) === 'allow'
       ? await decideAdvertisement<FilterSpec | undefined>(
           `${subject} (filter)`,
-          async () => field.getFilterSpec?.(fieldName, listKey, config),
+          async () => {
+            const spec = field.getFilterSpec?.(fieldName, listKey, config)
+            if (spec === undefined || !isRelationshipField(field) || field.many === true) {
+              return spec
+            }
+            const target = field.ref.split('.')[0]
+            return (await isRelationshipLabelReadable(context, config, target))
+              ? spec
+              : { ...spec, toCondition: () => null }
+          },
           undefined,
           vocabularyPolicy,
           controlFlowPredicateOf(context, config),

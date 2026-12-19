@@ -463,6 +463,8 @@ fields: {
 
 The five actions are `'cascade'`, `'restrict'`, `'noAction'`, `'setNull'` and `'setDefault'`, and they are re-emitted verbatim onto the generated foreign key. `'setNull'` writes NULL into the foreign key column, so pairing it with `db: { isNullable: false }` describes a constraint Postgres cannot satisfy.
 
+A database cascade runs no stack code: `onDelete: 'cascade'` deletes the child rows without asking the child list's `delete` access and without running its hooks, so a `file()` or `image()` child with `cleanupOnDelete` leaves its stored files behind. Where a child's delete rule or hooks must hold, delete the children through `context.db` before the parent, inside `context.transaction`.
+
 Constraints spanning more than one field — a unique pair, a composite index — are a list-level concern rather than a field one: see `db.indexes` in the [Config API](/docs/reference/config-api).
 
 ### Virtual Field

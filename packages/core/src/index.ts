@@ -57,13 +57,13 @@ export {
   unavailableUnsafeSurface,
   UnsafeSurfaceUnavailableError,
 } from './unsafe.js'
-export type { TransactionId } from './access/transaction-registry.js'
+export type { TransactionId, TransactionPoisonOrigin } from './access/transaction-registry.js'
 export type { UnsafeCapableClient, UnsafeSurface, UnsafeTransactionScope } from './unsafe.js'
 
 export { checkAccess, checkCreateAccess, mergeFilters } from './access/index.js'
 export { isSudo } from './access/is-sudo.js'
 
-export { getContext } from './context/index.js'
+export { BULK_ACTION_ID_LIMIT, getContext } from './context/index.js'
 export {
   TransactionOrmHandleError,
   TransactionRolledBackError,

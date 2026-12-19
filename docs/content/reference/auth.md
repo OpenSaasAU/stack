@@ -172,6 +172,17 @@ authPlugin({
 })
 ```
 
+A successful reset revokes every session the user already has, so a stolen session cookie stops working once the password changes. To keep existing sessions signed in, opt out through `betterAuthOptions`:
+
+```typescript
+authPlugin({
+  passwordReset: { enabled: true },
+  betterAuthOptions: {
+    emailAndPassword: { enabled: true, revokeSessionsOnPasswordReset: false },
+  },
+})
+```
+
 ### `socialProviders`
 
 Configure OAuth/social authentication providers:

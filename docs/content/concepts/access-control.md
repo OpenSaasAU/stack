@@ -634,7 +634,7 @@ No check inside the stack can close this for a write whose success the caller ob
 
 - **Return a uniform response** where the caller does not need the written row (registration, invitations, password recovery): catch the violation in your endpoint and answer exactly as you would a success, so an existing value is indistinguishable from a new one. This is the mitigation when uniqueness must stay global.
 - **Rate-limit** create and update on endpoints that expose a unique field to untrusted callers.
-- **Avoid `restrict`** on references that cross the access boundary, where the domain allows it. `onDelete` is set on the relationship field as `db: { onDelete: 'setNull' }` (or `'cascade'`).
+- **Avoid `restrict`** on references that cross the access boundary, where the domain allows it. `onDelete` is set on the relationship field as `db: { onDelete: 'setNull' }` (or `'cascade'`). A cascade deletes the children past their own `delete` access and hooks, because the database does it.
 
 ## Access Control Execution Order
 

@@ -221,7 +221,7 @@ export async function runWritePipeline(args: WritePipelineArgs): Promise<Visible
             ops,
           )
           if (ownedRegistry?.isPoisoned) {
-            throw new TransactionRolledBackError({ cause: ownedRegistry.poisonCause })
+            throw ownedRegistry.rolledBackError()
           }
           return written
         })

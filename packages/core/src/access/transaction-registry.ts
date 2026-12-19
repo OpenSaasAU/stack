@@ -1,19 +1,37 @@
 import type { AfterTransactionErrorReport } from '../config/types.js'
 
 /**
+ * What first made a transaction rollback-only: a joined `context.db` write
+ * that failed, or a nested `context.transaction()` callback that threw.
+ */
+export type TransactionPoisonOrigin = 'write' | 'nested-transaction'
+
+const ROLLED_BACK_MESSAGES: Record<TransactionPoisonOrigin, string> = {
+  write:
+    'The transaction was rolled back: a write inside it failed, and a transaction with a failed ' +
+    'write cannot commit even when the failure was caught. See `cause` for the first failure.',
+  'nested-transaction':
+    'The transaction was rolled back: a nested context.transaction() callback threw, and a ' +
+    'transaction whose nested transaction threw cannot commit even when the throw was caught. ' +
+    'See `cause` for what it threw.',
+}
+
+/**
  * Thrown by a transaction owner that cannot commit: a joined `context.db`
- * write threw, or the database aborted the transaction, even though the
- * the failure was caught or a write came back `null`, and the callback resolved. `cause` is the first
- * failure; the owner has already rolled back.
+ * write threw, a nested `context.transaction()` callback threw, or the
+ * database aborted the transaction, even though the failure was caught and
+ * the callback resolved. `cause` is the first failure and `origin` says which
+ * kind it was; the owner has already rolled back. A retry loop goes around
+ * the whole transaction, never around one write inside it.
  */
 export class TransactionRolledBackError extends Error {
-  constructor(options: { cause: unknown }) {
-    super(
-      'The transaction was rolled back: a write inside it failed or returned nothing, ' +
-        'but a transaction with a failed write cannot commit. See `cause` for the first failure.',
-      options,
-    )
+  readonly origin: TransactionPoisonOrigin
+
+  constructor(options: { cause: unknown; origin?: TransactionPoisonOrigin }) {
+    const origin = options.origin ?? 'write'
+    super(ROLLED_BACK_MESSAGES[origin], { cause: options.cause })
     this.name = 'TransactionRolledBackError'
+    this.origin = origin
   }
 }
 
@@ -58,6 +76,7 @@ export class TransactionRegistry {
   private readonly queue: QueuedTransactionFlush[] = []
   private poisoned = false
   private firstFailure: unknown
+  private firstOrigin: TransactionPoisonOrigin = 'write'
   private unsafeReached = false
   private wrote = false
   private drainedWith: TransactionSettleOutcome | undefined
@@ -81,10 +100,11 @@ export class TransactionRegistry {
   }
 
   /** Marks the owner rollback-only. The first failure recorded is the one reported. */
-  poison(failure: unknown): void {
+  poison(failure: unknown, origin: TransactionPoisonOrigin = 'write'): void {
     if (this.poisoned) return
     this.poisoned = true
     this.firstFailure = failure
+    this.firstOrigin = origin
   }
 
   get isPoisoned(): boolean {
@@ -93,6 +113,14 @@ export class TransactionRegistry {
 
   get poisonCause(): unknown {
     return this.firstFailure
+  }
+
+  get poisonOrigin(): TransactionPoisonOrigin {
+    return this.firstOrigin
+  }
+
+  rolledBackError(): TransactionRolledBackError {
+    return new TransactionRolledBackError({ cause: this.firstFailure, origin: this.firstOrigin })
   }
 
   enqueue(flush: QueuedTransactionFlush): void {

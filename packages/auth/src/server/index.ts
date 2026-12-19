@@ -356,6 +356,7 @@ export async function buildBetterAuthOptions<const TPlugins extends readonly Bet
             ? {
                 sendResetPassword: authConfig.emailAndPassword.sendResetPassword,
                 resetPasswordTokenExpiresIn: authConfig.passwordReset.tokenExpiration,
+                revokeSessionsOnPasswordReset: true,
               }
             : {}),
         }

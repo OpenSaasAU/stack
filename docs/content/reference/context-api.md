@@ -421,6 +421,18 @@ async function publish(context: Context, title: string) {
 
 `tx` is a full context — access-checked and hook-firing exactly as the outer one is, but bound to the transaction client. It carries `tx.db`, `tx.unsafe`, `tx.sudo()`, `tx.withSession()`, `tx.session`, plus `tx.advisoryLock(key)`. A nested `transaction()` joins the enclosing one rather than opening a second.
 
+### A caught failure still rolls the transaction back
+
+Catching a failure inside the callback does not save the transaction. Once any of these has thrown, the transaction cannot commit, and `transaction()` rejects with `TransactionRolledBackError` even if the callback caught it and returned normally:
+
+- a `tx.db` write that failed, including one refused before it reached the database, such as a `ValidationError`
+- a secured read that failed
+- a nested `tx.transaction()` callback that threw, even with no write in it
+
+A write that comes back `null` because access denied it does not roll the transaction back, and neither does a throw your own code catches without involving the stack.
+
+The error's `cause` is the first failure. Its `origin` is `'write'` for a failed write or read and `'nested-transaction'` for a nested callback's own throw, and the message says which. A retry loop for `UniqueConstraintViolation` or `SerializationFailure` therefore goes **around the whole transaction**, never around one write inside it.
+
 {% callout type="warning" %}
 The transaction holds **one pooled connection** for the whole callback. Work reached through `tx` runs on it; work reached through the **outer** context inside the callback asks the pool for a second connection — and on a single-connection pool, such as the Dev database's, waits for one that will not come.
 {% /callout %}
