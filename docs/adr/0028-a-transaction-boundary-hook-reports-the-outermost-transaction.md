@@ -37,3 +37,7 @@ _Resolved by issue #1348: the code was fixed to match the rule, not the other wa
 The three shapes are pinned in `packages/core/src/context/transaction-boundary.test.ts`, each proven falsifiable by reverting the corresponding piece of the fix: `a deferred compensator on a joined write runs its own write through the base client` (the `context.transaction()` join), `a deferred compensator on a hook-issued joined write runs through the base client` (a hook's own nested `context.db` write joining a top-level write's transaction), and `a joined write's own tx.sudo() elevation survives into its afterTransaction compensator` (the elevation-preservation case)._
 
 _Amended by [ADR-0050](0050-nested-relation-input-leaves-the-secured-write-surface.md) in enumeration only: with nested relation input gone, walking the input tree for "the lists involved in this write" yields exactly one list. Everything else here is untouched — the deferral queue, the transaction-ownership rule and the unowned-join caveat were stated over transaction ownership generally, never over nesting. `context.transaction()` becomes the primary way to write several lists, so the joined-write path this record fixes goes from an edge case to the main road._
+
+## Checked by
+
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0028 in [rule-coverage.md](rule-coverage.md).

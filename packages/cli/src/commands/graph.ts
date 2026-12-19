@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
 import { Command } from 'commander'
 import { indexRepository, serialiseGraph } from '../graph/index-repo.js'
 import {
@@ -21,6 +22,13 @@ import {
   postPublishPayload,
 } from '../graph/publish.js'
 import { readRulesFile } from '../graph/rules-file.js'
+import {
+  countTotals,
+  parseRuleCoverage,
+  renderRulesFile,
+  rewriteTotals,
+  sameTotals,
+} from '../graph/rules-table.js'
 import { formatNewViolations, newViolations } from '../graph/diff.js'
 
 class GraphCommandError extends Error {}
@@ -231,6 +239,92 @@ export async function graphPublishCommand(
   )
 }
 
+/** Options for {@link graphRulesCommand}. */
+export interface GraphRulesOptions {
+  write?: string
+  check?: string
+  root?: string
+}
+
+function readTextFile(file: string): string | null {
+  try {
+    return readFileSync(file, 'utf-8')
+  } catch {
+    return null
+  }
+}
+
+/**
+ * `opensaas graph rules <table>`: build a rules file from a rule-coverage table. Prints it,
+ * or with `write` writes it and rewrites the table's totals, or with `check` resolves `false`
+ * when the rules file or the totals differ from what the rows make. Every `{ file }` check
+ * must name a file under `root`, and every pattern row a module `patterns/<name>.ts` under it.
+ */
+export function graphRulesCommand(tableFile: string, options: GraphRulesOptions = {}): boolean {
+  if (options.write !== undefined && options.check !== undefined) {
+    throw new GraphCommandError('Pass --write or --check, not both')
+  }
+  const markdown = readTextFile(tableFile)
+  if (markdown === null) throw new GraphCommandError(`No such table file: ${tableFile}`)
+  const { entries, patterns, totals } = parseRuleCoverage(markdown, tableFile)
+  const root = options.root ?? process.cwd()
+  const missing = [
+    ...new Set(
+      entries.flatMap((entry) =>
+        entry.checks.flatMap((check) =>
+          'file' in check && !existsSync(path.join(root, check.file))
+            ? [`${entry.adr}: ${check.file}`]
+            : [],
+        ),
+      ),
+    ),
+  ]
+  if (missing.length > 0) {
+    throw new GraphCommandError(
+      `${tableFile}: checks name files that do not exist under ${root}:\n${missing.map((line) => `  ${line}`).join('\n')}`,
+    )
+  }
+  const unbuilt = patterns.filter(
+    ({ pattern }) => !existsSync(path.join(root, 'patterns', `${pattern}.ts`)),
+  )
+  if (unbuilt.length > 0) {
+    throw new GraphCommandError(
+      `${tableFile}: pattern rows name patterns with no module under ${root}:\n${unbuilt
+        .map(({ adr, line, pattern }) => `  line ${line} (${adr}): patterns/${pattern}.ts`)
+        .join('\n')}`,
+    )
+  }
+  const rules = renderRulesFile(entries)
+  if (options.write !== undefined) {
+    if (readTextFile(options.write) !== rules) writeFileSync(options.write, rules)
+    readRulesFile(options.write)
+    const rewritten = rewriteTotals(markdown, tableFile)
+    if (rewritten !== markdown) writeFileSync(tableFile, rewritten)
+    process.stdout.write(`${plural(entries.length, 'rule')} -> ${options.write}\n`)
+    return true
+  }
+  if (options.check === undefined) {
+    process.stdout.write(rules)
+    return true
+  }
+  const drift: string[] = []
+  if (readTextFile(options.check) !== rules) {
+    drift.push(`${options.check} is not what the rows of ${tableFile} make`)
+  }
+  if (!sameTotals(totals, countTotals(entries))) {
+    drift.push(`${tableFile}: the totals by class do not add up to its rows`)
+  }
+  for (const line of drift) process.stderr.write(`${line}\n`)
+  if (drift.length > 0) {
+    process.stderr.write(
+      `Run opensaas graph rules ${tableFile} --write ${options.check} to rewrite both\n`,
+    )
+    return false
+  }
+  process.stdout.write(`${plural(entries.length, 'rule')} in ${options.check} match ${tableFile}\n`)
+  return true
+}
+
 function plural(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? '' : 's'}`
 }
@@ -290,6 +384,27 @@ export function createGraphCommand(): Command {
         await reportFailure(() => graphDiffCommand(baseFile, headFile, patternsPath, options))
       },
     )
+
+  graph
+    .command('rules')
+    .description(
+      'Build a rules file from a rule-coverage table and print it, write it, or check it has not drifted',
+    )
+    .argument('<table>', 'A rule-coverage markdown file')
+    .option('--write <rules>', "Write the rules file here and rewrite the table's totals by class")
+    .option(
+      '--check <rules>',
+      "Exit 1 when this rules file or the table's totals differ from what the rows make",
+    )
+    .option(
+      '--root <dir>',
+      "The repository root the checks' paths are relative to, else the working directory",
+    )
+    .action(async (tableFile: string, options: GraphRulesOptions) => {
+      await reportFailure(() => {
+        if (!graphRulesCommand(tableFile, options)) process.exitCode = 1
+      })
+    })
 
   graph
     .command('publish')

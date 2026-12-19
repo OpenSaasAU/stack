@@ -38,3 +38,7 @@ The three constructs look like a porting exercise and are not. Each replacement 
 **Composite primary keys were considered and ruled out of scope.** A junction with `@@id([aId, bId])` is a better table than a surrogate id with a unique index, and it is what Prisma would have synthesized. But nothing in Prisma 8 forces the feature, and adopting it would end `id` being universal — every surface assuming `item.id` (admin URLs, MCP tool arguments, hook arguments, field visibility, ADR-0018's remove control) would need a key abstraction instead. That is a config-API effort in its own right, not a step on the route to Prisma 8. If it is ever taken up, one boundary is already drawn: a `relationship()` pointing at a composite-keyed list would be refused at generation rather than growing multi-column foreign keys through the include builder and every to-one filter.
 
 Supersedes nothing. Amends ADR-0004 (its surviving defaults are re-recorded here on non-Keystone grounds) and ADR-0018 (junction-row removal). Resolves issue #1047. Numbered 0048: 0046 was taken by the streaming decision (#1054) and 0047 by the row-lock decision (#1050), both concurrently.
+
+## Checked by
+
+4 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0048 in [rule-coverage.md](rule-coverage.md).

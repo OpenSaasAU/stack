@@ -74,3 +74,7 @@ Actions that keep calling `auth.api.*` directly are not rate limited.
 ## Amendment: client IP for rate limiting
 
 The limiter keys on the client IP and the stack does not choose its source. A rotating `X-Forwarded-For` from an untrusted position gets a fresh bucket per request, and with no header every client shares one per-path bucket. A deployment sets the trusted header with `betterAuthOptions.advanced.ipAddress` (see `docs/content/reference/auth.md`); it must match the proxy in front of the app. `DISABLE_RATE_LIMITING` is ignored when `NODE_ENV` is `production`.
+
+## Checked by
+
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0020 in [rule-coverage.md](rule-coverage.md).

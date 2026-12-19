@@ -25,3 +25,7 @@ Two things the withdrawn ADRs carried do not go with them, and are re-homed here
 - **The `CONTEXT.md` Projection entry's `_Avoid_` line inverts.** It warned against `select` as naming "an ORM feature this codebase does not honour"; ADR-0041 honours it exactly. `select` becomes the term's ORM spelling. The term itself is kept — it names the reciprocal-of-One-hop framing, the tie to ADR-0027, and ADR-0037's published-vocabulary clause, none of which `.select()` says on its own.
 - **Nothing here settles implicit many-to-many.** `.include()` does not support it and Prisma 8 deletes the construct outright, but no Bare read or One hop guarantee mentions relation cardinality or junction shape, so neither rule breaks. The construct's fate is [#1047](https://github.com/OpenSaasAU/stack/issues/1047)'s.
 - **The include path's internal materialisation of parent rows costs nothing today.** ADR-0041 materialises every terminal, and Field Visibility already runs over a materialised array. It is a live input to the streaming question rather than a problem now: a streaming secured read would be genuinely incremental only on include-free reads, so "can a secured read stream?" may not have a single answer.
+
+## Checked by
+
+1 of this ADR's rules is checked by a test or pattern. The rules and their checks are listed under ADR-0043 in [rule-coverage.md](rule-coverage.md).

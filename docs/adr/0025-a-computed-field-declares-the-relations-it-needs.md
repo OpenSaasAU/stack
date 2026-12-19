@@ -40,3 +40,7 @@ The guard runs at generation time and again, defensively, at runtime. **Its comm
 **The cycle guard is deleted, deliberately.** With the fold non-transitive a cycle is unreachable by construction, so both arms of `validateNeedsClosureDepth` and the runtime `visitedLists` guard go. The amendment above warned that a guard annotated against a vanished hazard reads as dead code; that warning is honoured by removing the guard in the same record that removes the hazard, rather than leaving an assertion over an impossibility. ADR-0023's resolve-chain guard is a different guard and is untouched.
 
 One rule here is also inverted: a declaration now **outranks** a caller-facing field `read` denial, symmetrically for columns and relations. The consequence is stated in ADR-0051 — a declaration can surface a read-denied value, and that is owned by whoever writes it.
+
+## Checked by
+
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0025 in [rule-coverage.md](rule-coverage.md).

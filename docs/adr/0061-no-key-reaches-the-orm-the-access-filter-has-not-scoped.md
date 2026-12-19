@@ -42,3 +42,7 @@ This record does not mandate whether the future contract module emits an unrefer
 - CONTEXT.md's **Access Filter** entry is amended so its denial rule visibly covers a key the list config never declared, not only a caller include the phase could not scope for depth reasons. It previously read as though the undeclared-key case was already handled, which is how the gap survived review across four separate issues.
 - This changes no runtime behaviour and fixes none of the four instances — each is fixed under its own issue, against this rule.
 - No package under `packages/` is modified, so no changeset accompanies this record.
+
+## Checked by
+
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0061 in [rule-coverage.md](rule-coverage.md).

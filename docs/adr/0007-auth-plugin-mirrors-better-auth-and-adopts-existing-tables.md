@@ -16,3 +16,7 @@
 The plugin previously hardcoded the four list keys and the `public` schema, and silently `extendList`-ed any existing `User` — which would overwrite an app's own `User` and force a destructive auth migration. A future reader will wonder why the auth lists are derived from better-auth config and freely renamable/relocatable rather than fixed; the answer is that adopting a real, pre-existing better-auth installation on a separate schema is a first-class requirement, and reversing it (re-fixing the keys/schema) would reintroduce the destructive-migration blocker. This was the key blocker reported during the migration.
 
 A future reader will also wonder why `rateLimit` is a fifth model rather than a variant of one of the first four, or why it isn't just derived whenever `rateLimit` is configured at all: it is genuinely a fifth better-auth model (its own table, its own field shape), and gating on `enabled` rather than `storage` would produce a schema that differs between an environment where the limiter happens to be toggled off and one where it's on — exactly the kind of dev/prod schema drift this plugin otherwise avoids by deriving lists from config rather than from runtime state.
+
+## Checked by
+
+4 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0007 in [rule-coverage.md](rule-coverage.md).

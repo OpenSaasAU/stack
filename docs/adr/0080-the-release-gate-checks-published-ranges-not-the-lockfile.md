@@ -23,3 +23,7 @@ The case a consumer cannot fix for themselves is a range we declare that rules o
 - An advisory with no patched version is reported as a warning, not a failure, because no range bump can fix it.
 - An unavailable audit still blocks: the range check needs the advisory data.
 - Lockfile hygiene moves to Dependabot and ordinary issues rather than the release.
+
+## Checked by
+
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0080 in [rule-coverage.md](rule-coverage.md).

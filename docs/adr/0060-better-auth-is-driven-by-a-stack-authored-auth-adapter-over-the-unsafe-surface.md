@@ -59,3 +59,7 @@ Read at Prisma `8.0.0-rc.8` (`packages/3-extensions/sql-orm-client/src/{collecti
 - **`CONTEXT.md` gains Auth adapter.** The Unsafe surface entry's "better-auth's own flows run here by design" is unchanged in meaning; ADR-0059 is rewriting that entry concurrently and this record does not touch it.
 - **Re-verification items.** better-auth's adapter contract grew two mandatory methods between 1.4 and 1.7; the conformance suites are what notice the next one. Prisma's `or()` import path and the `Collection`'s operator list were read at `8.0.0-rc.8` and join the map's GA gate.
 - **Numbered 0060 provisionally**, per the map's numbering rule: 0058 was on `main` and 0059 on an open wayfinder branch at write-up time.
+
+## Checked by
+
+6 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0060 in [rule-coverage.md](rule-coverage.md).

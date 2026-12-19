@@ -47,3 +47,7 @@ Scaffolded apps default to SQLite with `prisma db push` for a zero-setup local l
 ### Why this is worth recording
 
 A future reader will otherwise wonder why there are two database workflows, why `prisma.config.ts` points at a _direct_ URL while the application connects via a _pooled_ one, and why production deployment isn't gated in CI. Each is a deliberate trade-off (zero-setup local dev vs safe versioned production schema changes; serverless connection-pooling constraints; CI cost vs signal), and reversing any of them touches templates, generated config, and docs together.
+
+## Checked by
+
+1 of this ADR's rules is checked by a test or pattern. The rules and their checks are listed under ADR-0003 in [rule-coverage.md](rule-coverage.md).

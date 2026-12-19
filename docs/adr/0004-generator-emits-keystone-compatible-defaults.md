@@ -18,3 +18,7 @@ A future reader will look at the generator and wonder why it deliberately omits 
 ## Amendment (issue #1639)
 
 Declaring `createdAt`/`updatedAt` does not opt a list in to auto-timestamps. A declared pair is an ordinary field the application maintains: its access rules, hooks, validation and `defaultValue` apply and caller writes persist. Only `db.timestamps` produces the auto pair, and only those auto columns are system-managed. `id` and an auto-pair timestamp named in a `create`/`update` payload throw a `ValidationError`, sudo included; explicit ids go through `context.unsafe`.
+
+## Checked by
+
+4 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0004 in [rule-coverage.md](rule-coverage.md).

@@ -29,3 +29,7 @@ Detection is intentionally black-box rather than static analysis of the rule's s
 - **Scoped to the current list only.** The predicate walk checks whether a relationship field on _this_ list may be named at all (its own `read` access), but does not recurse into a related list's fields nested inside a relation filter (`{ author: { is: { email: ... } } }`) — that is #916's separate change. A field on a related list is unaffected by this record.
 - **`sudo` is unaffected**, matching every other access seam — `checkFieldAccess` (and so `isFieldReadableForPredicate`) short-circuits to allow before a sudo context ever calls a field rule.
 - **Denial is an error, not a narrowed or empty result** — a caller can never mistake "you may not ask that" for "nothing matched", which is the property that closes the probing oracle: the `count()` for a matching and a non-matching prefix now throws identically instead of differing.
+
+## Checked by
+
+3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0031 in [rule-coverage.md](rule-coverage.md).

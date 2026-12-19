@@ -132,6 +132,9 @@ jobs:
           --filter=opensaas-rag-ollama-example^...
           --filter=opensaas-rag-openai-chatbot-example^...
 
+      - name: Check the ADR rules file and totals match docs/adr/rule-coverage.md
+        run: pnpm check:rules
+
       - name: Regenerate the contract fixture
         run: node ../../../bin/opensaas.js generate
         working-directory: ./packages/cli/tests/fixtures/contract-project

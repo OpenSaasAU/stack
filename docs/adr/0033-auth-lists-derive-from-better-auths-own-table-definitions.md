@@ -29,3 +29,7 @@ Concretely:
 - Out of scope: plugin-contributed tables (`oauthApplication`/etc.) still derive via the separate `convertBetterAuthSchema` converter, which this change does not touch or consolidate with (tracked separately — see #991 on the two converters' list-key casing). **Resolved by [ADR-0034](0034-plugin-tables-derive-through-the-same-registry-as-the-base-auth-models.md)**, which absorbs `convertBetterAuthSchema` into `deriveAuthLists`.
 
 See issue #987 for the full triage history, including the FK-translation spike that de-risked this change before it was written.
+
+## Checked by
+
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0033 in [rule-coverage.md](rule-coverage.md).

@@ -36,3 +36,7 @@ The count understates it. The read fetches every child the session can see, on e
 | 1,000                  | 4 ms     |
 | 20,000                 | 33 ms    |
 | 100,000                | 150 ms   |
+
+## Checked by
+
+2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0081 in [rule-coverage.md](rule-coverage.md).

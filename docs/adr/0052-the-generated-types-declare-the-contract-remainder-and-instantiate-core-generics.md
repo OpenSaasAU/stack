@@ -270,3 +270,7 @@ already declared `outputType`/`inputType` on their logical key and
 `getContractField`'s per-part `name`s, which is all the generator needed —
 the gap was entirely in core's generics and in `types.ts` collecting one more
 fact the contract cannot carry.
+
+## Checked by
+
+5 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0052 in [rule-coverage.md](rule-coverage.md).
