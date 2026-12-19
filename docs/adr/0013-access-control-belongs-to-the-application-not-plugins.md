@@ -22,7 +22,7 @@ The generalisation is that whoever owns a list is the only party entitled to set
 
 ## Consequences
 
-- **The plugin engine enforces the invariant.** This is the reshaped scope of the reported extension/merge bug.
+- **The plugin engine enforces the invariant** by refusing `access.operation` on an existing list at config time. This is the reshaped scope of the reported extension/merge bug.
 - **The auth plugin stops forwarding `access` on its extend paths.** When it merges Auth fields into a list that already exists, it forwards fields/hooks/mcp only — the list's own access stands.
 - **Plugin-injected lists default closed.** Stripping plugins' permissive defaults so injected lists rely on deny-by-default, and giving the application a first-class seam to grant access to lists it did not declare, are coupled (closed-by-default is unusable without the seam) and are tracked as follow-up hardening rather than bundled into the guardrail fix.
 

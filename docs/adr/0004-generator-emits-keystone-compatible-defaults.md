@@ -17,7 +17,7 @@ A future reader will look at the generator and wonder why it deliberately omits 
 
 ## Amendment (issue #1639)
 
-Declaring `createdAt`/`updatedAt` does not opt a list in to auto-timestamps. Only `db.timestamps` produces the auto pair, so only those auto columns are system-managed; explicit ids go through `context.unsafe`.
+Declaring `createdAt`/`updatedAt` does not opt a list in to auto-timestamps. Only `db.timestamps` produces the auto pair, so only those auto columns are system-managed. System fields are refused in a write payload, so explicit ids go through `context.unsafe`.
 
 ## Checked by
 
