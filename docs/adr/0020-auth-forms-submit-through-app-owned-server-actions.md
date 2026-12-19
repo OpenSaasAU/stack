@@ -63,7 +63,8 @@ in as props, **one prop per concern** (`signInAction`, `signUpAction`,
 
 better-auth's rate limiter runs only in `auth.handler`, so actions calling `auth.api.*`
 were never throttled (#2152). `@opensaas/stack-auth/server` now exports
-`postAuthEndpoint` for those actions. The earlier
+`postAuthEndpoint`, which the templates' sign-in, sign-up and password-reset actions use;
+it returns an `AuthActionResult`-shaped value (429 included). The earlier
 rejection of shared action logic was about friction; this is a safety reason. Forms
 still submit through server actions with no browser dependency on the REST route.
 Actions that keep calling `auth.api.*` directly are not rate limited.
