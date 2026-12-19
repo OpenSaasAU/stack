@@ -11,7 +11,8 @@ function focusLost(lastFocused: HTMLElement | null): boolean {
 /**
  * Moves focus to `landing()` when the element focused inside `container` is
  * removed from the page and focus falls to `<body>`, as when a row's remove
- * button, a selection bar or a filter chip unmounts under the keyboard.
+ * button, a selection bar or a filter chip unmounts under the keyboard. It also
+ * runs when a portaled dialog that held focus closes after that element went.
  * Falls back to `container` itself, which should carry `tabIndex={-1}`.
  */
 export function useFocusRescue(
@@ -40,6 +41,7 @@ export function useFocusRescue(
 
     root.addEventListener('focusin', onFocusIn)
     observer.observe(root, { childList: true, subtree: true })
+    observer.observe(document.body, { childList: true })
     return () => {
       root.removeEventListener('focusin', onFocusIn)
       observer.disconnect()
