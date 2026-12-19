@@ -1,5 +1,14 @@
 import { isComputedField } from '../config/field-kind.js'
-import type { ContractFieldDescriptor, FieldConfig, OpenSaasConfig } from '../config/types.js'
+import {
+  resolveForeignKeyOwnership,
+  type ForeignKeyOwnership,
+} from '../config/foreign-key-ownership.js'
+import type {
+  ContractFieldDescriptor,
+  FieldConfig,
+  OpenSaasConfig,
+  RelationshipField,
+} from '../config/types.js'
 import { resolveIdStrategy, resolveListTimestamps } from '../contract/strategy.js'
 import type { ConfigRefusal, ConfigRefusalReason } from '../validation/config-refusal.js'
 import { refuseNonPascalListKeys } from '../validation/database-config.js'
@@ -406,4 +415,41 @@ export function resolveListMember(
   name: string,
 ): ListMember | undefined {
   return resolveListMembers(config, listKey).members.get(name)
+}
+
+function isRelationship(field: FieldConfig): field is RelationshipField {
+  return field.type === 'relationship'
+}
+
+const ownerships = new WeakMap<OpenSaasConfig, Map<string, ForeignKeyOwnership | undefined>>()
+
+/**
+ * Whether `listKey.fieldKey`'s side of its relationship holds the foreign key:
+ * `owner`, `inverse`, or `invalid` with the reason. Never throws, so it answers
+ * for a config `generate` refuses too. `undefined` for anything that is not a
+ * relationship field of a declared list.
+ */
+export function relationshipOwnershipOf(
+  config: OpenSaasConfig,
+  listKey: string,
+  fieldKey: string,
+): ForeignKeyOwnership | undefined {
+  let known = ownerships.get(config)
+  if (known === undefined) {
+    known = new Map()
+    ownerships.set(config, known)
+  }
+  const key = `${listKey}.${fieldKey}`
+  if (known.has(key)) return known.get(key)
+  const listConfig = Object.hasOwn(config.lists, listKey) ? config.lists[listKey] : undefined
+  const field =
+    listConfig && Object.hasOwn(listConfig.fields, fieldKey)
+      ? listConfig.fields[fieldKey]
+      : undefined
+  const ownership =
+    field !== undefined && isRelationship(field)
+      ? resolveForeignKeyOwnership(listKey, fieldKey, field, config)
+      : undefined
+  known.set(key, ownership)
+  return ownership
 }
