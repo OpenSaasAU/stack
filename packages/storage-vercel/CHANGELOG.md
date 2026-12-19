@@ -1,5 +1,11 @@
 # @opensaas/stack-storage-vercel
 
+## 0.44.0-alpha.23
+
+### Patch Changes
+
+- [#1522](https://github.com/OpenSaasAU/stack/pull/1522) [`c322241`](https://github.com/OpenSaasAU/stack/commit/c322241a7a8a293ce6824df13dcb9765cd9479a2) Thanks [@borisno2](https://github.com/borisno2)! - Published tarballs drop source maps and test fixtures and include `CHANGELOG.md`, and the storage packages declare their MIT license.
+
 ## 0.44.0-alpha.22
 
 No changes in this release.

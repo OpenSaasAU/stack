@@ -1,5 +1,31 @@
 # create-opensaas-app
 
+## 0.4.0-alpha.21
+
+### Patch Changes
+
+- [#2854](https://github.com/OpenSaasAU/stack/pull/2854) [`d1b9388`](https://github.com/OpenSaasAU/stack/commit/d1b9388a743de280d8dbde637e47f7e1ad24d9d0) Thanks [@borisno2](https://github.com/borisno2)! - Templates pick up the core fix for admin actions that told denied fields from unknown ones.
+
+- [#2846](https://github.com/OpenSaasAU/stack/pull/2846) [`1ba766a`](https://github.com/OpenSaasAU/stack/commit/1ba766ab578e6a134c68e9b73df041b47f7c9e56) Thanks [@borisno2](https://github.com/borisno2)! - Templates pick up the 0.44 admin list view usability fixes
+
+- [#2843](https://github.com/OpenSaasAU/stack/pull/2843) [`14a355a`](https://github.com/OpenSaasAU/stack/commit/14a355a8778bfa0b54169e2bbbfc2f5eaebea7d2) Thanks [@borisno2](https://github.com/borisno2)! - Templates pick up the 0.44 admin accessibility and disclosure fixes
+
+- [#2842](https://github.com/OpenSaasAU/stack/pull/2842) [`d5ae6a5`](https://github.com/OpenSaasAU/stack/commit/d5ae6a54d254163f2c2a3ee2b325a2a12b251ce7) Thanks [@borisno2](https://github.com/borisno2)! - Scaffolds against the updated stack packages.
+
+- [#1522](https://github.com/OpenSaasAU/stack/pull/1522) [`c322241`](https://github.com/OpenSaasAU/stack/commit/c322241a7a8a293ce6824df13dcb9765cd9479a2) Thanks [@borisno2](https://github.com/borisno2)! - Published tarballs drop source maps and test fixtures and include `CHANGELOG.md`, and the storage packages declare their MIT license.
+
+- [#2836](https://github.com/OpenSaasAU/stack/pull/2836) [`bd06c2d`](https://github.com/OpenSaasAU/stack/commit/bd06c2d98b3e01d51138bfcabda08903589ea491) Thanks [@borisno2](https://github.com/borisno2)! - Track the stack version that adds `opensaas graph rules`
+
+- [#2834](https://github.com/OpenSaasAU/stack/pull/2834) [`3e21207`](https://github.com/OpenSaasAU/stack/commit/3e212071e7ec90ea2076f9a1dc45aa1c31d8d5d8) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
+- [#2838](https://github.com/OpenSaasAU/stack/pull/2838) [`4d8832a`](https://github.com/OpenSaasAU/stack/commit/4d8832a1705a6799a49f3da9f29976b5917e3244) Thanks [@borisno2](https://github.com/borisno2)! - Scaffolds against the core release that adds `evaluateCreateWhenOmitted` and the MCP junction and negation fixes.
+
+- [#2835](https://github.com/OpenSaasAU/stack/pull/2835) [`fca3837`](https://github.com/OpenSaasAU/stack/commit/fca3837a2e6527d4fb7d0722642e3162387f64c0) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
+- [#2853](https://github.com/OpenSaasAU/stack/pull/2853) [`5ed1a88`](https://github.com/OpenSaasAU/stack/commit/5ed1a8852b7951d54356f9add16971b6ba9382de) Thanks [@borisno2](https://github.com/borisno2)! - Refresh the templates for the admin UI's foreign-key ownership change ([#2850](https://github.com/OpenSaasAU/stack/issues/2850))
+
+- [#2837](https://github.com/OpenSaasAU/stack/pull/2837) [`e79f276`](https://github.com/OpenSaasAU/stack/commit/e79f276d2a5ea8a49e70c018a84cd8af5fd5c231) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
 ## 0.4.0-alpha.20
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @opensaas/stack-tiptap
 
+## 0.44.0-alpha.23
+
+### Patch Changes
+
+- [#1522](https://github.com/OpenSaasAU/stack/pull/1522) [`c322241`](https://github.com/OpenSaasAU/stack/commit/c322241a7a8a293ce6824df13dcb9765cd9479a2) Thanks [@borisno2](https://github.com/borisno2)! - Published tarballs drop source maps and test fixtures and include `CHANGELOG.md`, and the storage packages declare their MIT license.
+
+- [#2841](https://github.com/OpenSaasAU/stack/pull/2841) [`28ff927`](https://github.com/OpenSaasAU/stack/commit/28ff9277f97110193d389d62eeb29111a272838c) Thanks [@borisno2](https://github.com/borisno2)! - The published `.d.ts` files no longer import the editor's CSS, so a type-only import no longer fails to resolve it.
+
 ## 0.44.0-alpha.22
 
 No changes in this release.
