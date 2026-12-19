@@ -1,5 +1,22 @@
 # @opensaas/stack-rag
 
+## 0.44.0-alpha.23
+
+### Patch Changes
+
+- [#2842](https://github.com/OpenSaasAU/stack/pull/2842) [`d5ae6a5`](https://github.com/OpenSaasAU/stack/commit/d5ae6a54d254163f2c2a3ee2b325a2a12b251ce7) Thanks [@borisno2](https://github.com/borisno2)! - `ColumnsFieldConfig` (from `@opensaas/stack-core/extend`) types a multi-column field builder, so leaving out `assembleColumns` or `outputType` is a compile error. `embedding()` uses it:
+
+  ```typescript
+  import type { ColumnsFieldConfig, FieldKeys, TypeInfo } from '@opensaas/stack-core/extend'
+
+  export type MoneyField<
+    TTypeInfo extends TypeInfo = TypeInfo,
+    TKey extends FieldKeys<TTypeInfo['fields']> = FieldKeys<TTypeInfo['fields']>,
+  > = ColumnsFieldConfig<TTypeInfo, TKey> & { type: 'money' }
+  ```
+
+- [#1522](https://github.com/OpenSaasAU/stack/pull/1522) [`c322241`](https://github.com/OpenSaasAU/stack/commit/c322241a7a8a293ce6824df13dcb9765cd9479a2) Thanks [@borisno2](https://github.com/borisno2)! - Published tarballs drop source maps and test fixtures and include `CHANGELOG.md`, and the storage packages declare their MIT license.
+
 ## 0.44.0-alpha.22
 
 ### Minor Changes
