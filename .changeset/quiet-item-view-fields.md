@@ -3,7 +3,7 @@
 '@opensaas/stack-ui': minor
 ---
 
-Add `ui.itemView.fieldMode: 'hidden'` to every field, which leaves the field off the admin item (edit) page and out of that page's read
+Add `ui.itemView.fieldMode: 'hidden'` to every field, which leaves the field off the admin item (edit) page and out of what that page sends the browser
 
 Use it for a field that is too large or too internal to render, without denying anyone read access to it:
 
