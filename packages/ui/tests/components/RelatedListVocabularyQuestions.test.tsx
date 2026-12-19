@@ -165,7 +165,7 @@ describe('a consumer asking about a related list asks only the rules its answers
   )
 
   it(
-    'the Relationship table’s column-target labels ask only the target list’s query',
+    'the Relationship table asks only the target list’s query and, for the relationship filter, its label’s read',
     async () => {
       const element = await RelationshipTable({
         config,
@@ -193,7 +193,7 @@ describe('a consumer asking about a related list asks only the rules its answers
       }
 
       expect(element.props.columns).toEqual(['name', 'watched'])
-      expect(askedOf('Watched')).toEqual(['Watched.query'])
+      expect(askedOf('Watched')).toEqual(['Watched.name.read', 'Watched.query'])
     },
     BOOT,
   )
