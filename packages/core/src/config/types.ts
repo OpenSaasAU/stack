@@ -636,6 +636,7 @@ export type BaseFieldConfig<
      */
     itemView?: {
       fieldMode?: 'edit' | 'hidden'
+      [key: string]: unknown
     }
     /**
      * Transform field value before sending to client (browser)

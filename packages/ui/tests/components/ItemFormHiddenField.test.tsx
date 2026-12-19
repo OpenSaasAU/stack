@@ -84,7 +84,10 @@ function isServerElement(node: unknown): node is ServerElement {
 
 async function resolveServer(node: React.ReactNode): Promise<React.ReactNode> {
   if (!React.isValidElement<{ children?: React.ReactNode }>(node)) return node
-  if (isServerElement(node)) return resolveServer(await node.type(node.props))
+  if (isServerElement(node)) {
+    const output: unknown = await node.type(node.props)
+    return React.isValidElement(output) ? resolveServer(output) : node
+  }
   const children = node.props.children
   if (children === undefined) return node
   const resolved = await Promise.all(React.Children.toArray(children).map(resolveServer))
