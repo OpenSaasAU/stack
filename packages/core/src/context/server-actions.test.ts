@@ -187,6 +187,29 @@ describe('context.serverAction', () => {
       expect(real).toEqual({ success: false, error: 'Access denied or operation failed' })
       expect(madeUp).toEqual(real)
     })
+
+    test('a relationship field the session can never read answers like a field it does not have', async () => {
+      const config = schemaConfig()
+      config.lists.Post.fields.author = relationship({
+        ref: 'User.posts',
+        access: { read: () => false },
+      })
+      const context = contextAt(config)
+
+      const denied = await context.serverAction({
+        listKey: 'Post',
+        action: 'relationshipOptions',
+        field: 'author',
+      })
+      const madeUp = await context.serverAction({
+        listKey: 'Post',
+        action: 'relationshipOptions',
+        field: 'zqNoSuchField',
+      })
+
+      expect(denied).toEqual({ success: false, error: 'Access denied or operation failed' })
+      expect(madeUp).toEqual(denied)
+    })
   })
 
   describe('a write naming a field', () => {
@@ -220,6 +243,66 @@ describe('context.serverAction', () => {
         success: false,
         error: 'Cannot create "zqMemo": it is not a field this session can write.',
       })
+    })
+
+    test('answers a type-invalid denied field like an unknown one, without its validation error', async () => {
+      const context = contextAt(withDeniedMemo())
+
+      const denied = await context.serverAction({
+        listKey: 'Post',
+        action: 'create',
+        data: { title: 'T', memo: 42 },
+      })
+      const unknown = await context.serverAction({
+        listKey: 'Post',
+        action: 'create',
+        data: { title: 'T', zqMemo: 42 },
+      })
+
+      expect(denied).toEqual({
+        success: false,
+        error: 'Cannot create "memo": it is not a field this session can write.',
+      })
+      expect(unknown).toEqual({
+        success: false,
+        error: 'Cannot create "zqMemo": it is not a field this session can write.',
+      })
+    })
+
+    test('answers a denied field like an unknown one when another field fails validation', async () => {
+      const context = contextAt(withDeniedMemo())
+
+      const denied = await context.serverAction({
+        listKey: 'Post',
+        action: 'create',
+        data: { title: 42, memo: 'm' },
+      })
+      const unknown = await context.serverAction({
+        listKey: 'Post',
+        action: 'create',
+        data: { title: 42, zqMemo: 'm' },
+      })
+
+      expect(denied).toEqual({
+        success: false,
+        error: 'Cannot create "memo": it is not a field this session can write.',
+      })
+      expect(unknown).toEqual({
+        success: false,
+        error: 'Cannot create "zqMemo": it is not a field this session can write.',
+      })
+    })
+
+    test('still reports a type-invalid field the session may write', async () => {
+      const context = contextAt(schemaConfig())
+
+      const response = await context.serverAction({
+        listKey: 'Post',
+        action: 'create',
+        data: { title: 42 },
+      })
+
+      expect(response).toMatchObject({ success: false, fieldErrors: { title: expect.any(String) } })
     })
 
     test('answers a denied field and an unknown one with the same message on update', async () => {
