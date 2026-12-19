@@ -6,6 +6,7 @@ import { text } from '../fields/index.js'
 import { createTestContext, ormClientFor, type TestContext } from '../testing/context.js'
 import type { StackContext } from '../types/context.js'
 import { getContext } from './index.js'
+import { isSudo } from '../access/is-sudo.js'
 
 const BOOT = 120_000
 
@@ -70,6 +71,59 @@ describe('Sudo context', () => {
     await harness.context.db.Post.create({ data: { title: 'one', secret: 's1' } })
     await harness.context.db.Post.create({ data: { title: 'two', secret: 's2' } })
   }
+
+  test(
+    'isSudo answers for request, transaction, hook and afterTransaction contexts',
+    async () => {
+      const seen: Array<[string, boolean]> = []
+      const hooked: OpenSaasConfig = {
+        ...schemaConfig(),
+        lists: {
+          Post: {
+            ...schemaConfig().lists.Post,
+            hooks: {
+              beforeOperation: async (args) => {
+                const title = args.operation === 'create' ? String(args.resolvedData.title) : '?'
+                seen.push([`hook-${title}`, isSudo(args.context)])
+              },
+              afterTransaction: (args) => {
+                const title =
+                  args.status === 'committed' && args.operation === 'create'
+                    ? String(args.item.title)
+                    : '?'
+                seen.push([`after-${title}`, isSudo(args.context)])
+              },
+            },
+          },
+        },
+      }
+      const context = contextAt(hooked, { userId: 'u1' })
+
+      expect(isSudo(context)).toBe(false)
+      expect(isSudo(context.sudo())).toBe(true)
+      expect(isSudo(context.sudo().withSession({ userId: 'u2' }))).toBe(true)
+
+      await context.db.Post.create({ data: { title: 'plain' } })
+      await context.sudo().db.Post.create({ data: { title: 'elevated' } })
+      await context.transaction(async (tx) => {
+        seen.push(['tx', isSudo(tx)])
+        seen.push(['tx-sudo', isSudo(tx.sudo())])
+        await tx.sudo().db.Post.create({ data: { title: 'tx-elevated' } })
+      })
+
+      expect(seen).toEqual([
+        ['hook-plain', false],
+        ['after-plain', false],
+        ['hook-elevated', true],
+        ['after-elevated', true],
+        ['tx', false],
+        ['tx-sudo', true],
+        ['hook-tx-elevated', true],
+        ['after-tx-elevated', true],
+      ])
+    },
+    BOOT,
+  )
 
   test(
     'a denied query returns rows under sudo and nothing without it',
