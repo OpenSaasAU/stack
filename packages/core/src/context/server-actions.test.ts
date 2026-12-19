@@ -269,6 +269,30 @@ describe('context.serverAction', () => {
       })
     })
 
+    test('answers a denied field like an unknown one when another field fails validation', async () => {
+      const context = contextAt(withDeniedMemo())
+
+      const denied = await context.serverAction({
+        listKey: 'Post',
+        action: 'create',
+        data: { title: 42, memo: 'm' },
+      })
+      const unknown = await context.serverAction({
+        listKey: 'Post',
+        action: 'create',
+        data: { title: 42, zqMemo: 'm' },
+      })
+
+      expect(denied).toEqual({
+        success: false,
+        error: 'Cannot create "memo": it is not a field this session can write.',
+      })
+      expect(unknown).toEqual({
+        success: false,
+        error: 'Cannot create "zqMemo": it is not a field this session can write.',
+      })
+    })
+
     test('still reports a type-invalid field the session may write', async () => {
       const context = contextAt(schemaConfig())
 

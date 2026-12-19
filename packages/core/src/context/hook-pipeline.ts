@@ -125,8 +125,7 @@ async function runHookPipeline(args: HookPipelineArgs): Promise<HookPipelineResu
 
   const validation = validateFieldRules(resolvedData, listConfig.fields, operation, defaults)
   if (validation.errors.length > 0) {
-    await refuseUnwritableInvalidFields({
-      fieldErrors: validation.fieldErrors,
+    await refuseUnwritableCallerFields({
       callerFields,
       operation,
       listName,
@@ -152,8 +151,7 @@ async function runHookPipeline(args: HookPipelineArgs): Promise<HookPipelineResu
   return { resolvedData, splitData, defaultedFields }
 }
 
-async function refuseUnwritableInvalidFields(args: {
-  fieldErrors: Record<string, string>
+async function refuseUnwritableCallerFields(args: {
   callerFields: readonly string[]
   operation: 'create' | 'update'
   listName: string
@@ -163,23 +161,39 @@ async function refuseUnwritableInvalidFields(args: {
   item: Record<string, unknown> | undefined
   context: AccessContext
 }): Promise<void> {
-  const { fieldErrors, operation, listConfig, context, item } = args
+  const { operation, listConfig, context, item } = args
+  const members = resolveListMembers(args.config, args.listName)
   const ruleRow = writeRuleRow(item, listConfig.fields, args.config, args.listName)
-  for (const fieldName of args.callerFields) {
-    if (!Object.hasOwn(fieldErrors, fieldName)) continue
-    const fieldConfig = listConfig.fields[fieldName]
-    const canWrite = await checkFieldAccess(fieldConfig?.access, operation, {
+  const ruleContext = bindSessionReadOnly({ ...context, _isSudo: context._isSudo })
+  for (const key of args.callerFields) {
+    const member = members.members.get(key)
+    if (member === undefined) {
+      throw new FieldWriteRefusedError(
+        operation,
+        key,
+        `Cannot ${operation} "${key}": it is not a field of this list. ` +
+          `Undeclared data keys are rejected, even under sudo.`,
+      )
+    }
+    const owner =
+      member.kind === 'field' && member.storage.kind !== 'computed'
+        ? member.name
+        : member.kind === 'foreignKey'
+          ? member.field
+          : undefined
+    if (owner === undefined) continue
+    const canWrite = await checkFieldAccess(listConfig.fields[owner]?.access, operation, {
       session: context.session,
       item,
-      context: bindSessionReadOnly({ ...context, _isSudo: context._isSudo }),
+      context: ruleContext,
       inputData: args.inputData,
       ruleRow,
     })
     if (!canWrite) {
       throw new FieldWriteRefusedError(
         operation,
-        fieldName,
-        `Cannot ${operation} "${fieldName}": field-level access denied.`,
+        key,
+        `Cannot ${operation} "${key}": field-level access denied.`,
       )
     }
   }
