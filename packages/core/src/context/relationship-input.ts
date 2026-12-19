@@ -2,7 +2,7 @@ import { parseListId } from '../contract/id-boundary.js'
 import type { OpenSaasConfig } from '../config/types.js'
 import type { AccessContext, OrmClient } from '../access/types.js'
 import { assertAccessFilterConstrains, checkAccess } from '../access/index.js'
-import { resolveListMember } from '../members/list-members.js'
+import { resolveListMember, unhandledMember } from '../members/list-members.js'
 import {
   firstMatching,
   identityPredicate,
@@ -215,10 +215,8 @@ function classifyKey(fieldKey: string, listName: string, config: OpenSaasConfig)
     case 'partColumn':
     case 'systemField':
       return { kind: 'column' }
-    default: {
-      const unhandled: never = member
-      return unhandled
-    }
+    default:
+      return unhandledMember(member)
   }
 }
 

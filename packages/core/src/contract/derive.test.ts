@@ -475,7 +475,7 @@ describe('deriveContract — a stored-nothing field in db.indexes', () => {
         A: { fields: { title: text(), calc: computed }, db: { indexes: [{ fields: ['calc'] }] } },
       }),
     ).toThrow(
-      'Model-level index db.indexes[0] on list "A" references virtual field "calc", which has no database column',
+      'Model-level index db.indexes[0] on list "A" references field "calc", which stores no database column',
     )
   })
 })
@@ -599,7 +599,7 @@ describe('deriveContract — db.indexes resolution', () => {
     [{ fields: [] }, /has an empty "fields" array/],
     [{ fields: ['missing'] }, /references unknown field "missing"/],
     [{ fields: ['updatedAt'] }, /references unknown field "updatedAt"/],
-    [{ fields: ['computed'] }, /references virtual field "computed"/],
+    [{ fields: ['computed'] }, /references field "computed", which stores no database column/],
     [{ fields: ['bs'] }, /references to-many relationship field "bs"/],
     [
       { fields: ['name'] },
@@ -969,7 +969,7 @@ describe('deriveContract — db.foreignKeys', () => {
           },
         },
       }),
-    ).toThrow(/virtual field "v"/)
+    ).toThrow(/field "v", which stores no database column/)
   })
 
   test('accepts a reference to the target id', () => {
