@@ -1,5 +1,9 @@
 import * as z from 'zod'
-import { findMcpToolOwner, isReservedMcpToolName } from '../config/mcp-tool-names.js'
+import {
+  findMcpToolOwner,
+  isReservedMcpToolName,
+  type McpToolSnapshot,
+} from '../config/mcp-tool-names.js'
 import type { OpenSaasConfig } from '../config/types.js'
 import { PROCEDURE_NAME_PATTERN } from './codes.js'
 import { isProcedure, type ProcedureHostContext, type ProcedureRegistry } from './procedure.js'
@@ -30,6 +34,12 @@ export interface ProcedureRegistryChecks {
    * the reserved generated-tool pattern is checked.
    */
   config?: OpenSaasConfig
+  /**
+   * The MCP tools a handler serves, taken once when it was created. With it,
+   * a procedure's name is checked against exactly those tools rather than a
+   * fresh read of `config`.
+   */
+  mcpTools?: McpToolSnapshot
 }
 
 type SchemaPath = readonly (string | number)[]
@@ -295,6 +305,7 @@ function assertListsDeclared(config: OpenSaasConfig): void {
 export function assertProcedureNamesAvailable(
   names: Iterable<string>,
   config?: OpenSaasConfig,
+  mcpTools?: McpToolSnapshot,
 ): void {
   if (config !== undefined && !isResolvedConfig(config)) {
     throw new ProcedureHostError(
@@ -308,7 +319,8 @@ export function assertProcedureNamesAvailable(
         `Procedure "${name}": the name matches the reserved list_<list>_<operation> pattern of generated MCP tools. Rename the procedure, for example to a verb phrase such as "publishPost".`,
       )
     }
-    const owner = config === undefined ? undefined : findMcpToolOwner(config, name)
+    const tools = mcpTools ?? config
+    const owner = tools === undefined ? undefined : findMcpToolOwner(tools, name)
     if (owner !== undefined) {
       throw new ProcedureHostError(
         `Procedure "${name}": the name is already taken by ${owner}. Procedures and MCP tools share one namespace; rename the procedure or that tool.`,
@@ -352,7 +364,7 @@ export function assertProcedureRegistry(
     }
     assertProcedureSchemas(name, entry)
   }
-  assertProcedureNamesAvailable(names, checks.config)
+  assertProcedureNamesAvailable(names, checks.config, checks.mcpTools)
 }
 
 /**

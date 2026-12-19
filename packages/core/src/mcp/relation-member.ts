@@ -1,5 +1,5 @@
 import type { FieldConfig, OpenSaasConfig } from '../config/types.js'
-import { resolveListMember, resolveListMembers } from '../members/list-members.js'
+import { resolveListMember, resolveListMembers, unhandledMember } from '../members/list-members.js'
 
 export type McpRelation = {
   via: 'field' | 'foreignKey'
@@ -40,10 +40,8 @@ export function relationOf(
     case 'syntheticBackRelation':
     case 'systemField':
       return undefined
-    default: {
-      const unhandled: never = member
-      return unhandled
-    }
+    default:
+      return unhandledMember(member)
   }
 }
 
@@ -65,6 +63,19 @@ export function declaredFieldsOf(
   const fields: Array<[string, FieldConfig]> = []
   for (const member of resolveListMembers(config, listKey).members.values()) {
     if (member.kind === 'field') fields.push([member.name, member.field])
+  }
+  return fields
+}
+
+export function storedFieldsOf(
+  config: OpenSaasConfig,
+  listKey: string,
+): Array<[string, FieldConfig]> {
+  const fields: Array<[string, FieldConfig]> = []
+  for (const member of resolveListMembers(config, listKey).members.values()) {
+    if (member.kind === 'field' && member.storage.kind !== 'computed') {
+      fields.push([member.name, member.field])
+    }
   }
   return fields
 }

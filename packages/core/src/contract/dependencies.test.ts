@@ -293,4 +293,21 @@ describe('deriveGeneratedTables', () => {
     expect(tables.dependencies).toEqual(deriveDependencyTable(blogConfig))
     expect(tables.constraints.User_email_key).toEqual({ list: 'User', fields: ['email'] })
   })
+
+  it('describes each field once across deriveContract and deriveGeneratedTables', () => {
+    const title = text()
+    const describe = title.getContractField
+    if (describe === undefined) throw new Error('text() describes its column')
+    let described = 0
+    const counted = {
+      ...title,
+      getContractField: (...args: Parameters<typeof describe>) => {
+        described += 1
+        return describe(...args)
+      },
+    }
+    const config = textListConfig({ title: counted })
+    deriveGeneratedTables(config, deriveContract(config))
+    expect(described).toBe(1)
+  })
 })

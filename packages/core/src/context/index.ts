@@ -53,6 +53,7 @@ import {
   assertListMembersResolve,
   resolveListMember,
   resolveListMembers,
+  unhandledMember,
 } from '../members/list-members.js'
 import { parseListId, type ListIdValue } from '../contract/id-boundary.js'
 import { reportAfterTransactionFailures } from './transaction-boundary.js'
@@ -166,10 +167,8 @@ function classifyBackReference(
     case 'partColumn':
     case 'systemField':
       return { kind: 'notRelationship' }
-    default: {
-      const unhandled: never = member
-      return unhandled
-    }
+    default:
+      return unhandledMember(member)
   }
 }
 

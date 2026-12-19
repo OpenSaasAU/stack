@@ -1,7 +1,7 @@
 import type { BaseFieldConfig, NeedsObject, OpenSaasConfig, TypeInfo } from '../config/types.js'
 import { isRelationshipField } from '../fields/index.js'
 import { unhandledMember, type ListMemberTable, type ListMembers } from '../members/list-members.js'
-import { deriveListMemberTable } from './derive.js'
+import { deriveListMemberTable, listMemberTableOf } from './derive.js'
 import type { ContractData, ContractModel } from './types.js'
 
 /**
@@ -372,7 +372,7 @@ export function deriveGeneratedTables(
   config: OpenSaasConfig,
   contract: ContractData,
 ): GeneratedTables {
-  const members = deriveListMemberTable(config)
+  const members = listMemberTableOf(config, contract)
   return {
     dependencies: dependencyTableFrom(config, members),
     constraints: constraintMapFrom(config, contract, members),

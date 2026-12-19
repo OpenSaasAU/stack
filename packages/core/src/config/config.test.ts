@@ -42,18 +42,15 @@ describe('config helpers', () => {
       expect(testConfig.lists.User).toBeDefined()
     })
 
-    it('should support optional session config', async () => {
+    it('refuses a top-level session key at the type level', async () => {
       const testConfig = await config({
-        db: {
-          provider: 'postgresql',
-        },
+        db: { provider: 'postgresql' },
         lists: {},
-        session: {
-          getSession: async () => ({ userId: '123' }),
-        },
+        // @ts-expect-error -- the session reaches access control through getContext or a host
+        session: { getSession: async () => ({ userId: '123' }) },
       })
 
-      expect(testConfig.session).toBeDefined()
+      expect(testConfig.lists).toEqual({})
     })
 
     it('should support optional ui config', async () => {

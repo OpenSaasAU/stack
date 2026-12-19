@@ -1,5 +1,9 @@
 import type { AccessContext } from '../access/types.js'
-import { resolveListMember, type DeclaredFieldMember } from '../members/list-members.js'
+import {
+  resolveListMember,
+  type DeclaredFieldMember,
+  unhandledMember,
+} from '../members/list-members.js'
 import {
   columnEqualsPredicate,
   identityPredicate,
@@ -141,10 +145,8 @@ function ownedField(
     case 'column':
     case 'columns':
       return member
-    default: {
-      const unhandled: never = member.storage
-      return unhandled
-    }
+    default:
+      return unhandledMember(member.storage)
   }
 }
 

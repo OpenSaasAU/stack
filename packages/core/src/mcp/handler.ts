@@ -166,12 +166,8 @@ function isZodSchema(schema: any): schema is z.ZodType {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- inputSchema is user-supplied
 function toolInputSchemaToJson(inputSchema: any): McpTool['inputSchema'] {
   if (isZodSchema(inputSchema)) {
-    try {
-      const { $schema: _$schema, ...jsonSchema } = z.toJSONSchema(inputSchema)
-      return jsonSchema as McpTool['inputSchema']
-    } catch {
-      return { type: 'object', properties: {} }
-    }
+    const { $schema: _$schema, ...jsonSchema } = z.toJSONSchema(inputSchema)
+    return jsonSchema as McpTool['inputSchema']
   }
   return inputSchema as McpTool['inputSchema']
 }
@@ -403,7 +399,11 @@ export function createMcpHandlers(
 
   const mcpTools = snapshotMcpTools(config)
   assertUniqueMcpTools(mcpTools)
-  const procedureTools = mcpProcedureTools<McpProcedureContext>(options.procedures, config)
+  const procedureTools = mcpProcedureTools<McpProcedureContext>(
+    options.procedures,
+    config,
+    mcpTools,
+  )
   const reportProcedureError = procedureErrorReporter(options.onUnexpectedProcedureError)
 
   const basePath = config.mcp.basePath || '/api/mcp'
