@@ -15,8 +15,8 @@ interface ComparisonMember {
   isNull(): AnyExpression
   isNotNull(): AnyExpression
   ilike(pattern: string): AnyExpression
-  asc(): OrderByItem
-  desc(): OrderByItem
+  asc(options?: { nulls?: 'first' | 'last' }): OrderByItem
+  desc(options?: { nulls?: 'first' | 'last' }): OrderByItem
 }
 
 type RelationPredicate = (model: PredicateAccessor) => AnyExpression
@@ -236,7 +236,8 @@ export const vectorLowering = lazyImport(async (): Promise<VectorLowering> => {
 /** Build one `ORDER BY` item for a resolved sort. */
 export function lowerOrder(plan: OrderPlan, accessor: PredicateAccessor): OrderByItem {
   const member = memberOf(accessor, plan.listName, plan.column)
-  const item = plan.direction === 'asc' ? member.asc?.() : member.desc?.()
+  const options = plan.nulls === undefined ? undefined : { nulls: plan.nulls }
+  const item = plan.direction === 'asc' ? member.asc?.(options) : member.desc?.(options)
   if (item === undefined) throw unsupportedOperator(plan.listName, plan.column, plan.direction)
   return item
 }

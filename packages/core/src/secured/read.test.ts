@@ -610,6 +610,35 @@ describe('the Where vocabulary', () => {
   )
 
   test(
+    'orderBy places empty values where nulls says, on either direction',
+    async () => {
+      const context = database.context(ada).sudo()
+      const first = async (order: Parameters<typeof context.db.Post.orderBy>[0]) =>
+        (await context.db.Post.orderBy(order).orderBy({ title: 'asc' }).all()).map(
+          (row) => row.title,
+        )[0]
+      expect(await first({ editorNotes: 'desc' })).toBe("ada's draft")
+      expect(await first({ editorNotes: { direction: 'desc', nulls: 'last' } })).toBe(
+        "ada's published",
+      )
+      expect(await first({ editorNotes: { direction: 'asc', nulls: 'first' } })).toBe("ada's draft")
+    },
+    BOOT,
+  )
+
+  test(
+    'orderBy refuses a sort object that is not a direction with nulls',
+    async () => {
+      const context = database.context(ada).sudo()
+      await expect(
+        // @ts-expect-error nulls is "first" or "last"
+        context.db.Post.orderBy({ views: { direction: 'desc', nulls: 'middle' } }).all(),
+      ).rejects.toThrow(/nulls: "first" \| "last"/)
+    },
+    BOOT,
+  )
+
+  test(
     'orderBy is scalar-only: a relation is refused',
     async () => {
       await expect(database.context(ada).db.Post.orderBy({ author: 'asc' }).all()).rejects.toThrow(

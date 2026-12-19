@@ -21,7 +21,28 @@ const asSelector = (className: string) =>
 const selectorPattern = (className: string) =>
   new RegExp(`${asSelector(className).replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}(?![\\w-])`)
 
+const motionClasses = [
+  ...new Set(
+    sources.flatMap(
+      (source) =>
+        source.match(
+          /(?<![\w-])(?:[\w-]+-\[[^\]]+\]:)?(?:animate-(?:in|out)|(?:fade|zoom)-(?:in|out)-\d+|slide-in-from-(?:top|bottom|left|right)-\d+)(?![\w/[-])/g,
+        ) ?? [],
+    ),
+  ),
+]
+
 describe('the prebuilt stylesheet', () => {
+  it('finds the popover and menu motion classes to check', () => {
+    expect(motionClasses).toEqual(
+      expect.arrayContaining(['data-[state=open]:animate-in', 'data-[state=open]:zoom-in-95']),
+    )
+  })
+
+  it.each(motionClasses)('animates with %s', (className) => {
+    expect(stylesheet).toMatch(selectorPattern(className))
+  })
+
   it('finds the responsive classes to check', () => {
     expect(responsiveClasses).toEqual(
       expect.arrayContaining(['md:contents', 'max-md:**:scroll-mt-24']),

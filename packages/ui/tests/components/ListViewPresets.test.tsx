@@ -149,7 +149,12 @@ describe('the empty state on a preset', () => {
   it('shows the search message once the preset has expanded to ?search=', () => {
     render(<ListViewClient {...props} search="status:draft" items={[]} total={0} />)
     expect(
-      screen.getByText('Nothing matched “status:draft”. Try a different search term.'),
+      screen.getByText('Nothing matched these filters. Try changing or removing one.'),
     ).toBeVisible()
+  })
+
+  it('quotes a plain word search back', () => {
+    render(<ListViewClient {...props} search="hello" items={[]} total={0} />)
+    expect(screen.getByText('Nothing matched “hello”. Try a different search term.')).toBeVisible()
   })
 })

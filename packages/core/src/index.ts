@@ -151,6 +151,8 @@ export type {
   NearestOptions,
   OrderBy,
   OrderDirection,
+  OrderNulls,
+  OrderSpec,
   RelationCondition,
   ScalarOperators,
   VectorColumnDescriptor,

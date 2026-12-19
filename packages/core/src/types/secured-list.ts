@@ -187,7 +187,8 @@ export type ListPredicate<C, R extends RemainderBase, K extends keyof R & string
 
 /** What `.orderBy()` takes: the list's own scalar columns and a direction. */
 export type ListSort<C, R extends RemainderBase, K extends keyof R & string> = {
-  [F in keyof StoredRow<C, R, K>]?: 'asc' | 'desc'
+  [F in keyof StoredRow<C, R, K>]?:
+    'asc' | 'desc' | { direction: 'asc' | 'desc'; nulls: 'first' | 'last' }
 }
 
 type IncludeTargetOf<C, R extends RemainderBase, K extends keyof R & string, Rel> =
