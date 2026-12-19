@@ -123,8 +123,10 @@ export const FIELD_WRITE_DENIED_REASON = "Not editable — you don't have permis
 export const FIELD_HOOK_ONLY_REASON = 'Not editable — this value is set by the system.'
 
 /**
- * Omits functions (getZodSchema, getContractField, getFilterSpec) and
- * non-serializable properties (access, hooks, typePatch, valueForClientSerialization).
+ * Omits functions (getZodSchema, getContractField, getFilterSpec),
+ * non-serializable properties (access, hooks, typePatch, valueForClientSerialization),
+ * and `ui.itemView`, which the server resolves and which names another list's
+ * fields.
  */
 export function projectFieldConfig(fieldConfig: FieldConfig): SerializableFieldConfig {
   const config: SerializableFieldConfig = {
@@ -137,8 +139,11 @@ export function projectFieldConfig(fieldConfig: FieldConfig): SerializableFieldC
   }
 
   if (fieldConfig.ui) {
-    const { valueForClientSerialization: _valueForClientSerialization, ...serializableUi } =
-      fieldConfig.ui
+    const {
+      valueForClientSerialization: _valueForClientSerialization,
+      itemView: _itemView,
+      ...serializableUi
+    } = fieldConfig.ui
     config.ui = serializableUi
   }
 

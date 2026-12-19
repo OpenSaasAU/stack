@@ -144,6 +144,12 @@ describe('FileField', () => {
       expect(screen.getByLabelText('Document')).toBeDisabled()
       expect(screen.getByRole('button', { name: 'Remove Document' })).toBeDisabled()
     })
+
+    it('names the replace control by its visible text', () => {
+      render(<FileField name="doc" label="Document" value={stored} onChange={vi.fn()} />)
+
+      expect(screen.getByLabelText('Replace Document')).toHaveAttribute('type', 'file')
+    })
   })
 
   describe('read mode', () => {

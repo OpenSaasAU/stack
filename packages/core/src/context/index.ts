@@ -3,10 +3,12 @@ import type { Session, AccessContext, AccessControlledDB, StorageUtils } from '.
 import { checkAccess, SingletonRowUnavailableError } from '../access/index.js'
 import { bindSessionReadOnly, sealSession } from '../access/actor.js'
 import { ValidationError, DatabaseError, isPlainObject } from '../hooks/index.js'
+import { FieldWriteRefusedError } from '../lib/validation-error.js'
 import { databaseErrorMessage, normalizeDatabaseError } from '../lib/prisma-errors.js'
 import { isClientSafeError } from '../lib/client-safe-error.js'
 import { nullPrototypeRegistry } from '../lib/null-prototype-registry.js'
 import { warnOnce } from '../lib/warn-once.js'
+import { isRelationshipField } from '../fields/index.js'
 import type { OpenedTransaction, OrmClient, OrmRow, TransactionOpener } from '../access/types.js'
 import { createSecuredRead, type SecuredQuery } from '../secured/read.js'
 import {
@@ -477,6 +479,8 @@ function logDatabaseFailure(error: unknown, listKey: string, action: string): vo
 
 const ROW_ACTION_NOT_RUN = 'This action was not run'
 
+const ACTION_DENIED = { success: false, error: 'Access denied or operation failed' } as const
+
 function clientFailure(
   error: unknown,
   config: OpenSaasConfig,
@@ -499,6 +503,11 @@ function clientFailure(
     }
   }
   const normalized = databaseErrorMessage(error, config)
+  if (normalized instanceof FieldWriteRefusedError) {
+    return {
+      error: `Cannot ${normalized.operation} "${normalized.fieldName}": it is not a field this session can write.`,
+    }
+  }
   if (!isClientSafeError(normalized)) {
     console.error(`Action "${action}" on list "${listKey}" failed:`, error)
     const label = action.charAt(0).toUpperCase() + action.slice(1)
@@ -647,6 +656,21 @@ export function getContext<TConfig extends OpenSaasConfig>(
 
   type WrittenRow = { id: unknown } | null | undefined
 
+  async function listQueryable(
+    listConfig: OpenSaasConfig['lists'][string],
+    listKey: string,
+    caller = 'Admin action',
+  ): Promise<boolean> {
+    const readable = await checkAccess(listConfig.access?.operation?.query, {
+      session: context.session,
+      context,
+    }).catch((error: unknown) => {
+      console.error(`${caller} on "${listKey}": query rule threw`, error)
+      return false
+    })
+    return readable === true || (typeof readable === 'object' && readable !== null)
+  }
+
   async function serverAction(props: ServerActionProps): Promise<
     | { success: true; data: unknown }
     | { success: false; error: string; fieldErrors?: Record<string, string>; code?: string }
@@ -675,12 +699,7 @@ export function getContext<TConfig extends OpenSaasConfig>(
     | { options: RelationshipOption[]; searched: boolean }
   > {
     if (!isPlainObject(props) || typeof props.listKey !== 'string') return MALFORMED_ACTION
-    if (!Object.hasOwn(config.lists, props.listKey)) {
-      return {
-        success: false,
-        error: `List "${props.listKey}" not found in configuration`,
-      }
-    }
+    if (!Object.hasOwn(config.lists, props.listKey)) return ACTION_DENIED
     const listConfig = config.lists[props.listKey]
 
     const model = db[props.listKey] as {
@@ -727,17 +746,11 @@ export function getContext<TConfig extends OpenSaasConfig>(
           error: `Bulk action "${props.key}" not found on list "${props.listKey}"`,
         }
       }
-      if (!_isSudo) {
-        const readable = await checkAccess(listConfig.access?.operation?.query, {
-          session: context.session,
-          context,
-        }).catch((error: unknown) => {
-          console.error(`Bulk action "${props.key}" on "${props.listKey}": query rule threw`, error)
-          return false
-        })
-        if (readable !== true && (typeof readable !== 'object' || readable === null)) {
-          return { bulkAction: false, error: 'Access denied' }
-        }
+      if (
+        !_isSudo &&
+        !(await listQueryable(listConfig, props.listKey, `Bulk action "${props.key}"`))
+      ) {
+        return { bulkAction: false, error: 'Access denied' }
       }
       if (!(await checkHasAccess(action, context, props.listKey, 'Bulk action'))) {
         return { bulkAction: false, error: 'Access denied' }
@@ -1045,14 +1058,13 @@ export function getContext<TConfig extends OpenSaasConfig>(
 
     try {
       if (props.action === 'relationshipOptions') {
-        const fieldConfig = listConfig.fields[props.field] as
-          { type?: string; ref?: string } | undefined
-        if (!fieldConfig || fieldConfig.type !== 'relationship' || !fieldConfig.ref) {
-          return {
-            success: false,
-            error: `Field "${props.field}" on list "${props.listKey}" is not a relationship field`,
-          }
+        const fieldConfig = Object.hasOwn(listConfig.fields, props.field)
+          ? listConfig.fields[props.field]
+          : undefined
+        if (!isRelationshipField(fieldConfig) || !fieldConfig.ref) {
+          return ACTION_DENIED
         }
+        if (!_isSudo && !(await listQueryable(listConfig, props.listKey))) return ACTION_DENIED
 
         const linkedTargetIds = async (
           linkable: Extract<LinkableScope, { kind: 'junction' }>,

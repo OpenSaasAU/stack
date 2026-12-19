@@ -47,7 +47,7 @@ export function FileReplaceInput({ label, ...props }: FileReplaceInputProps) {
       </span>
       <Input
         type="file"
-        aria-label={label ? undefined : 'Replace file'}
+        aria-label={label ? `Replace ${label}` : 'Replace file'}
         className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
         {...props}
       />

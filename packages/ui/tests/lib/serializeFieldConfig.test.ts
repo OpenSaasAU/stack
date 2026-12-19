@@ -61,6 +61,19 @@ describe('projectFieldConfig nullability', () => {
 })
 
 describe('projectFieldConfig relationship writability', () => {
+  it("sends no ui.itemView, which names the related list's fields", () => {
+    const projected = projectFieldConfig(
+      relationship({
+        ref: 'Comment.article',
+        many: true,
+        ui: { itemView: { columns: ['body', 'zqModFlag'], sum: ['zqScore'] }, description: 'd' },
+      }),
+    )
+    expect(JSON.stringify(projected)).not.toContain('zqModFlag')
+    expect(JSON.stringify(projected)).not.toContain('zqScore')
+    expect(projected.ui?.description).toBe('d')
+  })
+
   it('marks a to-many read-only', () => {
     const { tags } = projectFieldConfigs(
       makeFields({ tags: { type: 'relationship', ref: 'Tag.posts', many: true } }),

@@ -15,10 +15,22 @@ import {
   isToday,
   type Day,
 } from 'date-fns'
+
 import { cn } from '../lib/utils.js'
 import { Button } from './button.js'
 
 const WEEK: { weekStartsOn: Day } = { weekStartsOn: 1 }
+
+const KEY_STEPS: Record<string, (day: Date) => Date> = {
+  ArrowLeft: (day) => addDays(day, -1),
+  ArrowRight: (day) => addDays(day, 1),
+  ArrowUp: (day) => addDays(day, -7),
+  ArrowDown: (day) => addDays(day, 7),
+  Home: (day) => startOfWeek(day, WEEK),
+  End: (day) => endOfWeek(day, WEEK),
+  PageUp: (day) => subMonths(day, 1),
+  PageDown: (day) => addMonths(day, 1),
+}
 
 export interface CalendarProps {
   selected?: Date
@@ -30,6 +42,33 @@ export interface CalendarProps {
 
 export function Calendar({ selected, onSelect, disabled, className }: CalendarProps) {
   const [currentMonth, setCurrentMonth] = React.useState(selected || new Date())
+  const [focusedDay, setFocusedDay] = React.useState(selected || new Date())
+  const [syncedSelection, setSyncedSelection] = React.useState(selected?.getTime())
+  if (selected !== undefined && selected.getTime() !== syncedSelection) {
+    setSyncedSelection(selected.getTime())
+    setFocusedDay(selected)
+    setCurrentMonth(selected)
+  }
+  const moveFocus = React.useRef(false)
+  const dayButtons = React.useRef(new Map<string, HTMLButtonElement>())
+
+  const rovingDay = isSameMonth(focusedDay, currentMonth) ? focusedDay : startOfMonth(currentMonth)
+
+  React.useEffect(() => {
+    if (!moveFocus.current) return
+    moveFocus.current = false
+    dayButtons.current.get(format(focusedDay, 'yyyy-MM-dd'))?.focus()
+  }, [focusedDay, currentMonth])
+
+  const handleGridKeyDown = (event: React.KeyboardEvent<HTMLTableElement>) => {
+    const step = KEY_STEPS[event.key]
+    if (!step || disabled) return
+    event.preventDefault()
+    const next = step(rovingDay)
+    setFocusedDay(next)
+    if (!isSameMonth(next, currentMonth)) setCurrentMonth(next)
+    moveFocus.current = true
+  }
 
   const monthStart = startOfMonth(currentMonth)
   const monthEnd = endOfMonth(monthStart)
@@ -126,7 +165,7 @@ export function Calendar({ selected, onSelect, disabled, className }: CalendarPr
         </Button>
       </div>
 
-      <table className="w-full border-collapse">
+      <table className="w-full border-collapse" onKeyDown={handleGridKeyDown}>
         <thead>
           <tr>
             {rows[0]?.map((day) => (
@@ -150,12 +189,19 @@ export function Calendar({ selected, onSelect, disabled, className }: CalendarPr
                 return (
                   <td key={dayIdx} className="p-0 text-center">
                     <Button
+                      ref={(element) => {
+                        const key = format(day, 'yyyy-MM-dd')
+                        if (element) dayButtons.current.set(key, element)
+                        else dayButtons.current.delete(key)
+                      }}
                       variant="ghost"
                       type="button"
+                      tabIndex={isSameDay(day, rovingDay) ? 0 : -1}
                       aria-label={format(day, 'PPPP')}
                       aria-pressed={isSelected === true}
                       aria-current={isDayToday ? 'date' : undefined}
                       onClick={() => {
+                        setFocusedDay(day)
                         if (onSelect && !disabled) {
                           onSelect(day)
                         }

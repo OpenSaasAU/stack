@@ -54,8 +54,9 @@ export function PasswordField({
   const isPasswordSet = sentinel?.isSet ?? false
 
   const [isChangingPassword, setIsChangingPassword] = useState(false)
-  const [passwordValue, setPasswordValue] = useState('')
-  const [confirmValue, setConfirmValue] = useState('')
+  const [heldPassword] = useState(typeof value === 'string' ? value : '')
+  const [passwordValue, setPasswordValue] = useState(heldPassword)
+  const [confirmValue, setConfirmValue] = useState(heldPassword)
   const [showPassword, setShowPassword] = useState(false)
   const [cancelledChange, setCancelledChange] = useState(false)
   const confirmRef = useRef<HTMLInputElement>(null)

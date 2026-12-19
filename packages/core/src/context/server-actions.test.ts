@@ -167,6 +167,92 @@ describe('context.serverAction', () => {
 
       expect(response).toMatchObject({ options: [], searched: false })
     })
+
+    test('a list the session may not query answers like a field it does not have', async () => {
+      const config = schemaConfig()
+      config.lists.Post.access = { operation: { ...OPEN, query: () => false } }
+      const context = contextAt(config)
+
+      const real = await context.serverAction({
+        listKey: 'Post',
+        action: 'relationshipOptions',
+        field: 'author',
+      })
+      const madeUp = await context.serverAction({
+        listKey: 'Post',
+        action: 'relationshipOptions',
+        field: 'zqNoSuchField',
+      })
+
+      expect(real).toEqual({ success: false, error: 'Access denied or operation failed' })
+      expect(madeUp).toEqual(real)
+    })
+  })
+
+  describe('a write naming a field', () => {
+    function withDeniedMemo(): OpenSaasConfig {
+      const config = schemaConfig()
+      config.lists.Post.fields.memo = text({
+        access: { read: () => false, create: () => false, update: () => false },
+      })
+      return config
+    }
+
+    test('answers a denied field and an unknown one with the same message on create', async () => {
+      const context = contextAt(withDeniedMemo())
+
+      const denied = await context.serverAction({
+        listKey: 'Post',
+        action: 'create',
+        data: { title: 'T', memo: 'm' },
+      })
+      const unknown = await context.serverAction({
+        listKey: 'Post',
+        action: 'create',
+        data: { title: 'T', zqMemo: 'm' },
+      })
+
+      expect(denied).toEqual({
+        success: false,
+        error: 'Cannot create "memo": it is not a field this session can write.',
+      })
+      expect(unknown).toEqual({
+        success: false,
+        error: 'Cannot create "zqMemo": it is not a field this session can write.',
+      })
+    })
+
+    test('answers a denied field and an unknown one with the same message on update', async () => {
+      const context = contextAt(withDeniedMemo())
+      const created = await context.serverAction({
+        listKey: 'Post',
+        action: 'create',
+        data: { title: 'T' },
+      })
+      const id = String((created as { data: { id: unknown } }).data.id)
+
+      const denied = await context.serverAction({
+        listKey: 'Post',
+        action: 'update',
+        id,
+        data: { memo: 'm' },
+      })
+      const unknown = await context.serverAction({
+        listKey: 'Post',
+        action: 'update',
+        id,
+        data: { memo2: 'm' },
+      })
+
+      expect(denied).toEqual({
+        success: false,
+        error: 'Cannot update "memo": it is not a field this session can write.',
+      })
+      expect(unknown).toEqual({
+        success: false,
+        error: 'Cannot update "memo2": it is not a field this session can write.',
+      })
+    })
   })
 
   describe('the CRUD actions', () => {
@@ -235,7 +321,7 @@ describe('context.serverAction', () => {
 
         expect(
           await harness.context.serverAction({ listKey: 'Nope', action: 'create', data: {} }),
-        ).toEqual({ success: false, error: 'List "Nope" not found in configuration' })
+        ).toEqual({ success: false, error: 'Access denied or operation failed' })
       },
       BOOT,
     )

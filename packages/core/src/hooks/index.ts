@@ -4,7 +4,7 @@ import type { FieldConfig, ValidationDefaults } from '../config/types.js'
 import { validateWithZod } from '../validation/schema.js'
 import { checkFieldAccess, writeRuleRow } from '../access/field-access.js'
 import type { ListMembers } from '../members/list-members.js'
-import { ValidationError } from '../lib/validation-error.js'
+import { FieldWriteRefusedError, ValidationError } from '../lib/validation-error.js'
 
 export { ValidationError } from '../lib/validation-error.js'
 export { DatabaseError } from '../lib/database-errors.js'
@@ -552,7 +552,11 @@ export async function splitMultiColumnFields(
       }))
 
     if (!canWrite) {
-      throw new ValidationError([`Cannot ${operation} "${fieldKey}": field-level access denied.`])
+      throw new FieldWriteRefusedError(
+        operation,
+        fieldKey,
+        `Cannot ${operation} "${fieldKey}": field-level access denied.`,
+      )
     }
 
     const next = { ...result }

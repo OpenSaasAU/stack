@@ -41,7 +41,10 @@ export function ConfirmDialog({
           opener.current =
             document.activeElement instanceof HTMLElement ? document.activeElement : null
         }}
-        onCloseAutoFocus={() => opener.current?.focus()}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          if (opener.current?.isConnected) opener.current.focus()
+        }}
       >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>

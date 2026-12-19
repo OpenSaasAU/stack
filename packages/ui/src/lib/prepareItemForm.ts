@@ -3,8 +3,10 @@ import {
   getLabelFieldName,
   getRelationshipOptions,
   OpenSaasConfig,
+  resolveForeignKeyOwnership,
 } from '@opensaas/stack-core'
-import type { ListConfig } from '@opensaas/stack-core'
+import { isRelationshipField } from '@opensaas/stack-core/fields'
+import type { FieldConfig, ListConfig } from '@opensaas/stack-core'
 import type { SessionVocabulary } from '@opensaas/stack-core/internal'
 import type { SerializableFieldConfig } from './serializeFieldConfig.js'
 import {
@@ -16,6 +18,21 @@ import {
   withheldFieldNames,
 } from './sessionFieldConfigs.js'
 import { fieldReadable, vocabularyQuestionsOf } from './vocabularyQuestions.js'
+
+function unreadableForeignKeys(
+  vocabulary: SessionVocabulary,
+  config: OpenSaasConfig,
+  listKey: string,
+  fields: Record<string, FieldConfig>,
+): string[] {
+  return Object.entries(fields).flatMap(([fieldName, field]) => {
+    if (vocabulary.fields.get(fieldName)?.read !== 'deny') return []
+    if (!isRelationshipField(field)) return []
+    if (!Object.hasOwn(config.lists, field.ref.split('.')[0])) return []
+    const ownership = resolveForeignKeyOwnership(listKey, fieldName, field, config)
+    return ownership.kind === 'owner' ? [`${fieldName}Id`] : []
+  })
+}
 
 function extractSelectedIds(value: unknown, many: boolean | undefined): string[] {
   if (many) {
@@ -157,6 +174,9 @@ export async function prepareItemForm(
     values: formData,
     purpose: operation,
   })
+  for (const key of unreadableForeignKeys(vocabulary, config, listKey, listConfig.fields)) {
+    delete initialData[key]
+  }
 
   return { serializableFields, initialData, relationshipData }
 }

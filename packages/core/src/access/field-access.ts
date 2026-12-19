@@ -1,7 +1,7 @@
 import type { Session, AccessContext, AccessControl } from './types.js'
 import type { FieldAccess } from './types.js'
 import type { FieldConfig, OpenSaasConfig } from '../config/types.js'
-import { ValidationError } from '../lib/validation-error.js'
+import { FieldWriteRefusedError, ValidationError } from '../lib/validation-error.js'
 import { InvalidFieldAccessResultError } from './errors.js'
 import { checkAccess } from './engine.js'
 import { guardedRuleItem, NO_RULE_VIEWS, ruleRowOf, type RuleRow } from './rule-item.js'
@@ -485,7 +485,11 @@ export async function filterWritableFields<T extends Record<string, unknown>>(
     const keyed = [...Object.keys(data)].some((key) => owningField(key) === fieldName)
     if (keyed) continue
     if (!(await checkFieldAccess(declared.field.access, operation, { ...checkArgs }))) {
-      throw new ValidationError([`Cannot ${operation} "${fieldName}": field-level access denied.`])
+      throw new FieldWriteRefusedError(
+        operation,
+        fieldName,
+        `Cannot ${operation} "${fieldName}": field-level access denied.`,
+      )
     }
   }
 
@@ -526,20 +530,24 @@ export async function filterWritableFields<T extends Record<string, unknown>>(
           inputData: args.inputData,
         }))
       if (!canWrite) {
-        throw new ValidationError([
+        throw new FieldWriteRefusedError(
+          operation,
+          fieldName,
           `Cannot ${operation} "${columnOwner}" (via column "${fieldName}"): ` +
             `field-level access denied.`,
-        ])
+        )
       }
       filtered[fieldName] = value
       continue
     }
 
     if (!fieldConfig) {
-      throw new ValidationError([
+      throw new FieldWriteRefusedError(
+        operation,
+        fieldName,
         `Cannot ${operation} "${fieldName}": it is not a field of this list. ` +
           `Undeclared data keys are rejected, even under sudo.`,
-      ])
+      )
     }
 
     const canWrite =
@@ -550,7 +558,11 @@ export async function filterWritableFields<T extends Record<string, unknown>>(
       }))
 
     if (!canWrite) {
-      throw new ValidationError([`Cannot ${operation} "${fieldName}": field-level access denied.`])
+      throw new FieldWriteRefusedError(
+        operation,
+        fieldName,
+        `Cannot ${operation} "${fieldName}": field-level access denied.`,
+      )
     }
 
     filtered[fieldName] = value
