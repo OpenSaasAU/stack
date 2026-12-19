@@ -24,19 +24,27 @@ describe('Calendar in a real browser', () => {
     expectUnderHeader(screen.getByRole('button', { name: /^Sunday, June 14th, 2026$/ }), 'Su')
   })
 
-  it('reaches every day by Tab in week order, Monday first', async () => {
-    render(<Calendar selected={new Date(2026, 5, 15)} />)
+  it('takes one Tab stop into the grid and moves by arrow keys, Monday first', async () => {
+    render(<Calendar selected={new Date(2026, 5, 17)} />)
 
     screen.getByRole('button', { name: 'Next month' }).focus()
     await userEvent.tab()
     expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: /^Monday, June 1st, 2026$/ }),
+      screen.getByRole('button', { name: /^Wednesday, June 17th, 2026$/ }),
+    )
+
+    await userEvent.keyboard('{ArrowRight}')
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: /^Thursday, June 18th, 2026$/ }),
+    )
+
+    await userEvent.keyboard('{Home}')
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: /^Monday, June 15th, 2026$/ }),
     )
 
     await userEvent.tab()
-    expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: /^Tuesday, June 2nd, 2026$/ }),
-    )
+    expect(document.activeElement?.closest('table')).toBeNull()
   })
 
   it('selects the focused day from the keyboard inside the picker', async () => {
