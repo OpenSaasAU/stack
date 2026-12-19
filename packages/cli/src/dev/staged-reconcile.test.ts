@@ -443,4 +443,52 @@ describe('formatReconcileFailure', () => {
       JSON.stringify({ kind: 'opaque', value: 1 }),
     ])
   })
+
+  const failedResult = (summary: string, why: string, detail: string) =>
+    JSON.stringify({
+      kind: 'result',
+      envelope: {
+        ok: false,
+        error: {
+          code: 'DB.APPLY_FAILED',
+          summary,
+          why,
+          meta: { detail },
+          nextActions: [
+            { command: 'prisma db update --contract .opensaas/.staging/contract.json' },
+          ],
+        },
+      },
+    })
+
+  it('renders a unique index over duplicate rows as text, without the staged next action', async () => {
+    const { formatReconcileFailure } = await import('./staged-reconcile.js')
+    const output = failedResult(
+      'Could not create unique index "User_name_key"',
+      'Existing rows hold duplicate values for the indexed column.',
+      'Key (name)=(Ada) is duplicated.',
+    )
+    const formatted = formatReconcileFailure(output)
+    expect(formatted.split('\n')).toEqual([
+      'Could not create unique index "User_name_key"',
+      'Existing rows hold duplicate values for the indexed column.',
+      'Key (name)=(Ada) is duplicated.',
+    ])
+    expect(formatted).not.toContain('.staging')
+    expect(formatted).not.toContain('{')
+  })
+
+  it('renders NOT NULL over existing NULLs as text', async () => {
+    const { formatReconcileFailure } = await import('./staged-reconcile.js')
+    const output = failedResult(
+      'Could not make "Post"."content" required',
+      'Existing rows hold NULL in a column the change makes NOT NULL.',
+      'column "content" of relation "Post" contains null values',
+    )
+    expect(formatReconcileFailure(output).split('\n')).toEqual([
+      'Could not make "Post"."content" required',
+      'Existing rows hold NULL in a column the change makes NOT NULL.',
+      'column "content" of relation "Post" contains null values',
+    ])
+  })
 })

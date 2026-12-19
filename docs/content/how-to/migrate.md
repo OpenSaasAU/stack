@@ -224,7 +224,7 @@ The plan id is the one the loop printed with the plan; if the plan has changed s
 
 `pnpm db:update` opens no connection of its own — it hands the request to the running `opensaas dev` loop, which owns the Dev database's data directory and the staged generation. With no loop listening it exits non-zero with a message saying so, rather than reaching the database a second way. And because a client cached inside the running app would go on querying a column that no longer exists, **a destructive mid-session change restarts the app** once the update is applied. Expect the app process to come back, and expect in-flight local state to be lost with it.
 
-Production is a different command: deploys run `prisma db migrate` from the committed `migrations/` directory. There is no `opensaas db migrate` — `opensaas db` carries only `update`, and `opensaas migrate` is the project-analysis assistant this page is about, not a schema command.
+Production is a different command: deploys run `prisma db migrate` from the committed `migrations/` directory. There is no `opensaas db migrate` — `opensaas db` carries `update` and `plan` (which writes a production migration package; see [Deploy](/docs/how-to/deploy)), and `opensaas migrate` is the project-analysis assistant this page is about, not a schema command.
 
 #### Adding a required column to a populated table
 
@@ -1074,7 +1074,52 @@ const titles = await publishedPosts.select('title').all()
 
 Every operation runs through the secured terminals, so access control is enforced automatically and a denied read comes back as `[]` or `null` rather than throwing. For the dedicated reference see [Queries & projections](/docs/concepts/queries); for the complete Keystone-specific recipes, see the canonical [Migrating from KeystoneJS](/docs/how-to/migrate-from-keystone) guide.
 
-## Chained `needs` from 0.43
+## Upgrading from 0.43
+
+0.44 moves the stack onto Prisma 8's contract-driven ORM. The config keeps its shape, but the generated output, the query surface and the database workflow all change. Work through these in order.
+
+### 1. Update the config
+
+- `db.provider` is `'postgresql'` and nothing else, and the connection URL is no longer a config key: the runtime reads `DATABASE_URL`, or the Dev database when it is unset.
+- New lists get `uuid7` ids. To keep the ids an existing database already holds, set `db.idField` to match them: `'cuid'` for Prisma 7's `cuid()` text ids, `'int autoincrement'` for integers.
+- `createdAt`/`updatedAt` are off by default. Set `db.timestamps: true` (on `db` or per list) to keep them, and `db.defaults.timestamp` to keep `timestamp(3)` columns instead of `timestamptz`.
+- Many-to-many is no longer implicit. Declare a junction list with its own id and a unique pair index.
+- A `select()` stored as a native enum must list its options in the enum's own order, and a required `text()` refuses `defaultValue: ''`. Relax the field's validation, or give it a real default.
+- An array-form `needs` now reaches one hop. See [Chained `needs` from 0.43](#chained-needs-from-043).
+
+### 2. Update application code
+
+| 0.43                                            | 0.44                                                                                                                   |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `context.db.post.findMany({ where })`           | `context.db.Post.where(where).all()`                                                                                   |
+| `context.db.post.findUnique({ where: { id } })` | `context.db.Post.where({ id: { equals: id } }).first()`                                                                |
+| `context.db.post.count({ where })`              | `context.db.Post.where(where).aggregate((a) => ({ count: a.count() }))`                                                |
+| `context.db.post.update({ where, data })`       | `context.db.Post.update({ where: { id }, data })`                                                                      |
+| Nested `create` / `set` / `disconnect`          | `connect` on the field that owns the foreign key, `null` to clear it, and separate writes inside `context.transaction` |
+| `context.prisma`                                | `context.unsafe`                                                                                                       |
+
+List properties use the config's PascalCase key. A write takes no `select` or `include`, so read the row back afterwards. See [Queries & projections](/docs/concepts/queries) and the [Context API](/docs/reference/context-api).
+
+### 3. Adopt the existing database
+
+A database created under 0.43 carries Prisma 7's migration history, which Prisma 8 does not read. Baseline it instead:
+
+1. Run `prisma contract infer` against the live database to get a contract of the database as it is.
+2. In that contract, rename each to-one foreign-key member to `<field>Id`, mapped to its existing column (`@map("<field>")`). The storage hash does not change, and the planner can now match the members to your new contract.
+3. Run `prisma contract emit`, then `prisma db sign` to write the marker.
+4. Seed `migrations/` with `refs/db.json` and `snapshots/<hash>/` copied from the emitted contract.
+5. Run `pnpm generate`, then `opensaas db plan` against the generated contract, and read the plan before you apply it.
+
+`_prisma_migrations` can stay where it is.
+
+These tools shrink the plan to the changes you meant:
+
+- `opensaas migrate fk-renames` renames each foreign-key column from `<field>` to `<field>Id` (print, `--out <file>` or `--apply`).
+- `opensaas migrate junction-ids` adds and backfills the surrogate id a junction list needs. See [Adopting an existing many-to-many table](#adopting-an-existing-many-to-many-table).
+- `db.indexNaming: 'prisma7'` keeps Prisma 7's index, unique and foreign-key names.
+- Per-list `db.foreignKeys` keeps composite foreign keys, and a `db.indexes` entry with `where` and `name` keeps a partial index.
+
+### Chained `needs` from 0.43
 
 In 0.43 an array-form `needs` also fetched what the related list's own computed fields needed. It now reaches one hop, so a hook reading past it finds nothing there. `pnpm generate` warns on each such field and prints its replacement.
 

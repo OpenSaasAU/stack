@@ -2,6 +2,7 @@
   "name": "@opensaas/stack-storage-vercel",
   "version": "0.44.0-alpha.22",
   "description": "Vercel Blob storage provider for OpenSaas Stack file uploads",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=22.18.0"
@@ -19,7 +20,8 @@
     "!dist/**/*.test.*",
     "!dist/**/__tests__",
     "README.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "!dist/**/*.map"
   ],
   "scripts": {
     "build": "tsc",

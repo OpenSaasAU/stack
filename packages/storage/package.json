@@ -2,6 +2,7 @@
   "name": "@opensaas/stack-storage",
   "version": "0.44.0-alpha.22",
   "description": "File and image upload field types with pluggable storage providers for OpenSaas Stack",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=22.18.0"
@@ -31,7 +32,8 @@
     "!dist/**/*.test.*",
     "!dist/**/__tests__",
     "README.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "!dist/**/*.map"
   ],
   "scripts": {
     "build": "tsc && node ../../scripts/lib/write-build-hash-cli.mjs",

@@ -2,6 +2,7 @@
   "name": "@opensaas/stack-storage-s3",
   "version": "0.44.0-alpha.22",
   "description": "AWS S3 storage provider for OpenSaas Stack file uploads",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=22.18.0"
@@ -19,7 +20,8 @@
     "!dist/**/*.test.*",
     "!dist/**/__tests__",
     "README.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "!dist/**/*.map"
   ],
   "scripts": {
     "build": "tsc",

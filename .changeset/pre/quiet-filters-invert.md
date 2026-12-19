@@ -5,7 +5,7 @@
 
 Core owns one structured filter query, with a parser and serialiser that are true inverses (ADR-0083)
 
-Breaking: `FilterToken` drops `value` and `raw` for `kind`, `negated`, `values` and `quoted`, and `parseFilterQuery`, `serializeFilterQuery` and `buildFilterWhere` now take or return a `FilterQuery`. `@opensaas/stack-ui` removes `queryToState`, `stateToQuery`, `FilterRow` and `FilterBuilderState`.
+Breaking: `FilterToken` drops `value` and `raw` for `kind`, `negated` and `values`, each value carrying its own `quoted`, and `parseFilterQuery`, `serializeFilterQuery` and `buildFilterWhere` now take or return a `FilterQuery`. `@opensaas/stack-ui` removes `queryToState`, `stateToQuery`, `FilterRow` and `FilterBuilderState`.
 
 Migrating from the removed UI helpers and the old token shape:
 
@@ -17,9 +17,14 @@ const next = stateToQuery(state)
 token.value
 
 // After
-import { isFieldConditionToken, parseFilterQuery, serializeFilterQuery } from '@opensaas/stack-core'
+import {
+  filterQueryTokens,
+  isFieldConditionToken,
+  parseFilterQuery,
+  serializeFilterQuery,
+} from '@opensaas/stack-core'
 const query = parseFilterQuery(search)
-const rows = query.terms.filter((token) => isFieldConditionToken(token, operatorsFor))
+const rows = filterQueryTokens(query).filter((token) => isFieldConditionToken(token, operatorsFor))
 const next = serializeFilterQuery(query)
 token.values[0]
 ```

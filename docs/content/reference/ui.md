@@ -25,7 +25,7 @@ The UI package has peer dependencies on `@opensaas/stack-core`, `next`, `react`,
 
 The simplest way to add an admin interface to your Next.js app:
 
-```typescript
+```tsx
 // app/admin/[[...admin]]/page.tsx
 import { AdminUI } from '@opensaas/stack-ui'
 import type { ServerActionInput } from '@opensaas/stack-ui/server'
@@ -89,6 +89,8 @@ The UI package uses multiple export paths for different levels of abstraction. A
 module imports from `/primitives`, `/fields`, `/cells` or `/standalone`, never the main export: that
 one reaches `AdminUI` and the server graph, which `next build --webpack` refuses to bundle.
 
+<!-- doc-check: excuses="TS2882 '@opensaas/stack-ui/styles'" reason="a fragment of the app the prose describes" -->
+
 ```typescript
 // Main export - Full admin UI (a server component) and utilities
 import { AdminUI } from '@opensaas/stack-ui'
@@ -126,7 +128,7 @@ The `AdminUI` component provides a complete admin interface with routing, naviga
 
 Place it at `app/admin/[[...admin]]/page.tsx`. The catch-all segment is what carries the URL into `params`; without `params`, every URL renders the Dashboard. The `params` key must match the folder's name: `[[...admin]]` gives `resolvedParams.admin`, and `[[...slug]]` would give `resolvedParams.slug`.
 
-```typescript
+```tsx
 import { AdminUI } from '@opensaas/stack-ui'
 import type { ServerActionInput } from '@opensaas/stack-ui/server'
 import { getContext, config } from '@/.opensaas/context'
@@ -525,7 +527,7 @@ the Filter builder, after an implicit **All** tab. Declare them under
 `ui.listView.presets`, each with a non-empty key unique within the list
 (`config()` throws otherwise):
 
-```ts
+```tsx
 import { quoteFilterValue } from '@opensaas/stack-core'
 
 ui: {
@@ -975,7 +977,7 @@ marked read-only, so no access rule runs in the browser. Below, the write is an
 inline server action; it works the same when the action lives in its own
 `'use server'` module.
 
-```typescript
+```tsx
 // app/posts/new/page.tsx
 import { ItemCreateForm } from '@opensaas/stack-ui/standalone'
 import { serializeFieldConfigs } from '@opensaas/stack-ui/server'
@@ -1029,7 +1031,7 @@ with. There is no `itemId` prop and no fetching inside the component: the server
 reads the row with `serializeItemForForm`, seeds the form from it, and you decide
 what the update does.
 
-```typescript
+```tsx
 // app/posts/[id]/page.tsx
 import { notFound } from 'next/navigation'
 import { ItemEditForm } from '@opensaas/stack-ui/standalone'
@@ -1054,9 +1056,7 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
     return { success: true }
   }
 
-  return (
-    <ItemEditForm fields={fields} initialData={initialData} onSubmit={updatePost} />
-  )
+  return <ItemEditForm fields={fields} initialData={initialData} onSubmit={updatePost} />
 }
 ```
 
@@ -1089,7 +1089,7 @@ A standalone table component for displaying lists of items.
 context — you compose the read, and you tell the table how to render each column
 with `fieldTypes`, a map from column name to field type name.
 
-```typescript
+```tsx
 // app/posts/page.tsx
 import { ListTable } from '@opensaas/stack-ui/standalone'
 import { getContext } from '@/.opensaas/context'
@@ -1138,7 +1138,7 @@ fields — map a relation onto a scalar of its own (`authorName`) and give it a
 
 A search input with button for filtering list views.
 
-```typescript
+```tsx
 import { SearchBar } from '@opensaas/stack-ui/standalone'
 
 export default function SearchPage() {
@@ -1173,7 +1173,7 @@ The button owns the confirmation dialog and the error banner; it does not own th
 delete. `onDelete` takes no arguments — it closes over whatever row you are
 deleting — and its result decides whether the dialog closes or shows an error.
 
-```typescript
+```tsx
 // app/posts/[id]/page.tsx
 import { DeleteButton } from '@opensaas/stack-ui/standalone'
 import { getContext } from '@/.opensaas/context'
@@ -1235,6 +1235,7 @@ All field components share a common set of props:
 ```typescript
 type FieldComponentProps = {
   name: string
+  id?: string
   value: unknown
   onChange: (value: unknown) => void
   label: string
@@ -1261,7 +1262,7 @@ Every item form sets `noValidate` and reads the browser's constraint check itsel
 A `SelectField` clears to `null` rather than to an empty string, so its state has
 to admit `null` — `useState('draft')` infers `string` and rejects the handler.
 
-```typescript
+```tsx
 import { TextField, SelectField } from '@opensaas/stack-ui/fields'
 import { useState } from 'react'
 
@@ -1271,13 +1272,7 @@ export default function CustomForm() {
 
   return (
     <form>
-      <TextField
-        name="title"
-        value={title}
-        onChange={setTitle}
-        label="Title"
-        required
-      />
+      <TextField name="title" value={title} onChange={setTitle} label="Title" required />
 
       <SelectField
         name="status"
@@ -1334,7 +1329,7 @@ Low-level shadcn/ui components for building custom interfaces.
 
 ### Example Usage
 
-```typescript
+```tsx
 import { Card, CardHeader, CardContent, Button, Input } from '@opensaas/stack-ui/primitives'
 
 export default function CustomCard() {
@@ -1359,6 +1354,8 @@ The UI package uses a component registry pattern that allows you to customize ho
 ### Global Registration
 
 Register a component globally to use it across multiple fields:
+
+<!-- doc-check: excuses="TS2307 './components/ColorPickerField'" reason="the reader's own files, the generated bundle and Next.js or Prisma modules, which only exist in a generated app" -->
 
 ```typescript
 // lib/register-fields.ts
@@ -1394,11 +1391,16 @@ export default config({
 
 Pass a component directly for one-off customization:
 
+<!-- doc-check: excuses="TS2307 './components/SlugField'" reason="the reader's own component" -->
+
 ```typescript
 // opensaas.config.ts
+import { config, list } from '@opensaas/stack-core'
+import { text } from '@opensaas/stack-core/fields'
 import { SlugField } from './components/SlugField'
 
 export default config({
+  db: { provider: 'postgresql' },
   lists: {
     Post: list({
       fields: {
@@ -1425,6 +1427,8 @@ The `@opensaas/stack-ui/server` export provides TypeScript types for server acti
 
 `ServerActionInput` is the type for the props passed to your server action wrapper. Import it to type the `serverAction` function you pass to `<AdminUI />`.
 
+<!-- doc-check: excuses="TS2307 '@/lib/auth'" reason="the reader's own files, the generated bundle and Next.js or Prisma modules, which only exist in a generated app" -->
+
 ```typescript
 import type { ServerActionInput } from '@opensaas/stack-ui/server'
 import { getContext } from '@/.opensaas/context'
@@ -1443,6 +1447,8 @@ There is no `getAdminContext` helper in this package. The host application is re
 ### serializeFieldConfigs
 
 `serializeFieldConfigs(context, listKey, purpose?, item?)` returns a list's field configs in the client-safe shape the standalone forms take, resolved for the session `context` carries. It is the only way field configs leave the server: there is no form of it that skips the session.
+
+<!-- doc-check: excuses="session, post" reason="names the surrounding prose supplies" -->
 
 ```typescript
 import { serializeFieldConfigs } from '@opensaas/stack-ui/server'
@@ -1474,6 +1480,8 @@ On a singleton list, pass the singleton's own id. The row is read through `get()
 
 `id` is parsed against the list's `db.idField`, the same boundary coercion an admin URL segment goes through, so a string from route params works for an `int autoincrement` list too. It returns `null` when the session may not read the row, when no row has that id, and when the id is not one the list's key type can hold. Branch on it as you would on `first()`.
 
+<!-- doc-check: excuses="TS2307 'next/navigation', id, TS2345" reason="Next.js is not present in this repo, so `notFound()` does not narrow `initialData`; `id` is supplied by the surrounding prose" -->
+
 ```typescript
 import { notFound } from 'next/navigation'
 import { serializeFieldConfigs, serializeItemForForm } from '@opensaas/stack-ui/server'
@@ -1489,7 +1497,7 @@ It throws `SessionVocabularyUnavailableError` for a list the config does not dec
 
 The UI package includes Tailwind CSS v4 styles. Import them in your root layout:
 
-```typescript
+```tsx
 // app/layout.tsx
 import '@opensaas/stack-ui/styles'
 
@@ -1509,6 +1517,8 @@ tokens (`--color-*`, `--font-*`, `--radius`, `--shadow-*`) defined once in the
 package stylesheet. You override them from `opensaas.config.ts` (`ui.theme`) or
 from your own stylesheet — both layers write to the same tokens. Values are any
 valid CSS colour/length string:
+
+<!-- doc-check: excuses="TS2345" reason="a fragment of the app the prose describes" -->
 
 ```typescript
 // opensaas.config.ts
@@ -1558,7 +1568,7 @@ The UI package is optimized for performance:
 Build a custom dashboard using standalone components. One page does the reading
 and the writing; the components render what it hands them.
 
-```typescript
+```tsx
 // app/dashboard/page.tsx
 import { ListTable, ItemCreateForm } from '@opensaas/stack-ui/standalone'
 import { Card, CardHeader, CardContent } from '@opensaas/stack-ui/primitives'
@@ -1601,10 +1611,7 @@ export default async function CustomDashboard() {
           <h2>Create New Post</h2>
         </CardHeader>
         <CardContent>
-          <ItemCreateForm<PostCreateInput>
-            fields={fields}
-            onSubmit={createPost}
-          />
+          <ItemCreateForm<PostCreateInput> fields={fields} onSubmit={createPost} />
         </CardContent>
       </Card>
     </div>
@@ -1616,7 +1623,7 @@ export default async function CustomDashboard() {
 
 Create a custom field component:
 
-```typescript
+```tsx
 // components/ColorPickerField.tsx
 'use client'
 
@@ -1649,6 +1656,8 @@ export function ColorPickerField({
 ```
 
 Then register it:
+
+<!-- doc-check: excuses="TS2307 '@/components/ColorPickerField'" reason="the reader's own files, the generated bundle and Next.js or Prisma modules, which only exist in a generated app" -->
 
 ```typescript
 // lib/register-fields.ts

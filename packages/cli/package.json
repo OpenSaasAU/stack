@@ -6,13 +6,7 @@
   "engines": {
     "node": ">=22.18.0"
   },
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
   "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    },
     "./generator": {
       "types": "./dist/generator/index.d.ts",
       "default": "./dist/generator/index.js"
@@ -27,7 +21,9 @@
   },
   "files": [
     "dist",
-    "bin"
+    "bin",
+    "CHANGELOG.md",
+    "!dist/**/*.map"
   ],
   "scripts": {
     "build": "tsc && node ../../scripts/lib/write-build-hash-cli.mjs",

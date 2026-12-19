@@ -83,6 +83,7 @@ export interface ListMembers {
 
 const NAME_RELATION_REFUSALS: ReadonlySet<ConfigRefusalReason> = new Set([
   'unknown-relationship-target',
+  'unknown-relationship-field',
   'inverse-mismatch',
   'many-to-many',
   'self-referencing-field',

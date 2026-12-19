@@ -83,9 +83,9 @@ supplies Prisma's own consent for the database it is connected to:
 opensaas db update --plan <id>
 ```
 
-`update` is the only subcommand under `db`. There is no `opensaas db migrate` —
-production applies committed migrations with the Prisma CLI (`prisma db
-migrate`).
+`db` carries `update` and `plan` (see "Preparing a production migration"
+below). There is no `opensaas db migrate` — production applies committed
+migrations with the Prisma CLI (`prisma db migrate`).
 
 **What it does:**
 
@@ -610,11 +610,15 @@ pnpm db:update --plan <id>
 
 ### Preparing a production migration
 
-Planning a migration needs a database to plan against, and a direct
-(non-pooled) connection, which `DIRECT_DATABASE_URL` supplies:
+`opensaas db plan` (the starters' `pnpm migrate`) writes a migration package
+for the app space. It plans from the state the latest package in
+`migrations/app` leaves, passing that to Prisma as `--from`, so the committed
+`db` ref never decides the origin. Planning is offline: it opens no connection
+and needs no `DATABASE_URL`. Every other option goes to
+`prisma migration plan`; `opensaas db plan --help` lists the common ones.
 
 ```bash
-DIRECT_DATABASE_URL=... pnpm migrate
+pnpm migrate
 ```
 
 Commit the resulting `migrations/` directory. The release step applies it:

@@ -279,10 +279,9 @@ openssl rand -base64 32
 
 Before your first deploy, plan the initial migration from your config and commit it.
 
-Planning needs a database to plan against, and this step runs outside the dev loop, so take the Database escape for it: set `DIRECT_DATABASE_URL` (or `DATABASE_URL`) at a Postgres you are willing to have a planning connection opened against — the Neon project from Step 1, a local Docker Postgres, or a throwaway Neon branch. Do not point it at production data you cannot replace.
+Planning is offline: it compares the emitted contract with the committed migration graph, opens no database connection and needs no `DATABASE_URL`.
 
 ```bash
-export DIRECT_DATABASE_URL="postgresql://..."
 pnpm generate
 pnpm migrate
 ```
@@ -513,7 +512,7 @@ pnpm migrate:deploy
 
 ### Authoring Migrations in CI / Agent Environments
 
-Applying migrations is what `prisma db migrate` already does non-interactively. _Planning_ a new one needs a database to plan against — `opensaas db plan` resolves its origin from the head of the committed migration graph and uses the connection `prisma.config.ts` gives it — so point `DIRECT_DATABASE_URL` at a disposable Postgres (a CI service container, Docker, or a throwaway Neon branch) and run:
+Applying migrations is what `prisma db migrate` already does non-interactively. _Planning_ a new one is offline too: `opensaas db plan` resolves its origin from the head of the committed migration graph and needs no database, so a CI job or an agent can run:
 
 ```bash
 pnpm generate

@@ -453,6 +453,7 @@ The workflow splits on history, not on provider: **dev reconciles, production mi
 
 - `opensaas dev` starts the Dev database, generates, runs Prisma's reconcile, and spawns the app. On a config change it **stages** generation behind reconciliation — emitting to a staging directory, planning the update, and promoting the contract and bundle only once the plan applies. A destructive plan mid-session leaves bundle and database at the previous schema, prints the plan, its id and `pnpm db:update --plan <id>`, and keeps serving.
 - `pnpm db:update` (`opensaas db update`) is the promoting wrapper. It runs **during** `dev` — the loop holds the database and the staged generation, so this command opens no connection of its own — and errors when nothing is listening.
+- `opensaas db plan` (the starters' `pnpm migrate`) writes the next app migration package, offline, planning from the head of `migrations/app` rather than the `db` ref.
 - Production runs Prisma's migrate from the committed `migrations/` directory, which carries the app's migration packages and every declared pack's extension space.
 - Prisma runs `CREATE EXTENSION IF NOT EXISTS` on every path. The deployment's job is provisioning: make the extension available and give the migrating role the privilege, or have a DBA pre-create it. pgvector is untrusted, so it needs superuser or a provider grant.
 

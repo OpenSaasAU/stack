@@ -38,7 +38,9 @@ export async function dbUpdateCommand(options: DbUpdateCommandOptions = {}): Pro
 
 /** The `db` command group. */
 export function createDbCommand(): Command {
-  const db = new Command('db').description('Database commands for the running dev loop')
+  const db = new Command('db').description(
+    "Plan a migration package, or apply the running dev loop's staged schema change",
+  )
 
   db.command('update')
     .description('Apply the staged schema change through the running `opensaas dev` loop')

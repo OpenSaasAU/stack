@@ -15,6 +15,8 @@ For the ideas behind the read surface — projection, computed fields, what a `r
 
 `opensaas generate` writes `.opensaas/context.ts`. It exports exactly three names, and applications use it rather than constructing a context by hand.
 
+<!-- doc-check: excuses="TS2305 'rawOpensaasContext', TS2305 'config'" reason="the reader's own files, the generated bundle and Next.js or Prisma modules, which only exist in a generated app" -->
+
 ```typescript
 import { getContext, rawOpensaasContext, config } from '@/.opensaas/context'
 ```
@@ -38,6 +40,8 @@ The ORM client behind it is a process singleton, built once from the committed `
 
 A server component or server action should not pick the session it passes to `getContext`. `createServerCaller` from `@opensaas/stack-core/procedures` resolves it from the request on every call, so one application module imports the generated `getContext` and everything else asks that module:
 
+<!-- doc-check: excuses="TS2305 'config', TS2307 '@/lib/procedures', TS2307 '@/lib/auth'" reason="the reader's own files, the generated bundle and Next.js or Prisma modules, which only exist in a generated app" -->
+
 ```typescript
 // lib/server.ts
 import { createServerCaller } from '@opensaas/stack-core/procedures'
@@ -57,6 +61,8 @@ The auth template's `eslint.config.js` refuses any other import of `getContext`,
 
 `getServerContext()` returns the context for the current request, for a server component's reads:
 
+<!-- doc-check: excuses="TS2307 '@/lib/server', TS7006 'post'" reason="the reader's own files, the generated bundle and Next.js or Prisma modules, which only exist in a generated app; parameters typed by what the block leaves to the app" -->
+
 ```typescript
 // app/posts/page.tsx
 import { getServerContext } from '@/lib/server'
@@ -69,6 +75,8 @@ export default async function Posts() {
 ```
 
 `callProcedure(name, input)` runs a procedure exposed to `'web'` through the same pipeline as the HTTP host and resolves to the same `{ success, data }` or `{ success: false, error: { code, message, fieldErrors? } }`, typed per procedure. It never throws for a pipeline outcome: a procedure not exposed to `'web'`, or no procedure at all, is `INTERNAL` and is reported to `onUnexpectedError`. A `redirect()` or `notFound()` thrown by the access rule or `run` reaches Next.js, so a server action can call a procedure and then redirect or revalidate:
+
+<!-- doc-check: excuses="TS2307 'next/navigation', TS2307 '@/lib/server'" reason="the reader's own files, the generated bundle and Next.js or Prisma modules, which only exist in a generated app" -->
 
 ```typescript
 // app/posts/actions.ts
@@ -98,6 +106,8 @@ Declare the registry with `satisfies ProcedureRegistry<Context>` rather than ann
 
 A library whose constructor runs at import time — Better-auth's adapter is the standing example — cannot `await`. Pass `rawOpensaasContext` itself to a helper that defers construction behind a lazy proxy:
 
+<!-- doc-check: excuses="TS2305 'rawOpensaasContext', TS2307 '../opensaas.config'" reason="the reader's own files, the generated bundle and Next.js or Prisma modules, which only exist in a generated app" -->
+
 ```typescript
 import { createAuth } from '@opensaas/stack-auth/server'
 import { rawOpensaasContext } from '@/.opensaas/context'
@@ -121,15 +131,20 @@ export const dbClient: DatabaseClientConfig = {
 }
 ```
 
+<!-- doc-check: excuses="TS2307 './lib/db-client'" reason="the reader's own module, authored in the block above" -->
+
 ```typescript
 // opensaas.config.ts
+import { config } from '@opensaas/stack-core'
 import { dbClient } from './lib/db-client'
 
 export default config({
-  db: { client: dbClient },
-  // …
+  db: { provider: 'postgresql', client: dbClient },
+  lists: {},
 })
 ```
+
+<!-- doc-check: excuses="TS2307 '@prisma/orm-postgres/runtime', TS2307 '@prisma/orm-postgres/static', TS2307 '../prisma/contract.d.js', TS2307 '../prisma/contract.json', TS2307 './db-client'" reason="the reader's own files, the generated bundle and Next.js or Prisma modules, which only exist in a generated app" -->
 
 ```typescript
 // lib/second-client.ts
@@ -174,6 +189,8 @@ A hook and a plugin `runtime()` factory are handed an `AccessContext`, which has
 ## The read subset
 
 A read is **composed** on `context.db.<List>`, which is an immutable query value, and nothing runs until a terminal is called.
+
+<!-- doc-check: excuses="TS2339 'Post'" reason="`Post` and `Settings` are not lists the prelude models" -->
 
 ```typescript
 const posts = await context.db.Post.where({ published: { equals: true } })
@@ -234,6 +251,8 @@ An aggregate returns no primary keys to lock, and a ranking is not a gate — so
 
 `select()` names **this list's own fields**, computed fields included. Naming a relation throws `RelationSelectError`; relations are reached with `include()`.
 
+<!-- doc-check: excuses="TS2339 'Post'" reason="`Post` and `Settings` are not lists the prelude models" -->
+
 ```typescript
 const rows = await context.db.Post.select('title', 'excerpt').all()
 ```
@@ -245,6 +264,8 @@ The engine **widens** the query for what it needs — the declared dependency se
 ### `include()`
 
 `include(name, refine?)` takes a **refinement callback**, not a boolean.
+
+<!-- doc-check: excuses="TS2339 'Post', TS7006 'author'" reason="`Post` and `Settings` are not lists the prelude models; parameters typed by what the block leaves to the app" -->
 
 ```typescript
 const rows = await context.db.Post.select('title')
@@ -262,6 +283,8 @@ Includes are capped at **five levels** deep.
 
 `get()` has no refinement callback to hand a nested shape to — there is one row, so `where`/`take`/`orderBy` on a related list have nothing to scope against. Its `include` therefore accepts a plain boolean per relation:
 
+<!-- doc-check: excuses="TS2339 'Settings'" reason="`Post` and `Settings` are not lists the prelude models" -->
+
 ```typescript
 const settings = await context.db.Settings.get({ include: { owner: true } })
 ```
@@ -271,6 +294,8 @@ A non-boolean value — `{ owner: { take: 5 } }` — is a compile error for a ty
 #### Cost: every to-one read off an included row is a null-check
 
 **Arity decides nullability, not foreign-key nullability.** A to-one relation types as `Row | null` and a to-many as `Row[]`, whatever the column's `NOT NULL` says — because access control can scope a row away that the schema guarantees exists.
+
+<!-- doc-check: excuses="TS2307 '@/.opensaas/types', TS7006 'author'" reason="the reader's own files, the generated bundle and Next.js or Prisma modules, which only exist in a generated app; parameters typed by what the block leaves to the app" -->
 
 ```typescript
 import type { Context } from '@/.opensaas/types'
@@ -292,6 +317,8 @@ This is a real cost of putting access control under the read rather than beside 
 ### `aggregate()`
 
 `aggregate(build)` reduces the read to named aggregates over the rows this session may see. The callback is handed an accessor; `count()` is the reduction it offers.
+
+<!-- doc-check: excuses="TS2339 'Post', TS7006 'a'" reason="`Post` and `Settings` are not lists the prelude models; parameters typed by what the block leaves to the app" -->
 
 ```typescript
 const { published } = await context.db.Post.where({ published: { equals: true } }).aggregate(
@@ -331,6 +358,8 @@ The vocabulary is a **closed set**. It is the same grammar for a caller's `where
 
 **Logical keys:** `AND` and `NOT` each take one predicate object or an array of them. `NOT: [a, b]` means none of the predicates match (`NOT a AND NOT b`), as in Prisma and Keystone, and `NOT: []` adds no constraint. `OR` takes an **array only** on the generated types — the runtime accepts a bare object, but writing one is a compile error.
 
+<!-- doc-check: excuses="TS2339 'Post'" reason="`Post` and `Settings` are not lists the prelude models" -->
+
 ```typescript
 const rows = await context.db.Post.where({
   OR: [{ published: { equals: true } }, { authorId: { equals: 'user-123' } }],
@@ -360,6 +389,8 @@ An access filter may nest ten levels deep.
 
 `create`, `update` and `delete` each take a single **args object**.
 
+<!-- doc-check: excuses="TS2339 'Post', TS18004 'id'" reason="`Post` and `Settings` are not lists the prelude models; names the surrounding prose supplies" -->
+
 ```typescript
 const post = await context.db.Post.create({ data: { title: 'My Post' } })
 const updated = await context.db.Post.update({ where: { id }, data: { title: 'Renamed' } })
@@ -377,6 +408,8 @@ That is not a limitation of the query planner: an update reached by a column oth
 ### Relation input
 
 On the **foreign-key-owning side**, a relationship field takes `{ connect: { id } }` or `null`.
+
+<!-- doc-check: excuses="TS2339 'Post', postId, authorId" reason="`Post` and `Settings` are not lists the prelude models; names the surrounding prose supplies" -->
 
 ```typescript
 await context.db.Post.update({
@@ -403,6 +436,8 @@ A `connect` target the caller cannot read makes the whole write return `null` �
 ---
 
 ## Transactions
+
+<!-- doc-check: excuses="TS2307 '@/.opensaas/types', TS7006 'tx'" reason="the reader's own files, the generated bundle and Next.js or Prisma modules, which only exist in a generated app; parameters typed by what the block leaves to the app" -->
 
 ```typescript
 import type { Context } from '@/.opensaas/types'
@@ -432,6 +467,8 @@ Because there is no isolation level to raise, an invariant that a stricter level
 The shape is always the same: lock the parent **before** you read anything the gate depends on, so neither side of the comparison can go stale under a concurrent racer.
 
 Both reads of `Slot` below are deliberate. The first takes the lock and answers only "may I proceed on this row"; the second fetches `capacity` in a statement that runs after the lock is held, because a locked read's own columns come from the snapshot taken before the lock. The count follows for the same reason.
+
+<!-- doc-check: excuses="TS2307 '@/.opensaas/types', TS7006 'tx', TS7006 'a'" reason="the reader's own files, the generated bundle and Next.js or Prisma modules, which only exist in a generated app; parameters typed by what the block leaves to the app" -->
 
 ```typescript
 import type { Context } from '@/.opensaas/types'
@@ -493,6 +530,8 @@ The point is that the answer is **identical** whether the row does not exist, th
 
 So every one of those results is checked before it is used:
 
+<!-- doc-check: excuses="TS2307 '@/.opensaas/types'" reason="the reader's own files, the generated bundle and Next.js or Prisma modules, which only exist in a generated app" -->
+
 ```typescript
 import type { Context } from '@/.opensaas/types'
 
@@ -547,6 +586,8 @@ The direct mirror of `context.db.<List>.create/update/delete`, run against `list
 ### Typed failures (`ui.classifyActionError`)
 
 A failure is mapped to a message by the stack. To return a typed refusal for an error class of your own (a domain error thrown from a hook, say), declare a classifier on `ui`:
+
+<!-- doc-check: excuses="ClaimConflict" reason="names the surrounding prose supplies" -->
 
 ```typescript
 config({
@@ -643,6 +684,8 @@ On `main`, the stack owns its error classes, all exported from `@opensaas/stack-
 
 Two predicates narrow without an `instanceof` chain: `isSerializationFailure(error)` and `isUniqueConstraintViolation(error)`.
 
+<!-- doc-check: excuses="TS2307 '@/.opensaas/types'" reason="the reader's own files, the generated bundle and Next.js or Prisma modules, which only exist in a generated app" -->
+
 ```typescript
 import { isSerializationFailure, isUniqueConstraintViolation } from '@opensaas/stack-core'
 import type { Context } from '@/.opensaas/types'
@@ -683,6 +726,8 @@ The **Unsafe surface performs no normalisation at all**: a failure there arrives
 |                                                                | Field transformations (password hashing, and so on) |
 |                                                                | Where-vocabulary validation                         |
 
+<!-- doc-check: excuses="TS2307 '@/.opensaas/types'" reason="the reader's own files, the generated bundle and Next.js or Prisma modules, which only exist in a generated app" -->
+
 ```typescript
 import type { Context } from '@/.opensaas/types'
 
@@ -701,6 +746,8 @@ Sudo is not an authorisation — it is you taking the decision instead of the en
 
 `isSudo(context)` from `@opensaas/stack-core` tells you whether a context is elevated. It answers on every context: a request context, a `sudo()` context, a transaction's `tx`, and the context a hook or access rule receives. A write issued through `sudo()` hands its hooks a context for which `isSudo` is true.
 
+<!-- doc-check: excuses="TS2307 '@/.opensaas/types'" reason="the reader's own files, the generated bundle and Next.js or Prisma modules, which only exist in a generated app" -->
+
 ```typescript
 import { isSudo } from '@opensaas/stack-core'
 import type { Context } from '@/.opensaas/types'
@@ -715,6 +762,8 @@ export function describeCaller(context: Context): string {
 `withSession(session)` returns a context carrying a different session, reusing this one's config, client (including a transaction client — a call inside `context.transaction()` stays in that transaction) and storage. Access control and hooks run normally against the new session.
 
 It substitutes **who** hooks and access control see; it does not change **what** they decide. The derived context can do exactly what a context built with that session directly could do. It is orthogonal to `sudo()` and preserves the receiver's sudo state, so `context.withSession(s).sudo()` and `context.sudo().withSession(s)` are equivalent.
+
+<!-- doc-check: excuses="TS2307 '@/.opensaas/types'" reason="the reader's own files, the generated bundle and Next.js or Prisma modules, which only exist in a generated app" -->
 
 ```typescript
 import type { Session } from '@opensaas/stack-core'
@@ -758,6 +807,8 @@ What it does give you: codec-decoded values, the ORM's streaming result, and the
 | `unsafe.execute(plan)` | Runs a plan for statistics                                                          |
 
 `query()` returns a `LazyQueryResult<Row>` — an `AsyncIterable<Row>` that is also a `PromiseLike<Row[]>`, with `toArray()` and `first()`. That streaming is the reason the surface exists for bulk work: it is the one lane a genuinely unbounded read can take.
+
+<!-- doc-check: excuses="TS2307 '@/.opensaas/types', archive" reason="the reader's own files, the generated bundle and Next.js or Prisma modules, which only exist in a generated app; names the surrounding prose supplies" -->
 
 ```typescript
 import type { Context } from '@/.opensaas/types'

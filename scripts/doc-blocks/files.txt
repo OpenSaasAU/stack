@@ -14,3 +14,6 @@ packages/create-opensaas-app/README.md
 packages/rag/CLAUDE.md
 packages/rag/README.md
 packages/ui/README.md
+docs/content/how-to/bulk-actions.md
+docs/content/reference/context-api.md
+docs/content/reference/ui.md

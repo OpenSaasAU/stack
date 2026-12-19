@@ -501,6 +501,7 @@ const NAME_REFUSALS: ReadonlySet<ConfigRefusalReason> = new Set([
   'part-column-collision',
   'synthetic-relation-collision',
   'unknown-relationship-target',
+  'unknown-relationship-field',
   'inverse-mismatch',
   'many-to-many',
   'self-referencing-field',

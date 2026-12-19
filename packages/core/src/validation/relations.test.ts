@@ -60,6 +60,36 @@ describe('validateRelations', () => {
     expect(refusals[0].message).toContain(`Point "Post.editor" at 'User.posts'`)
   })
 
+  it('refuses a ref to a field the target list does not have, rather than calling it a many-to-many', () => {
+    const config = configWith({
+      User: { fields: { posts: relationship({ ref: 'Post.nope', many: true }) } },
+      Post: { fields: { title: text() } },
+    })
+
+    const refusals = validateRelations(config)
+
+    expect(refusals).toHaveLength(1)
+    expect(refusals[0]).toMatchObject({
+      listKey: 'User',
+      entry: 'fields.posts',
+      reason: 'unknown-relationship-field',
+    })
+    expect(refusals[0].message).toContain('list "Post" has no field "nope"')
+    expect(refusals[0].message).not.toContain('many-to-many')
+  })
+
+  it('refuses a ref to a target field that is not a relationship', () => {
+    const config = configWith({
+      User: { fields: { posts: relationship({ ref: 'Post.title', many: true }) } },
+      Post: { fields: { title: text() } },
+    })
+
+    const refusals = validateRelations(config)
+
+    expect(refusals.map((refusal) => refusal.reason)).toEqual(['unknown-relationship-field'])
+    expect(refusals[0].message).toContain('"Post.title" is a text field, not a relationship')
+  })
+
   it('refuses a list-only ref with many: true as a many-to-many, naming the list, the entry and the junction fix', () => {
     const config = configWith({
       Post: { fields: { tags: relationship({ ref: 'Tag', many: true }) } },

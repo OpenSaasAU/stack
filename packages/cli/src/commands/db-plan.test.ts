@@ -2,7 +2,13 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { buildPlanArgs, MultipleMigrationHeadsError, resolveMigrationHead } from './db-plan.js'
+import {
+  buildPlanArgs,
+  DB_PLAN_HELP,
+  dbPlanCommand,
+  MultipleMigrationHeadsError,
+  resolveMigrationHead,
+} from './db-plan.js'
 
 let cwd: string
 
@@ -192,5 +198,50 @@ describe('buildPlanArgs', () => {
   it('keeps a caller-supplied --from', () => {
     writePackage('1_init', 'empty', 'a')
     expect(buildPlanArgs(cwd, ['--from', 'z'])).toEqual(['migration', 'plan', '--from', 'z'])
+  })
+})
+
+describe('buildPlanArgs naming', () => {
+  const now = new Date('2026-12-19T03:41:20Z')
+
+  it('adds no name when the default is free this minute', () => {
+    writePackage('20261219T0340_migration', 'a', 'b')
+    expect(buildPlanArgs(cwd, [], now)).toEqual(['migration', 'plan', '--from', 'b'])
+  })
+
+  it('numbers the name when a package was planned this minute', () => {
+    writePackage('20261219T0341_migration', 'a', 'b')
+    expect(buildPlanArgs(cwd, [], now)).toEqual([
+      'migration',
+      'plan',
+      '--from',
+      'b',
+      '--name',
+      'migration_2',
+    ])
+    writePackage('20261219T0341_migration_2', 'b', 'c')
+    expect(buildPlanArgs(cwd, [], now)).toContain('migration_3')
+  })
+
+  it('keeps a caller-supplied --name', () => {
+    writePackage('20261219T0341_migration', 'a', 'b')
+    expect(buildPlanArgs(cwd, ['--name=pin'], now)).toEqual([
+      'migration',
+      'plan',
+      '--from',
+      'b',
+      '--name=pin',
+    ])
+  })
+})
+
+describe('db plan --help', () => {
+  it('prints the stack help and runs no plan', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined)
+    await dbPlanCommand(['--help'])
+    expect(log).toHaveBeenCalledWith(DB_PLAN_HELP)
+    expect(DB_PLAN_HELP).toContain('opensaas db plan')
+    expect(DB_PLAN_HELP).toContain('needs no DATABASE_URL')
+    log.mockRestore()
   })
 })

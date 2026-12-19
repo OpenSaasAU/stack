@@ -258,8 +258,16 @@ export function refuseNonPascalListKeys(config: OpenSaasConfig): ConfigRefusal[]
       listKey,
       entry: `lists.${listKey}`,
       reason: 'invalid-list-key' as const,
-      message: `List "${listKey}": list keys must be PascalCase (e.g. "${listKey.charAt(0).toUpperCase()}${listKey.slice(1)}"). Rename the key in lists.`,
+      message: `List "${listKey}": list keys must be PascalCase (e.g. "${pascalCaseOf(listKey)}"). Rename the key in lists.`,
     }))
+}
+
+function pascalCaseOf(listKey: string): string {
+  return listKey
+    .split(/[^A-Za-z0-9]+/)
+    .filter((part) => part.length > 0)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join('')
 }
 
 export function validateDatabaseConfig(config: OpenSaasConfig): ConfigRefusal[] {

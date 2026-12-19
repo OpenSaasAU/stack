@@ -16,7 +16,8 @@ Entry point exposing the `opensaas` CLI command
 
 - `generate.ts` - One-time generation
 - `dev.ts` - The dev loop: dev database, staged generation, reconcile, app spawn
-- `db.ts` - `opensaas db update`, the promoting wrapper the loop's `pnpm db:update` points at
+- `db.ts` - `opensaas db update`, the promoting wrapper the loop's `pnpm db:update` points at, and the `db plan` subcommand
+- `db-plan.ts` - `opensaas db plan`: plans an app migration package offline from the head of `migrations/app`, passing it to `prisma migration plan` as `--from`
 - `init.ts` - Project scaffolding (delegates to `create-opensaas-app`)
 - `mcp.ts` - Dev-assistant MCP server management (`mcp install`/`uninstall`/`start`)
 - `migrate.ts` - Migration from Prisma/KeystoneJS/Next.js projects

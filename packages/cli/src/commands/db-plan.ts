@@ -163,13 +163,77 @@ export function resolveMigrationHead(cwd: string): string | null {
   return walk.head
 }
 
-/** The `prisma migration plan` arguments for the given forwarded arguments. */
-export function buildPlanArgs(cwd: string, forwarded: readonly string[]): string[] {
+const DEFAULT_SLUG = 'migration'
+
+function minuteStamp(at: Date): string {
+  const pad = (value: number): string => String(value).padStart(2, '0')
+  return (
+    `${at.getUTCFullYear()}${pad(at.getUTCMonth() + 1)}${pad(at.getUTCDate())}` +
+    `T${pad(at.getUTCHours())}${pad(at.getUTCMinutes())}`
+  )
+}
+
+function freeDefaultSlug(cwd: string, now: Date): string | null {
+  const appDir = path.join(cwd, 'migrations', 'app')
+  const taken = (slug: string): boolean =>
+    fs.existsSync(path.join(appDir, `${minuteStamp(now)}_${slug}`))
+  if (!taken(DEFAULT_SLUG)) return null
+  let suffix = 2
+  while (taken(`${DEFAULT_SLUG}_${suffix}`)) suffix += 1
+  return `${DEFAULT_SLUG}_${suffix}`
+}
+
+function hasFlag(flags: readonly string[], name: string): boolean {
+  return flags.some((arg) => arg === name || arg.startsWith(`${name}=`))
+}
+
+/**
+ * The `prisma migration plan` arguments for the given forwarded arguments.
+ * With no `--name`, a package already planned this minute under Prisma's
+ * default name gets a numbered name instead of failing with `DIR_EXISTS`.
+ */
+export function buildPlanArgs(
+  cwd: string,
+  forwarded: readonly string[],
+  now: Date = new Date(),
+): string[] {
   const separator = forwarded.indexOf('--')
   const flags = separator === -1 ? forwarded : forwarded.slice(0, separator)
-  const named = flags.some((arg) => arg === '--from' || arg.startsWith('--from='))
-  const head = named ? null : resolveMigrationHead(cwd)
-  return ['migration', 'plan', ...(head === null ? [] : ['--from', head]), ...forwarded]
+  const head = hasFlag(flags, '--from') ? null : resolveMigrationHead(cwd)
+  const slug = hasFlag(flags, '--name') ? null : freeDefaultSlug(cwd, now)
+  return [
+    'migration',
+    'plan',
+    ...(head === null ? [] : ['--from', head]),
+    ...(slug === null ? [] : ['--name', slug]),
+    ...forwarded,
+  ]
+}
+
+/** What `opensaas db plan --help` prints. */
+export const DB_PLAN_HELP = [
+  'Usage: opensaas db plan [options]',
+  '',
+  'Plan a migration package for the app space from the emitted contract.',
+  '',
+  'The origin is the state the latest package in migrations/app leaves, passed to',
+  'Prisma as --from, so the committed db ref never decides it. The first plan in an',
+  'empty migrations/app is the baseline. Planning is offline: it opens no database',
+  'connection and needs no DATABASE_URL.',
+  '',
+  'Every other option is passed to `prisma migration plan`, for example:',
+  '  --name <slug>          Name slug for the migration directory',
+  '  --from <contract>      Plan from this contract instead of the latest package',
+  '  --rename <old:new>     Keep data under a new name instead of dropping it',
+  '  --delete <subject>     Let the plan lose the data of a model or field',
+  '',
+  'Run `prisma migration plan --help` for the full list.',
+].join('\n')
+
+function asksForHelp(forwarded: readonly string[]): boolean {
+  const separator = forwarded.indexOf('--')
+  const flags = separator === -1 ? forwarded : forwarded.slice(0, separator)
+  return flags.includes('--help') || flags.includes('-h')
 }
 
 /**
@@ -177,6 +241,10 @@ export function buildPlanArgs(cwd: string, forwarded: readonly string[]): string
  * migration package leaves, so the committed `db` ref never decides the origin.
  */
 export async function dbPlanCommand(forwarded: readonly string[] = []): Promise<void> {
+  if (asksForHelp(forwarded)) {
+    console.log(DB_PLAN_HELP)
+    return
+  }
   const cwd = process.cwd()
   try {
     const run = await runPrismaCli(cwd, buildPlanArgs(cwd, forwarded), 'interactive')

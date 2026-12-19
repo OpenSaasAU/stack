@@ -368,6 +368,24 @@ export function planId(plan: ReconcilePlan): string {
 
 const PROGRESS_KINDS = new Set(['step-started', 'step-finished'])
 
+function field(value: unknown, key: string): unknown {
+  return typeof value === 'object' && value !== null && Object.hasOwn(value, key)
+    ? Object.getOwnPropertyDescriptor(value, key)?.value
+    : undefined
+}
+
+function resultErrorText(parsed: unknown): string[] | null {
+  if (field(parsed, 'kind') !== 'result') return null
+  const error = field(field(parsed, 'envelope'), 'error')
+  const summary = field(error, 'summary')
+  if (typeof summary !== 'string') return null
+  const why = field(error, 'why')
+  const detail = field(field(error, 'meta'), 'detail')
+  return [summary, why, detail].filter(
+    (part): part is string => typeof part === 'string' && part.length > 0,
+  )
+}
+
 function collectText(value: unknown, into: string[]): void {
   if (typeof value === 'string') return
   if (Array.isArray(value)) {
@@ -383,7 +401,9 @@ function collectText(value: unknown, into: string[]): void {
 
 /**
  * The human-readable part of a failed `--json` run. Progress envelopes are
- * dropped, an envelope carrying text or messages is reduced to that text, and
+ * dropped, a failed result envelope is reduced to its error's summary, why and
+ * detail (its next actions name the staged config, so they are dropped), an
+ * envelope carrying text or messages is reduced to that text, and
  * a line that is not JSON, or an envelope with no text in it, passes through
  * untouched so nothing the CLI said is lost.
  */
@@ -410,6 +430,11 @@ export function formatReconcileFailure(output: string): string {
       typeof parsed.kind === 'string' &&
       PROGRESS_KINDS.has(parsed.kind)
     ) {
+      continue
+    }
+    const resultError = resultErrorText(parsed)
+    if (resultError !== null) {
+      lines.push(...resultError)
       continue
     }
     const text: string[] = []
