@@ -125,7 +125,7 @@ describe('keyboard focus in the list view never drops to <body> (#2860)', () => 
     )
   })
 
-  it('lands on a control after a bulk action, not on <body>', async () => {
+  it('lands on the selection status dismiss button after a bulk action', async () => {
     const user = userEvent.setup()
     const serverAction = vi.fn(async () => ({ success: true, message: 'Published 1' }))
     render(
@@ -144,11 +144,12 @@ describe('keyboard focus in the list view never drops to <body> (#2860)', () => 
     )
 
     await waitFor(() => expect(serverAction).toHaveBeenCalled())
-    await waitFor(() => {
-      const active = document.activeElement
-      expect(active).not.toBe(document.body)
-      expect(active?.tagName).toBe('BUTTON')
-    })
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        document.querySelector('[data-slot="selection-status-dismiss"]'),
+      ),
+    )
+    expect(document.activeElement).not.toBe(document.body)
   })
 })
 
