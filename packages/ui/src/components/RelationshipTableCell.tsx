@@ -130,6 +130,8 @@ export function RelationshipTableCell({
     [],
   )
   const settledRef = React.useRef(false)
+  const triggerRef = React.useRef<HTMLButtonElement>(null)
+  const refocusTriggerRef = React.useRef(false)
 
   const [syncedValue, setSyncedValue] = React.useState<unknown>(value)
   if (value !== syncedValue) {
@@ -143,6 +145,12 @@ export function RelationshipTableCell({
       'input, textarea, select, button, [tabindex]',
     )
     focusable?.focus()
+  }, [isEditing])
+
+  React.useEffect(() => {
+    if (isEditing || !refocusTriggerRef.current) return
+    refocusTriggerRef.current = false
+    triggerRef.current?.focus()
   }, [isEditing])
 
   const hasFieldComponent = Boolean(
@@ -254,10 +262,12 @@ export function RelationshipTableCell({
           if (event.key === 'Enter') {
             event.preventDefault()
             event.stopPropagation()
+            refocusTriggerRef.current = true
             void commit('enter')
           } else if (event.key === 'Escape') {
             event.preventDefault()
             event.stopPropagation()
+            refocusTriggerRef.current = true
             cancel()
           }
         }}
@@ -265,6 +275,7 @@ export function RelationshipTableCell({
           const next = event.relatedTarget
           if (editorRef.current && next instanceof Node && editorRef.current.contains(next)) return
           if (isInOverlay(next)) return
+          refocusTriggerRef.current = false
           void commit('blur')
         }}
       >
@@ -290,6 +301,7 @@ export function RelationshipTableCell({
   return (
     <div data-slot="relationship-table-cell-display">
       <button
+        ref={triggerRef}
         type="button"
         data-slot="relationship-table-cell-edit-trigger"
         title={`Edit ${label}`}

@@ -9,7 +9,7 @@ function focusLost(lastFocused: HTMLElement | null): boolean {
 }
 
 /**
- * Moves focus to `landing()` when the element focused inside `container` is
+ * Moves focus to `landing(lost)` when the element focused inside `container` is
  * removed from the page and focus falls to `<body>`, as when a row's remove
  * button, a selection bar or a filter chip unmounts under the keyboard. It also
  * runs when a portaled dialog that held focus closes after that element went.
@@ -18,7 +18,7 @@ function focusLost(lastFocused: HTMLElement | null): boolean {
  */
 export function useFocusRescue(
   container: RefObject<HTMLElement | null>,
-  landing: () => HTMLElement | null = () => null,
+  landing: (lost: HTMLElement) => HTMLElement | null = () => null,
 ): void {
   const landingRef = useRef(landing)
   useEffect(() => {
@@ -41,9 +41,10 @@ export function useFocusRescue(
       })
     }
     const observer = new MutationObserver(() => {
-      if (!focusLost(lastFocused)) return
+      const lost = lastFocused
+      if (lost === null || !focusLost(lost)) return
       lastFocused = null
-      const target = landingRef.current() ?? root
+      const target = landingRef.current(lost) ?? root
       target.focus()
     })
 
