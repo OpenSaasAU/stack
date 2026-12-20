@@ -293,6 +293,84 @@ describe('context.serverAction', () => {
       })
     })
 
+    test('answers a denied field like an unknown one when a validate hook names it', async () => {
+      const config = withDeniedMemo()
+      config.lists.Post.hooks = {
+        validate: async (args) => {
+          if (args.operation === 'delete') return
+          if ('memo' in args.inputData || 'zqMemo' in args.inputData) {
+            args.addValidationError('memo is not allowed')
+          }
+        },
+      }
+      const context = contextAt(config)
+
+      const denied = await context.serverAction({
+        listKey: 'Post',
+        action: 'create',
+        data: { title: 'T', memo: 'm' },
+      })
+      const unknown = await context.serverAction({
+        listKey: 'Post',
+        action: 'create',
+        data: { title: 'T', zqMemo: 'm' },
+      })
+
+      expect(denied).toEqual({
+        success: false,
+        error: 'Cannot create "memo": it is not a field this session can write.',
+      })
+      expect(unknown).toEqual({
+        success: false,
+        error: 'Cannot create "zqMemo": it is not a field this session can write.',
+      })
+    })
+
+    test('answers a field a row-dependent rule denies on update like an unknown one', async () => {
+      const config = schemaConfig()
+      config.lists.Post.fields.memo = text({
+        access: { update: ({ item }) => item?.status !== 'locked' },
+      })
+      const context = contextAt(config)
+      const created = await context.serverAction({
+        listKey: 'Post',
+        action: 'create',
+        data: { title: 'T', status: 'locked' },
+      })
+      const id = String((created as { data: { id: unknown } }).data.id)
+
+      const denied = await context.serverAction({
+        listKey: 'Post',
+        action: 'update',
+        id,
+        data: { title: 42, memo: 'm' },
+      })
+      const unknown = await context.serverAction({
+        listKey: 'Post',
+        action: 'update',
+        id,
+        data: { title: 42, zqMemo: 'm' },
+      })
+
+      expect(denied).toEqual({
+        success: false,
+        error: 'Cannot update "memo": it is not a field this session can write.',
+      })
+      expect(unknown).toEqual({
+        success: false,
+        error: 'Cannot update "zqMemo": it is not a field this session can write.',
+      })
+    })
+
+    test('reports a type-invalid denied field under sudo as a validation error', async () => {
+      const sudo = contextAt(withDeniedMemo()).sudo()
+
+      await expect(sudo.db.Post.create({ data: { title: 'T', memo: 42 } })).rejects.toMatchObject({
+        name: 'ValidationError',
+        fieldErrors: { memo: expect.any(String) },
+      })
+    })
+
     test('still reports a type-invalid field the session may write', async () => {
       const context = contextAt(schemaConfig())
 

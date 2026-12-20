@@ -1,6 +1,8 @@
 import type { OpenSaasConfig, ListConfig } from '../config/types.js'
 import type { AccessContext, OrmClient, OrmRow, TransactionOpener } from '../access/types.js'
 import { checkCreateAccess, filterWritableFields } from '../access/index.js'
+import { refuseUnwritableCallerKeys } from '../access/field-access.js'
+import { FieldWriteRefusedError } from '../lib/validation-error.js'
 import { resolveListMembers } from '../members/list-members.js'
 import {
   executeValidate,
@@ -367,23 +369,38 @@ async function runWriteInTransaction(
   const input = args.inputData
   const callerInput = snapshotCallerInput(input)
 
-  const { resolvedData, splitData, defaultedFields } = await hookPipeline.run({
-    operation: writeOp,
-    listName,
-    listConfig,
-    config,
-    inputData: input,
-    item: originalItem,
-    context,
-    defaults: { timestampNativeType: config.db.defaults?.timestamp?.nativeType },
-  })
+  const ruleContext = bindSessionReadOnly({ ...context, _isSudo: context._isSudo })
+  const { resolvedData, splitData, defaultedFields } = await hookPipeline
+    .run({
+      operation: writeOp,
+      listName,
+      listConfig,
+      config,
+      inputData: input,
+      item: originalItem,
+      context,
+      defaults: { timestampNativeType: config.db.defaults?.timestamp?.nativeType },
+    })
+    .catch(async (error: unknown) => {
+      if (error instanceof ValidationError && !(error instanceof FieldWriteRefusedError)) {
+        await refuseUnwritableCallerKeys({
+          operation: writeOp,
+          inputData: callerInput,
+          item: originalItem,
+          context: ruleContext,
+          listName,
+          config,
+        })
+      }
+      throw error
+    })
 
   refuseNestedRelationInput(listName, config, splitData)
 
   const data = await filterWritableFields(splitData, writeOp, {
     session: context.session,
     item: originalItem,
-    context: bindSessionReadOnly({ ...context, _isSudo: context._isSudo }),
+    context: ruleContext,
     inputData: callerInput,
     listName,
     config,
