@@ -360,7 +360,11 @@ function connectorPairOf(label: string | null): string | null {
   return label && at >= 0 ? label.slice(at) : null
 }
 
-function listViewLanding(root: HTMLElement, lost: HTMLElement): HTMLElement | null {
+function listViewLanding(
+  root: HTMLElement,
+  lost: HTMLElement,
+  focusFilter: () => HTMLElement | null,
+): HTMLElement | null {
   const find = (selector: string) => root.querySelector<HTMLElement>(selector)
   const pair = connectorPairOf(
     lost.dataset.slot === 'filter-builder-connector' ? lost.getAttribute('aria-label') : null,
@@ -378,7 +382,7 @@ function listViewLanding(root: HTMLElement, lost: HTMLElement): HTMLElement | nu
     lost.dataset.slot?.startsWith('selection')
       ? find('[aria-label="Select all rows on this page"]')
       : null) ??
-    find('[data-slot="filter-builder-input"]')
+    focusFilter()
   )
 }
 
@@ -419,11 +423,13 @@ export function ListViewClient({
   filterRemoval,
 }: ListViewClientProps) {
   const viewRoot = React.useRef<HTMLDivElement>(null)
+  const filterBuilder = React.useRef<FilterBuilderHandle>(null)
   useFocusRescue(viewRoot, (lost) =>
-    viewRoot.current ? listViewLanding(viewRoot.current, lost) : null,
+    viewRoot.current
+      ? listViewLanding(viewRoot.current, lost, () => filterBuilder.current?.focusInput() ?? null)
+      : null,
   )
   const router = useRouter()
-  const filterBuilder = React.useRef<FilterBuilderHandle>(null)
   const filterFields: FilterFields = React.useMemo(
     () => new Map(filterSuggestions.map((suggestion) => [suggestion.field, suggestion])),
     [filterSuggestions],

@@ -92,6 +92,23 @@ describe('keyboard focus in the list view never drops to <body> (#2860)', () => 
     await waitFor(() => expect(filterInput()).toHaveFocus())
   })
 
+  it('lands on the filter without opening it, so the next funnel stages its field', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(<ListViewClient {...props} />)
+
+    await user.click(screen.getAllByRole('button', { name: 'Filter to Status is Draft' })[0]!)
+    rerender(<ListViewClient {...props} items={[]} total={0} search="status:draft" />)
+    await waitFor(() => expect(filterInput()).toHaveFocus())
+    expect(filterInput()).toHaveAttribute('aria-expanded', 'false')
+
+    await user.click(screen.getByRole('button', { name: 'Filter by Title' }))
+    await waitFor(() =>
+      expect(document.querySelector('[data-slot="filter-builder-draft"]')).toHaveTextContent(
+        'Title',
+      ),
+    )
+  })
+
   it('lands on select-all after clearing the selection', async () => {
     const user = userEvent.setup()
     render(<ListViewClient {...props} />)

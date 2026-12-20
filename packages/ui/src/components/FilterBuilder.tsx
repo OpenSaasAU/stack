@@ -101,6 +101,8 @@ export interface FilterBuilderHandle {
   addTokens: (tokens: FilterToken[]) => void
   /** Replace the builder's query with `query` and apply it. */
   applyQuery: (query: string) => void
+  /** Focus the combobox input without opening its suggestions, and return it. */
+  focusInput: () => HTMLInputElement | null
 }
 
 export interface FilterBuilderProps {
@@ -391,9 +393,9 @@ export function FilterBuilder({
     focusInput()
   }
 
-  const latest = React.useRef({ entries, fields, apply, stageField })
+  const latest = React.useRef({ entries, fields, apply, stageField, focusInput })
   React.useEffect(() => {
-    latest.current = { entries, fields, apply, stageField }
+    latest.current = { entries, fields, apply, stageField, focusInput }
   })
 
   React.useImperativeHandle(
@@ -405,6 +407,10 @@ export function FilterBuilder({
         latest.current.stageField(field)
       },
       currentQuery: () => entriesQuery(latest.current.entries),
+      focusInput: () => {
+        latest.current.focusInput()
+        return inputRef.current
+      },
       addTokens: (added: FilterToken[]) => {
         const current = latest.current
         setEditing(null)
