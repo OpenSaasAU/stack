@@ -1,5 +1,47 @@
 # @opensaas/stack-cli
 
+## 0.44.0-alpha.23
+
+### Minor Changes
+
+- [#2836](https://github.com/OpenSaasAU/stack/pull/2836) [`bd06c2d`](https://github.com/OpenSaasAU/stack/commit/bd06c2d98b3e01d51138bfcabda08903589ea491) Thanks [@borisno2](https://github.com/borisno2)! - Add `opensaas graph rules`, which builds the rules file `graph publish --rules` reads from a rule-coverage markdown table, so the file is generated rather than hand-edited
+
+  The table has a `## Every rule and its check` section with `| ADR | Rule | Class | Checked by |` rows and a `## Totals by class` section. A `Checked by` cell of a path in backticks becomes `{ file }`, ``ESLint `<id>` `` becomes `{ eslint }`, ``ESLint allow-list `<id>` except `a/**` `` becomes `{ eslint, appliesTo: 'exempted', exceptFiles }`, and a pattern row has no checks, since `graph publish` publishes the pattern itself, but must name a pattern with a module `patterns/<name>.ts`.
+
+  ```bash
+  opensaas graph rules docs/adr/rule-coverage.md --write docs/adr/rules.json
+  opensaas graph rules docs/adr/rule-coverage.md --check docs/adr/rules.json
+  ```
+
+  `--write` writes the rules file and recounts the totals table; `--check` exits 1 when either has drifted from the rows.
+
+- [#2841](https://github.com/OpenSaasAU/stack/pull/2841) [`28ff927`](https://github.com/OpenSaasAU/stack/commit/28ff9277f97110193d389d62eeb29111a272838c) Thanks [@borisno2](https://github.com/borisno2)! - `opensaas db plan` numbers its default migration name when one planned in the same minute already exists, and `--help` says planning is offline and needs no `DATABASE_URL`:
+
+  ```bash
+  opensaas db plan --help
+  opensaas db plan --name add-tags
+  ```
+
+  A failed reconcile during `opensaas dev` prints Prisma's summary and reason instead of a raw JSON envelope. The CLI package no longer has a root import entry; use the `opensaas` binary.
+
+- [#2835](https://github.com/OpenSaasAU/stack/pull/2835) [`fca3837`](https://github.com/OpenSaasAU/stack/commit/fca3837a2e6527d4fb7d0722642e3162387f64c0) Thanks [@borisno2](https://github.com/borisno2)! - Serve MCP protocol 2026-07-28 beside the handshake-based versions
+
+  `createMcpHandlers` now answers stateless 2026-07-28 requests, which carry their version and client capabilities in `params._meta`, on the same endpoint as `initialize`-based clients. It implements `server/discover`, checks the `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` headers against the body, refuses an unsupported version with `UnsupportedProtocolVersion` listing the supported ones, and adds `resultType` and the server's identity to every result. Legacy `initialize` now negotiates up to `2025-11-25`, and `notifications/initialized` is answered `202`.
+
+  `opensaas mcp`'s local server moves from `@modelcontextprotocol/sdk` 1.x to `@modelcontextprotocol/server` 2.x and serves both eras over stdio.
+
+- [#2845](https://github.com/OpenSaasAU/stack/pull/2845) [`7b9c434`](https://github.com/OpenSaasAU/stack/commit/7b9c43430c850102797baf3c1af7207ebfcc29f0) Thanks [@borisno2](https://github.com/borisno2)! - `graph publish --rules` now narrows a `{ file }` check to the files its test is about, so a helper the test imports from elsewhere no longer picks up the test's rules
+
+  A check covers the imports named after it (`http.test.ts` covers `http.ts` or `http/index.ts`), else the imports in its own folder (a `__tests__` folder counts as its parent), else every import as before. The hub threshold then applies to that set. In the stack's own rules this takes `core/src/lib/database-errors.ts` from 43 rules to 6.
+
+### Patch Changes
+
+- [#2842](https://github.com/OpenSaasAU/stack/pull/2842) [`d5ae6a5`](https://github.com/OpenSaasAU/stack/commit/d5ae6a54d254163f2c2a3ee2b325a2a12b251ce7) Thanks [@borisno2](https://github.com/borisno2)! - The admin, storage's reference check and the type generator read foreign-key names, part columns and singleton status from the List member resolver, and a list with no `fields` no longer throws while its members are walked.
+
+- [#1522](https://github.com/OpenSaasAU/stack/pull/1522) [`c322241`](https://github.com/OpenSaasAU/stack/commit/c322241a7a8a293ce6824df13dcb9765cd9479a2) Thanks [@borisno2](https://github.com/borisno2)! - Published tarballs drop source maps and test fixtures and include `CHANGELOG.md`, and the storage packages declare their MIT license.
+- Updated dependencies [[`14a355a`](https://github.com/OpenSaasAU/stack/commit/14a355a8778bfa0b54169e2bbbfc2f5eaebea7d2), [`d1b9388`](https://github.com/OpenSaasAU/stack/commit/d1b9388a743de280d8dbde637e47f7e1ad24d9d0), [`d5ae6a5`](https://github.com/OpenSaasAU/stack/commit/d5ae6a54d254163f2c2a3ee2b325a2a12b251ce7), [`28ff927`](https://github.com/OpenSaasAU/stack/commit/28ff9277f97110193d389d62eeb29111a272838c), [`d5ae6a5`](https://github.com/OpenSaasAU/stack/commit/d5ae6a54d254163f2c2a3ee2b325a2a12b251ce7), [`4d8832a`](https://github.com/OpenSaasAU/stack/commit/4d8832a1705a6799a49f3da9f29976b5917e3244), [`d5ae6a5`](https://github.com/OpenSaasAU/stack/commit/d5ae6a54d254163f2c2a3ee2b325a2a12b251ce7), [`fca3837`](https://github.com/OpenSaasAU/stack/commit/fca3837a2e6527d4fb7d0722642e3162387f64c0), [`4d8832a`](https://github.com/OpenSaasAU/stack/commit/4d8832a1705a6799a49f3da9f29976b5917e3244), [`4d8832a`](https://github.com/OpenSaasAU/stack/commit/4d8832a1705a6799a49f3da9f29976b5917e3244), [`fca3837`](https://github.com/OpenSaasAU/stack/commit/fca3837a2e6527d4fb7d0722642e3162387f64c0), [`3e21207`](https://github.com/OpenSaasAU/stack/commit/3e212071e7ec90ea2076f9a1dc45aa1c31d8d5d8), [`3e21207`](https://github.com/OpenSaasAU/stack/commit/3e212071e7ec90ea2076f9a1dc45aa1c31d8d5d8), [`1ba766a`](https://github.com/OpenSaasAU/stack/commit/1ba766ab578e6a134c68e9b73df041b47f7c9e56), [`c322241`](https://github.com/OpenSaasAU/stack/commit/c322241a7a8a293ce6824df13dcb9765cd9479a2), [`3e21207`](https://github.com/OpenSaasAU/stack/commit/3e212071e7ec90ea2076f9a1dc45aa1c31d8d5d8), [`55f1c14`](https://github.com/OpenSaasAU/stack/commit/55f1c1455512654136c217fb43fd988a73f636e8), [`e79f276`](https://github.com/OpenSaasAU/stack/commit/e79f276d2a5ea8a49e70c018a84cd8af5fd5c231), [`3e21207`](https://github.com/OpenSaasAU/stack/commit/3e212071e7ec90ea2076f9a1dc45aa1c31d8d5d8), [`3e21207`](https://github.com/OpenSaasAU/stack/commit/3e212071e7ec90ea2076f9a1dc45aa1c31d8d5d8), [`e79f276`](https://github.com/OpenSaasAU/stack/commit/e79f276d2a5ea8a49e70c018a84cd8af5fd5c231), [`28ff927`](https://github.com/OpenSaasAU/stack/commit/28ff9277f97110193d389d62eeb29111a272838c), [`e79f276`](https://github.com/OpenSaasAU/stack/commit/e79f276d2a5ea8a49e70c018a84cd8af5fd5c231), [`5ed1a88`](https://github.com/OpenSaasAU/stack/commit/5ed1a8852b7951d54356f9add16971b6ba9382de), [`3e21207`](https://github.com/OpenSaasAU/stack/commit/3e212071e7ec90ea2076f9a1dc45aa1c31d8d5d8)]:
+  - @opensaas/stack-core@0.44.0-alpha.23
+
 ## 0.44.0-alpha.22
 
 ### Minor Changes

@@ -1,5 +1,26 @@
 # @opensaas/stack-auth
 
+## 0.44.0-alpha.23
+
+### Minor Changes
+
+- [#2837](https://github.com/OpenSaasAU/stack/pull/2837) [`e79f276`](https://github.com/OpenSaasAU/stack/commit/e79f276d2a5ea8a49e70c018a84cd8af5fd5c231) Thanks [@borisno2](https://github.com/borisno2)! - A password reset now revokes the user's existing sessions, so a stolen session stops working once the password changes. An app that wants to keep them opts out:
+
+  ```typescript
+  authPlugin({
+    passwordReset: { enabled: true },
+    betterAuthOptions: {
+      emailAndPassword: { enabled: true, revokeSessionsOnPasswordReset: false },
+    },
+  })
+  ```
+
+### Patch Changes
+
+- [#2841](https://github.com/OpenSaasAU/stack/pull/2841) [`28ff927`](https://github.com/OpenSaasAU/stack/commit/28ff9277f97110193d389d62eeb29111a272838c) Thanks [@borisno2](https://github.com/borisno2)! - The `better-auth` peer range is `^1.7.0`, the first release the MCP plugin split targets.
+
+- [#1522](https://github.com/OpenSaasAU/stack/pull/1522) [`c322241`](https://github.com/OpenSaasAU/stack/commit/c322241a7a8a293ce6824df13dcb9765cd9479a2) Thanks [@borisno2](https://github.com/borisno2)! - Published tarballs drop source maps and test fixtures and include `CHANGELOG.md`, and the storage packages declare their MIT license.
+
 ## 0.44.0-alpha.22
 
 ### Minor Changes
