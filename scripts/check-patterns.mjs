@@ -9,7 +9,10 @@ import { fileURLToPath } from 'node:url'
 
 const repoRoot = path.resolve(fileURLToPath(import.meta.url), '../..')
 const require = createRequire(import.meta.url)
-const cli = path.resolve(path.dirname(require.resolve('@opensaas/stack-cli')), '../bin/opensaas.js')
+const cli = path.resolve(
+  path.dirname(require.resolve('@opensaas/stack-cli/graph')),
+  '../../bin/opensaas.js',
+)
 
 function opensaas(...args) {
   const result = spawnSync(process.execPath, [cli, ...args], { cwd: repoRoot, stdio: 'inherit' })
