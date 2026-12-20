@@ -420,6 +420,57 @@ function buildWriteOwners(members: ListMembers): WriteOwners {
   return { foreignKeyOwners, splitColumnOwners }
 }
 
+/**
+ * Refuses a write that names a key the session may not write, or a key the
+ * list does not have, with the same {@link FieldWriteRefusedError} for both.
+ * The write pipeline runs it before reporting a validation failure, so a
+ * caller cannot tell a denied field from an unknown one by which error comes
+ * back (ADR-0053).
+ */
+export async function refuseUnwritableCallerKeys(args: {
+  operation: 'create' | 'update'
+  inputData: Record<string, unknown>
+  item?: Record<string, unknown>
+  context: AccessContext & { _isSudo?: boolean }
+  listName: string
+  config: OpenSaasConfig
+}): Promise<void> {
+  const { operation, inputData, item, context, listName, config } = args
+  const members = resolveListMembers(config, listName)
+  const { foreignKeyOwners, splitColumnOwners } = writeOwnersOf(members)
+  const fields = config.lists[listName].fields
+  const checkArgs = {
+    session: context.session,
+    item,
+    context,
+    inputData,
+    ruleRow: writeRuleRow(item, fields, config, listName),
+  }
+  for (const [key, value] of Object.entries(inputData)) {
+    if (value === undefined) continue
+    const member = members.members.get(key)
+    if (member === undefined) {
+      throw new FieldWriteRefusedError(
+        operation,
+        key,
+        `Cannot ${operation} "${key}": it is not a field of this list. ` +
+          `Undeclared data keys are rejected, even under sudo.`,
+      )
+    }
+    if (member.kind === 'field' && member.storage.kind === 'computed') continue
+    const owner = foreignKeyOwners.get(key) ?? splitColumnOwners.get(key) ?? key
+    const ownerMember = members.members.get(owner)
+    if (ownerMember?.kind !== 'field') continue
+    if (!(await checkFieldAccess(ownerMember.field.access, operation, checkArgs))) {
+      throw new FieldWriteRefusedError(
+        operation,
+        key,
+        `Cannot ${operation} "${key}": field-level access denied.`,
+      )
+    }
+  }
+}
+
 export async function filterWritableFields<T extends Record<string, unknown>>(
   data: T,
   operation: 'create' | 'update',
