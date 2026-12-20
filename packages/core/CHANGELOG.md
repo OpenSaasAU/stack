@@ -1,5 +1,116 @@
 # @opensaas/stack-core
 
+## 0.44.0-alpha.23
+
+### Minor Changes
+
+- [#2842](https://github.com/OpenSaasAU/stack/pull/2842) [`d5ae6a5`](https://github.com/OpenSaasAU/stack/commit/d5ae6a54d254163f2c2a3ee2b325a2a12b251ce7) Thanks [@borisno2](https://github.com/borisno2)! - `ColumnsFieldConfig` (from `@opensaas/stack-core/extend`) types a multi-column field builder, so leaving out `assembleColumns` or `outputType` is a compile error. `embedding()` uses it:
+
+  ```typescript
+  import type { ColumnsFieldConfig, FieldKeys, TypeInfo } from '@opensaas/stack-core/extend'
+
+  export type MoneyField<
+    TTypeInfo extends TypeInfo = TypeInfo,
+    TKey extends FieldKeys<TTypeInfo['fields']> = FieldKeys<TTypeInfo['fields']>,
+  > = ColumnsFieldConfig<TTypeInfo, TKey> & { type: 'money' }
+  ```
+
+- [#2838](https://github.com/OpenSaasAU/stack/pull/2838) [`4d8832a`](https://github.com/OpenSaasAU/stack/commit/4d8832a1705a6799a49f3da9f29976b5917e3244) Thanks [@borisno2](https://github.com/borisno2)! - A field's access can set `evaluateCreateWhenOmitted: true` so its `create` rule also runs when a non-sudo create writes the row without that field, and a denial refuses the create. This lets a rule require a field, such as an owner `connect`, rather than only constrain its value:
+
+  ```ts
+  user: relationship({
+    ref: 'User',
+    access: { create: connectsSessionUser, evaluateCreateWhenOmitted: true },
+  })
+  ```
+
+- [#2835](https://github.com/OpenSaasAU/stack/pull/2835) [`fca3837`](https://github.com/OpenSaasAU/stack/commit/fca3837a2e6527d4fb7d0722642e3162387f64c0) Thanks [@borisno2](https://github.com/borisno2)! - Serve MCP protocol 2026-07-28 beside the handshake-based versions
+
+  `createMcpHandlers` now answers stateless 2026-07-28 requests, which carry their version and client capabilities in `params._meta`, on the same endpoint as `initialize`-based clients. It implements `server/discover`, checks the `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` headers against the body, refuses an unsupported version with `UnsupportedProtocolVersion` listing the supported ones, and adds `resultType` and the server's identity to every result. Legacy `initialize` now negotiates up to `2025-11-25`, and `notifications/initialized` is answered `202`.
+
+  `opensaas mcp`'s local server moves from `@modelcontextprotocol/sdk` 1.x to `@modelcontextprotocol/server` 2.x and serves both eras over stdio.
+
+- [#2834](https://github.com/OpenSaasAU/stack/pull/2834) [`3e21207`](https://github.com/OpenSaasAU/stack/commit/3e212071e7ec90ea2076f9a1dc45aa1c31d8d5d8) Thanks [@borisno2](https://github.com/borisno2)! - Refuse an MCP custom or plugin tool whose Zod `inputSchema` cannot be converted to JSON Schema
+
+  It used to be advertised as taking no arguments. It is now refused when the config is resolved and when the MCP handlers are created, naming the tool and its list or plugin. Pass a JSON Schema object as `inputSchema` for such a tool. The handlers also copy each tool when they are created, so mutating a tool object afterwards changes neither what is listed nor what is called.
+
+- [#2846](https://github.com/OpenSaasAU/stack/pull/2846) [`1ba766a`](https://github.com/OpenSaasAU/stack/commit/1ba766ab578e6a134c68e9b73df041b47f7c9e56) Thanks [@borisno2](https://github.com/borisno2)! - `orderBy` takes a `nulls` placement alongside the direction, so empty values can sort first or last on either direction:
+
+  ```ts
+  const posts = await context.db.Post.orderBy({
+    publishedAt: { direction: 'desc', nulls: 'last' },
+  }).all()
+  ```
+
+  A plain `'asc'` or `'desc'` keeps PostgreSQL's default, where `NULL` sorts last ascending and first descending.
+
+- [#2834](https://github.com/OpenSaasAU/stack/pull/2834) [`3e21207`](https://github.com/OpenSaasAU/stack/commit/3e212071e7ec90ea2076f9a1dc45aa1c31d8d5d8) Thanks [@borisno2](https://github.com/borisno2)! - Add `isSudo(context)`, a public way to tell whether a context was elevated with `sudo()`
+
+  It answers on request, `sudo()`, transaction, hook and `afterTransaction` contexts, so a hook no longer has to read `context._isSudo`:
+
+  ```typescript
+  import { isSudo } from '@opensaas/stack-core'
+
+  validate: async ({ context, addValidationError }) => {
+    if (isSudo(context)) return
+    addValidationError('Only a system write may do this')
+  }
+  ```
+
+- [#2847](https://github.com/OpenSaasAU/stack/pull/2847) [`55f1c14`](https://github.com/OpenSaasAU/stack/commit/55f1c1455512654136c217fb43fd988a73f636e8) Thanks [@borisno2](https://github.com/borisno2)! - Add `ui.itemView.fieldMode: 'hidden'` to every field, which leaves the field off the admin item (edit) page and out of what that page sends the browser
+
+  Use it for a field that is too large or too internal to render, without denying anyone read access to it:
+
+  ```typescript
+  fields: {
+    nodes: json({ ui: { itemView: { fieldMode: 'hidden' } } }),
+  }
+  ```
+
+  The value never reaches the browser on the item page. The create form and list tables are unchanged, and `context.db`, MCP and procedures still return the field to every session its `access.read` allows.
+
+- [#2834](https://github.com/OpenSaasAU/stack/pull/2834) [`3e21207`](https://github.com/OpenSaasAU/stack/commit/3e212071e7ec90ea2076f9a1dc45aa1c31d8d5d8) Thanks [@borisno2](https://github.com/borisno2)! - Remove `mcp.auth`, `mcp.resource` and the `McpAuthConfig` type, which nothing read
+
+  The OAuth scopes and resource that take effect are the ones on Better Auth's `mcp()` plugin in `authPlugin({ betterAuthPlugins })` and on `createBetterAuthMcpAdapter`. Delete `auth` and `resource` from your `mcp` config; a config that still sets them is a type error.
+
+- [#2834](https://github.com/OpenSaasAU/stack/pull/2834) [`3e21207`](https://github.com/OpenSaasAU/stack/commit/3e212071e7ec90ea2076f9a1dc45aa1c31d8d5d8) Thanks [@borisno2](https://github.com/borisno2)! - Remove the unused top-level `session` config key and the `SessionConfig` type
+
+  Nothing read it. A session reaches access control through `getContext(session)` or a host (`createServerCaller`, the procedure and MCP handlers). A config that still sets `session` is now a type error: delete the key.
+
+### Patch Changes
+
+- [#2843](https://github.com/OpenSaasAU/stack/pull/2843) [`14a355a`](https://github.com/OpenSaasAU/stack/commit/14a355a8778bfa0b54169e2bbbfc2f5eaebea7d2) Thanks [@borisno2](https://github.com/borisno2)! - Admin no longer reveals field names the session can never read: `ui.itemView` stays on the server, an unreadable relationship's foreign key leaves the edit form, and a denied field, an unknown field, a query-denied list and an unknown list each get the same answer from the admin's actions ([#2503](https://github.com/OpenSaasAU/stack/issues/2503))
+
+- [#2854](https://github.com/OpenSaasAU/stack/pull/2854) [`d1b9388`](https://github.com/OpenSaasAU/stack/commit/d1b9388a743de280d8dbde637e47f7e1ad24d9d0) Thanks [@borisno2](https://github.com/borisno2)! - A type-invalid value for a field the session may not write is now refused as that field, not reported as a validation error. `relationshipOptions` answers a field the session can never read as it answers an unknown one.
+
+- [#2841](https://github.com/OpenSaasAU/stack/pull/2841) [`28ff927`](https://github.com/OpenSaasAU/stack/commit/28ff9277f97110193d389d62eeb29111a272838c) Thanks [@borisno2](https://github.com/borisno2)! - A snake_case list key's refusal suggests its PascalCase spelling (`blog_post` → `BlogPost`), and a relationship `ref` naming a field the target list lacks is refused by name at generate time.
+
+- [#2842](https://github.com/OpenSaasAU/stack/pull/2842) [`d5ae6a5`](https://github.com/OpenSaasAU/stack/commit/d5ae6a54d254163f2c2a3ee2b325a2a12b251ce7) Thanks [@borisno2](https://github.com/borisno2)! - The engine calls hooks, `resolveOutput` and field rules through their declared argument types, with no casts. Behaviour is unchanged.
+
+- [#2842](https://github.com/OpenSaasAU/stack/pull/2842) [`d5ae6a5`](https://github.com/OpenSaasAU/stack/commit/d5ae6a54d254163f2c2a3ee2b325a2a12b251ce7) Thanks [@borisno2](https://github.com/borisno2)! - The admin, storage's reference check and the type generator read foreign-key names, part columns and singleton status from the List member resolver, and a list with no `fields` no longer throws while its members are walked.
+
+- [#2835](https://github.com/OpenSaasAU/stack/pull/2835) [`fca3837`](https://github.com/OpenSaasAU/stack/commit/fca3837a2e6527d4fb7d0722642e3162387f64c0) Thanks [@borisno2](https://github.com/borisno2)! - The MCP handler rethrows a framework's control flow (`redirect()`, `notFound()`, or anything `isFrameworkControlFlow` recognises) to the host instead of logging it and answering 500.
+
+- [#2838](https://github.com/OpenSaasAU/stack/pull/2838) [`4d8832a`](https://github.com/OpenSaasAU/stack/commit/4d8832a1705a6799a49f3da9f29976b5917e3244) Thanks [@borisno2](https://github.com/borisno2)! - An MCP query one level down a relation can now select a junction row's foreign-key columns (`projectId`), so the far side of a link is reachable; a foreign key whose relationship field denies the session stays refused.
+
+- [#2838](https://github.com/OpenSaasAU/stack/pull/2838) [`4d8832a`](https://github.com/OpenSaasAU/stack/commit/4d8832a1705a6799a49f3da9f29976b5917e3244) Thanks [@borisno2](https://github.com/borisno2)! - MCP query tools accept `{ not: { equals: value } }` and `{ not: { in: [...] } }` in a `where`, alongside the flat `{ not: value }`.
+
+- [#2834](https://github.com/OpenSaasAU/stack/pull/2834) [`3e21207`](https://github.com/OpenSaasAU/stack/commit/3e212071e7ec90ea2076f9a1dc45aa1c31d8d5d8) Thanks [@borisno2](https://github.com/borisno2)! - MCP create and update tools no longer advertise virtual fields, so an agent can't set a field the write ignores; naming one is refused like an unknown field.
+
+- [#1522](https://github.com/OpenSaasAU/stack/pull/1522) [`c322241`](https://github.com/OpenSaasAU/stack/commit/c322241a7a8a293ce6824df13dcb9765cd9479a2) Thanks [@borisno2](https://github.com/borisno2)! - Published tarballs drop source maps and test fixtures and include `CHANGELOG.md`, and the storage packages declare their MIT license.
+
+- [#2837](https://github.com/OpenSaasAU/stack/pull/2837) [`e79f276`](https://github.com/OpenSaasAU/stack/commit/e79f276d2a5ea8a49e70c018a84cd8af5fd5c231) Thanks [@borisno2](https://github.com/borisno2)! - A to-one relationship filter no longer fails the list when the session cannot read the related list's label field: the label text degrades to free text, and `#id` and empty filters still work.
+
+- [#2837](https://github.com/OpenSaasAU/stack/pull/2837) [`e79f276`](https://github.com/OpenSaasAU/stack/commit/e79f276d2a5ea8a49e70c018a84cd8af5fd5c231) Thanks [@borisno2](https://github.com/borisno2)! - `context.serverAction` answers malformed input with `Access denied` instead of throwing, and a bulk delete or bulk action takes at most `BULK_ACTION_ID_LIMIT` (1,000) string ids.
+
+- [#2841](https://github.com/OpenSaasAU/stack/pull/2841) [`28ff927`](https://github.com/OpenSaasAU/stack/commit/28ff9277f97110193d389d62eeb29111a272838c) Thanks [@borisno2](https://github.com/borisno2)! - `next build` with Turbopack no longer warns that the Dev database state-file lookup traces the whole project.
+
+- [#2837](https://github.com/OpenSaasAU/stack/pull/2837) [`e79f276`](https://github.com/OpenSaasAU/stack/commit/e79f276d2a5ea8a49e70c018a84cd8af5fd5c231) Thanks [@borisno2](https://github.com/borisno2)! - `TransactionRolledBackError` now says whether a failed write or a nested `transaction()` callback's own throw rolled the transaction back, and carries that as `origin`.
+
+- [#2853](https://github.com/OpenSaasAU/stack/pull/2853) [`5ed1a88`](https://github.com/OpenSaasAU/stack/commit/5ed1a8852b7951d54356f9add16971b6ba9382de) Thanks [@borisno2](https://github.com/borisno2)! - The admin UI reads foreign-key ownership, including the `invalid` reason, from core's list-member resolver instead of deciding it itself ([#2850](https://github.com/OpenSaasAU/stack/issues/2850))
+
+- [#2834](https://github.com/OpenSaasAU/stack/pull/2834) [`3e21207`](https://github.com/OpenSaasAU/stack/commit/3e212071e7ec90ea2076f9a1dc45aa1c31d8d5d8) Thanks [@borisno2](https://github.com/borisno2)! - Exhaustive list-member switches now throw on an unknown member kind instead of returning it, and a computed field named in `db.indexes` is refused as storing no column.
+
 ## 0.44.0-alpha.22
 
 ### Minor Changes

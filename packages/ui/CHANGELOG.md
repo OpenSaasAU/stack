@@ -1,5 +1,35 @@
 # @opensaas/stack-ui
 
+## 0.44.0-alpha.23
+
+### Minor Changes
+
+- [#2847](https://github.com/OpenSaasAU/stack/pull/2847) [`55f1c14`](https://github.com/OpenSaasAU/stack/commit/55f1c1455512654136c217fb43fd988a73f636e8) Thanks [@borisno2](https://github.com/borisno2)! - Add `ui.itemView.fieldMode: 'hidden'` to every field, which leaves the field off the admin item (edit) page and out of what that page sends the browser
+
+  Use it for a field that is too large or too internal to render, without denying anyone read access to it:
+
+  ```typescript
+  fields: {
+    nodes: json({ ui: { itemView: { fieldMode: 'hidden' } } }),
+  }
+  ```
+
+  The value never reaches the browser on the item page. The create form and list tables are unchanged, and `context.db`, MCP and procedures still return the field to every session its `access.read` allows.
+
+### Patch Changes
+
+- [#2843](https://github.com/OpenSaasAU/stack/pull/2843) [`14a355a`](https://github.com/OpenSaasAU/stack/commit/14a355a8778bfa0b54169e2bbbfc2f5eaebea7d2) Thanks [@borisno2](https://github.com/borisno2)! - Admin no longer reveals field names the session can never read: `ui.itemView` stays on the server, an unreadable relationship's foreign key leaves the edit form, and a denied field, an unknown field, a query-denied list and an unknown list each get the same answer from the admin's actions ([#2503](https://github.com/OpenSaasAU/stack/issues/2503))
+
+- [#2843](https://github.com/OpenSaasAU/stack/pull/2843) [`14a355a`](https://github.com/OpenSaasAU/stack/commit/14a355a8778bfa0b54169e2bbbfc2f5eaebea7d2) Thanks [@borisno2](https://github.com/borisno2)! - Calendar days move with the arrow keys, long text cells clamp, focus lands on the table instead of the page when its control or a confirm dialog goes, Replace is named by its visible text, and a remounted password field keeps what it shows and sends in step and never sends `$undefined` ([#2223](https://github.com/OpenSaasAU/stack/issues/2223), [#2225](https://github.com/OpenSaasAU/stack/issues/2225), [#2216](https://github.com/OpenSaasAU/stack/issues/2216), [#2574](https://github.com/OpenSaasAU/stack/issues/2574))
+
+- [#2846](https://github.com/OpenSaasAU/stack/pull/2846) [`1ba766a`](https://github.com/OpenSaasAU/stack/commit/1ba766ab578e6a134c68e9b73df041b47f7c9e56) Thanks [@borisno2](https://github.com/borisno2)! - The admin list keeps your column choice per list, sorts empty values last on both directions, shows busy while sorting or paging, words a no-results filter plainly, warns in development when a preset's search doesn't parse, and ships the enter/exit animation utilities its menus use ([#2311](https://github.com/OpenSaasAU/stack/issues/2311))
+
+- [#2842](https://github.com/OpenSaasAU/stack/pull/2842) [`d5ae6a5`](https://github.com/OpenSaasAU/stack/commit/d5ae6a54d254163f2c2a3ee2b325a2a12b251ce7) Thanks [@borisno2](https://github.com/borisno2)! - The admin, storage's reference check and the type generator read foreign-key names, part columns and singleton status from the List member resolver, and a list with no `fields` no longer throws while its members are walked.
+
+- [#1522](https://github.com/OpenSaasAU/stack/pull/1522) [`c322241`](https://github.com/OpenSaasAU/stack/commit/c322241a7a8a293ce6824df13dcb9765cd9479a2) Thanks [@borisno2](https://github.com/borisno2)! - Published tarballs drop source maps and test fixtures and include `CHANGELOG.md`, and the storage packages declare their MIT license.
+
+- [#2853](https://github.com/OpenSaasAU/stack/pull/2853) [`5ed1a88`](https://github.com/OpenSaasAU/stack/commit/5ed1a8852b7951d54356f9add16971b6ba9382de) Thanks [@borisno2](https://github.com/borisno2)! - The admin UI reads foreign-key ownership, including the `invalid` reason, from core's list-member resolver instead of deciding it itself ([#2850](https://github.com/OpenSaasAU/stack/issues/2850))
+
 ## 0.44.0-alpha.22
 
 ### Minor Changes
