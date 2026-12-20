@@ -355,6 +355,37 @@ export interface ListViewClientProps {
   filterRemoval?: FilterRemoval | null
 }
 
+function connectorPairOf(label: string | null): string | null {
+  const at = label?.indexOf(' between ') ?? -1
+  return label && at >= 0 ? label.slice(at) : null
+}
+
+function listViewLanding(
+  root: HTMLElement,
+  lost: HTMLElement,
+  focusFilter: () => HTMLElement | null,
+): HTMLElement | null {
+  const find = (selector: string) => root.querySelector<HTMLElement>(selector)
+  const pair = connectorPairOf(
+    lost.dataset.slot === 'filter-builder-connector' ? lost.getAttribute('aria-label') : null,
+  )
+  const sameConnector =
+    pair === null
+      ? null
+      : ([...root.querySelectorAll<HTMLElement>('[data-slot="filter-builder-connector"]')].find(
+          (connector) => connectorPairOf(connector.getAttribute('aria-label')) === pair,
+        ) ?? null)
+  return (
+    sameConnector ??
+    find('[data-slot="selection-status-dismiss"]') ??
+    (lost.closest('[data-slot="selection-bar"]') !== null ||
+    lost.dataset.slot?.startsWith('selection')
+      ? find('[aria-label="Select all rows on this page"]')
+      : null) ??
+    focusFilter()
+  )
+}
+
 export function ListViewClient({
   items,
   fieldTypes,
@@ -392,14 +423,13 @@ export function ListViewClient({
   filterRemoval,
 }: ListViewClientProps) {
   const viewRoot = React.useRef<HTMLDivElement>(null)
-  useFocusRescue(
-    viewRoot,
-    () =>
-      viewRoot.current?.querySelector<HTMLElement>('[data-slot="selection-status-dismiss"]') ??
-      null,
+  const filterBuilder = React.useRef<FilterBuilderHandle>(null)
+  useFocusRescue(viewRoot, (lost) =>
+    viewRoot.current
+      ? listViewLanding(viewRoot.current, lost, () => filterBuilder.current?.focusInput() ?? null)
+      : null,
   )
   const router = useRouter()
-  const filterBuilder = React.useRef<FilterBuilderHandle>(null)
   const filterFields: FilterFields = React.useMemo(
     () => new Map(filterSuggestions.map((suggestion) => [suggestion.field, suggestion])),
     [filterSuggestions],
