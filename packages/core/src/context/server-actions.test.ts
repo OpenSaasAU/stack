@@ -9,6 +9,20 @@ import { BULK_ACTION_ID_LIMIT, getContext } from './index.js'
 
 const BOOT = 120_000
 
+function createdId(response: unknown): string {
+  if (
+    typeof response === 'object' &&
+    response !== null &&
+    'data' in response &&
+    typeof response.data === 'object' &&
+    response.data !== null &&
+    'id' in response.data
+  ) {
+    return String(response.data.id)
+  }
+  throw new Error(`Expected a created row, got ${JSON.stringify(response)}`)
+}
+
 const OPEN = { query: () => true, create: () => true, update: () => true, delete: () => true }
 
 function schemaConfig(): OpenSaasConfig {
@@ -126,7 +140,7 @@ describe('context.serverAction', () => {
         action: 'create',
         data: { name: 'Ada', email: 'ada@x.io' },
       })
-      const id = String((created as { data: { id: unknown } }).data.id)
+      const id = createdId(created)
 
       const response = await harness.context.serverAction({
         listKey: 'Post',
@@ -326,6 +340,43 @@ describe('context.serverAction', () => {
       })
     })
 
+    test('answers a write-denied foreign key like an unknown key when a field validate fails', async () => {
+      const config = schemaConfig()
+      config.lists.Post.fields.title = text({
+        hooks: {
+          validate: (args) => {
+            if (args.operation === 'delete') return
+            args.addValidationError('title is not allowed')
+          },
+        },
+      })
+      config.lists.Post.fields.author = relationship({
+        ref: 'User.posts',
+        access: { create: () => false },
+      })
+      const context = contextAt(config)
+
+      const denied = await context.serverAction({
+        listKey: 'Post',
+        action: 'create',
+        data: { title: 'T', authorId: 'u1' },
+      })
+      const unknown = await context.serverAction({
+        listKey: 'Post',
+        action: 'create',
+        data: { title: 'T', zqAuthorId: 'u1' },
+      })
+
+      expect(denied).toEqual({
+        success: false,
+        error: 'Cannot create "authorId": it is not a field this session can write.',
+      })
+      expect(unknown).toEqual({
+        success: false,
+        error: 'Cannot create "zqAuthorId": it is not a field this session can write.',
+      })
+    })
+
     test('answers a field a row-dependent rule denies on update like an unknown one', async () => {
       const config = schemaConfig()
       config.lists.Post.fields.memo = text({
@@ -337,7 +388,7 @@ describe('context.serverAction', () => {
         action: 'create',
         data: { title: 'T', status: 'locked' },
       })
-      const id = String((created as { data: { id: unknown } }).data.id)
+      const id = createdId(created)
 
       const denied = await context.serverAction({
         listKey: 'Post',
@@ -390,7 +441,7 @@ describe('context.serverAction', () => {
         action: 'create',
         data: { title: 'T' },
       })
-      const id = String((created as { data: { id: unknown } }).data.id)
+      const id = createdId(created)
 
       const denied = await context.serverAction({
         listKey: 'Post',
@@ -424,7 +475,7 @@ describe('context.serverAction', () => {
         action: 'create',
         data: { name: 'a', email: 'a@x.io', apiToken: 'sk_live_secret' },
       })
-      const id = String((created as { data: { id: unknown } }).data.id)
+      const id = createdId(created)
       const updated = await context.serverAction({
         listKey: 'User',
         action: 'update',
@@ -448,9 +499,8 @@ describe('context.serverAction', () => {
           action: 'create',
           data: { name: 'John', email: 'john@example.com' },
         })
-        expect(created).toMatchObject({ success: true })
-        expect(Object.keys((created as { data: object }).data)).toEqual(['id'])
-        const id = String((created as { data: { id: unknown } }).data.id)
+        expect(created).toEqual({ success: true, data: { id: expect.anything() } })
+        const id = createdId(created)
 
         expect(
           await context.serverAction({
