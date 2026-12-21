@@ -82,7 +82,7 @@
     "@opensaas/stack-tiptap": "workspace:*",
     "@prisma/orm-extension-pgvector": "8.0.0-rc.29",
     "@types/fs-extra": "^11.0.4",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/prompts": "^2.4.9",
     "@typescript/native": "npm:typescript@^7.0.2",

@@ -98,7 +98,7 @@
     "@prisma/orm-framework": "8.0.0-rc.29",
     "@prisma/orm-postgres": "8.0.0-rc.29",
     "@prisma/orm-target-postgres": "8.0.0-rc.29",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.2.18",
     "@typescript/native": "npm:typescript@^7.0.2",
