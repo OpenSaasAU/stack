@@ -504,11 +504,17 @@ describe('Field Types', () => {
         expect(checkbox({ defaultValue: true }).defaultValue).toBe(true)
       })
 
-      test('a nullable checkbox still defaults to false', () => {
-        expect(columnOf(checkbox({ db: { isNullable: true } }), 'agreed')).toMatchObject({
-          nullable: true,
-          default: { kind: 'literal', value: false },
-        })
+      test('a nullable checkbox with no defaultValue has no default anywhere', () => {
+        const field = checkbox({ db: { isNullable: true } })
+        expect(columnOf(field, 'agreed').nullable).toBe(true)
+        expect(columnOf(field, 'agreed').default).toBeUndefined()
+        expect(field.defaultValue).toBeUndefined()
+      })
+
+      test('a nullable checkbox keeps a defaultValue it was given', () => {
+        const field = checkbox({ defaultValue: false, db: { isNullable: true } })
+        expect(columnOf(field, 'agreed').default).toEqual({ kind: 'literal', value: false })
+        expect(field.defaultValue).toBe(false)
       })
 
       test('carries a true default', () => {

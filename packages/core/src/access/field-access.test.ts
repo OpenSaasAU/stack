@@ -870,11 +870,11 @@ describe('filterWritableFields', () => {
   })
 })
 
-describe('filterWritableFields — defaultedFields exemption (opt-in via allowCreateDefault)', () => {
-  it('passes a create-denied field through when it opts in with allowCreateDefault and its key is in defaultedFields', async () => {
+describe('filterWritableFields — a default the stack filled is not a caller write', () => {
+  it('passes a create-denied field through when only its default supplied the value', async () => {
     const fieldConfigs = {
       emailVerified: checkbox({
-        access: { create: () => false, update: () => false, allowCreateDefault: true },
+        access: { create: () => false, update: () => false },
       }),
     }
     const data = { emailVerified: false }
@@ -890,27 +890,10 @@ describe('filterWritableFields — defaultedFields exemption (opt-in via allowCr
     expect(filtered).toHaveProperty('emailVerified', false)
   })
 
-  it('still throws for a create-denied field in defaultedFields when allowCreateDefault is NOT set (default, off)', async () => {
-    const fieldConfigs = {
-      total: text({ access: { create: () => false } }),
-    }
-    const data = { total: 'unposted' }
-
-    await expect(
-      filterWritableFields(data, 'create', {
-        ...onList(fieldConfigs),
-        session: null,
-        context: nonSudoContext(),
-        inputData: {},
-        defaultedFields: new Set(['total']),
-      }),
-    ).rejects.toThrow(ValidationError)
-  })
-
-  it('still throws when the caller explicitly supplies an allowCreateDefault field, even if its value matches the default', async () => {
+  it('still throws when the caller explicitly supplies the field, even if its value matches the default', async () => {
     const fieldConfigs = {
       emailVerified: checkbox({
-        access: { create: () => false, update: () => false, allowCreateDefault: true },
+        access: { create: () => false, update: () => false },
       }),
     }
     const data = { emailVerified: false }
@@ -929,7 +912,7 @@ describe('filterWritableFields — defaultedFields exemption (opt-in via allowCr
   it('does not exempt the field on update, even if defaultedFields somehow named it', async () => {
     const fieldConfigs = {
       emailVerified: checkbox({
-        access: { create: () => false, update: () => false, allowCreateDefault: true },
+        access: { create: () => false, update: () => false },
       }),
     }
     const data = { emailVerified: true }
@@ -948,7 +931,7 @@ describe('filterWritableFields — defaultedFields exemption (opt-in via allowCr
   it('is unaffected when defaultedFields is omitted entirely (existing callers)', async () => {
     const fieldConfigs = {
       emailVerified: checkbox({
-        access: { create: () => false, update: () => false, allowCreateDefault: true },
+        access: { create: () => false, update: () => false },
       }),
     }
     const data = { emailVerified: false }

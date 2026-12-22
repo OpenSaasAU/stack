@@ -480,8 +480,8 @@ export async function filterWritableFields<T extends Record<string, unknown>>(
     /** The full config, which says what each name on the list is. */
     config: OpenSaasConfig
     /**
-     * Field keys `applyCreateDefaults` filled on this write (`create` only) —
-     * see the check below and `applyCreateDefaults`'s own doc comment.
+     * Field keys `applyCreateDefaults` filled on this write (`create` only),
+     * which count as omitted by the caller.
      */
     defaultedFields?: ReadonlySet<string>
   },
@@ -518,6 +518,9 @@ export async function filterWritableFields<T extends Record<string, unknown>>(
     foreignKeyOwners.get(key) ?? splitColumnOwners.get(key) ?? key
   const callerFields = new Set(Object.keys(args.inputData ?? {}).map(owningField))
 
+  const filledByDefault = (key: string): boolean =>
+    operation === 'create' && args.defaultedFields?.has(owningField(key)) === true
+
   const suppliedFields = new Set(
     Object.entries(args.inputData ?? {})
       .filter(([, value]) => value !== undefined)
@@ -544,9 +547,8 @@ export async function filterWritableFields<T extends Record<string, unknown>>(
     const declared = declaredField(fieldName)
     const fieldConfig = declared?.field
     const callerSupplied =
-      args.inputData === undefined ||
-      callerFields.has(owningField(fieldName)) ||
-      args.defaultedFields?.has(fieldName) === true
+      !filledByDefault(fieldName) &&
+      (args.inputData === undefined || callerFields.has(owningField(fieldName)))
 
     if (members.members.get(fieldName)?.kind === 'systemField') {
       throw new ValidationError([
@@ -555,15 +557,6 @@ export async function filterWritableFields<T extends Record<string, unknown>>(
             ? ` through the secured surface. To write explicit ids, use context.unsafe.`
             : `. Remove it from the payload.`),
       ])
-    }
-
-    if (
-      operation === 'create' &&
-      args.defaultedFields?.has(fieldName) &&
-      (fieldConfig?.access?.allowCreateDefault || isHookOnlyAccess(fieldConfig?.access))
-    ) {
-      filtered[fieldName] = value
-      continue
     }
 
     if (declared?.storage.kind === 'computed') continue
@@ -616,7 +609,8 @@ export async function filterWritableFields<T extends Record<string, unknown>>(
   }
 
   if (operation === 'create') {
-    await refuseOmittedRequiredFields(members, Object.keys(data), owningField, {
+    const written = Object.keys(data).filter((key) => !filledByDefault(key))
+    await refuseOmittedRequiredFields(members, written, owningField, {
       ...checkArgs,
       inputData: args.inputData ?? {},
     })

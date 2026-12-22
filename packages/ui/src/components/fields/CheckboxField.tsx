@@ -16,7 +16,7 @@ export interface CheckboxFieldProps {
   name: string
   /** The control's DOM id. `FieldRenderer` supplies one unique to the form. Defaults to `name`. */
   id?: string
-  value: boolean
+  value: boolean | null
   onChange: (value: boolean) => void
   label: string
   error?: string
@@ -40,7 +40,7 @@ export function CheckboxField({
     return (
       <FieldRoot mode="read">
         <FieldLabel muted>{label}</FieldLabel>
-        <FieldReadValue>{value ? 'Yes' : 'No'}</FieldReadValue>
+        <FieldReadValue>{value === null ? '-' : value ? 'Yes' : 'No'}</FieldReadValue>
       </FieldRoot>
     )
   }

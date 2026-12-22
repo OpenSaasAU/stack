@@ -578,6 +578,7 @@ import { checkbox } from '@opensaas/stack-core/fields'
 
 checkbox(options?: {
   defaultValue?: boolean
+  db?: { map?: string; isNullable?: boolean }
   ui?: {
     [key: string]: unknown
   }
@@ -590,7 +591,11 @@ checkbox(options?: {
 
 ##### `defaultValue`
 
-Default boolean value.
+Default boolean value. Without one, the column defaults to `false`, unless `db.isNullable` is `true`.
+
+##### `db.isNullable`
+
+`true` makes a three-state field: yes, no and not answered. With no `defaultValue` it has no default, so a create that leaves it out stores `null`.
 
 **Type:** `boolean`
 
@@ -607,7 +612,7 @@ Postgres `bool` (`field.boolean()`).
 
 #### TypeScript Type
 
-`boolean`, or `boolean | null` when the column is nullable (a `defaultValue` makes it non-nullable).
+`boolean`, or `boolean | null` when `db.isNullable` is `true`.
 
 ---
 
@@ -639,7 +644,7 @@ Default timestamp value.
 
 **Values:**
 
-- `{ kind: 'now' }` - Automatically set to current time on create
+- `{ kind: 'now' }` - Set to the current time on create, by a database default. It is the time the row was written, so rows created one after another in a transaction get increasing times
 - `Date` - Specific date/time value
 
 **Example:**

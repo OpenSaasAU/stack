@@ -282,7 +282,6 @@ export function embedding<
       ? options?.access
       : {
           read: options?.access?.read,
-          allowCreateDefault: options?.access?.allowCreateDefault,
           create: () => false,
           update: () => false,
         }

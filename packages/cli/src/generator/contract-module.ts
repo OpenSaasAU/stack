@@ -175,7 +175,7 @@ function columnExpression(model: string, column: ContractColumn): Rendered {
   if (column.unique) expression += '.unique()'
   if (column.default?.kind === 'literal')
     expression += `.default(${codecLiteral(column, column.default.value)})`
-  if (column.default?.kind === 'now') expression += `.defaultSql('now()')`
+  if (column.default?.kind === 'now') expression += `.defaultSql('clock_timestamp()')`
   if (column.default?.kind === 'sql')
     expression += `.defaultSql(${literal(column.default.expression)})`
   return { expression, helpers: base.helpers }
@@ -239,7 +239,7 @@ function renderModelDeclaration(
       type: model.timestampType ?? { pack: 'pg', type: 'timestamptz' },
     })
     for (const helper of created.helpers) helpers.add(helper)
-    fields.push(`        createdAt: ${created.expression}.defaultSql('now()'),`)
+    fields.push(`        createdAt: ${created.expression}.defaultSql('clock_timestamp()'),`)
   }
   if (model.timestamps.updatedAt) {
     if (model.timestampType === undefined) {

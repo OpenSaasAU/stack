@@ -27,6 +27,8 @@ import type {
  *   leave out because the signed-in user fills it.
  * - `hookContext` — the values the list's `hookContext` declares, which a write
  *   may send its own hooks. No column holds them.
+ * - `synthetic` — the back-relations a list-only `ref` elsewhere adds to this
+ *   list. A read may `include` one, and `where` refuses it.
  */
 export type ListRemainder = {
   computed: Record<string, unknown>
@@ -37,6 +39,7 @@ export type ListRemainder = {
   singleton?: boolean
   ownedBy?: string
   hookContext?: Record<string, unknown>
+  synthetic?: string
 }
 
 /**
@@ -100,6 +103,12 @@ export type RelationKey<C, K extends string> = {
   [Rel in keyof RelationsOf<C, K>]: [RelationsOf<C, K>[Rel]] extends [never] ? never : Rel
 }[keyof RelationsOf<C, K>] &
   string
+
+/** The relations a predicate may name: every one but the synthetic back-relations. */
+export type FilterableRelationKey<C, R extends RemainderBase, K extends keyof R & string> = Exclude<
+  RelationKey<C, K>,
+  R[K] extends { synthetic: infer Synthetic } ? Synthetic : never
+>
 
 export type RelationTarget<C, K extends string, Rel> = Rel extends keyof RelationsOf<C, K>
   ? RelationsOf<C, K>[Rel] extends { readonly to: { readonly model: infer M } }

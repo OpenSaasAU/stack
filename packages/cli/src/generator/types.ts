@@ -111,6 +111,10 @@ function generateRemainderEntry(
   if (ownedBy !== undefined) lines.push(`    ownedBy: ${quote(ownedBy)}`)
   const hookContext = hookContextMembers(listName, config)
   if (hookContext.length > 0) lines.push(`    hookContext: ${renderMembers(hookContext, '    ')}`)
+  const synthetic = [...resolveListMembers(config, listName).members.values()]
+    .filter((member) => member.kind === 'syntheticBackRelation')
+    .map((member) => member.name)
+  if (synthetic.length > 0) lines.push(`    synthetic: ${union(synthetic)}`)
   lines.push('  }')
   return lines.join('\n')
 }

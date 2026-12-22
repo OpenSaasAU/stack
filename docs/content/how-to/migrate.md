@@ -1088,6 +1088,7 @@ Every operation runs through the secured terminals, so access control is enforce
 - `db.provider` is `'postgresql'` and nothing else, and the connection URL is no longer a config key: the runtime reads `DATABASE_URL`, or the Dev database when it is unset.
 - New lists get `uuid7` ids. To keep the ids an existing database already holds, set `db.idField` to match them: `'cuid'` for Prisma 7's `cuid()` text ids, `'int autoincrement'` for integers.
 - `createdAt`/`updatedAt` are off by default. Set `db.timestamps: true` (on `db` or per list) to keep them, and `db.defaults.timestamp` to keep `timestamp(3)` columns instead of `timestamptz`.
+- `createdAt` and `timestamp({ defaultValue: { kind: 'now' } })` default to `clock_timestamp()`, so rows created in one transaction keep increasing times, as Prisma 7's did. The adoption plan sets that default on each such column and changes no stored value.
 - Many-to-many is no longer implicit. Declare a junction list with its own id and a unique pair index.
 - A `select()` stored as a native enum must list its options in the enum's own order, and a required `text()` refuses `defaultValue: ''`. Relax the field's validation, or give it a real default.
 - A relation named in an access rule's filter now also gets the related list's own rule. See [Access rules that reach through a relation](#access-rules-that-reach-through-a-relation).

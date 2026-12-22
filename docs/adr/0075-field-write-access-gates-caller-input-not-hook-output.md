@@ -18,7 +18,7 @@ The gate ran over `resolvedData`, after `resolveInput`. A field write-denied to 
 ## Consequences
 
 - A hook can write any declared field regardless of its field access; `sudo()` is unchanged.
-- A `defaultValue` filled on create stays gated as before (`allowCreateDefault` still governs the exemption).
+- A `defaultValue` the stack fills on create is not caller input, so the field's `create` rule does not run over it (#2933). It used to be gated, which refused every create by a session that may not set the field, even though it never named it. `evaluateCreateWhenOmitted: true` still runs the rule when the caller left the field out, default or not. `FieldAccess.allowCreateDefault`, the per-field exemption from the old rule, is removed.
 - A hook that copies a caller-supplied value into a denied field cannot launder it: the caller's own key is still gated.
 
 ## Amendment (#2299): a clear the session cannot see is a no-op
