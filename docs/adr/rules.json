@@ -4681,5 +4681,45 @@
         "file": "packages/cli/src/generator/types-owned-by.test.ts"
       }
     ]
+  },
+  {
+    "adr": "ADR-0105",
+    "rule": "`opensaas generate` refuses a relationship that scopes `update` or `delete` to the signed-in user and has no write rule of its own",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/validation/access-rules.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0105",
+    "rule": "`opensaas generate` refuses a session field the application added to the user list that users can change on their own row",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/session-field-writes.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0105",
+    "rule": "`opensaas generate` refuses a field with no `read` rule whose `needs` names a field that has one",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/validation/access-rules.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0105",
+    "rule": "An operation rule that throws, reads the database or does not settle is skipped by the access checks",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/validation/access-rules.test.ts"
+      }
+    ]
   }
 ]

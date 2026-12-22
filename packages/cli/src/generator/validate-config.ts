@@ -3,6 +3,7 @@ import * as path from 'path'
 import { executeBeforeGenerateHooks } from '@opensaas/stack-core/config/plugin-engine'
 import {
   deriveContract,
+  validateAccessRules,
   validateConfigFields,
   validateDatabaseConfig,
   validateNeedsDeclarations,
@@ -10,6 +11,7 @@ import {
 } from '@opensaas/stack-core'
 import type { OpenSaasConfig } from '@opensaas/stack-core'
 import {
+  formatAccessRuleRefusals,
   formatConfigRefusals,
   formatFieldValidationErrors,
   formatNeedsClosureErrors,
@@ -27,7 +29,10 @@ function messageOf(err: unknown): string {
   return err instanceof Error ? err.message : String(err)
 }
 
-export function validateResolvedConfig(config: OpenSaasConfig, cwd: string): string[] {
+export async function validateResolvedConfig(
+  config: OpenSaasConfig,
+  cwd: string,
+): Promise<string[]> {
   const problems: string[] = []
 
   const fieldErrors = validateConfigFields(config)
@@ -40,6 +45,9 @@ export function validateResolvedConfig(config: OpenSaasConfig, cwd: string): str
   if (refusals.length > 0) problems.push(formatConfigRefusals(refusals))
 
   if (problems.length > 0) return problems
+
+  const accessRefusals = await validateAccessRules(config)
+  if (accessRefusals.length > 0) return [formatAccessRuleRefusals(accessRefusals)]
 
   try {
     const contractData = deriveContract(config)
@@ -70,7 +78,7 @@ export async function validateProjectConfig(
       loaded.plugins && loaded.plugins.length > 0
         ? await executeBeforeGenerateHooks(loaded)
         : loaded
-    const problems = validateResolvedConfig(config, cwd)
+    const problems = await validateResolvedConfig(config, cwd)
     return { ok: problems.length === 0, configPath: resolvedPath, problems }
   } catch (err) {
     return {

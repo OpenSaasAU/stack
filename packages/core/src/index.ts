@@ -205,6 +205,8 @@ export { findChainedNeeds, validateNeedsDeclarations } from './validation/needs-
 export type { ChainedNeedsWarning, NeedsClosureError } from './validation/needs-closure.js'
 
 export { validateRelations } from './validation/relations.js'
+export { validateAccessRules } from './validation/access-rules.js'
+export type { AccessRuleRefusal } from './validation/access-rules.js'
 export { validateDatabaseConfig } from './validation/database-config.js'
 export { validateExtensionPacks } from './validation/extension-packs.js'
 export { validateFieldNames } from './validation/field-names.js'

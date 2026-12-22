@@ -25,6 +25,21 @@ export default config({
 })
 `
 
+const undecidedOwnerConfig = `
+import { config, list, ownRows } from '@opensaas/stack-core'
+import { relationship, text } from '@opensaas/stack-core/fields'
+export default config({
+  db: { provider: 'postgresql' },
+  lists: {
+    User: list({ fields: { name: text() } }),
+    Post: list({
+      fields: { title: text(), author: relationship({ ref: 'User' }) },
+      access: { operation: { create: ({ session }) => Boolean(session), update: ownRows('author') } },
+    }),
+  },
+})
+`
+
 describe('validateProjectConfig', () => {
   let dir: string
 
@@ -53,6 +68,16 @@ describe('validateProjectConfig', () => {
 
     expect(result.ok).toBe(false)
     expect(result.problems.join('\n')).toMatch(/many/i)
+  })
+
+  it('returns an access rule the config leaves open', async () => {
+    fs.writeFileSync(path.join(dir, 'opensaas.config.ts'), undecidedOwnerConfig)
+
+    const result = await validateProjectConfig(dir)
+
+    expect(result.ok).toBe(false)
+    expect(result.problems.join('\n')).toContain('"Post.author"')
+    expect(result.problems.join('\n')).toContain('access rule')
   })
 
   it('reports a missing config', async () => {

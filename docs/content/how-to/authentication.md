@@ -828,7 +828,7 @@ authPlugin({
       }),
 
       // Add company and phone
-      company: text(),
+      company: text({ access: { update: isAdmin } }),
       phoneNumber: text(),
 
       // Add relationships
@@ -860,13 +860,15 @@ authPlugin({
   extendUserList: {
     fields: {
       role: select({/* ... */}),
-      company: text(),
+      company: text({ access: { update: ({ session }) => session?.role === 'admin' } }),
     },
   },
 })
 ```
 
-`role` here is the field from the step above, write rule included.
+`role` here is the field from the step above, write rule included. `opensaas generate`
+refuses a field you add here and to `sessionFields` if users may update their own row
+and it has no `update` rule.
 `session.role` is now available in every access control function:
 
 <!-- doc-check: whole="a bare `access:` object-literal property, not a statement" -->

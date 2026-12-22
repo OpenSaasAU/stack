@@ -1124,6 +1124,10 @@ These tools shrink the plan to the changes you meant:
 - `db.indexNaming: 'prisma7'` keeps Prisma 7's index, unique and foreign-key names.
 - Per-list `db.foreignKeys` keeps composite foreign keys, and a `db.indexes` entry with `where` and `name` keeps a partial index.
 
+### Access rules generate now asks for
+
+`pnpm generate` stops on a field that looks like it needed an access rule and has none: the relationship that says whose row it is, a session field users can change on their own row, and a field made from one with a `read` rule. Each message names the fix. If the field is open on purpose, `() => true` says so. See [What `opensaas generate` refuses](/docs/concepts/access-control#what-opensaas-generate-refuses).
+
 ### Chained `needs` from 0.43
 
 In 0.43 an array-form `needs` also fetched what the related list's own computed fields needed. It now reaches one hop, so a hook reading past it finds nothing there. `pnpm generate` warns on each such field and prints its replacement.

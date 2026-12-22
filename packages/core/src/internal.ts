@@ -20,6 +20,8 @@ export { pascalToCamel, pascalToKebab, kebabToPascal, kebabToCamel } from './lib
 
 export { validateWithZod, generateZodSchema } from './validation/schema.js'
 
+export { letsUsersUpdateOwnRow } from './validation/access-rules.js'
+
 export { isHookOnlyField } from './access/field-access.js'
 
 export type {

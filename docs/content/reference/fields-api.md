@@ -2211,7 +2211,7 @@ label: virtual({
 
 - A row reached by an array or object carries only the columns named there. To read `ref` off the enrolment above, add it: `{ enrolment: { ref: true, student: true, … } }`.
 - Every hop keeps its list's `query` access. A to-one the session cannot see is `null` and a to-many leaves it out, so every to-one hop is a null check.
-- A declaration outranks a field-level `read` denial at every depth. A nested entry naming a read-denied column hands it to your hook.
+- A declaration outranks a field-level `read` denial at every depth. A nested entry naming a read-denied column hands it to your hook. `opensaas generate` refuses a field that names one and has no `read` rule itself.
 - Hops are fetched with the read, so a page never costs a query per row.
 - `opensaas generate` warns when an array form names a relation whose list has a computed field with relation `needs` of its own, and prints the object form. Write `{ relation: true }` when one hop is what you mean.
 

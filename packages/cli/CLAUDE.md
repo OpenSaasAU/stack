@@ -56,7 +56,7 @@ The config's default export may be a `Promise` when plugins are present, so ever
 
 1. Load config from `opensaas.config.ts`
 2. Run every plugin's `beforeGenerate` hook
-3. Validate — field configs, `needs` declarations, relations, the database config and its extension packs — refusing by name before anything is written
+3. Validate — field configs, `needs` declarations, relations, the database config and its extension packs, then undecided access rules (ADR-0105) — refusing by name before anything is written
 4. Derive the contract in core, and render the **Contract module** to `prisma/contract.ts`
 5. Render `prisma.config.ts`
 6. Render the `.opensaas/` bundle: `types.ts`, `lists.ts`, `tables.ts`, `context.ts`, `plugin-types.ts`

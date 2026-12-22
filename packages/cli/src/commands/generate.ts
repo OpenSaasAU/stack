@@ -38,9 +38,11 @@ import {
   validateNeedsDeclarations,
   validateDatabaseConfig,
   validateRelations,
+  validateAccessRules,
 } from '@opensaas/stack-core'
 import type {
   ChainedNeedsWarning,
+  AccessRuleRefusal,
   ConfigRefusal,
   ContractData,
   EmittedContract,
@@ -97,6 +99,13 @@ export function formatConfigRefusals(refusals: ConfigRefusal[]): string {
   return [`${refusals.length} config declaration(s) the contract cannot carry:`, ...lines].join(
     '\n',
   )
+}
+
+/** Format the access rules a config leaves undecided (ADR-0105), each with the list, the field and the fix. */
+export function formatAccessRuleRefusals(refusals: AccessRuleRefusal[]): string {
+  const lines = refusals.map((refusal) => `  • ${refusal.message}`)
+
+  return [`${refusals.length} field(s) need an access rule:`, ...lines].join('\n')
 }
 
 /**
@@ -238,6 +247,15 @@ export async function generateCommand(
       throw new GenerationFailedError('config surface invalid')
     }
     surfaceSpinner.succeed(chalk.green('Config surface valid'))
+
+    const accessSpinner = ora('Checking access rules...').start()
+    const accessRefusals = await validateAccessRules(config)
+    if (accessRefusals.length > 0) {
+      accessSpinner.fail(chalk.red('Access rules undecided'))
+      console.error(chalk.red('\n❌ Error:'), formatAccessRuleRefusals(accessRefusals))
+      throw new GenerationFailedError('access rules undecided')
+    }
+    accessSpinner.succeed(chalk.green('Access rules checked'))
 
     const chainedNeeds = findChainedNeeds(config)
     if (chainedNeeds.length > 0) {
