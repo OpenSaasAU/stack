@@ -174,9 +174,10 @@ export type WritePipelineArgs = InputWritePipelineArgs | DeleteWritePipelineArgs
  *     create).
  */
 export async function runWritePipeline(called: WritePipelineArgs): Promise<VisibleRow | null> {
+  const applicationConfig = called.context._config ?? called.config
   const args = {
     ...called,
-    context: withHookContext(called.context, called.config, called.hookContext),
+    context: withHookContext(called.context, applicationConfig, called.hookContext),
   }
   const { ormHandle, listName, listConfig, context, config, inputData, strategy } = args
   const ops = await whereCombinators()
@@ -214,7 +215,7 @@ export async function runWritePipeline(called: WritePipelineArgs): Promise<Visib
     config,
     involvedLists,
     context,
-    afterTransactionContext: resolveAfterTransactionContext(context, context._config ?? config),
+    afterTransactionContext: resolveAfterTransactionContext(context, applicationConfig),
     joinedOwner: existingOwner,
     ownedRegistry,
     runTransaction: async () => {
