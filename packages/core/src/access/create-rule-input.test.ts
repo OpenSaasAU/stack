@@ -121,3 +121,40 @@ describe('what a list create rule sees of the new row', () => {
     await expect(createAs({ account: { connect: {} } })).rejects.toThrow('account')
   })
 })
+
+describe('what a list create rule sees of an owner with an integer id', () => {
+  let database: TestDatabase
+
+  beforeAll(async () => {
+    database = await createTestDatabase({
+      ...config,
+      db: { provider: 'postgresql', idField: 'int autoincrement' },
+    })
+  }, BOOT)
+
+  afterAll(async () => {
+    await database?.close()
+  })
+
+  test('is a number in either spelling, so a string session id has to be converted', async () => {
+    const account = await database
+      .context()
+      .sudo()
+      .db.Account.create({ data: { name: 'Mine' } })
+    const id = Number(account?.id)
+    const seen: unknown[] = []
+    rule = ({ session, inputData }) => {
+      seen.push(inputData.accountId)
+      return inputData.accountId === Number(session?.accountId)
+    }
+    const { db } = database.context({ accountId: String(id) })
+    expect(await db.Invoice.create({ data: { accountId: id } })).not.toBeNull()
+    expect(
+      await db.Invoice.create({ data: { account: { connect: { id: String(id) } } } }),
+    ).not.toBeNull()
+    expect(seen).toEqual([id, id])
+
+    rule = ({ session, inputData }) => inputData.accountId === session?.accountId
+    expect(await db.Invoice.create({ data: { accountId: id } })).toBeNull()
+  })
+})
