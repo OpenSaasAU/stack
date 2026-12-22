@@ -42,8 +42,9 @@ Visit:
 
 ## 3. Build features with Claude Code
 
-Your project ships ready for [Claude Code](/docs/how-to/claude-code): a project
-`CLAUDE.md` describing the framework's patterns, plus MCP tooling. Open the
+Your project ships ready for [Claude Code](/docs/how-to/claude-code): an
+`AGENTS.md` describing the framework's patterns, which `CLAUDE.md` imports, plus
+MCP tooling. Open the
 project in Claude Code and describe what you want to build:
 
 - _"Add a comments feature to posts."_

@@ -602,7 +602,7 @@ export type AuthConfig = {
    * it has schema consequences (new columns) that a passthrough can't also
    * apply to the generated contract; add fields to the derived list
    * instead (`extendUserList` for the user model, or declare the list
-   * yourself for the others — see `packages/auth/CLAUDE.md`).
+   * yourself for the others).
    *
    * The same options object is available standalone via
    * `buildBetterAuthOptions()` (`@opensaas/stack-auth/server`) for apps that

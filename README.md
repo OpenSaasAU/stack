@@ -5,7 +5,7 @@
 A config-first stack for building admin-heavy applications with Next.js App Router — designed so you can **describe features to an AI coding agent (Claude Code) and let the framework handle the technical complexity**, with access control enforced on every database operation by default.
 
 - 🔒 **Access control first** — every `context.db` operation is automatically secured; denied reads return `null`/`[]` (no information leakage).
-- 🤖 **Built for Claude Code** — clear, predictable patterns plus a shipped project `CLAUDE.md` and MCP tooling, so you build by describing features.
+- 🤖 **Built for Claude Code** — clear, predictable patterns plus a shipped project `AGENTS.md` and MCP tooling, so you build by describing features.
 - ⚡ **Config-first** — define lists, fields, and access rules once; generate the Prisma contract, TypeScript types, and a typed context.
 - 🧩 **Composable & extensible** — shadcn/ui primitives → field components → standalone CRUD → full admin UI; add custom field types without forking core.
 
@@ -22,7 +22,7 @@ cd my-app
 pnpm dev
 ```
 
-**3. Build with Claude Code.** Open the project in Claude Code and describe what you want — e.g. _"add a comments feature to posts"_ or _"add authentication"_. The scaffolded project ships a `CLAUDE.md` and MCP tooling so Claude builds within the framework's guardrails.
+**3. Build with Claude Code.** Open the project in Claude Code and describe what you want — e.g. _"add a comments feature to posts"_ or _"add authentication"_. The scaffolded project ships an `AGENTS.md` (which `CLAUDE.md` imports) and MCP tooling so Claude builds within the framework's guardrails.
 
 Your app runs at [http://localhost:3000](http://localhost:3000); the auto-generated admin UI is at [`/admin`](http://localhost:3000/admin).
 

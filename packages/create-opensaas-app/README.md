@@ -14,7 +14,7 @@ You'll be prompted for:
 
 - Project name
 - Whether to include authentication (Better-auth)
-- Whether to enable AI development tools (project MCP server + `CLAUDE.md`)
+- Whether to enable AI development tools (project MCP server, plus an `AGENTS.md` that `CLAUDE.md` imports)
 
 There is no database prompt. `postgresql` is the only provider, and `pnpm dev`
 starts a Dev database for you — no connection string to supply before the first

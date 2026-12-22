@@ -167,17 +167,18 @@ For ${query}, you can also check:
   async searchLocalDocs(query: string): Promise<LocalDocResult> {
     const cwd = process.cwd()
 
-    const claudeFiles = await glob('**/CLAUDE.md', {
+    const matches = await glob('**/{AGENTS,CLAUDE}.md', {
       cwd,
       ignore: ['node_modules/**', '.next/**', 'dist/**', 'build/**'],
       absolute: true,
     })
+    const agentGuides = new Set(await Promise.all(matches.map((match) => fs.realpath(match))))
 
     const results: Array<{ file: string; content: string; score: number }> = []
     const queryLower = query.toLowerCase()
     const queryTerms = queryLower.split(/\s+/)
 
-    for (const file of claudeFiles) {
+    for (const file of agentGuides) {
       try {
         const content = await fs.readFile(file, 'utf-8')
         const contentLower = content.toLowerCase()

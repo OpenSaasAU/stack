@@ -2,7 +2,7 @@
 
 Status: accepted
 
-These decisions were recorded as comments in `packages/storage*` until ADR-0088. `packages/storage/CLAUDE.md` states the security rules for users of the package; this record keeps the reasons for maintainers.
+These decisions were recorded as comments in `packages/storage*` until ADR-0088. The [storage reference](../content/reference/storage.md#security) states the security rules for users of the package; this record keeps the reasons for maintainers.
 
 **An upload is judged by what it is, and a write may only point at a file the row already owns.**
 

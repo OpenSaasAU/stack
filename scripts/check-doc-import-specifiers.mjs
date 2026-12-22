@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { lstatSync, existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import ts from 'typescript'
@@ -104,8 +104,10 @@ const EXTRA_FILES = () => {
     for (const dir of readdirSync(path.join(repoRoot, base))) {
       const dirPath = path.join(base, dir)
       if (!statSync(path.join(repoRoot, dirPath)).isDirectory()) continue
-      for (const name of ['CLAUDE.md', 'README.md', 'QUICKSTART.md']) {
-        if (existsSync(path.join(repoRoot, dirPath, name))) files.push(path.join(dirPath, name))
+      for (const name of ['AGENTS.md', 'CLAUDE.md', 'README.md', 'QUICKSTART.md']) {
+        const file = path.join(repoRoot, dirPath, name)
+        if (existsSync(file) && !lstatSync(file).isSymbolicLink())
+          files.push(path.join(dirPath, name))
       }
     }
   }

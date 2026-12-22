@@ -460,7 +460,8 @@ independent of whatever operation-level access you grant:
 1. **Credential fields ship read-denied** (`Session.token`, `Account.password`/
    `accessToken`/`refreshToken`/`idToken`, `Verification.identifier`/`value`, and more from
    plugins the stack has first-class support for) — reading the value is
-   equivalent to holding it. See `packages/auth/CLAUDE.md` for the full list.
+   equivalent to holding it. See the
+   [auth reference](https://stack.opensaas.au/docs/reference/auth) for the full list.
 2. **Fields better-auth marks `input: false` ship write-denied** —
    `User.emailVerified` always, and once you register the `admin()` plugin,
    `User.role`, `User.banned`, `User.banReason`, `User.banExpires` and

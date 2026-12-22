@@ -7,7 +7,8 @@ import { addMcpServerCommand, aiBundlePaths, removeAiTooling } from '../src/lib/
 
 async function scaffoldProjectWithAiBundle(): Promise<string> {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'create-opensaas-app-'))
-  await fs.writeFile(path.join(dir, 'CLAUDE.md'), '# project rules\n')
+  await fs.writeFile(path.join(dir, 'AGENTS.md'), '# project rules\n')
+  await fs.writeFile(path.join(dir, 'CLAUDE.md'), '@AGENTS.md\n')
   await fs.writeJSON(path.join(dir, '.mcp.json'), { mcpServers: {} })
   await fs.writeFile(path.join(dir, 'opensaas.config.ts'), 'export default {}\n')
   return dir
@@ -36,6 +37,7 @@ describe('removeAiTooling', () => {
     const removed = await removeAiTooling(projectDir, false)
 
     expect(removed).toEqual([...aiBundlePaths])
+    expect(await fs.pathExists(path.join(projectDir, 'AGENTS.md'))).toBe(false)
     expect(await fs.pathExists(path.join(projectDir, 'CLAUDE.md'))).toBe(false)
     expect(await fs.pathExists(path.join(projectDir, '.mcp.json'))).toBe(false)
   })
@@ -51,7 +53,7 @@ describe('removeAiTooling', () => {
 
     const removed = await removeAiTooling(projectDir, false)
 
-    expect(removed).toEqual(['CLAUDE.md'])
+    expect(removed).toEqual(['AGENTS.md', 'CLAUDE.md'])
     expect(await fs.pathExists(path.join(projectDir, 'CLAUDE.md'))).toBe(false)
   })
 })

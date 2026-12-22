@@ -11,7 +11,6 @@ docs/content/reference/core.md
 docs/content/reference/rag.md
 examples/rag-ollama-demo/README.md
 packages/create-opensaas-app/README.md
-packages/rag/CLAUDE.md
 packages/rag/README.md
 packages/ui/README.md
 docs/content/how-to/bulk-actions.md

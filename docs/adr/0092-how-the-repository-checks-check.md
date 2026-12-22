@@ -26,6 +26,16 @@ These were comments in `scripts/` and `eslint.config.js` until ADR-0088.
 - ESLint ignores `specs/**/spikes/**`, because spikes deliberately reach pre-release `@internal` APIs, and the self-test fixture directories, because they must contain the shapes the checks reject.
 - Base `no-redeclare` is off in favour of `@typescript-eslint/no-redeclare`, because the base rule flags overload signatures.
 
+## Agent guides
+
+An agent reads a guide in full on every task, so a guide holds rules and pointers, and detail stays in `docs/content` and these records. The package guides had grown to 234 KB, much of it a second copy of the docs that nothing kept true. `check-agent-guides.mjs` holds them to it.
+
+- A guide has a budget in bytes: 13,000 for the root, 6,000 for a package, 9,000 for a starter. Raise a budget only when a rule cannot be cut or moved.
+- In this repository `CLAUDE.md` is the source and `AGENTS.md` is a symlink to it, so every agent reads the same text.
+- In a starter `AGENTS.md` is the source and `CLAUDE.md` holds only `@AGENTS.md`. npm drops symlinks from a published package, and Next.js writes its own block into `AGENTS.md`.
+- Every repository path and ADR number a guide names must exist. A guide cannot be checked for being right, but a dead pointer is a sign that it is not.
+- A published package does not carry its guide, because the guide is about changing the package. The docs are for using it.
+
 ## Checked by
 
-3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0092 in [rule-coverage.md](rule-coverage.md).
+5 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0092 in [rule-coverage.md](rule-coverage.md).

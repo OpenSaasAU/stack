@@ -494,13 +494,8 @@ for (const { chunk, embedding } of chunkedEmbeddings) {
 
 ## Documentation
 
-See [CLAUDE.md](./CLAUDE.md) for comprehensive documentation including:
+See the [RAG reference](https://stack.opensaas.au/docs/reference/rag) and the [semantic search guide](https://stack.opensaas.au/docs/how-to/rag).
 
-- All abstraction levels (high-level to low-level)
-- Custom embedding providers
-- Text chunking strategies
-- Performance optimization
-- Testing patterns
 - Migration guides
 
 ## Examples

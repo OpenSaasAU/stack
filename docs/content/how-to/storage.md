@@ -615,44 +615,7 @@ export default config({
 
 ### Private File Access
 
-For private files, serve them through an authenticated API route. Two details of
-the route below are worth copying. The session check is the whole point — the
-provider itself enforces nothing, so an unauthenticated caller must be turned
-away before `download()` runs. And the downloaded `Buffer` is wrapped in a
-`Uint8Array` before it becomes the response body, because Node's `Buffer` is not
-a `BodyInit`. Add whatever per-file ownership check your app needs beside the
-session check.
-
-```typescript
-// app/api/files/[filename]/route.ts
-import { NextRequest, NextResponse } from 'next/server.js'
-import { createStorageProvider } from '@opensaas/stack-storage/runtime'
-import config from '@/opensaas.config'
-import { getContext } from '@/.opensaas/context'
-
-export async function GET(request: NextRequest, { params }: { params: { filename: string } }) {
-  // Check authentication
-  const context = await getContext()
-  if (!context.session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
-
-  try {
-    const provider = createStorageProvider(config, 'documents')
-    const buffer = await provider.download(params.filename)
-
-    return new NextResponse(new Uint8Array(buffer), {
-      headers: {
-        'Content-Type': 'application/octet-stream',
-        'Content-Disposition': `attachment; filename="${params.filename}"`,
-      },
-    })
-  } catch (error) {
-    console.error('Download error:', error)
-    return NextResponse.json({ error: 'File not found' }, { status: 404 })
-  }
-}
-```
+Serve private files through a route that checks the session first. Copy the one in [Private Files](/docs/reference/storage#private-files): it also refuses a name that is not a bare filename and encodes the name it puts in the header, which the provider does not do for you. Add whatever per-file ownership check your app needs beside the session check.
 
 Then configure private storage:
 
@@ -849,12 +812,11 @@ Be aware of storage limits:
 
 ### Security
 
-- **Validate server-side**: Always validate files server-side, never trust client
-- **Limit file sizes**: Set appropriate `maxFileSize` to prevent abuse
-- **Check MIME types**: Validate MIME types to prevent malicious uploads
+The package checks types and names for you, and leaves size limits and read access to you. [Security](/docs/reference/storage#security) lists both. Also:
+
 - **Private files**: Use `acl: 'private'` and signed URLs for sensitive files
-- **Rate limiting**: Add rate limiting to upload endpoints
-- **Virus scanning**: Consider integrating virus scanning for user uploads
+- **Rate limiting**: Limit how often a session can upload
+- **Virus scanning**: Consider scanning user uploads
 
 ## Troubleshooting
 

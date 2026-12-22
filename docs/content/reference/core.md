@@ -95,6 +95,8 @@ import {
 - `SerializationFailure` — SQLSTATE 40001 or 40P01 (a deadlock victim). Retrying is the caller's own loop; the stack ships no retry helper.
 - `UniqueConstraintViolation` — carries `constraintName`, `list` and `fields`, resolved to OpenSaaS field names through the generated constraint map. A hand-made constraint that isn't in the map keeps a generic message and `fields: []`.
 
+`InvalidSessionError` is thrown by `getContext`, `withSession` and `createTestContext` when a session holds `undefined` for one of its keys.
+
 Access _denial_ raises nothing at all — it is silent, returning `[]`, `null` or a
 zeroed aggregate. There is no `AccessDeniedError`.
 

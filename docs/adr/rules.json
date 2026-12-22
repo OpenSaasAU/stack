@@ -3524,6 +3524,26 @@
     "checks": []
   },
   {
+    "adr": "ADR-0092",
+    "rule": "A guide for agents stays inside its byte budget, and every path and ADR it names exists",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/check-agent-guides.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0092",
+    "rule": "Each guide folder has both `CLAUDE.md` and `AGENTS.md`, and one is only a pointer to the other",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/check-agent-guides.mjs"
+      }
+    ]
+  },
+  {
     "adr": "ADR-0093",
     "rule": "`starter-auth`'s User item view never shows `accessToken`, `refreshToken` or `idToken`",
     "class": "uncovered",

@@ -121,7 +121,7 @@ const TOOLS: Tool[] = [
   {
     name: 'opensaas_search_migration_docs',
     description:
-      'Search OpenSaaS Stack documentation for migration-related topics. Searches both local CLAUDE.md files and online documentation.',
+      'Search OpenSaaS Stack documentation for migration-related topics. Searches both local AGENTS.md and CLAUDE.md files and online documentation.',
     inputSchema: {
       type: 'object',
       properties: {

@@ -45,6 +45,9 @@ jobs:
       - name: Check for duplicate ADR numbers
         run: pnpm check:adr-duplicates
 
+      - name: Check agent guides are short and point at real files
+        run: pnpm check:agent-guides
+
       - name: Check for Prisma error-code literals
         run: pnpm check:prisma-error-codes
 
