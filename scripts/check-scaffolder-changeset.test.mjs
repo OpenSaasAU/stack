@@ -54,3 +54,20 @@ test('ignores changesets already released in pre mode', (t) => {
   )
   assert.equal(result.status, 1)
 })
+
+test('fails when one changeset names a published package and a private one', (t) => {
+  const result = run(t, {
+    'a.md': [
+      ['@opensaas/stack-core', 'patch'],
+      ['opensaas-stack-docs', 'patch'],
+    ],
+    'b.md': [['create-opensaas-app', 'patch']],
+  })
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /a\.md names opensaas-stack-docs/)
+})
+
+test('passes when a private package has a changeset of its own', (t) => {
+  const result = run(t, { 'a.md': [['opensaas-stack-docs', 'patch']] })
+  assert.equal(result.status, 0)
+})

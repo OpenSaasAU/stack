@@ -1,6 +1,5 @@
 ---
 '@opensaas/stack-core': minor
-'opensaas-stack-docs': patch
 ---
 
 A procedure can declare `accessOverrides`, so it can do what its caller generally may not without `sudo()`

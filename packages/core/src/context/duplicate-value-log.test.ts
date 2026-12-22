@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest'
 import type { OpenSaasConfig } from '../config/types.js'
 import { text } from '../fields/index.js'
+import { UniqueConstraintViolation } from '../lib/database-errors.js'
 import { createTestContext, type TestContext } from '../testing/context.js'
 
 const OPEN = { query: () => true, create: () => true, update: () => true, delete: () => true }
@@ -11,6 +12,17 @@ const config: OpenSaasConfig = {
     Post: {
       fields: { slug: text({ isIndexed: 'unique' }) },
       access: { operation: OPEN },
+    },
+    Booking: {
+      fields: { room: text(), day: text() },
+      access: { operation: OPEN },
+      hooks: {
+        beforeOperation: async () => {
+          throw new UniqueConstraintViolation('That room is taken that day.', {
+            fields: ['room', 'day'],
+          })
+        },
+      },
     },
   },
 }
@@ -49,5 +61,19 @@ describe('a duplicate value submitted from the admin', () => {
     expect(line).toMatch(/^"create" on list "Post" refused by \S+: Slug must be unique\./)
     expect(line).not.toContain('\n')
     expect(line).not.toContain('taken-slug')
+  })
+
+  test('names the fields when the error carries no constraint name', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    await harness.context.serverAction({
+      listKey: 'Booking',
+      action: 'create',
+      data: { room: 'a' },
+    })
+
+    expect(logged.mock.calls).toEqual([
+      ['"create" on list "Booking" refused by room, day: That room is taken that day.'],
+    ])
   })
 })

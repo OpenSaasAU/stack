@@ -369,6 +369,7 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
   const stage = async (
     say: (message: string) => void,
     output: GenerationOutput = options.verbose === true ? 'steps' : 'warnings',
+    onWithheldWarning?: (warning: string) => void,
   ): Promise<GenerationResult | undefined> => {
     withdrawParkedPlan()
     fs.rmSync(stagingDir, { recursive: true, force: true })
@@ -376,6 +377,7 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
       return await generateCommand({
         stagingDir,
         output,
+        onWithheldWarning,
         checkConfig: (config) =>
           database === undefined ? undefined : assertExtensionsLoaded(config, loadedExtensions),
       })
@@ -691,7 +693,8 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
       const say = (message: string): void => console.log(chalk.gray(message))
       const refs = snapshotMigrationRefs(cwd)
       const bootModules = snapshotModules(watchedModules)
-      const staged = await stage(say, 'failures')
+      const withheldWarnings: string[] = []
+      const staged = await stage(say, 'failures', (warning) => withheldWarnings.push(warning))
       if (interrupted) {
         process.exitCode = 1
         return
@@ -704,6 +707,7 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
       const planned = await planDatabaseUpdate(cwd, staged.prismaConfig, { dryRun: true })
       restoreMigrationRefs(cwd, refs)
       if (planned.ok && planned.plan.destructive) {
+        for (const warning of withheldWarnings) console.warn(warning)
         const hasPromotedBundle =
           fs.existsSync(staged.livePaths.contractJson) &&
           fs.existsSync(path.join(staged.livePaths.opensaasDir, 'context.ts'))
