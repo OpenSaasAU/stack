@@ -1,24 +1,25 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createTestContext, type TestContext } from '@opensaas/stack-core/testing'
-import starterConfig from '../../../examples/starter-auth/opensaas.config.js'
-import mcpDemoConfig from '../../../examples/mcp-demo/opensaas.config.js'
-import type { Context } from '../../../examples/starter-auth/.opensaas/types.js'
+import type { OpenSaasConfig } from '@opensaas/stack-core'
+
+async function exampleConfig(example: string): Promise<OpenSaasConfig> {
+  const file = new URL(`../../../examples/${example}/opensaas.config.ts`, import.meta.url)
+  const loaded: { default: OpenSaasConfig | Promise<OpenSaasConfig> } = await import(file.href)
+  return await loaded.default
+}
 
 function present<T>(value: T | null, what: string): T {
   if (value === null) throw new Error(`${what} returned null: denied, or not found`)
   return value
 }
 
-describe.each([
-  ['starter-auth', starterConfig],
-  ['mcp-demo', mcpDemoConfig],
-])('a second account in %s', (_name, config) => {
-  let harness: TestContext<Context>
-  let alice: Context
-  let bob: Context
+describe.each(['starter-auth', 'mcp-demo'])('a second account in %s', (example) => {
+  let harness: TestContext
+  let alice: TestContext['context']
+  let bob: TestContext['context']
 
   beforeAll(async () => {
-    harness = await createTestContext<Context>(await config, null)
+    harness = await createTestContext(await exampleConfig(example), null)
     const users = harness.context.sudo().db.User
     const [aliceRow, bobRow] = await Promise.all(
       ['Alice', 'Bob'].map((name) =>
