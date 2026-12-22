@@ -1730,6 +1730,173 @@ describe('context.serverAction', () => {
     )
   })
 
+  describe('an update that says what its form opened with', () => {
+    async function seed(data: Record<string, unknown> = {}): Promise<string> {
+      const row = await harness.context.db.Post.create({
+        data: { title: 'Opened', status: 'draft', ...data },
+      })
+      return String(row?.id)
+    }
+
+    function save(
+      id: string,
+      data: Record<string, unknown>,
+      opened: Record<string, unknown>,
+      context: Pick<StackContext<AccessControlledDB>, 'serverAction'> = harness.context,
+    ): Promise<unknown> {
+      return context.serverAction({ listKey: 'Post', action: 'update', id, data, opened })
+    }
+
+    test('writes nothing and answers with the saved value when an edited field changed', async () => {
+      const id = await seed()
+      await harness.context.db.Post.update({ where: { id }, data: { title: 'Theirs' } })
+
+      const result = await save(
+        id,
+        { title: 'Mine', status: 'published' },
+        { title: 'Opened', status: 'draft' },
+      )
+
+      expect(result).toMatchObject({ success: false, changed: { title: 'Theirs' } })
+      expect(await harness.context.db.Post.all()).toMatchObject([
+        { title: 'Theirs', status: 'draft' },
+      ])
+    })
+
+    test('saves when only a field it does not edit changed, and answers with what is stored', async () => {
+      const id = await seed()
+      await harness.context.db.Post.update({ where: { id }, data: { status: 'published' } })
+
+      expect(await save(id, { title: 'Mine' }, { title: 'Opened' })).toEqual({
+        success: true,
+        data: { id, saved: { title: 'Mine' } },
+      })
+      expect(await harness.context.db.Post.all()).toMatchObject([
+        { title: 'Mine', status: 'published' },
+      ])
+    })
+
+    test('saves when the other person already saved the same value', async () => {
+      const id = await seed()
+      await harness.context.db.Post.update({ where: { id }, data: { title: 'Same' } })
+
+      expect(await save(id, { title: 'Same' }, { title: 'Opened' })).toMatchObject({
+        success: true,
+      })
+    })
+
+    test('compares a to-one relationship by its related id', async () => {
+      const [ada, grace] = await Promise.all(
+        ['Ada', 'Grace'].map(async (name) =>
+          String((await harness.context.db.User.create({ data: { name } }))?.id),
+        ),
+      )
+      const id = await seed({ author: { connect: { id: ada } } })
+
+      expect(await save(id, { author: null }, { author: ada })).toMatchObject({
+        success: true,
+        data: { saved: { author: null } },
+      })
+      expect(await save(id, { author: { connect: { id: grace } } }, { author: ada })).toMatchObject(
+        { success: false, changed: { author: null } },
+      )
+      expect(
+        await save(id, { author: { connect: { id: grace } } }, { author: null }),
+      ).toMatchObject({ success: true, data: { saved: { author: grace } } })
+    })
+
+    test('answers with what a hook stored, not with what was sent', async () => {
+      const id = await seed()
+      const trimming = schemaConfig()
+      trimming.lists.Post.hooks = {
+        resolveInput: async ({ resolvedData }) => ({
+          ...resolvedData,
+          title: String(resolvedData.title).trim(),
+        }),
+      }
+
+      expect(
+        await save(id, { title: ' Mine ' }, { title: 'Opened' }, contextAt(trimming)),
+      ).toMatchObject({ success: true, data: { saved: { title: 'Mine' } } })
+    })
+
+    test('never tells the session about a field it may not read', async () => {
+      const id = await seed({ status: 'secret' })
+      const closed = schemaConfig()
+      closed.lists.Post.fields.status = text({ access: { read: () => false } })
+      closed.lists.Post.fields.author = relationship({
+        ref: 'User.posts',
+        access: { read: () => false },
+      })
+
+      const result = await save(
+        id,
+        { status: 'guess', author: null },
+        { status: 'wrong', author: 'wrong' },
+        contextAt(closed),
+      )
+
+      expect(result).toEqual({ success: true, data: { id, saved: {} } })
+    })
+
+    test('compares and answers with what the browser is sent of a field', async () => {
+      const user = await harness.context.db.User.create({
+        data: { name: 'Ada', apiToken: 'secret' },
+      })
+
+      expect(
+        await harness.context.serverAction({
+          listKey: 'User',
+          action: 'update',
+          id: String(user?.id),
+          data: { apiToken: 'new' },
+          opened: { apiToken: null },
+        }),
+      ).toMatchObject({ success: true, data: { saved: { apiToken: null } } })
+    })
+
+    test('is denied like any update when the row is out of reach', async () => {
+      const id = await seed()
+      const denied = schemaConfig()
+      denied.lists.Post.access = { operation: { ...OPEN, update: () => false } }
+
+      expect(await save(id, { title: 'Mine' }, { title: 'Opened' }, contextAt(denied))).toEqual({
+        success: false,
+        error: 'Access denied or operation failed',
+      })
+      expect(
+        await save('00000000-0000-4000-8000-000000000000', { title: 'x' }, { title: 'y' }),
+      ).toEqual({ success: false, error: 'Access denied or operation failed' })
+    })
+
+    test('a value that differs on every read is not taken for a change', async () => {
+      const id = await seed()
+      let reads = 0
+      const signed = schemaConfig()
+      signed.lists.Post.fields.title = text({
+        hooks: { resolveOutput: ({ value }) => `${value}?signature=${(reads += 1)}` },
+      })
+
+      expect(
+        await save(id, { title: 'Mine' }, { title: 'Opened?signature=0' }, contextAt(signed)),
+      ).toMatchObject({ success: true })
+    })
+
+    test('a list with integer ids is checked too', async () => {
+      const ticket = await harness.context.db.Ticket.create({ data: { status: 'open' } })
+
+      expect(
+        await harness.context.serverAction({
+          listKey: 'Ticket',
+          action: 'update',
+          id: String(ticket?.id),
+          data: { status: 'closed' },
+          opened: { status: 'waiting' },
+        }),
+      ).toMatchObject({ success: false, changed: { status: 'open' } })
+    })
+  })
+
   describe('an inline cell edit', () => {
     test(
       'it updates the one field it names, and deletes nothing',

@@ -59,6 +59,7 @@ import {
   unhandledMember,
 } from '../members/list-members.js'
 import { parseListId, type ListIdValue } from '../contract/id-boundary.js'
+import { changedSinceOpened, readFormValues } from './opened-values.js'
 import { reportAfterTransactionFailures } from './transaction-boundary.js'
 import { isRowActionAvailable } from '../config/row-action-availability.js'
 import { checkHasAccess } from '../config/has-access-gate.js'
@@ -75,6 +76,9 @@ const LINKED_TARGET_LIMIT = 1000
 /** The most ids one `bulkDelete` or `bulkAction` server action takes. */
 export const BULK_ACTION_ID_LIMIT = 1000
 
+const CHANGED_SINCE_OPENED =
+  'Someone else changed this record since you opened it, so nothing was saved.'
+
 const MALFORMED_ACTION = { success: false, error: 'Access denied' } as const
 
 function isBulkIdList(ids: unknown): ids is string[] {
@@ -87,7 +91,18 @@ function isBulkIdList(ids: unknown): ids is string[] {
 
 export type ServerActionProps =
   | { listKey: string; action: 'create'; data: Record<string, unknown> }
-  | { listKey: string; action: 'update'; id: string; data: Record<string, unknown> }
+  | {
+      listKey: string
+      action: 'update'
+      id: string
+      data: Record<string, unknown>
+      /**
+       * What the form held for the fields in `data` when it opened. When one is
+       * stored differently now, nothing is written and the answer carries the
+       * stored values as `changed`.
+       */
+      opened?: Record<string, unknown>
+    }
   | { listKey: string; action: 'delete'; id: string }
   | { listKey: string; action: 'bulkDelete'; ids: string[] }
   | { listKey: string; action: 'bulkAction'; key: string; ids: string[] }
@@ -672,9 +687,58 @@ export function getContext<TConfig extends OpenSaasConfig>(
     return readable === true || (typeof readable === 'object' && readable !== null)
   }
 
+  async function updateUnlessChanged(
+    listKey: string,
+    id: ListIdValue,
+    data: Record<string, unknown>,
+    opened: Record<string, unknown>,
+  ) {
+    const listConfig = config.lists[listKey]
+    const denied = { success: false, error: 'Access denied or operation failed' } as const
+
+    return transaction(async (tx) => {
+      const txContext = engineContextOf(tx)
+      const read = createSecuredRead({
+        listName: listKey,
+        listConfig,
+        ormHandle: txContext.ormHandle,
+        context: txContext,
+        config,
+        rebindDb: rebindDb(config),
+        lock: txContext._rowLock,
+      })
+      const locked = await read
+        .where({ id: { equals: id } })
+        .forUpdate()
+        .first()
+      if (locked === null) return denied
+      const changed = await changedSinceOpened({ read, listConfig, id, data, opened })
+      if (changed === null) return denied
+      if (Object.keys(changed).length > 0) {
+        return { success: false, error: CHANGED_SINCE_OPENED, changed } as const
+      }
+
+      const updated = await tx.db[listKey].update({ where: { id }, data })
+      if (updated === null) return denied
+      const saved = await readFormValues({
+        read,
+        listConfig,
+        id,
+        fieldNames: Object.keys(data),
+      })
+      return { success: true, data: { id: updated.id, saved: saved ?? {} } } as const
+    })
+  }
+
   async function serverAction(props: ServerActionProps): Promise<
     | { success: true; data: unknown }
-    | { success: false; error: string; fieldErrors?: Record<string, string>; code?: string }
+    | {
+        success: false
+        error: string
+        fieldErrors?: Record<string, string>
+        code?: string
+        changed?: Record<string, unknown>
+      }
     | { deleted: number; total: number; reason?: string }
     | { removed: boolean; error?: string; code?: string }
     | {
@@ -1132,6 +1196,11 @@ export function getContext<TConfig extends OpenSaasConfig>(
         const id = parseId(props.listKey, props.id)
         if (id === null) {
           return { success: false, error: 'Access denied or operation failed' }
+        }
+        if (props.action === 'update' && props.opened !== undefined) {
+          return isPlainObject(props.opened) && isPlainObject(props.data)
+            ? await updateUnlessChanged(props.listKey, id, props.data, props.opened)
+            : MALFORMED_ACTION
         }
         result =
           props.action === 'update'

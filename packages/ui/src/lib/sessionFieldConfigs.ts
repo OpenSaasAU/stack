@@ -10,7 +10,7 @@ import type {
 import type { FieldVocabulary, SessionVocabulary } from '@opensaas/stack-core/internal'
 import { applyClientValueTransforms } from './clientValueTransforms.js'
 import { HIDDEN_VALUE } from './hiddenValue.js'
-import { jsonSafeClone } from './jsonSafeClone.js'
+import { jsonSafeClone } from '@opensaas/stack-core/internal'
 import {
   FIELD_WRITE_DENIED_REASON,
   markToManyEdgeWrites,

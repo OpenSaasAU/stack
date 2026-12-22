@@ -4493,6 +4493,36 @@
   },
   {
     "adr": "ADR-0102",
+    "rule": "An edit form's save is refused when a field it writes is stored differently from what the form opened with",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/server-actions.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0102",
+    "rule": "The row is locked before a form's opened values are compared",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/opened-values-race.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0102",
+    "rule": "A field that reads differently on every read is not compared with what the form opened with",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/server-actions.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0102",
     "rule": "A to-many selection reaching the transform throws `UnwritableRelationshipError`",
     "class": "uncovered",
     "checks": []
