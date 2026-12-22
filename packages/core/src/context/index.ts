@@ -5,6 +5,7 @@ import { classifyRowIndependentRead } from '../access/field-access.js'
 import { bindSessionReadOnly, sealSession } from '../access/actor.js'
 import { ValidationError, DatabaseError, isPlainObject } from '../hooks/index.js'
 import { FieldWriteRefusedError } from '../lib/validation-error.js'
+import { UniqueConstraintViolation } from '../lib/database-errors.js'
 import { databaseErrorMessage, normalizeDatabaseError } from '../lib/prisma-errors.js'
 import { isClientSafeError } from '../lib/client-safe-error.js'
 import { nullPrototypeRegistry } from '../lib/null-prototype-registry.js'
@@ -490,6 +491,12 @@ function transactionFace(
 
 function logDatabaseFailure(error: unknown, listKey: string, action: string): void {
   if (!(error instanceof DatabaseError)) return
+  if (error instanceof UniqueConstraintViolation && error.fields.length > 0) {
+    console.error(
+      `"${action}" on list "${listKey}" refused by ${error.constraintName}: ${error.message}`,
+    )
+    return
+  }
   console.error(`Database error on "${action}" for list "${listKey}":`, error.cause ?? error)
 }
 

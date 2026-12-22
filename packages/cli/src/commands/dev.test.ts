@@ -3,7 +3,7 @@ import * as os from 'os'
 import * as path from 'path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DevDatabaseInUseError, startDevDatabase } from '@opensaas/stack-core/dev-database'
-import { findDatabaseConnection } from '@opensaas/stack-core/internal'
+import { assertNoHeldChange, findDatabaseConnection } from '@opensaas/stack-core/internal'
 import { CONTROL_FILE, requestDatabaseUpdate } from '../dev/control.js'
 import {
   ConfigLoadError,
@@ -707,7 +707,7 @@ describe('devCommand', () => {
       write()
       watcherHandlers.get('change')?.()
       await until(() =>
-        said.slice(before).some((line) => /promoted|Plan id:|last good contract/.test(line)),
+        said.slice(before).some((line) => /applied:|Plan id:|last good contract/.test(line)),
       )
       await new Promise((resolve) => setTimeout(resolve, 50))
     }
@@ -820,6 +820,18 @@ describe('devCommand', () => {
       expect(contract()).toContain('"e"')
     })
 
+    it('says a save that needed no schema change was applied, and stages it with warnings only', async () => {
+      const before = said.length
+
+      await save(() => saveFields(['title', 'c']))
+
+      expect(said.slice(before)).toEqual([
+        expect.stringContaining('Config changed'),
+        expect.stringContaining('Config applied: the database needed no change.'),
+      ])
+      expect(vi.mocked(generateCommand).mock.lastCall?.[0]).toMatchObject({ output: 'warnings' })
+    })
+
     it('watches a newly imported module whose load failed, so fixing it reloads the config', async () => {
       fs.writeFileSync(listsFile(), 'export const fields = [\n')
       await save(() => fs.writeFileSync(configFile(), splitConfigSource))
@@ -850,6 +862,86 @@ describe('devCommand', () => {
       expect(replied.join('\n')).toContain('no longer current')
       expect(destructiveApplies()).toHaveLength(0)
       expect(fs.readFileSync(live.contractModule, 'utf-8')).toContain('title')
+    })
+
+    describe('when a save after a held-back drop does not go through', () => {
+      const appIsStopped = (): boolean => {
+        try {
+          assertNoHeldChange(tempDir)
+          return false
+        } catch {
+          return true
+        }
+      }
+
+      const holdADrop = async (): Promise<string> => {
+        await save(() => saveFields(['body']))
+        const id = parkedId()
+        if (id === undefined) throw new Error('No plan was held back')
+        expect(() => assertNoHeldChange(tempDir)).toThrow(id)
+        return id
+      }
+
+      const failNextPlan = async (): Promise<void> => {
+        vi.mocked(runPrismaCli).mockResolvedValueOnce({
+          exitCode: 1,
+          signal: null,
+          output: 'database is not reachable',
+          stdout: '',
+        })
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+        const planned = vi.mocked(runPrismaCli).mock.calls.length
+        saveFields(['body', 'extra'])
+        watcherHandlers.get('change')?.()
+        await until(() => vi.mocked(runPrismaCli).mock.calls.length > planned)
+        await new Promise((resolve) => setTimeout(resolve, 50))
+      }
+
+      it('still stops the app when the config does not generate, without the old plan id', async () => {
+        const id = await holdADrop()
+
+        await save(() => fs.writeFileSync(configFile(), 'export default {{{\n'))
+
+        expect(() => assertNoHeldChange(tempDir)).toThrow('config on disk is not applied')
+        expect(() => assertNoHeldChange(tempDir)).not.toThrow(id)
+      })
+
+      it('still stops the app when the change cannot be planned, without the old plan id', async () => {
+        const id = await holdADrop()
+
+        await failNextPlan()
+
+        expect(() => assertNoHeldChange(tempDir)).toThrow('config on disk is not applied')
+        expect(() => assertNoHeldChange(tempDir)).not.toThrow(id)
+      })
+
+      it('still stops the app when `db update` cannot generate', async () => {
+        const id = await holdADrop()
+        fs.writeFileSync(configFile(), 'export default {{{\n')
+
+        expect(await requestDatabaseUpdate(tempDir, id, () => {})).toBe(false)
+
+        expect(() => assertNoHeldChange(tempDir)).toThrow('config on disk is not applied')
+      })
+
+      it('offers the plan again when the edit that failed is undone', async () => {
+        const id = await holdADrop()
+        await save(() => fs.writeFileSync(configFile(), 'export default {{{\n'))
+
+        await save(() => saveFields(['body']))
+
+        expect(() => assertNoHeldChange(tempDir)).toThrow(id)
+      })
+
+      it('lets the app run again once a later save is applied', async () => {
+        await holdADrop()
+        await failNextPlan()
+        expect(appIsStopped()).toBe(true)
+
+        await save(() => saveFields(['title']))
+
+        expect(appIsStopped()).toBe(false)
+      })
     })
 
     it('refuses a parked plan whose revert the watcher has not reported yet', async () => {
@@ -890,7 +982,7 @@ describe('devCommand', () => {
 
       said.length = 0
       await save(() => {})
-      expect(said.join('\n')).toContain('promoted')
+      expect(said.join('\n')).toContain('Config applied')
 
       expect(await requestDatabaseUpdate(tempDir, id, () => {})).toBe(false)
       expect(destructiveApplies()).toHaveLength(0)
@@ -1385,7 +1477,7 @@ describe('devCommand', () => {
       const appliesAtBoot = applies
       editConfig()
       watcherHandlers.get('change')?.()
-      await until(() => /Database updated|db:update --plan/.test(said.join('\n')))
+      await until(() => /Schema applied|db:update --plan/.test(said.join('\n')))
       const result = { said: said.join('\n'), applies: applies - appliesAtBoot }
       child.emit('exit', 0, null)
       await new Promise((resolve) => setTimeout(resolve, 50))
@@ -1444,13 +1536,13 @@ describe('devCommand', () => {
     it('parks the plan when the session was not started with --yes', async () => {
       const { said, applies } = await runChange(false)
       expect(said).toContain('db:update --plan')
-      expect(said).not.toContain('Database updated')
+      expect(said).not.toContain('Schema applied: add Item.sku.')
       expect(applies).toBe(0)
     })
 
     it('applies the plan when the session was started with --yes', async () => {
       const { said, applies } = await runChange(true)
-      expect(said).toContain('Database updated')
+      expect(said).toContain('Schema applied: add Item.sku.')
       expect(applies).toBe(1)
     })
   })
