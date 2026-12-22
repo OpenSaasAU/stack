@@ -40,32 +40,39 @@ export function isHashedPassword(value: string): boolean {
 }
 
 export class HashedPassword {
-  constructor(private readonly hash: string) {
+  readonly #hash: string
+
+  constructor(hash: string) {
     if (!hash || typeof hash !== 'string') {
       throw new Error('HashedPassword requires a non-empty hash string')
     }
+    this.#hash = hash
   }
 
   async compare(plainPassword: string): Promise<boolean> {
-    return comparePassword(plainPassword, this.hash)
+    return comparePassword(plainPassword, this.#hash)
   }
 
   toString(): string {
-    return this.hash
+    return this.#hash
   }
 
   [Symbol.toPrimitive](hint: string): string {
     if (hint === 'string' || hint === 'default') {
-      return this.hash
+      return this.#hash
     }
-    return this.hash
+    return this.#hash
   }
 
   toJSON(): { isSet: boolean } {
-    return { isSet: !!this.hash }
+    return { isSet: !!this.#hash }
+  }
+
+  [Symbol.for('nodejs.util.inspect.custom')](): string {
+    return `HashedPassword { isSet: ${this.toJSON().isSet} }`
   }
 
   valueOf(): string {
-    return this.hash
+    return this.#hash
   }
 }

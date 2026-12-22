@@ -11,21 +11,19 @@ import { assertNoDefaultWriteTools } from './mcp-default-tools.js'
 import { assertValidHookOnlyFields } from './hook-only-fields.js'
 import { assertUniquePresetKeys, assertUniqueRowActionKeys } from './list-view-keys.js'
 import { applyOwnedBy, ownRows } from './owned-by.js'
-import type { AccessControl } from '../access/types.js'
 
-function normalizeListAccess<T>(
-  access: ListAccessControl<T> | undefined,
-): { operation?: OperationAccess<T> } | undefined {
+function normalizeListAccess<T, TRelation extends PropertyKey>(
+  access: ListAccessControl<T, TRelation> | undefined,
+): { operation?: OperationAccess<T, TRelation> } | undefined {
   if (!access) return undefined
 
   if (typeof access === 'function') {
-    const fn = access as AccessControl<T>
     return {
       operation: {
-        query: fn,
-        create: fn,
-        update: fn,
-        delete: fn,
+        query: access,
+        create: access,
+        update: access,
+        delete: access,
       },
     }
   }

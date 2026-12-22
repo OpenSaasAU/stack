@@ -945,13 +945,17 @@ if (user && (await user.password.compare('plaintextPassword'))) {
 #### HashedPassword API
 
 ```typescript
-class HashedPassword extends String {
+class HashedPassword {
   /**
    * Compare plaintext password with hashed password
    * @param plaintext - The plaintext password to verify
    * @returns Promise resolving to true if password matches
    */
   compare(plaintext: string): Promise<boolean>
+  /** Returns the hash itself */
+  toString(): string
+  /** What `JSON.stringify` sees, without the hash */
+  toJSON(): { isSet: boolean }
 }
 ```
 
@@ -959,6 +963,7 @@ class HashedPassword extends String {
 
 - Never compare password strings directly
 - Always use `await password.compare(input)` for verification
+- Logging, spreading, cloning or serialising a row never exposes the hash. Converting the value to a string does, so keep it out of template literals
 - Empty strings and undefined values skip hashing (allows partial updates)
 
 ---

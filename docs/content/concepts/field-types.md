@@ -336,7 +336,7 @@ That is the whole of `PasswordField.validation`. There is no `length` here — a
 minimum password length is an auth concern, set through
 [`authPlugin({ emailAndPassword: { minPasswordLength } })`](/docs/reference/auth#emailandpassword).
 
-A read returns a `HashedPassword` — a string subclass with a `compare(plaintext)` method — and serialisation (`JSON.stringify`, the admin UI) redacts it to `{ isSet: boolean }`, so the hash never reaches a browser.
+A read returns a `HashedPassword`, a wrapper object with a `compare(plaintext)` method. Serialising it (`JSON.stringify`, the admin UI) or logging it shows only `{ isSet: boolean }`, and spreading or cloning it leaves the hash behind. Converting it to a string (`String(user.password)`, a template literal, `console.log('%s', …)`) still returns the hash.
 
 {% callout type="warning" %}
 Redaction on serialisation is not an access denial. A `password` field is still readable by any caller `context.db` lets through; if the hash should never reach application code either, deny it with field-level `access.read` — see [Access Control](/docs/concepts/access-control).

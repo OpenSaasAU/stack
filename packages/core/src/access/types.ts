@@ -395,18 +395,34 @@ export interface AccessContext<DB = AccessControlledDB> {
   _singletonRowStored?: (listKey: string) => Promise<boolean>
 }
 
-export type PrismaFilter<T = Record<string, unknown>> = Partial<Record<keyof T, unknown>>
+/**
+ * A filter over one list's rows: conditions on the stored columns of `T` and
+ * the relations named by `TRelation`, combined with `AND`, `OR` and `NOT`.
+ * On a list annotated with its generated `TypeInfo` a misspelt name is a
+ * compile error at any depth; the condition itself is checked when the rule runs.
+ */
+export type PrismaFilter<
+  T = Record<string, unknown>,
+  TRelation extends PropertyKey = never,
+> = Partial<Record<keyof T | TRelation, unknown>> & {
+  AND?: PrismaFilter<T, TRelation> | readonly PrismaFilter<T, TRelation>[]
+  OR?: readonly PrismaFilter<T, TRelation>[]
+  NOT?: PrismaFilter<T, TRelation> | readonly PrismaFilter<T, TRelation>[]
+}
 
 /**
  * Can return:
  * - boolean: true = allow, false = deny
  * - PrismaFilter: Prisma where clause to filter results
  */
-export type AccessControl<T = Record<string, unknown>> = (args: {
+export type AccessControl<
+  T = Record<string, unknown>,
+  TRelation extends PropertyKey = never,
+> = (args: {
   session: Session | null
   item?: T
   context: AccessContext
-}) => boolean | PrismaFilter<T> | Promise<boolean | PrismaFilter<T>>
+}) => boolean | PrismaFilter<T, TRelation> | Promise<boolean | PrismaFilter<T, TRelation>>
 
 type FieldAccessControlArgs<TItem, TCreateInput, TUpdateInput> =
   | {

@@ -16,7 +16,7 @@ These were comments elsewhere in `packages/core` until ADR-0088. Each line descr
 - `lib/database-errors.ts`: `origin.ts` imports it, and a runtime import would put the error classes in a cycle with the surfaces that raise them.
 - Driver errors: fields other than `kind` are narrowed where read, so one unexpected field loses only that field.
 - `comparePassword`'s `false` on error means an error can never act as an authentication bypass.
-- `HashedPassword.toJSON` is the redaction point and never returns the hash. `toString`, `valueOf` and `Symbol.toPrimitive` stay unredacted for internal use.
+- `HashedPassword` gives up its hash only when it is converted to a string: `toString`, `valueOf` and `Symbol.toPrimitive` stay unredacted for internal use. `toJSON` and the Node inspect hook print `{ isSet }`, and the hash is a `#private` field, so logging, spreading, cloning or enumerating a row cannot carry it. A TypeScript `private` field would not do, because it is an ordinary property at runtime (#2896).
 
 ## Access
 
@@ -36,4 +36,4 @@ These were comments elsewhere in `packages/core` until ADR-0088. Each line descr
 
 ## Checked by
 
-9 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0098 in [rule-coverage.md](rule-coverage.md).
+10 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0098 in [rule-coverage.md](rule-coverage.md).

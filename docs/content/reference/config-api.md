@@ -849,6 +849,12 @@ That branch is not defensive style: the engine refuses a predicate that resolved
 to `undefined` rather than dropping it, so `{ authorId: session?.userId }` is an
 error for an anonymous caller, not a match-everything read.
 
+A filter names the list's stored columns and its relationships, combined with
+`AND`, `OR` and `NOT`. On a list annotated with its generated type
+(`list<Lists.Post.TypeInfo>({ … })`) a misspelt name is a compile error at any
+depth, so write the rule inline there to have it checked. A rule declared apart
+from the list as a bare `AccessControl` accepts any name and fails when it runs.
+
 `create` is the exception — it accepts a boolean result only, because there are
 no existing rows to scope. Returning a filter from it throws.
 
