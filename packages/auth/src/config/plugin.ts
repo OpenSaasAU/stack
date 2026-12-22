@@ -2,6 +2,7 @@ import { listIdColumn } from '@opensaas/stack-core'
 import type { Plugin } from '@opensaas/stack-core/extend'
 import type { AuthConfig, NormalizedAuthConfig } from './types.js'
 import { normalizeAuthConfig } from './index.js'
+import { assertSessionFieldsWriteDecided } from './session-field-writes.js'
 import { getAuthLists } from '../lists/index.js'
 
 function resolveAuthIdField(
@@ -95,7 +96,9 @@ export function authPlugin(config: AuthConfig): Plugin {
       context.setPluginData<NormalizedAuthConfig>('auth', normalized)
     },
 
-    beforeGenerate: (generationConfig) => {
+    beforeGenerate: async (generationConfig) => {
+      await assertSessionFieldsWriteDecided(generationConfig, normalized)
+
       const authSchemas = Array.from(
         new Set(
           Object.values(normalized.models)

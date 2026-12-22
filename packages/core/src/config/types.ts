@@ -2243,7 +2243,8 @@ export type ListConfig<TTypeInfo extends TypeInfo> = {
   /**
    * The to-one relationship that says whose row this is. Each user then sees
    * and changes only their own rows, compared with `session.userId`, and a new
-   * row belongs to the signed-in user.
+   * row belongs to the signed-in user. It must point at the list whose ids
+   * `session.userId` holds.
    *
    * It fills in what the list does not say itself: `query`, `update` and
    * `delete` scoped to the owner, `create` for anyone signed in, and `create`

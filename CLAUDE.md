@@ -82,7 +82,7 @@ Rules on `context.db`:
 Write order: list `resolveInput`, field `resolveInput`, list `validate`, field `validate`, built-in validation, field access on the caller's input, relationship resolution, field `beforeOperation`, list `beforeOperation`, the database operation, list `afterOperation`, field `afterOperation`. Read order: the query, field access, field `resolveOutput`.
 
 - Field access checks what the caller sent. Values a hook adds are trusted.
-- A `resolveOutput` hook sees only what its field's `needs` declares, plus system fields. `needs` outranks a read denial, so `needs: ['passwordHash']` can leak it.
+- A `resolveOutput` hook sees only what its field's `needs` declares, plus system fields. `needs` outranks a read denial, so `needs: ['passwordHash']` can leak it. Generate refuses that unless the field has a `read` rule.
 - A plugin writing its own column uses `writePluginOwnedField`, because `sudo()` reruns the list's hooks over a partial payload.
 
 ### Relationships

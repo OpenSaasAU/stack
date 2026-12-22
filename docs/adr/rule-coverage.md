@@ -26,10 +26,10 @@ This table is a snapshot. An ADR that changes, or a check that is added or delet
 | Class     | Rules |
 | --------- | ----- |
 | pattern   | 8     |
-| lint-test | 345   |
+| lint-test | 349   |
 | uncovered | 141   |
 | not code  | 24    |
-| **total** | 518   |
+| **total** | 522   |
 
 ## Every rule and its check
 
@@ -553,3 +553,7 @@ This table is a snapshot. An ADR that changes, or a check that is added or delet
 | [0104](0104-a-list-says-who-owns-its-rows-and-the-stack-writes-the-rules.md)                                         | A rule the application writes on an owned list replaces that slot only                                                                                                                 | lint-test | `packages/core/src/config/owned-by.test.ts`                                                                                                                                                                |
 | [0104](0104-a-list-says-who-owns-its-rows-and-the-stack-writes-the-rules.md)                                         | An `ownedBy` on the side of a one-to-one without the foreign key is refused at generate                                                                                                | lint-test | `packages/core/src/validation/relations.test.ts`                                                                                                                                                           |
 | [0104](0104-a-list-says-who-owns-its-rows-and-the-stack-writes-the-rules.md)                                         | A generated create type lets a caller leave out a required owner                                                                                                                       | lint-test | `packages/cli/src/generator/types-owned-by.test.ts`                                                                                                                                                        |
+| [0105](0105-generate-refuses-a-field-whose-access-was-left-undecided.md)                                             | `opensaas generate` refuses a relationship that scopes `update` or `delete` to the signed-in user and has no write rule of its own                                                     | lint-test | `packages/core/src/validation/access-rules.test.ts`                                                                                                                                                        |
+| [0105](0105-generate-refuses-a-field-whose-access-was-left-undecided.md)                                             | `opensaas generate` refuses a session field the application added to the user list that users can change on their own row                                                              | lint-test | `packages/auth/tests/session-field-writes.test.ts`                                                                                                                                                         |
+| [0105](0105-generate-refuses-a-field-whose-access-was-left-undecided.md)                                             | `opensaas generate` refuses a field with no `read` rule whose `needs` names a field that has one                                                                                       | lint-test | `packages/core/src/validation/access-rules.test.ts`                                                                                                                                                        |
+| [0105](0105-generate-refuses-a-field-whose-access-was-left-undecided.md)                                             | An operation rule that throws, reads the database or does not settle is skipped by the access checks                                                                                   | lint-test | `packages/core/src/validation/access-rules.test.ts`                                                                                                                                                        |

@@ -235,6 +235,8 @@ authPlugin({
 
 **Include `userId` if the app serves procedures.** `createProcedureHandler` and `createServerCaller` build each signed-in session's human actor from `session.userId`, so a session resolved without one fails every cookie-authenticated procedure call with `INTERNAL` (500 over HTTP), and the error reported to `onUnexpectedError` names this setting; the in-process caller's `context()` rejects with it. Nothing refuses the config at startup, because an app that serves no procedures does not need it. `userId` may be a string or a number.
 
+**Say who may change a field your rules trust.** A field you add to the user list and name here needs an `update` rule if users may update their own row. Without one a user could set their own `role`, so `opensaas generate` refuses the config. Write `access: { update: () => true }` for a field users may choose themselves.
+
 **`actor` is reserved.** A `sessionFields` entry named `actor` is refused when the auth instance is created, and again by `getSessionFromAuth`: the stack's hosts set `session.actor` themselves.
 
 These fields will be automatically typed and available in your access control functions:
