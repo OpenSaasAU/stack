@@ -81,6 +81,28 @@ describe('a singleton list', () => {
   )
 
   test(
+    'an update that names what the form opened with is refused once the row has changed',
+    async () => {
+      await harness.context.db.Settings.create({ data: { siteName: 'theirs' } })
+      const save = (opened: string) =>
+        harness.context.serverAction({
+          listKey: 'Settings',
+          action: 'update',
+          id: '1',
+          data: { siteName: 'mine' },
+          opened: { siteName: opened },
+        })
+
+      expect(await save('before')).toMatchObject({
+        success: false,
+        changed: { siteName: 'theirs' },
+      })
+      expect(await save('theirs')).toMatchObject({ success: true, data: { id: 1 } })
+    },
+    BOOT,
+  )
+
+  test(
     'a second create is refused, and refused under sudo too',
     async () => {
       await harness.context.db.Settings.create({ data: { siteName: 'first' } })

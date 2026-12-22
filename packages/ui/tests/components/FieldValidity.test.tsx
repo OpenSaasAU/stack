@@ -113,6 +113,7 @@ describe('a parsing field holding input it cannot commit', () => {
       action: 'update',
       id: 'p1',
       data: { price: '9.9' },
+      opened: { price: expect.anything() },
     })
     expect(screen.queryByText(/must be a decimal value/)).not.toBeInTheDocument()
   })

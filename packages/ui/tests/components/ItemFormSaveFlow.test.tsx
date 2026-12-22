@@ -65,6 +65,7 @@ describe('saving an existing item', () => {
       action: 'update',
       id: 'p1',
       data: { title: 'Changed' },
+      opened: { title: 'Hello' },
     })
     expect(push).not.toHaveBeenCalled()
     expect(window.sessionStorage.getItem(SAVE_NOTICE_KEY)).toBe('Saved.')

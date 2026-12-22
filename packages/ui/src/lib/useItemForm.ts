@@ -388,7 +388,25 @@ export function getEditableFields(
  * failed and the form should surface `error` (and optional per-field errors).
  */
 export type ItemFormSubmitResult =
-  { success: true } | { success: false; error: string; fieldErrors?: Record<string, string> }
+  | {
+      success: true
+      /** What is now stored for the fields sent, as the form holds them. */
+      saved?: Record<string, unknown>
+    }
+  | {
+      success: false
+      error: string
+      fieldErrors?: Record<string, string>
+      /** The stored values of the edited fields that changed since the form opened. */
+      changed?: Record<string, unknown>
+    }
+
+/** An edited field someone else changed too: this form's value and the stored one. */
+export interface ChangedField {
+  fieldName: string
+  mine: unknown
+  theirs: unknown
+}
 
 export interface UseItemFormOptions {
   /** Serialized field configs (drives rendering + the submit transform). */
@@ -406,6 +424,7 @@ export interface UseItemFormOptions {
   onSubmit: (
     data: Record<string, unknown>,
     action: ItemFormAction,
+    opened: Record<string, unknown>,
   ) => Promise<ItemFormSubmitResult | void>
   /**
    * Writes a submission's to-many edges against their related lists, before
@@ -450,6 +469,34 @@ export interface UseItemFormResult {
   formRef: RefObject<HTMLFormElement | null>
   /** Attach to the element showing `generalError`, with `tabIndex={-1}`. */
   errorBannerRef: RefObject<HTMLDivElement | null>
+  /** The fields the last save was refused over, until resolved or dismissed. */
+  changedFields: ChangedField[]
+  /** Take the stored value for the named fields, keep this form's for the rest, and save again. */
+  resolveChangedFields: (takeTheirs: ReadonlySet<string>) => void
+  /** Go back to editing, with the refusal shown as the general error. */
+  dismissChangedFields: () => void
+}
+
+function isWithheldValue(value: unknown): boolean {
+  return isHiddenValue(value) || (typeof value === 'object' && value !== null && 'isSet' in value)
+}
+
+function openedValuesOf(
+  opened: Record<string, unknown>,
+  fieldNames: string[],
+): Record<string, unknown> {
+  return Object.fromEntries(
+    fieldNames
+      .filter((name) => Object.hasOwn(opened, name) && !isWithheldValue(opened[name]))
+      .map((name) => [name, toPlainValue(opened[name])]),
+  )
+}
+
+function omitKeys(
+  record: Record<string, unknown>,
+  keys: readonly string[],
+): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(record).filter(([key]) => !keys.includes(key)))
 }
 
 /**
@@ -481,6 +528,8 @@ export function useItemForm({
   const [constraintErrors, setConstraintErrors] = useState<Map<string, string>>(new Map())
   const [bannerError, setBannerError] = useState<string | null>(null)
   const [unshownErrors, setUnshownErrors] = useState<string | null>(null)
+  const [refusal, setRefusal] = useState<{ message: string; fields: ChangedField[] } | null>(null)
+  const openedValues = useRef<Record<string, unknown>>(initialData)
   const edgeBaseline = useRef<Record<string, unknown>>(initialData)
   const scalarBaseline = useRef<Record<string, unknown> | null>(null)
   const invalidMarks = useRef(new Set<InvalidMark>())
@@ -575,6 +624,10 @@ export function useItemForm({
       return
     }
 
+    save(formData)
+  }
+
+  const save = (formData: Record<string, unknown>) => {
     setServerErrors(new Map())
     setBannerError(null)
 
@@ -630,12 +683,28 @@ export function useItemForm({
         } else {
           data = omitEmptiedDefaults(fields, full)
         }
-        const result = await onSubmit(toPlainRecord(data), mode)
-        if (result && result.success === false) {
+        const sent = Object.keys(data)
+        const result = await onSubmit(
+          toPlainRecord(data),
+          mode,
+          mode === 'update' ? openedValuesOf(openedValues.current, sent) : {},
+        )
+        if (result && result.success === false && result.changed) {
+          const message = edgesCommitted ? `${PARTIAL_SAVE_PREFIX} ${result.error}` : result.error
+          setRefusal({
+            message,
+            fields: Object.entries(result.changed).map(([fieldName, theirs]) => ({
+              fieldName,
+              mine: formData[fieldName],
+              theirs,
+            })),
+          })
+        } else if (result && result.success === false) {
           if (result.fieldErrors) setServerErrors(new Map(Object.entries(result.fieldErrors)))
           report(plainBannerMessage(result.error || errorFallback, result.fieldErrors))
         } else {
           setSavedData(formData)
+          openedValues.current = { ...omitKeys(openedValues.current, sent), ...result?.saved }
         }
         if (!(result && result.success === false) && mode === 'update') {
           scalarBaseline.current = { ...scalarBaseline.current, ...data }
@@ -651,6 +720,31 @@ export function useItemForm({
     })
   }
 
+  const resolveChangedFields = (takeTheirs: ReadonlySet<string>) => {
+    if (refusal === null) return
+    const stored = Object.fromEntries(
+      refusal.fields.map(({ fieldName, theirs }) => [fieldName, theirs]),
+    )
+    const next = {
+      ...formData,
+      ...Object.fromEntries(Object.entries(stored).filter(([name]) => takeTheirs.has(name))),
+    }
+    openedValues.current = { ...openedValues.current, ...stored }
+    scalarBaseline.current = {
+      ...omitKeys(scalarBaseline.current ?? {}, Object.keys(stored)),
+      ...transformItemFormData(fields, stored),
+    }
+    setRefusal(null)
+    setFormData(next)
+    save(next)
+  }
+
+  const dismissChangedFields = () => {
+    if (refusal === null) return
+    setRefusal(null)
+    setGeneralError(refusal.message)
+  }
+
   return {
     formData,
     errors,
@@ -664,5 +758,8 @@ export function useItemForm({
     validity,
     formRef,
     errorBannerRef,
+    changedFields: refusal?.fields ?? [],
+    resolveChangedFields,
+    dismissChangedFields,
   }
 }

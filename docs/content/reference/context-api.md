@@ -598,6 +598,14 @@ The direct mirror of `context.db.<List>.create/update/delete`, run against `list
 
 `id` arrives as a string over the wire and is parsed through the list's own id type ([ADR-0048](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0048-the-deleted-psl-constructs-become-config-defaults-not-ddl.md)) before it reaches the ORM; an id the list's key type cannot hold denies the same way an access refusal does. A thrown `ValidationError` or `DatabaseError` is caught here and turned into `{ success: false, error, fieldErrors? }` rather than reaching the caller as a rejection, so a form can show a per-field message with no `try/catch` of its own.
 
+#### Refusing a stale update
+
+An update may also send `opened`: what the form held for the fields in `data` when it opened, as the admin form does. The row is locked and compared before the write. If one of those fields is stored differently now, nothing is written and the result is `{ success: false, error, changed }`, where `changed` holds the stored values of those fields. A saved result then carries `saved`, the fields' values after hooks ran, to send as the next `opened`.
+
+- Values are read as the session, with `ui.valueForClientSerialization` applied, and a to-one is its related id. A field the session cannot read is not compared.
+- A field that already holds what `data` would write does not refuse the save.
+- Without `opened`, the last write wins, as in `context.db`.
+
 ### Typed failures (`ui.classifyActionError`)
 
 A failure is mapped to a message by the stack. To return a typed refusal for an error class of your own (a domain error thrown from a hook, say), declare a classifier on `ui`:

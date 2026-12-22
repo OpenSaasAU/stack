@@ -25,9 +25,6 @@ export default config({
         jwt(),
         mcp({ loginPage: '/sign-in', consentPage: '/consent', resource: 'http://localhost:3000/api/mcp' }),
       ],
-      // Not modelled by AuthConfig — passed through verbatim so /delete-user
-      // deletes immediately instead of requiring an email-verification
-      // round trip (see docs/content/reference/auth.md, "betterAuthOptions").
       // baseURL is explicit rather than relying on the BETTER_AUTH_URL env
       // var: better-auth 1.7's OAuth Provider needs a resolvable URL to build
       // its own endpoint/issuer URLs during init, and this test constructs

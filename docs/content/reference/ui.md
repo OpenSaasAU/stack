@@ -930,6 +930,12 @@ returns to the list, which shows "Changes saved". Pressing Enter in a field save
 and stays. Creating returns to the list with "Item created", and deleting with
 "Item deleted". A singleton offers only Save and stays on its editor.
 
+If someone else changed a field you edited since you opened the page, nothing is
+saved and "This record changed" shows your value beside the saved one, field by
+field. Pick which to keep and save again, or go back to editing. A field only they
+changed never asks: your save doesn't touch it. The check covers the item page's
+form, not in-place cell edits, `context.db` or MCP writes.
+
 A server action that cannot be reached (the network drops, or a deploy invalidated
 it) may still have run, so the form says so rather than showing the browser's error:
 "Couldn't reach the server. Your changes may or may not have been saved, so reload

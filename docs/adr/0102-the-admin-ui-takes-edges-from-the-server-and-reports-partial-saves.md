@@ -27,6 +27,11 @@ These were comments in `packages/ui/src` and `packages/ui/tests` until ADR-0088.
 - A number input holding unparseable text reports `valueMissing` in Chrome too, so emptiness is `valueMissing` without `badInput`.
 - `useFieldValidity` marks the field in a layout effect, so the mark exists before the next event can submit the form.
 
+- An edit form sends what it opened with for each field it writes, and the server refuses the save when one of them is stored differently now. The comparison is by value, not by a version column, so it needs no schema change, two people editing different fields never collide, and a list without timestamps is covered.
+- The row is locked before the comparison. Without the lock two saves could both compare, then both write.
+- A field that reads differently on two reads in a row is not compared, because a `resolveOutput` hook that answers with the time or a signed URL would refuse every save.
+- `context.db`, MCP writes and in-place cell edits keep last-write-wins: only a form is open long enough for the difference to be a person's surprise.
+
 ## Values
 
 - `decimal()` values arrive as numeric strings from Prisma 8's `pg/numeric@1` codec, never as a `decimal.js` `Decimal`, so cells render them unchanged (see the amendment to ADR-0029).

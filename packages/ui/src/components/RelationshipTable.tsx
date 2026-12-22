@@ -15,7 +15,7 @@ import {
 } from '@opensaas/stack-core'
 import { formatFieldName, formatListName } from '../lib/utils.js'
 import { projectFieldConfig, type SerializableFieldConfig } from '../lib/serializeFieldConfig.js'
-import { jsonSafeClone } from '../lib/jsonSafeClone.js'
+import { jsonSafeClone } from '@opensaas/stack-core/internal'
 import type { SessionVocabulary } from '@opensaas/stack-core/internal'
 import {
   vocabularyOrDeny,

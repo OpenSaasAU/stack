@@ -88,3 +88,5 @@ export {
   relationshipOwnershipOf,
 } from './members/list-members.js'
 export type { ListMember, ListMembers } from './members/list-members.js'
+
+export { jsonSafeClone } from './lib/json-safe-clone.js'

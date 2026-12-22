@@ -4,6 +4,7 @@ import * as React from 'react'
 import { useState, useTransition } from 'react'
 import { unstable_rethrow, useRouter } from 'next/navigation.js'
 import { FieldRenderer } from './fields/FieldRenderer.js'
+import { ChangedFieldsDialog } from './ChangedFieldsDialog.js'
 import { ConfirmDialog } from './ConfirmDialog.js'
 import { LoadingSpinner } from './LoadingSpinner.js'
 import { Button } from '../primitives/button.js'
@@ -61,14 +62,32 @@ async function reachServer(
   }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function savedValues(data: unknown): Record<string, unknown> | undefined {
+  return isRecord(data) && isRecord(data.saved) ? data.saved : undefined
+}
+
+function messagesByField(value: unknown): Record<string, string> | undefined {
+  if (!isRecord(value)) return undefined
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      (entry): entry is [string, string] => typeof entry[1] === 'string',
+    ),
+  )
+}
+
 function toSubmitResult(result: unknown, deniedMessage: string): ItemFormSubmitResult {
-  if (result && typeof result === 'object' && 'success' in result) {
-    const r = result as
-      | { success: true; data: unknown }
-      | { success: false; error: string; fieldErrors?: Record<string, string> }
-    return r.success
-      ? { success: true }
-      : { success: false, error: r.error, fieldErrors: r.fieldErrors }
+  if (isRecord(result) && 'success' in result) {
+    if (result.success) return { success: true, saved: savedValues(result.data) }
+    return {
+      success: false,
+      error: typeof result.error === 'string' ? result.error : deniedMessage,
+      fieldErrors: messagesByField(result.fieldErrors),
+      changed: isRecord(result.changed) ? result.changed : undefined,
+    }
   }
   if (result) return { success: true }
   return { success: false, error: deniedMessage }
@@ -115,6 +134,9 @@ export function ItemFormClient({
     validity,
     formRef,
     errorBannerRef,
+    changedFields,
+    resolveChangedFields,
+    dismissChangedFields,
   } = useItemForm({
     fields,
     initialData,
@@ -134,12 +156,12 @@ export function ItemFormClient({
       router.push(listHref)
       router.refresh()
     },
-    onSubmit: async (data, action) => {
+    onSubmit: async (data, action, opened) => {
       const reached = await reachServer(
         () =>
           action === 'create'
             ? serverAction({ listKey, action: 'create', data })
-            : serverAction({ listKey, action: 'update', id: itemId!, data }),
+            : serverAction({ listKey, action: 'update', id: itemId!, data, opened }),
         UNREACHABLE_SAVE,
       )
       if (!('reached' in reached)) return reached
@@ -296,6 +318,18 @@ export function ItemFormClient({
           </Button>
         )}
       </div>
+
+      <ChangedFieldsDialog
+        changedFields={changedFields}
+        fields={fields}
+        relationshipData={relationshipData}
+        listKey={listKey}
+        basePath={basePath}
+        serverAction={serverAction}
+        onResolve={resolveChangedFields}
+        onDismiss={dismissChangedFields}
+        onClosed={() => errorBannerRef.current?.focus()}
+      />
 
       <ConfirmDialog
         isOpen={guard.prompt.isOpen}
