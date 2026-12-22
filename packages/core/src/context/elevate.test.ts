@@ -171,6 +171,8 @@ describe('elevate', () => {
     await signedIn().db.Project.create({ data: { name: 'p', ownerId: 'u2' } })
     const kept = hookContext
     if (kept === undefined) throw new Error('no hook ran')
-    await expect(async () => elevate(kept).db.Audit.all()).rejects.toThrow('after the transaction has ended')
+    await expect(async () => elevate(kept).db.Audit.all()).rejects.toThrow(
+      'after the transaction has ended',
+    )
   })
 })
