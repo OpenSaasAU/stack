@@ -429,7 +429,10 @@ with the header `| Class | Rules |` and the rows `pattern`, `lint-test`,
 `uncovered`, `not code` and `**total**`. The ADR cell is a link such as
 `[0028](0028-a-slug.md)` and becomes `ADR-0028`. For an ADR whose file you have
 deleted, link an `https` URL ending in the same file name, such as a permalink to
-its last version. A `Checked by` cell maps to checks by class:
+its last version. A rule with no ADR links to the document that owns its area and
+is named by that document's path from the repository root, such as
+`[docs/topics/billing.md](../topics/billing.md)`. The document must exist. A
+`Checked by` cell maps to checks by class:
 
 | Class                   | `Checked by`                                           | Checks                                                                           |
 | ----------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------- |
