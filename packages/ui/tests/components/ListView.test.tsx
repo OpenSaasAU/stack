@@ -1346,7 +1346,7 @@ describe('ListView column picker offers only fields this session can read (#2262
       expect(props.columns).toEqual(['name', 'ownNote'])
       const byName = Object.fromEntries(props.items.map((item) => [item.name, item]))
       expect(byName.Mine.ownNote).toBe('n1')
-      expect(byName.Theirs.ownNote ?? null).toBeNull()
+      expect(byName.Theirs.ownNote).toEqual({ hiddenFromSession: true })
     },
     BOOT,
   )

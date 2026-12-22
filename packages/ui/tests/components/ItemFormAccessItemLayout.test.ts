@@ -141,6 +141,6 @@ describe('the derived item-view layout answers field access as the update does (
     const prepared = await prepareEditForm(postId)
 
     expect(prepared.serializableFields.draft).toBeDefined()
-    expect(prepared.initialData).not.toHaveProperty('draft')
+    expect(prepared.initialData.draft).toEqual({ hiddenFromSession: true })
   })
 })

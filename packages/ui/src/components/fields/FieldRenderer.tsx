@@ -6,6 +6,8 @@ import { resolveFieldLabel } from '../../lib/utils.js'
 import { getUrlKey } from '@opensaas/stack-core/client-safe'
 import type { SerializableFieldConfig } from '../../lib/serializeFieldConfig.js'
 import type { ServerActionInput } from '../../server/types.js'
+import { isHiddenValue } from '../../lib/hiddenValue.js'
+import { HiddenValueField } from './HiddenValueField.js'
 
 export interface FieldRendererProps {
   fieldName: string
@@ -93,6 +95,27 @@ function FieldRendererInner({
   }
 
   const allProps = { ...baseProps, ...specificProps }
+  const [loadedHidden] = React.useState(() => isHiddenValue(value))
+
+  if (loadedHidden || isHiddenValue(value)) {
+    return (
+      <div data-field-name={fieldName}>
+        <HiddenValueField
+          label={label}
+          value={value}
+          onChange={onChange}
+          mode={mode ?? 'edit'}
+          action={fieldConfig.many ? 'Add' : 'Replace'}
+          disabled={disabled}
+          error={error}
+          helpText={fieldConfig.readOnly ? fieldConfig.readOnlyReason : undefined}
+        >
+          {(shown) => <Component {...allProps} value={shown} />}
+        </HiddenValueField>
+      </div>
+    )
+  }
+
   return (
     <div data-field-name={fieldName}>
       <Component {...allProps} />

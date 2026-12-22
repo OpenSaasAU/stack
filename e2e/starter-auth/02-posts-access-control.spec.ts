@@ -341,7 +341,7 @@ test.describe('Posts CRUD and Access Control', () => {
       await expect(page.locator('textarea[name="internalNotes"]')).toHaveCount(0)
       await expect(
         page.locator('[data-field-name="internalNotes"] [data-slot="field-value"]'),
-      ).toHaveText('-')
+      ).toHaveText("You can't view this value")
       await expect(page.getByText('Secret notes')).toHaveCount(0)
     })
   })
