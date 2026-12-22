@@ -45,8 +45,14 @@ export interface GraphEdge {
   to: string | null
   package: string | null
   subpath: string | null
+  /**
+   * Whether the compiler erases the import, such as `import type`. One statement importing both
+   * values and types gives two edges. Not recorded: `import('./x').T` and JSDoc imports.
+   */
+  typeOnly: boolean
 }
 
+/** Every indexed file and every import between them, type-only imports included. */
 export interface Graph {
   version: 1
   nodes: GraphNode[]
@@ -106,7 +112,12 @@ function subpathOf(specifier: string, packageName: string | null): string | null
 }
 
 function compareEdges(a: GraphEdge, b: GraphEdge): number {
-  return byName(a.from, b.from) || byName(a.specifier, b.specifier) || byName(a.kind, b.kind)
+  return (
+    byName(a.from, b.from) ||
+    byName(a.specifier, b.specifier) ||
+    byName(a.kind, b.kind) ||
+    Number(a.typeOnly) - Number(b.typeOnly)
+  )
 }
 
 /**
@@ -142,6 +153,7 @@ export function indexRepository(repoPath: string): Graph {
         to: resolved.to,
         package: resolved.package,
         subpath: subpathOf(found.specifier, resolved.package),
+        typeOnly: found.typeOnly,
       })
     }
   }

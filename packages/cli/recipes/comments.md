@@ -52,9 +52,9 @@ The author always comes from the session. Naming someone else is refused.
          publishedAt: timestamp(),
          viewCount: integer({ defaultValue: 0 }),
 +        comments: relationship({ ref: 'Comment.post', many: true }),
-         author: relationship({ ref: 'User.posts' }),
+         author: relationship({ ref: 'User.posts', ui: { itemView: { fieldMode: 'read' } } }),
        },
-@@ -238,4 +242,22 @@
+@@ -241,4 +245,22 @@
      }),
 
 +    Comment: list<Lists.Comment.TypeInfo>({

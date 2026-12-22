@@ -36,8 +36,8 @@ const UNPUBLISHED_RESOLUTIONS: ReadonlySet<string> = new Set(['package', 'builti
 
 /**
  * Build the publish payload from pattern reports and the graph, leaving out each
- * module's local path, every builtin edge, and every package edge that reaches no
- * pattern's guard.
+ * module's local path, every type-only edge, every builtin edge, and every package
+ * edge that reaches no pattern's guard.
  */
 export function buildPublishPayload(
   repository: string,
@@ -48,8 +48,9 @@ export function buildPublishPayload(
 ): GraphPublishPayload {
   const guards = reports.flatMap((report) => report.guards)
   const published = (edge: Graph['edges'][number]) =>
-    !UNPUBLISHED_RESOLUTIONS.has(edge.resolution) ||
-    (edge.resolution === 'package' && guards.some((guard) => edgeHitsGuard(edge, guard)))
+    !edge.typeOnly &&
+    (!UNPUBLISHED_RESOLUTIONS.has(edge.resolution) ||
+      (edge.resolution === 'package' && guards.some((guard) => edgeHitsGuard(edge, guard))))
   const payload: GraphPublishPayload = {
     repository,
     commit,
@@ -106,10 +107,10 @@ export function collapseAppliesTo(
 
 const REPOSITORY_RESOLUTIONS: ReadonlySet<string> = new Set(['local', 'alias', 'workspace'])
 
-function isRepositoryEdge(edge: Graph['edges'][number]): edge is Graph['edges'][number] & {
+function isRuntimeRepositoryEdge(edge: Graph['edges'][number]): edge is Graph['edges'][number] & {
   to: string
 } {
-  return edge.to !== null && REPOSITORY_RESOLUTIONS.has(edge.resolution)
+  return !edge.typeOnly && edge.to !== null && REPOSITORY_RESOLUTIONS.has(edge.resolution)
 }
 
 function importedRepositoryFiles(entry: RulesFileEntry, file: string, graph: Graph): string[] {
@@ -117,7 +118,7 @@ function importedRepositoryFiles(entry: RulesFileEntry, file: string, graph: Gra
     throw new Error(`${entry.adr}: ${file} is not a file in the graph`)
   }
   return graph.edges.flatMap((edge) =>
-    edge.from === file && isRepositoryEdge(edge) ? [edge.to] : [],
+    edge.from === file && isRuntimeRepositoryEdge(edge) ? [edge.to] : [],
   )
 }
 
@@ -144,11 +145,11 @@ function checkSubjects(testFile: string, imported: string[]): string[] {
   return local.length > 0 ? local : imported
 }
 
-/** The number of distinct indexed files that import each file through a `local`, `alias` or `workspace` edge. */
+/** The number of distinct indexed files that import each file at runtime through a `local`, `alias` or `workspace` edge. */
 export function repositoryFanIn(graph: Graph): Map<string, number> {
   const importers = new Map<string, Set<string>>()
   for (const edge of graph.edges) {
-    if (!isRepositoryEdge(edge)) continue
+    if (!isRuntimeRepositoryEdge(edge)) continue
     const from = importers.get(edge.to) ?? new Set<string>()
     from.add(edge.from)
     importers.set(edge.to, from)
@@ -258,7 +259,7 @@ export interface PublishRuleThresholds {
  * check's subjects are the files it imports that are named after it (`http.test.ts` names
  * `http.ts` and `http/index.ts`), else the files it imports from its own folder (the parent of a
  * `__tests__` folder), else every file it imports. It covers the subjects that at most `hub`
- * indexed files import, or every subject when each is imported by more.
+ * indexed files import, or every subject when each is imported by more. Type-only imports never count.
  */
 export function buildPublishRules(
   entries: RulesFileEntry[],

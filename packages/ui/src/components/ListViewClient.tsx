@@ -4,7 +4,7 @@ import * as React from 'react'
 import { useFocusRescue } from '../lib/useFocusRescue.js'
 import { readStoredColumns, storeColumns } from '../lib/storedColumns.js'
 import Link from 'next/link.js'
-import { ArrowUpDown, Columns3, Funnel, Inbox, Plus, SearchX } from 'lucide-react'
+import { AlertTriangle, ArrowUpDown, Columns3, Funnel, Inbox, Plus, SearchX } from 'lucide-react'
 import { useRouter } from 'next/navigation.js'
 import { cn, formatFieldName, isCountAlignedColumn, pluralize } from '../lib/utils.js'
 import {
@@ -17,7 +17,7 @@ import {
   TableSortButton,
 } from '../primitives/table.js'
 import { Button } from '../primitives/button.js'
-import { Checkbox } from '../primitives/checkbox.js'
+import { SelectionCheckbox } from './SelectionCheckbox.js'
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -40,7 +40,7 @@ import { BulkActions, type SerializedBulkAction } from './BulkActions.js'
 import { RowActions, type SerializedRowAction } from './RowActions.js'
 import { PresetTabs, type SerializedPresetView } from './PresetTabs.js'
 import { useRowSelection, getPageCheckboxState } from '../lib/useRowSelection.js'
-import { useBulkStatus } from '../lib/useBulkStatus.js'
+import { useBulkStatus, type BulkReport } from '../lib/useBulkStatus.js'
 import type { SerializableFieldConfig } from '../lib/serializeFieldConfig.js'
 import { isDefaultColumnField } from '../lib/defaultColumns.js'
 import {
@@ -50,7 +50,13 @@ import {
   subscribeDensity,
 } from '../lib/density.js'
 import { DEFAULT_PAGE_SIZE } from '../lib/pageSize.js'
-import { CARD_CELL, CARD_PINNED_CELL, CARD_ROW, CARD_TITLE_CELL } from '../lib/tableClasses.js'
+import {
+  CARD_CELL,
+  CARD_PINNED_CELL,
+  CARD_ROW,
+  CARD_TITLE_CELL,
+  WIDE_STICKY_ACTIONS_CELL,
+} from '../lib/tableClasses.js'
 import type { ServerActionInput } from '../server/types.js'
 import {
   describeToken,
@@ -130,26 +136,58 @@ function parseDeleteReason(result: unknown): string | undefined {
   return typeof reason === 'string' && reason.length > 0 ? reason : undefined
 }
 
-function parseActionResult(
+const OUTCOME_UNKNOWN = 'the result is unknown — refresh to check'
+
+function warning(text: string): BulkReport {
+  return { text, tone: 'warning' }
+}
+
+function asSentence(text: string): string {
+  return /[.!?…]$/.test(text) ? text : `${text}.`
+}
+
+function incompleteReason(changed: number, attempted: number): string {
+  const missed = changed > 0 ? 'The rest' : attempted === 1 ? 'The record' : 'The records'
+  return `${missed} may be gone, or you may not have permission.`
+}
+
+function deleteReport(deleted: number, attempted: number): BulkReport {
+  const counted = `${deleted} of ${attempted} deleted`
+  if (deleted >= attempted) return { text: counted }
+  const outcome = deleted === 0 ? 'Nothing was deleted' : counted
+  return warning(`${asSentence(outcome)} ${incompleteReason(deleted, attempted)}`)
+}
+
+function textIn(result: object, key: 'message' | 'error'): string | undefined {
+  const value: unknown = Reflect.get(result, key)
+  return typeof value === 'string' && value.length > 0 ? value : undefined
+}
+
+function actionReport(
   result: unknown,
   key: 'bulkAction' | 'rowAction',
   label: string,
-  { fallback, errorPrefix = '' }: { fallback: string; errorPrefix?: string },
-): string {
+  {
+    attempted,
+    fallback,
+    errorPrefix = '',
+  }: { attempted: number; fallback: BulkReport; errorPrefix?: string },
+): BulkReport {
   if (typeof result !== 'object' || result === null || !(key in result)) return fallback
-  if (Reflect.get(result, key) === true) {
-    return 'message' in result && typeof result.message === 'string' && result.message.length > 0
-      ? result.message
-      : `${label} complete`
+  const message = textIn(result, 'message')
+  if (Reflect.get(result, key) !== true) {
+    const error = textIn(result, 'error')
+    return error === undefined ? fallback : warning(`${errorPrefix}${error}`)
   }
-  if ('error' in result && typeof result.error === 'string' && result.error.length > 0) {
-    return `${errorPrefix}${result.error}`
+  const changed: unknown = Reflect.get(result, 'changed')
+  if (typeof changed !== 'number' || changed >= attempted) {
+    return { text: message ?? `${label} complete` }
   }
-  return fallback
+  const outcome =
+    message ??
+    `${label}: ${changed === 0 ? 'nothing was changed' : `${changed} of ${attempted} changed`}`
+  return warning(`${asSentence(outcome)} ${incompleteReason(changed, attempted)}`)
 }
-
-const OUTCOME_UNKNOWN = 'the result is unknown — refresh to check'
-const NOT_DELETED = 'not deleted. It may already be gone, or you may not have access.'
 
 const PAGE_SIZES = [
   { value: 25, label: '25' },
@@ -464,14 +502,14 @@ export function ListViewClient({
   const itemName = formatFieldName(listKey).toLowerCase()
   const itemPlural = pluralLabel ? pluralLabel.toLowerCase() : pluralize(itemName)
   const [bulkRunning, setBulkRunning] = React.useState(false)
-  const runBulk = async (unknownLabel: string, run: () => Promise<string>) => {
+  const runBulk = async (unknownLabel: string, run: () => Promise<BulkReport>) => {
     if (!serverAction) return
     setBulkRunning(true)
     try {
       setBulkStatus(await run(), { handoff: true })
       selection.clear()
     } catch {
-      setBulkStatus(`${unknownLabel}: ${OUTCOME_UNKNOWN}`, { handoff: true })
+      setBulkStatus(warning(`${unknownLabel}: ${OUTCOME_UNKNOWN}`), { handoff: true })
     } finally {
       setBulkRunning(false)
       router.refresh()
@@ -638,7 +676,7 @@ export function ListViewClient({
     await runBulk(`Delete ${ids.length} ${noun}`, async () => {
       const result = await serverAction?.({ listKey, action: 'bulkDelete', ids })
       const { deleted, total } = parseBulkDeleteResult(result, ids.length)
-      return `${deleted} of ${total} deleted`
+      return deleteReport(deleted, total)
     })
   }
 
@@ -646,11 +684,11 @@ export function ListViewClient({
     const ids = [...selection.selectedIds]
     const label = bulkActions.find((a) => a.key === key)?.label ?? 'Action'
     await runBulk(label, async () =>
-      parseActionResult(
+      actionReport(
         await serverAction?.({ listKey, action: 'bulkAction', key, ids }),
         'bulkAction',
         label,
-        { fallback: `${label} complete` },
+        { attempted: ids.length, fallback: { text: `${label} complete` } },
       ),
     )
   }
@@ -661,9 +699,9 @@ export function ListViewClient({
     const url = new URL(itemHref(id), window.location.origin).toString()
     try {
       await navigator.clipboard.writeText(url)
-      setBulkStatus('Link copied')
+      setBulkStatus({ text: 'Link copied' })
     } catch {
-      setBulkStatus(`Copy this link: ${url}`)
+      setBulkStatus({ text: `Copy this link: ${url}` })
     }
   }
 
@@ -673,7 +711,7 @@ export function ListViewClient({
     try {
       result = await serverAction({ listKey, action: 'bulkDelete', ids: [id] })
     } catch {
-      setBulkStatus(`Delete “${name}”: ${OUTCOME_UNKNOWN}`, { handoff: true })
+      setBulkStatus(warning(`Delete “${name}”: ${OUTCOME_UNKNOWN}`), { handoff: true })
       router.refresh()
       return
     }
@@ -681,10 +719,12 @@ export function ListViewClient({
     const reason = deleted === 1 ? undefined : parseDeleteReason(result)
     setBulkStatus(
       deleted === 1
-        ? `“${name}” deleted`
-        : reason
-          ? `“${name}” not deleted: ${reason}`
-          : `“${name}” ${NOT_DELETED}`,
+        ? { text: `“${name}” deleted` }
+        : warning(
+            reason
+              ? `“${name}” not deleted: ${reason}`
+              : `“${name}” not deleted. ${incompleteReason(0, 1)}`,
+          ),
       { handoff: true },
     )
     if (deleted === 1 && selection.isSelected(id)) selection.toggle(id)
@@ -698,14 +738,15 @@ export function ListViewClient({
     try {
       const result = await serverAction({ listKey, action: 'rowAction', key, id })
       setBulkStatus(
-        parseActionResult(result, 'rowAction', label, {
-          fallback: `${label}: this action was not run`,
+        actionReport(result, 'rowAction', label, {
+          attempted: 1,
+          fallback: warning(`${label}: this action was not run`),
           errorPrefix: `${label}: `,
         }),
         { handoff: true },
       )
     } catch {
-      setBulkStatus(`${label}: ${OUTCOME_UNKNOWN}`, { handoff: true })
+      setBulkStatus(warning(`${label}: ${OUTCOME_UNKNOWN}`), { handoff: true })
     } finally {
       router.refresh()
     }
@@ -931,10 +972,16 @@ export function ListViewClient({
       {bulkStatus && (
         <div
           data-slot="selection-status"
+          data-tone={bulkStatus.tone}
           role="status"
-          className="flex items-start justify-between gap-3 rounded-lg border bg-muted/50 px-4 py-2 text-sm text-foreground"
+          className="flex items-start justify-between gap-3 rounded-lg border bg-muted/50 px-4 py-2 text-sm text-foreground data-[tone=warning]:border-warning data-[tone=warning]:bg-warning/15"
         >
-          <span>{bulkStatus}</span>
+          <span className="flex items-start gap-2">
+            {bulkStatus.tone === 'warning' && (
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            )}
+            {bulkStatus.text}
+          </span>
           <button
             type="button"
             data-slot="selection-status-dismiss"
@@ -974,7 +1021,7 @@ export function ListViewClient({
         data-slot="list-view-table"
         data-density={density}
         aria-busy={isFiltering || undefined}
-        className="rounded-lg border transition-opacity aria-busy:opacity-60 max-md:border-0 max-md:*:overflow-visible"
+        className="rounded-lg border transition-opacity aria-busy:opacity-60 md:overflow-hidden max-md:border-0 max-md:*:overflow-visible"
       >
         <Table role="table" className="max-md:block">
           <TableHeader
@@ -991,7 +1038,7 @@ export function ListViewClient({
                   data-slot="selection-header"
                   className={cn('w-10', compact && 'h-9', 'max-md:h-auto max-md:px-3 max-md:pb-2')}
                 >
-                  <Checkbox
+                  <SelectionCheckbox
                     aria-label="Select all rows on this page"
                     checked={getPageCheckboxState(selection.selectedIds, pageIds)}
                     onCheckedChange={handleTogglePage}
@@ -1056,6 +1103,7 @@ export function ListViewClient({
                 role="columnheader"
                 className={cn(
                   'text-right',
+                  WIDE_STICKY_ACTIONS_CELL,
                   compact && 'h-9',
                   'max-md:sr-only max-md:focus-within:not-sr-only',
                 )}
@@ -1154,7 +1202,7 @@ export function ListViewClient({
                           'max-md:left-3',
                         )}
                       >
-                        <Checkbox
+                        <SelectionCheckbox
                           aria-label={`Select ${rowName(item, index)}`}
                           checked={selection.isSelected(rowId)}
                           onCheckedChange={() => handleToggle(rowId)}
@@ -1170,7 +1218,7 @@ export function ListViewClient({
                           isCountAlignedColumn(columnField(column)) && 'text-right',
                           compact && 'py-1.5',
                           CARD_CELL,
-                          column === titleColumn && CARD_TITLE_CELL,
+                          column === titleColumn && cn(CARD_TITLE_CELL, 'md:min-w-56'),
                         )}
                       >
                         {column !== titleColumn ? (
@@ -1202,6 +1250,7 @@ export function ListViewClient({
                       role="cell"
                       className={cn(
                         'text-right',
+                        WIDE_STICKY_ACTIONS_CELL,
                         compact && 'py-1.5',
                         CARD_PINNED_CELL,
                         'max-md:right-3',
@@ -1219,9 +1268,9 @@ export function ListViewClient({
                             : undefined
                         }
                         onStillRunning={() =>
-                          setBulkStatus(
-                            `Another action on “${rowName(item, index)}” is still running`,
-                          )
+                          setBulkStatus({
+                            text: `Another action on “${rowName(item, index)}” is still running`,
+                          })
                         }
                         itemName={itemName}
                         className="max-md:-m-1.5 max-md:h-11 max-md:w-11"

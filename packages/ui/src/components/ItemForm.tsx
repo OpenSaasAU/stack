@@ -1,5 +1,5 @@
 import * as React from 'react'
-import Link from 'next/link.js'
+import { unstable_rethrow } from 'next/navigation.js'
 import { ItemNotFound } from './ItemNotFound.js'
 import { ItemFormClient } from './ItemFormClient.js'
 import { RelationshipTable } from './RelationshipTable.js'
@@ -21,11 +21,12 @@ import {
 import { resolveListUi } from '../lib/resolveListUi.js'
 import { itemOperationsOf, operationAvailable } from '../lib/operationAvailable.js'
 import { planAdminRead, type AdminReadPlan } from '../lib/adminReadPlan.js'
+import { vocabularyQuestionsOf } from '../lib/vocabularyQuestions.js'
 import { readSessionVocabulary } from '../lib/sessionFieldConfigs.js'
 import { UnavailableState } from './UnavailableState.js'
 import { buildRelationshipInclude, prepareItemForm } from '../lib/prepareItemForm.js'
 import { readRelationshipPage, relationshipPagination } from '../lib/relationshipPages.js'
-import { deriveItemViewLayout, type ItemViewLayout } from '../lib/deriveItemView.js'
+import { arrangementOf, deriveItemViewLayout, type ItemViewLayout } from '../lib/deriveItemView.js'
 import { withoutItemViewHiddenFields } from '../lib/itemViewFields.js'
 
 export interface ItemFormProps {
@@ -155,6 +156,27 @@ export function buildDetailsItemData(
     }
   }
   return detailsItemData
+}
+
+async function withoutUnqueryableSections(
+  context: AccessContext,
+  layout: ItemViewLayout,
+): Promise<ItemViewLayout> {
+  const queryable = await Promise.all(
+    layout.sections.map(({ relatedListKey }) => mayQuery(context, relatedListKey)),
+  )
+  const sections = layout.sections.filter((_, index) => queryable[index])
+  return { ...layout, sections, arrangement: arrangementOf(sections.length) }
+}
+
+async function mayQuery(context: AccessContext, listKey: string): Promise<boolean> {
+  try {
+    return (await vocabularyQuestionsOf(context, listKey)?.operation('query')) !== 'deny'
+  } catch (error) {
+    unstable_rethrow(error)
+    console.error(`Failed to read the session vocabulary for ${listKey}:`, error)
+    return true
+  }
 }
 
 async function ItemViewLayoutView({
@@ -339,7 +361,7 @@ export async function ItemForm({
   if (!listConfig) {
     return (
       <div className="p-4 md:p-8">
-        <div className="bg-destructive/10 border border-destructive text-destructive rounded-lg p-6">
+        <div className="bg-destructive/10 border border-destructive text-destructive-on-tint rounded-lg p-6">
           <h1 className="text-lg font-semibold mb-2">List not found</h1>
           <p>The list &quot;{listKey}&quot; does not exist in your configuration.</p>
         </div>
@@ -376,7 +398,7 @@ export async function ItemForm({
           itemId={itemId}
           basePath={basePath}
           serverAction={serverAction}
-          layout={layout}
+          layout={await withoutUnqueryableSections(context, layout)}
           searchParams={searchParams}
         />
       )

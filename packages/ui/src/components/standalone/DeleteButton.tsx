@@ -110,7 +110,7 @@ export function DeleteButton({
           role="alert"
           data-slot="delete-button-error"
           className={cn(
-            'mt-2 bg-destructive/10 border border-destructive text-destructive rounded-lg p-3',
+            'mt-2 bg-destructive/10 border border-destructive text-destructive-on-tint rounded-lg p-3',
             classNames?.error,
           )}
         >

@@ -2,11 +2,17 @@
 
 import * as React from 'react'
 
+export interface BulkReport {
+  text: string
+  /** `warning` when something the admin asked for did not happen. */
+  tone?: 'warning'
+}
+
 export interface BulkStatus {
   /** The report to show on this mount, or `null` when there is none. */
-  status: string | null
+  status: BulkReport | null
   /** Show the report and hand it to the next mount of this list (the refresh that follows the action). */
-  setStatus: (status: string, options?: { handoff?: boolean }) => void
+  setStatus: (status: BulkReport, options?: { handoff?: boolean }) => void
   /** Dismiss the report. */
   clearStatus: () => void
   /** Let the next change of the reset key pass without dismissing the report. */
@@ -20,7 +26,7 @@ function storageKeyFor(listKey: string): string {
   return `${KEY_PREFIX}${listKey}`
 }
 
-function takeHandoff(storageKey: string): string | null {
+function takeHandoff(storageKey: string): BulkReport | null {
   try {
     const raw = window.sessionStorage.getItem(storageKey)
     window.sessionStorage.removeItem(storageKey)
@@ -35,7 +41,8 @@ function takeHandoff(storageKey: string): string | null {
       typeof parsed.text === 'string' &&
       typeof parsed.at === 'number'
     ) {
-      return parsed.text
+      const warns = 'tone' in parsed && parsed.tone === 'warning'
+      return { text: parsed.text, ...(warns ? { tone: 'warning' } : {}) }
     }
     return null
   } catch {
@@ -43,12 +50,15 @@ function takeHandoff(storageKey: string): string | null {
   }
 }
 
-export function handOffStatus(listKey: string, text: string): void {
-  const storageKey = storageKeyFor(listKey)
+function storeHandoff(storageKey: string, report: BulkReport): void {
   pending.add(storageKey)
   try {
-    window.sessionStorage.setItem(storageKey, JSON.stringify({ text, at: Date.now() }))
+    window.sessionStorage.setItem(storageKey, JSON.stringify({ ...report, at: Date.now() }))
   } catch {}
+}
+
+export function handOffStatus(listKey: string, text: string): void {
+  storeHandoff(storageKeyFor(listKey), { text })
 }
 
 export function clearAllBulkStatuses(): void {
@@ -65,15 +75,15 @@ export function clearAllBulkStatuses(): void {
 
 export function useBulkStatus(listKey: string, resetKey?: string): BulkStatus {
   const storageKey = storageKeyFor(listKey)
-  const [status, setLocal] = React.useState<string | null>(null)
+  const [status, setLocal] = React.useState<BulkReport | null>(null)
 
-  const taken = React.useRef<{ key: string; text: string | null } | null>(null)
+  const taken = React.useRef<{ key: string; report: BulkReport | null } | null>(null)
   React.useEffect(() => {
     if (taken.current?.key !== storageKey) {
-      taken.current = { key: storageKey, text: takeHandoff(storageKey) }
+      taken.current = { key: storageKey, report: takeHandoff(storageKey) }
     }
 
-    setLocal(taken.current.text)
+    setLocal(taken.current.report)
   }, [storageKey])
 
   const skipNextReset = React.useRef(false)
@@ -107,13 +117,9 @@ export function useBulkStatus(listKey: string, resetKey?: string): BulkStatus {
   )
 
   const setStatus = React.useCallback(
-    (value: string, options?: { handoff?: boolean }) => {
-      setLocal(value)
-      if (options?.handoff !== true) return
-      pending.add(storageKey)
-      try {
-        window.sessionStorage.setItem(storageKey, JSON.stringify({ text: value, at: Date.now() }))
-      } catch {}
+    (report: BulkReport, options?: { handoff?: boolean }) => {
+      setLocal(report)
+      if (options?.handoff === true) storeHandoff(storageKey, report)
     },
     [storageKey],
   )

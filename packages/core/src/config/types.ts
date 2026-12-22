@@ -655,9 +655,11 @@ export type BaseFieldConfig<
       defaultColumn?: boolean
     }
     /**
-     * How this field appears on the admin item (edit) page. `'hidden'` leaves
-     * it off the page and out of what the page sends the browser; the create
-     * form and list tables are unchanged.
+     * How this field appears on the admin item (edit) page. `'read'` shows its
+     * value with no control, and leaves it off the create form, where there is
+     * no value to show yet: use it for a field a hook, a default or `ownedBy`
+     * fills in. `'hidden'` leaves it off the page and out of what the page sends
+     * the browser; the create form is unchanged. List tables show both.
      *
      * This is a PRESENTATION choice, not an access control: the field stays
      * readable through `context.db`, MCP and procedures for every session its
@@ -673,7 +675,7 @@ export type BaseFieldConfig<
      * ```
      */
     itemView?: {
-      fieldMode?: 'edit' | 'hidden'
+      fieldMode?: 'edit' | 'read' | 'hidden'
       [key: string]: unknown
     }
     /**
@@ -985,8 +987,12 @@ export type ContractColumnDescriptor = {
   map?: string
   /** Whether the column carries a unique constraint (`isIndexed: 'unique'`). */
   unique?: boolean
-  /** Whether the column carries a non-unique index (`isIndexed: true`). */
-  index?: boolean
+  /**
+   * Whether the column carries a non-unique index (`isIndexed: true`). `'gin'`
+   * asks for that access method, which a containment or JSON path query over a
+   * `jsonb` column needs.
+   */
+  index?: boolean | 'gin'
   /** The column's default, when it has one. */
   default?: ColumnDefaultDescriptor
   /**
@@ -1497,7 +1503,7 @@ export type RelationshipField<
     onUpdate?: ReferentialAction
   }
   ui?: {
-    displayMode?: 'select' | 'cards'
+    displayMode?: 'select'
     /**
      * Item-view (Relationship table) overrides for this to-many relationship
      * — columns, summed columns, and demotion to the compact picker (issue
@@ -2824,6 +2830,12 @@ export interface BulkActionContext {
 export interface BulkActionResult {
   /** Human-readable outcome shown to the admin (e.g. "Published 3 of 5"). */
   message?: string
+  /**
+   * How many of the selected rows the handler changed. When it is fewer than
+   * were selected, the status line is a warning and says what may have stopped
+   * the rest. Leave it out for an action that changes no rows.
+   */
+  changed?: number
 }
 
 /**
@@ -2948,6 +2960,8 @@ export interface RowActionContext<TTypeInfo extends TypeInfo = TypeInfo> {
 export interface RowActionResult {
   /** Human-readable outcome shown to the admin (e.g. "Published"). */
   message?: string
+  /** `0` when the handler changed nothing, which makes the status line a warning that says what may have stopped it. */
+  changed?: number
 }
 
 /**

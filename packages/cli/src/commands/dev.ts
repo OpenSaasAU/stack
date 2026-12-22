@@ -15,7 +15,12 @@ import {
   type DevDatabase,
   type DevDatabaseExtension,
 } from '@opensaas/stack-core/dev-database'
-import { generateCommand, GenerationFailedError, type GenerationResult } from './generate.js'
+import {
+  generateCommand,
+  GenerationFailedError,
+  type GenerationOutput,
+  type GenerationResult,
+} from './generate.js'
 import { loadOpenSaasConfig, loadProjectEnvFile, runPrismaCli } from '../generator/index.js'
 import { createAppRunner, type AppRunner } from '../dev/app-runner.js'
 import {
@@ -36,6 +41,7 @@ import {
   restoreMigrationRefs,
   restoreRefsAfterReconcile,
   snapshotMigrationRefs,
+  summarisePlan,
   STAGING_DIR,
   type ReconcilePlan,
 } from '../dev/staged-reconcile.js'
@@ -81,6 +87,10 @@ function parkedChange(plan: ReconcilePlan, generation: GenerationResult): Parked
   return { id, routes: `In another terminal:\n${routes.join('\n')}\n` }
 }
 
+const NOT_YET_APPLIED =
+  '`opensaas dev` held a change to your config back, and the config on disk is not applied yet. ' +
+  'If its terminal shows an error, fix the config and save it, or run `pnpm db:update` in another terminal.'
+
 const DEV_DATABASE_DIR = path.join('.opensaas', 'dev-db')
 
 const DEV_DATABASE_EXTENSIONS: Readonly<Record<string, DevDatabaseExtension>> = {
@@ -98,6 +108,8 @@ export interface DevCommandOptions {
   appCommand?: readonly string[]
   /** Consent, for the whole session, to schema changes applied to a database named by the environment. */
   yes?: boolean
+  /** Print every generation step and every statement applied on each save, not one line per save. */
+  verbose?: boolean
 }
 
 function declaredDevDatabaseExtensions(config: OpenSaasConfig): DevDatabaseExtension[] {
@@ -235,13 +247,24 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
 
   let reconciledModules: Map<string, string | null> = new Map()
 
-  const unpark = (): void => {
+  let appIsStopped = false
+
+  const withdrawParkedPlan = (): void => {
     parked = undefined
+    if (!appIsStopped) return
+    reconciledSource = undefined
+    writeHeldChange(cwd, NOT_YET_APPLIED)
+  }
+
+  const letAppRun = (): void => {
+    parked = undefined
+    appIsStopped = false
     clearHeldChange(cwd)
   }
 
   const park = (plan: ReconcilePlan, generation: GenerationResult, why: string): ParkedChange => {
     parked = parkedChange(plan, generation)
+    appIsStopped = true
     writeHeldChange(
       cwd,
       `\`opensaas dev\` is holding a change to your config back, and the app cannot run until you choose what to do with it. ${why}.\n\n${parked.routes}`,
@@ -343,12 +366,16 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
     return undefined
   }
 
-  const stage = async (say: (message: string) => void): Promise<GenerationResult | undefined> => {
-    unpark()
+  const stage = async (
+    say: (message: string) => void,
+    output: GenerationOutput = options.verbose === true ? 'steps' : 'warnings',
+  ): Promise<GenerationResult | undefined> => {
+    withdrawParkedPlan()
     fs.rmSync(stagingDir, { recursive: true, force: true })
     try {
       return await generateCommand({
         stagingDir,
+        output,
         checkConfig: (config) =>
           database === undefined ? undefined : assertExtensionsLoaded(config, loadedExtensions),
       })
@@ -362,7 +389,7 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
 
   const promote = (generation: GenerationResult): boolean => {
     promoteStagedGeneration(generation.paths, generation.livePaths, stagingDir)
-    unpark()
+    letAppRun()
     const completedFailedPromote = unpromotedPlanId !== undefined
     unpromotedPlanId = undefined
     return completedFailedPromote
@@ -409,7 +436,7 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
       return
     }
 
-    console.log(chalk.yellow('\nConfig changed: staging the new contract...\n'))
+    console.log(chalk.yellow('Config changed: applying it...'))
 
     const refs = snapshotMigrationRefs(cwd)
 
@@ -451,7 +478,8 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
     const completedFailedPromote = promote(generation)
     syncWatchedModules(generation.resolvedModules)
     reconciledModules = generatedModules
-    console.log(chalk.green('\nDatabase updated and the new contract promoted.\n'))
+    if (options.verbose === true) for (const line of describePlan(applied.plan)) say(line)
+    console.log(chalk.green(summarisePlan(applied.plan)))
     if (completedFailedPromote) restartApp(say)
   }
 
@@ -663,40 +691,43 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
       const say = (message: string): void => console.log(chalk.gray(message))
       const refs = snapshotMigrationRefs(cwd)
       const bootModules = snapshotModules(watchedModules)
-      const staged = await stage(say)
+      const staged = await stage(say, 'failures')
       if (interrupted) {
         process.exitCode = 1
         return
       }
-      if (staged !== undefined) {
-        const planned = await planDatabaseUpdate(cwd, staged.prismaConfig, { dryRun: true })
+      if (staged === undefined) {
         restoreMigrationRefs(cwd, refs)
-        if (planned.ok && planned.plan.destructive) {
-          const hasPromotedBundle =
-            fs.existsSync(staged.livePaths.contractJson) &&
-            fs.existsSync(path.join(staged.livePaths.opensaasDir, 'context.ts'))
-          if (!hasPromotedBundle) {
-            console.log(chalk.yellow(`\n${WHY_DATA_LOSS}:\n`))
-            for (const line of describePlan(planned.plan)) console.log(chalk.yellow(line))
-            fs.rmSync(stagingDir, { recursive: true, force: true })
-            console.error(
-              chalk.red(
-                '\nThere is no previously generated bundle to serve, so the app was not started. ' +
-                  'Revert the config change, or delete `.opensaas/dev-db` to start from an empty database.\n',
-              ),
-            )
-            process.exitCode = 1
-            return
-          }
-          parkedAtBoot = true
-          announceParked(planned.plan, park(planned.plan, staged, WHY_DATA_LOSS), WHY_DATA_LOSS)
-          watchedModules = staged.resolvedModules
-          reconciledModules = modulesGeneratedFrom(staged, bootModules)
+        process.exitCode = 1
+        return
+      }
+      const planned = await planDatabaseUpdate(cwd, staged.prismaConfig, { dryRun: true })
+      restoreMigrationRefs(cwd, refs)
+      if (planned.ok && planned.plan.destructive) {
+        const hasPromotedBundle =
+          fs.existsSync(staged.livePaths.contractJson) &&
+          fs.existsSync(path.join(staged.livePaths.opensaasDir, 'context.ts'))
+        if (!hasPromotedBundle) {
+          console.log(chalk.yellow(`\n${WHY_DATA_LOSS}:\n`))
+          for (const line of describePlan(planned.plan)) console.log(chalk.yellow(line))
           fs.rmSync(stagingDir, { recursive: true, force: true })
-          console.log(chalk.yellow('`--yes` does not consent to data loss.\n'))
-        } else {
-          fs.rmSync(stagingDir, { recursive: true, force: true })
+          console.error(
+            chalk.red(
+              '\nThere is no previously generated bundle to serve, so the app was not started. ' +
+                'Revert the config change, or delete `.opensaas/dev-db` to start from an empty database.\n',
+            ),
+          )
+          process.exitCode = 1
+          return
         }
+        parkedAtBoot = true
+        announceParked(planned.plan, park(planned.plan, staged, WHY_DATA_LOSS), WHY_DATA_LOSS)
+        watchedModules = staged.resolvedModules
+        reconciledModules = modulesGeneratedFrom(staged, bootModules)
+        fs.rmSync(stagingDir, { recursive: true, force: true })
+        console.log(chalk.yellow('`--yes` does not consent to data loss.\n'))
+      } else {
+        fs.rmSync(stagingDir, { recursive: true, force: true })
       }
     }
 

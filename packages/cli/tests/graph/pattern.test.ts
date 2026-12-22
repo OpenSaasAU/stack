@@ -28,6 +28,7 @@ function sampleGraph(): Graph {
         to: 'b.ts',
         package: null,
         subpath: null,
+        typeOnly: false,
       },
     ],
   }
@@ -118,6 +119,7 @@ function edge(overrides: Partial<GraphEdge>): GraphEdge {
     to: null,
     package: '@sentry/nextjs',
     subpath: null,
+    typeOnly: false,
     ...overrides,
   }
 }

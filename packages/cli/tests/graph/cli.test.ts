@@ -62,7 +62,7 @@ describe('opensaas graph index', { timeout: 30_000 }, () => {
     const second = opensaas(['index', '.', '--out', path.join(scratch, 'second.json')])
     expect(first.status).toBe(0)
     expect(second.status).toBe(0)
-    expect(first.stderr).toContain('12 files, 20 imports')
+    expect(first.stderr).toContain('12 files, 20 imports, 4 type-only')
     expect(sha256(path.join(scratch, 'second.json'))).toBe(sha256(path.join(scratch, 'first.json')))
   })
 

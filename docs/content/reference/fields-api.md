@@ -1106,7 +1106,7 @@ relationship(options: {
     onUpdate?: ReferentialAction
   }
   ui?: {
-    displayMode?: 'select' | 'cards'
+    displayMode?: 'select'
     [key: string]: unknown
   }
   access?: FieldAccess
@@ -1296,13 +1296,12 @@ constraints.foreignKey(cols.userId, model_User.refs.id, { index: false, onDelete
 
 UI component for selecting related items.
 
-**Type:** `'select' | 'cards'`
+**Type:** `'select'`
 **Default:** `'select'`
 
 **Values:**
 
 - `'select'` - Dropdown select for choosing related items
-- `'cards'` - Card-based UI for managing relationships
 
 #### Relationship Patterns
 
@@ -1963,7 +1962,7 @@ UI-specific configuration passed to field components.
 - `component?: React.Component` - Custom field component (per-field override)
 - `fieldType?: string` - Reference to globally registered field type
 - `valueForClientSerialization?: (args) => unknown` - Transform value before sending to browser
-- `itemView?: { fieldMode?: 'edit' | 'hidden' }` - `'hidden'` leaves the field off the admin item (edit) page, a singleton's page included, and out of what that page sends the browser. Don't hide the list's label field: the page title falls back to the default without it. The create form and list tables still show it. A presentation choice, not access control: the field stays readable through `context.db`, MCP and procedures
+- `itemView?: { fieldMode?: 'edit' | 'read' | 'hidden' }` - `'read'` shows the value on the admin item (edit) page with no control, and leaves the field off the create form: use it for a field that a hook, a default or [`ownedBy`](/docs/concepts/access-control#rows-that-belong-to-a-user) fills in. `'hidden'` leaves the field off the admin item (edit) page, a singleton's page included, and out of what that page sends the browser. Don't hide the list's label field: the page title falls back to the default without it. The create form and list tables still show a hidden field. Both are a presentation choice, not access control: the field stays readable through `context.db`, MCP and procedures
 - Additional field-type-specific options
 
 **Example:**

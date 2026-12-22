@@ -88,58 +88,7 @@ export default config({
 })
 ```
 
-### 2. Create Upload API Route
-
-```typescript
-// app/api/upload/route.ts
-import { NextRequest, NextResponse } from 'next/server.js'
-import config from '@/opensaas.config'
-import { uploadFile, uploadImage, parseFileFromFormData } from '@opensaas/stack-storage/runtime'
-
-export async function POST(request: NextRequest) {
-  try {
-    const formData = await request.formData()
-    const storageProvider = String(formData.get('storage') ?? '')
-    const fieldType = formData.get('fieldType') === 'image' ? 'image' : 'file'
-
-    // Parse file from FormData
-    const fileData = await parseFileFromFormData(formData, 'file')
-    if (!fileData) {
-      return NextResponse.json({ error: 'No file provided' }, { status: 400 })
-    }
-
-    // Upload based on field type
-    if (fieldType === 'image') {
-      // Get transformations from config if needed
-      const metadata = await uploadImage(config, storageProvider, fileData, {
-        validation: {
-          maxFileSize: 5 * 1024 * 1024,
-          acceptedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
-        },
-        transformations: {
-          thumbnail: { width: 100, height: 100, fit: 'cover' },
-        },
-      })
-      return NextResponse.json(metadata)
-    } else {
-      const metadata = await uploadFile(config, storageProvider, fileData, {
-        validation: {
-          maxFileSize: 10 * 1024 * 1024,
-        },
-      })
-      return NextResponse.json(metadata)
-    }
-  } catch (error) {
-    console.error('Upload error:', error)
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Upload failed' },
-      { status: 500 },
-    )
-  }
-}
-```
-
-### 3. Use in Admin UI
+### 2. Use in Admin UI
 
 The file and image fields work automatically in the admin UI. In a custom form
 there is no upload handler to pass: `ImageField` and `FileField` hold the browser
@@ -207,9 +156,7 @@ export async function saveAvatar(userId: string, avatar: File | ImageMetadata | 
 `update()` returns `null` for a row that is gone and for one this session may not
 write, so the falsy branch covers both.
 
-The `/api/upload` route above is for flows that need the file stored before the
-row is written — a standalone uploader, or a draft that outlives the form. A
-plain create-or-edit form does not need it.
+No upload route is needed. To store a file that no field holds, see [Uploads outside a field](https://stack.opensaas.au/docs/reference/storage#uploads-outside-a-field).
 
 ## Storage Providers
 
@@ -444,7 +391,7 @@ export class CustomStorageProvider implements StorageProvider {
     // Your upload logic
     return {
       filename: 'generated-filename.jpg',
-      url: 'https://your-cdn.com/file.jpg',
+      url: `https://your-cdn.com/${encodeURIComponent(filename)}`,
       size: file.length,
       contentType: options?.contentType || 'application/octet-stream',
     }
@@ -459,7 +406,7 @@ export class CustomStorageProvider implements StorageProvider {
   }
 
   getUrl(filename: string): string {
-    return `https://your-cdn.com/${filename}`
+    return `https://your-cdn.com/${encodeURIComponent(filename)}`
   }
 
   async getSignedUrl(filename: string, expiresIn?: number): Promise<string> {

@@ -253,8 +253,10 @@ export function deriveItemViewLayout(config: OpenSaasConfig, listKey: string): I
 
   sections = applyOrder(sections, listConfig.ui?.itemView?.order)
 
-  const arrangement: ItemViewArrangement =
-    sections.length === 0 ? 'single' : sections.length === 1 ? 'split' : 'stacked'
+  return { detailsFields, sections, arrangement: arrangementOf(sections.length) }
+}
 
-  return { detailsFields, sections, arrangement }
+export function arrangementOf(sectionCount: number): ItemViewArrangement {
+  if (sectionCount === 0) return 'single'
+  return sectionCount === 1 ? 'split' : 'stacked'
 }

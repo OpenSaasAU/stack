@@ -52,9 +52,9 @@ Many-to-many needs a list of its own: `PostTag` holds one row per post and tag, 
          publishedAt: timestamp(),
          viewCount: integer({ defaultValue: 0 }),
 +        tags: relationship({ ref: 'PostTag.post', many: true }),
-         author: relationship({ ref: 'User.posts' }),
+         author: relationship({ ref: 'User.posts', ui: { itemView: { fieldMode: 'read' } } }),
        },
-@@ -238,4 +266,42 @@
+@@ -241,4 +269,42 @@
      }),
 
 +    Tag: list<Lists.Tag.TypeInfo>({

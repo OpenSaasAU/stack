@@ -322,6 +322,8 @@ describe('staged reconcile under opensaas dev', () => {
     expect(booted.columns).toContain('title')
     expect(booted.columns).not.toContain('note')
 
+    expect(loop.output().split('OpenSaas Generator'), 'the generator runs once').toHaveLength(2)
+
     const beforeAdditiveEdit = loop.output().length
     writeConfig(projectDir, '\n        note: text(),')
 
@@ -333,9 +335,10 @@ describe('staged reconcile under opensaas dev', () => {
     )
     expect(promoted.pid, 'an additive promote must not restart the app').toBe(booted.pid)
 
-    await waitForOutput(loop, 'Database updated and the new contract promoted.', {
-      from: beforeAdditiveEdit,
-    })
+    const applied = 'Schema applied: Add column "note" to "Note".'
+    await waitForOutput(loop, applied, { from: beforeAdditiveEdit })
+    const printed = loop.output().slice(beforeAdditiveEdit).trim().split('\n')
+    expect(printed.length, printed.join('\n')).toBeLessThanOrEqual(3)
 
     const rootPrismaConfig = path.join(projectDir, 'prisma.config.ts')
     fs.appendFileSync(rootPrismaConfig, '\n// held back until promotion\n', 'utf-8')

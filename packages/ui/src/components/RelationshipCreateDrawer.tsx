@@ -16,6 +16,7 @@ import { FieldRenderer } from './fields/FieldRenderer.js'
 import { useItemForm, type ItemFormSubmitResult } from '../lib/useItemForm.js'
 import type { SerializableFieldConfig } from '../lib/serializeFieldConfig.js'
 import { FieldValidityContext } from '../lib/fieldValidity.js'
+import { RefusalMessage, useSignedOutRefusal } from './SignInAgain.js'
 import type { ServerActionInput } from '../server/types.js'
 
 export interface RelationshipCreateDrawerProps {
@@ -104,13 +105,14 @@ function RelationshipCreateForm({
   backReferenceField,
   parentId,
   basePath,
-  serverAction,
+  serverAction: hostAction,
   onCreated,
   onCancel,
 }: Omit<RelationshipCreateDrawerProps, 'title'> & {
   onCreated: (row: Record<string, unknown>) => void
   onCancel: () => void
 }) {
+  const serverAction = useSignedOutRefusal(hostAction)
   const {
     formData,
     errors,
@@ -157,9 +159,9 @@ function RelationshipCreateForm({
           role="alert"
           tabIndex={-1}
           data-slot="relationship-create-error"
-          className="rounded-lg border border-destructive bg-destructive/10 p-4 text-sm font-medium text-destructive outline-none"
+          className="rounded-lg border border-destructive bg-destructive/10 p-4 text-sm font-medium text-destructive-on-tint outline-none"
         >
-          {generalError}
+          <RefusalMessage message={generalError} />
         </div>
       )}
 

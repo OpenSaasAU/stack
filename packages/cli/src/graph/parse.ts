@@ -9,6 +9,7 @@ export interface FoundImport {
   specifier: string
   kind: ImportKind
   names: string[]
+  typeOnly: boolean
 }
 
 export interface ParsedModule {
@@ -24,45 +25,47 @@ function scriptKindOf(file: string): ts.ScriptKind {
   return ts.ScriptKind.TS
 }
 
-function isErasedImport(node: ts.ImportDeclaration): boolean {
+type NamedImport = Pick<FoundImport, 'names' | 'typeOnly'>
+
+function splitByErasure(
+  specifiers: readonly (ts.ImportSpecifier | ts.ExportSpecifier)[],
+  runtimeNames: string[] = [],
+): NamedImport[] {
+  const exportedName = (e: ts.ImportSpecifier | ts.ExportSpecifier) =>
+    (e.propertyName ?? e.name).text
+  const typeNames = specifiers.filter((e) => e.isTypeOnly).map(exportedName)
+  const valueNames = specifiers.filter((e) => !e.isTypeOnly).map(exportedName)
+  const runtime = { names: [...runtimeNames, ...valueNames], typeOnly: false }
+  if (typeNames.length === 0) return [runtime]
+  const erased = { names: typeNames, typeOnly: true }
+  return runtime.names.length === 0 ? [erased] : [runtime, erased]
+}
+
+function importedNames(node: ts.ImportDeclaration): NamedImport[] {
   const clause = node.importClause
-  if (!clause) return false
-  if (clause.isTypeOnly) return true
-  if (clause.name) return false
+  if (!clause) return [{ names: [], typeOnly: false }]
+  const defaultNames = clause.name ? ['default'] : []
   const bindings = clause.namedBindings
-  if (!bindings || !ts.isNamedImports(bindings)) return false
-  return bindings.elements.length > 0 && bindings.elements.every((e) => e.isTypeOnly)
-}
-
-function isErasedExport(node: ts.ExportDeclaration): boolean {
-  if (node.isTypeOnly) return true
-  const clause = node.exportClause
-  return Boolean(
-    clause &&
-    ts.isNamedExports(clause) &&
-    clause.elements.length > 0 &&
-    clause.elements.every((e) => e.isTypeOnly),
-  )
-}
-
-function importedNames(node: ts.ImportDeclaration): string[] {
-  const names: string[] = []
-  const clause = node.importClause
-  if (clause?.name) names.push('default')
-  const bindings = clause?.namedBindings
-  if (bindings && ts.isNamespaceImport(bindings)) names.push(...namespaceImportNames(bindings.name))
-  if (bindings && ts.isNamedImports(bindings)) {
-    for (const e of bindings.elements) {
-      if (!e.isTypeOnly) names.push((e.propertyName ?? e.name).text)
-    }
+  if (clause.isTypeOnly) {
+    const names = !bindings
+      ? defaultNames
+      : ts.isNamespaceImport(bindings)
+        ? ['*']
+        : bindings.elements.map((e) => (e.propertyName ?? e.name).text)
+    return [{ names, typeOnly: true }]
   }
-  return names
+  if (bindings && ts.isNamespaceImport(bindings)) {
+    return [{ names: [...defaultNames, ...namespaceImportNames(bindings.name)], typeOnly: false }]
+  }
+  return splitByErasure(bindings?.elements ?? [], defaultNames)
 }
 
-function reExportedNames(node: ts.ExportDeclaration): string[] {
+function reExportedNames(node: ts.ExportDeclaration): NamedImport[] {
   const clause = node.exportClause
-  if (!clause || ts.isNamespaceExport(clause)) return ['*']
-  return clause.elements.filter((e) => !e.isTypeOnly).map((e) => (e.propertyName ?? e.name).text)
+  if (!clause || ts.isNamespaceExport(clause)) return [{ names: ['*'], typeOnly: node.isTypeOnly }]
+  if (!node.isTypeOnly) return splitByErasure(clause.elements)
+  const names = clause.elements.map((e) => (e.propertyName ?? e.name).text)
+  return [{ names, typeOnly: true }]
 }
 
 function hasModifier(node: ts.Node, kind: ts.SyntaxKind): boolean {
@@ -210,28 +213,19 @@ function collectImports(source: ts.SourceFile): FoundImport[] {
   const found: FoundImport[] = []
   const visit = (node: ts.Node): void => {
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
-      if (!isErasedImport(node)) {
-        found.push({
-          specifier: node.moduleSpecifier.text,
-          kind: 'static',
-          names: importedNames(node),
-        })
+      for (const named of importedNames(node)) {
+        found.push({ specifier: node.moduleSpecifier.text, kind: 'static', ...named })
       }
     } else if (
       ts.isExportDeclaration(node) &&
       node.moduleSpecifier &&
       ts.isStringLiteral(node.moduleSpecifier)
     ) {
-      if (!isErasedExport(node)) {
-        found.push({
-          specifier: node.moduleSpecifier.text,
-          kind: 're-export',
-          names: reExportedNames(node),
-        })
+      for (const named of reExportedNames(node)) {
+        found.push({ specifier: node.moduleSpecifier.text, kind: 're-export', ...named })
       }
     } else if (
       ts.isImportEqualsDeclaration(node) &&
-      !node.isTypeOnly &&
       ts.isExternalModuleReference(node.moduleReference) &&
       ts.isStringLiteralLike(node.moduleReference.expression)
     ) {
@@ -239,6 +233,7 @@ function collectImports(source: ts.SourceFile): FoundImport[] {
         specifier: node.moduleReference.expression.text,
         kind: 'import-equals',
         names: ['*'],
+        typeOnly: node.isTypeOnly,
       })
     } else if (ts.isCallExpression(node)) {
       const argument = node.arguments[0]
@@ -249,6 +244,7 @@ function collectImports(source: ts.SourceFile): FoundImport[] {
           specifier: argument.text,
           kind: isImport ? 'dynamic' : 'require',
           names: isImport ? dynamicImportNames(node) : ['*'],
+          typeOnly: false,
         })
       }
     }
