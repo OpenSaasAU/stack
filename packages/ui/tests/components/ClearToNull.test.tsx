@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as React from 'react'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { json, select, text } from '@opensaas/stack-core/fields'
+import { bigInt, decimal, integer, json, select, text } from '@opensaas/stack-core/fields'
 import type { FieldConfig } from '@opensaas/stack-core'
 import { ItemFormClient } from '../../src/components/ItemFormClient.js'
 import { RelationshipCreateDrawer } from '../../src/components/RelationshipCreateDrawer.js'
@@ -166,6 +166,76 @@ describe('emptying text', () => {
 
     expect(serverAction).not.toHaveBeenCalled()
     expect(mockPush).toHaveBeenCalledWith('/admin/post')
+  })
+})
+
+describe('an empty optional number', () => {
+  const numbers: Record<string, FieldConfig> = {
+    title: text(),
+    order: integer(),
+    price: decimal(),
+    views: bigInt(),
+  }
+
+  const renderNumbers = (initialData: Record<string, unknown>) =>
+    render(
+      <ItemFormClient
+        listKey="Post"
+        urlKey="post"
+        mode="edit"
+        fields={projectFieldConfigs(numbers)}
+        initialData={initialData}
+        itemId="p1"
+        basePath="/admin"
+        serverAction={serverAction}
+      />,
+    )
+
+  it('does not block an unrelated save when it was never set', async () => {
+    const user = userEvent.setup()
+    renderNumbers({ title: 'Hello', order: null, price: null, views: null })
+
+    await user.type(screen.getByLabelText('Title'), '!')
+    await user.click(save())
+
+    expect(screen.queryByText(/is required/)).not.toBeInTheDocument()
+    expectWrote({ title: 'Hello!' })
+  })
+
+  it.each([
+    ['Order', 'order'],
+    ['Price', 'price'],
+    ['Views', 'views'],
+  ])('stores null when %s is cleared', async (label, key) => {
+    const user = userEvent.setup()
+    renderNumbers({ title: 'Hello', order: 3, price: '1.5', views: '7' })
+
+    await user.clear(screen.getByLabelText(label))
+    await user.click(save())
+
+    expectWrote({ [key]: null })
+  })
+
+  it('is still refused on a NOT NULL column', async () => {
+    const user = userEvent.setup()
+    render(
+      <ItemFormClient
+        listKey="Post"
+        urlKey="post"
+        mode="edit"
+        fields={projectFieldConfigs({ order: integer({ db: { isNullable: false } }) })}
+        initialData={{ order: 3 }}
+        itemId="p1"
+        basePath="/admin"
+        serverAction={serverAction}
+      />,
+    )
+
+    await user.clear(screen.getByLabelText('Order'))
+    await user.click(save())
+
+    expect(screen.getByText('Order is required')).toBeInTheDocument()
+    expect(serverAction).not.toHaveBeenCalled()
   })
 })
 

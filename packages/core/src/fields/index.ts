@@ -457,9 +457,12 @@ export function integer<
 >(
   options?: Omit<IntegerField<TTypeInfo, TKey>, 'type' | 'nullable'>,
 ): IntegerField<TTypeInfo, TKey> {
+  const nullable = options?.db?.isNullable ?? !options?.validation?.isRequired
+
   return {
     type: 'integer',
     ...options,
+    nullable,
     getZodSchema: (fieldName: string, operation: 'create' | 'update') => {
       const whole = z
         .number({ message: `${formatFieldName(fieldName)} must be a number` })
@@ -492,9 +495,7 @@ export function integer<
       const isRequired = options?.validation?.isRequired
       if (isRequired && operation === 'update') return withMax.optional()
       if (isRequired) return withMax
-      return (options?.db?.isNullable ?? !isRequired)
-        ? withMax.optional().nullable()
-        : withMax.optional()
+      return nullable ? withMax.optional().nullable() : withMax.optional()
     },
     getContractField: (fieldName: string, listKey: string) => {
       checkedDefault(
@@ -510,7 +511,7 @@ export function integer<
       )
       return scalarColumn(fieldName, {
         type: pgType('int'),
-        nullable: options?.db?.isNullable ?? !options?.validation?.isRequired,
+        nullable,
         nativeType: options?.db?.nativeType,
         map: options?.db?.map,
         isIndexed: options?.isIndexed,
@@ -527,10 +528,7 @@ export function integer<
         if (parsed < bounds.min || parsed > bounds.max) return null
         return { [fieldName]: { [prismaComparisonKey(operator)]: parsed } }
       },
-      empty: emptyWhenNullable(
-        fieldName,
-        options?.db?.isNullable ?? !options?.validation?.isRequired,
-      ),
+      empty: emptyWhenNullable(fieldName, nullable),
       suggestions: { valueSource: { kind: 'none' }, valueFormat: WHOLE_NUMBER },
     }),
   }
@@ -591,12 +589,14 @@ export function decimal<
 ): DecimalField<TTypeInfo, TKey> {
   const precision = options?.precision ?? 18
   const scale = options?.scale ?? 4
+  const nullable = options?.db?.isNullable ?? !options?.validation?.isRequired
 
   return {
     type: 'decimal',
     precision,
     scale,
     ...options,
+    nullable,
     getZodSchema: (fieldName: string, operation: 'create' | 'update') => {
       const baseSchema = z.union(
         [
@@ -645,9 +645,7 @@ export function decimal<
       const isRequired = options?.validation?.isRequired
       if (isRequired && operation === 'update') return schema.optional()
       if (isRequired) return schema
-      return (options?.db?.isNullable ?? !isRequired)
-        ? schema.optional().nullable()
-        : schema.optional()
+      return nullable ? schema.optional().nullable() : schema.optional()
     },
     getContractField: (fieldName: string, listKey: string) => {
       const size = checkedDecimalSize(
@@ -665,7 +663,7 @@ export function decimal<
       )
       return scalarColumn(fieldName, {
         type: pgType('decimal', [size.precision, size.scale]),
-        nullable: options?.db?.isNullable ?? !options?.validation?.isRequired,
+        nullable,
         nativeType: options?.db?.nativeType,
         map: options?.db?.map,
         isIndexed: options?.isIndexed,
@@ -685,10 +683,7 @@ export function decimal<
         if (!DECIMAL_VALUE_MATCH.test(trimmed)) return null
         return { [fieldName]: { [prismaComparisonKey(operator)]: trimmed } }
       },
-      empty: emptyWhenNullable(
-        fieldName,
-        options?.db?.isNullable ?? !options?.validation?.isRequired,
-      ),
+      empty: emptyWhenNullable(fieldName, nullable),
       suggestions: { valueSource: { kind: 'none' }, valueFormat: DECIMAL_VALUE },
     }),
   }
@@ -713,9 +708,12 @@ export function bigInt<
   TKey extends import('../config/types.js').FieldKeys<TTypeInfo['fields']> =
     import('../config/types.js').FieldKeys<TTypeInfo['fields']>,
 >(options?: Omit<BigIntField<TTypeInfo, TKey>, 'type' | 'nullable'>): BigIntField<TTypeInfo, TKey> {
+  const nullable = options?.db?.isNullable ?? !options?.validation?.isRequired
+
   return {
     type: 'bigInt',
     ...options,
+    nullable,
     getZodSchema: (fieldName: string, operation: 'create' | 'update') => {
       const validation = options?.validation
       const isRequired = validation?.isRequired
@@ -769,9 +767,7 @@ export function bigInt<
 
       if (isRequired && operation === 'update') return schema.optional()
       if (isRequired) return schema
-      return (options?.db?.isNullable ?? !isRequired)
-        ? schema.optional().nullable()
-        : schema.optional()
+      return nullable ? schema.optional().nullable() : schema.optional()
     },
     getContractField: (fieldName: string, listKey: string) => {
       const defaultValue = options?.defaultValue
@@ -784,7 +780,7 @@ export function bigInt<
       )
       return scalarColumn(fieldName, {
         type: pgType('bigint'),
-        nullable: options?.db?.isNullable ?? !options?.validation?.isRequired,
+        nullable,
         nativeType: options?.db?.nativeType,
         map: options?.db?.map,
         isIndexed: options?.isIndexed,
@@ -806,10 +802,7 @@ export function bigInt<
         if (parsed < INT64_MIN || parsed > INT64_MAX) return null
         return { [fieldName]: { [prismaComparisonKey(operator)]: parsed } }
       },
-      empty: emptyWhenNullable(
-        fieldName,
-        options?.db?.isNullable ?? !options?.validation?.isRequired,
-      ),
+      empty: emptyWhenNullable(fieldName, nullable),
       suggestions: { valueSource: { kind: 'none' }, valueFormat: WHOLE_NUMBER },
     }),
   }
