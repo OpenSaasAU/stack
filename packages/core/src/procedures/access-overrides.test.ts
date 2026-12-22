@@ -267,6 +267,17 @@ describe('a procedure that overrides list access', () => {
       )
       expect(seen).toEqual([0])
     })
+
+    test('a procedure it calls, which keeps to its own overrides', async () => {
+      await runAs(raisesInvoices, async (context) => {
+        const nested = await runAs(undefined, async ({ db }) => ({
+          created: await db.Invoice.create({ data: ownInvoice() }),
+          rows: await db.Invoice.all(),
+        }))
+        expect(nested).toEqual({ created: null, rows: [] })
+        expect(await context.db.Invoice.create({ data: ownInvoice() })).not.toBeNull()
+      })
+    })
   })
 
   describe('and field access', () => {
@@ -290,6 +301,21 @@ describe('a procedure that overrides list access', () => {
       const { db } = database.context().sudo()
       const [stored] = await db.Invoice.where({ id: { equals: String(row?.id) } }).all()
       expect(stored).toMatchObject({ note: 'internal' })
+    })
+
+    test('shows a hidden field on a read and on a write when its read rule is replaced', async () => {
+      await runAs(
+        {
+          Invoice: {
+            ...raisesInvoices.Invoice,
+            fields: { note: { create: () => true, read: () => true } },
+          },
+        },
+        async ({ db }) => {
+          expect(await db.Invoice.create({ data: withNote() })).toMatchObject({ note: 'internal' })
+          expect(await db.Invoice.first()).toMatchObject({ note: 'internal' })
+        },
+      )
     })
 
     test('refuses to replace a write rule on a hook-only field', async () => {
