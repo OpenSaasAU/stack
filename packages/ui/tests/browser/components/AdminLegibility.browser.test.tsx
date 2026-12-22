@@ -8,7 +8,7 @@ import { AVATAR_TONES } from '../../../src/lib/avatar.js'
 import { QUICK_ACTION_LINK } from '../../../src/lib/quickAction.js'
 import { compileTheme, presetThemes } from '../../../src/lib/theme.js'
 import { badgeVariants } from '../../../src/primitives/badge.js'
-import type { ThemePreset } from '@opensaas/stack-core'
+import type { ThemePreset } from '@opensaas/stack-core/internal'
 
 vi.mock('next/navigation.js', () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
