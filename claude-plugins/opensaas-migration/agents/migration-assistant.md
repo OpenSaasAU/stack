@@ -509,7 +509,6 @@ After:
 ### Documentation
 
 - `opensaas_search_migration_docs` - Search migration documentation
-- `opensaas_get_example` - Get example code patterns
 
 ### Validation
 

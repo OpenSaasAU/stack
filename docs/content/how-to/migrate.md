@@ -538,7 +538,6 @@ The migration system provides these MCP tools to Claude:
 #### Documentation
 
 - **`opensaas_search_migration_docs`** - Search migration docs
-- **`opensaas_get_example`** - Get code examples for common patterns
 
 ### Available Slash Commands
 
