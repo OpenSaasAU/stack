@@ -12,5 +12,3 @@ A pattern's `graph.edges` and `graph.edgesFrom(file)` still hold runtime imports
 const importers = graph.allEdges.filter((edge) => edge.names.includes('getContext'))
 const atRuntime = importers.filter((edge) => !edge.typeOnly)
 ```
-
-`graph publish` leaves type-only edges out for now.

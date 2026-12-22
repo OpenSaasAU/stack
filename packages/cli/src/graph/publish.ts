@@ -23,7 +23,10 @@ export interface GraphPublishRule {
   appliesTo: string[]
 }
 
-/** The JSON body `opensaas graph publish` posts to the results store. `rules` is present only with `--rules`. */
+/**
+ * The JSON body `opensaas graph publish` posts to the results store. `graph.edges` includes
+ * type-only imports, marked `typeOnly`. `rules` is present only with `--rules`.
+ */
 export interface GraphPublishPayload {
   repository: string
   commit: string
@@ -36,8 +39,8 @@ const UNPUBLISHED_RESOLUTIONS: ReadonlySet<string> = new Set(['package', 'builti
 
 /**
  * Build the publish payload from pattern reports and the graph, leaving out each
- * module's local path, every type-only edge, every builtin edge, and every package
- * edge that reaches no pattern's guard.
+ * module's local path, every builtin edge, and every package edge that is type-only
+ * or reaches no pattern's guard. Other type-only edges are kept, marked `typeOnly`.
  */
 export function buildPublishPayload(
   repository: string,
@@ -48,9 +51,10 @@ export function buildPublishPayload(
 ): GraphPublishPayload {
   const guards = reports.flatMap((report) => report.guards)
   const published = (edge: Graph['edges'][number]) =>
-    !edge.typeOnly &&
-    (!UNPUBLISHED_RESOLUTIONS.has(edge.resolution) ||
-      (edge.resolution === 'package' && guards.some((guard) => edgeHitsGuard(edge, guard))))
+    !UNPUBLISHED_RESOLUTIONS.has(edge.resolution) ||
+    (edge.resolution === 'package' &&
+      !edge.typeOnly &&
+      guards.some((guard) => edgeHitsGuard(edge, guard)))
   const payload: GraphPublishPayload = {
     repository,
     commit,

@@ -32,7 +32,7 @@ The `opensaas` command: generation, the dev loop, migrations from other stacks, 
 - **`.opensaas/` is erasable TypeScript**: relative imports end in `.ts`, no path aliases, no enums. Plain Node must load it.
 - **`contract.d.js` is spelled that way on purpose.** `./contract.d.ts` would resolve to the module beside it.
 - `opensaas graph` loads before the rest of the CLI, so it runs with no config and no database.
-- **A graph edge with `typeOnly: true` is an erased import.** A pattern's `edges` and `edgesFrom()` are runtime only; `allEdges` and `allEdgesFrom()` add type-only ones. Rule scope, hub counts and the published graph leave them out.
+- **A graph edge with `typeOnly: true` is an erased import.** A pattern's `edges` and `edgesFrom()` are runtime only; `allEdges` and `allEdgesFrom()` add type-only ones. `graph publish` sends them, but rule scope and hub counts leave them out.
 
 ### The dev loop
 
