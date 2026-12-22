@@ -220,7 +220,7 @@ export async function graphPublishCommand(
   }
   for (const left of built?.leftOut ?? []) {
     process.stdout.write(
-      `Left out ${left.adr} (${left.rule}): applies to ${left.covered} of ${left.indexed} indexed files, over the repo-wide threshold of ${threshold}\n`,
+      `No files listed for ${left.adr} (${left.rule}): applies to ${left.covered} of ${left.indexed} indexed files, over the repo-wide threshold of ${threshold}\n`,
     )
   }
   if (options.rules !== undefined && rules?.length === 0) {
@@ -432,7 +432,7 @@ export function createGraphCommand(): Command {
     )
     .option(
       '--repo-wide-threshold <fraction>',
-      'With --rules, leave out a rule that applies to more than this share of the indexed files',
+      'With --rules, send a rule that applies to more than this share of the indexed files with no files',
       String(DEFAULT_REPO_WIDE_THRESHOLD),
     )
     .option(

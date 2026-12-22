@@ -1055,6 +1055,11 @@ describe('opensaas graph publish', () => {
       return sent.rules.map((rule) => rule.adr)
     }
 
+    function sentWithoutFiles(): string[] {
+      const sent: { rules: GraphPublishRule[] } = JSON.parse(received[0].body)
+      return sent.rules.filter((rule) => rule.appliesTo.length === 0).map((rule) => rule.adr)
+    }
+
     function lastLines(stdout: string, count: number): string[] {
       return stdout.trimEnd().split('\n').slice(-count)
     }
@@ -1063,24 +1068,36 @@ describe('opensaas graph publish', () => {
       fs.writeFileSync(wideGraphFile, JSON.stringify(wideGraph))
     })
 
-    test('a rule covering 6 of 10 files is left out at the default and named on stdout before Published', async () => {
+    test('a rule covering 6 of 10 files is sent with no files at the default and named on stdout before Published', async () => {
       const result = await publishWide([FIVE, SIX, ONE, NONE])
       expect(result.status).toBe(0)
       expect(withoutSkipped(result.stderr)).toBe('')
       expect(lastLines(result.stdout, 2)).toStrictEqual([
-        'Left out ADR-0060 (Rule ADR-0060): applies to 6 of 10 indexed files, over the repo-wide threshold of 0.5',
-        `Published 2 patterns and 3 rules for acme/widgets@${COMMIT}`,
+        'No files listed for ADR-0060 (Rule ADR-0060): applies to 6 of 10 indexed files, over the repo-wide threshold of 0.5',
+        `Published 2 patterns and 4 rules for acme/widgets@${COMMIT}`,
       ])
-      expect(result.stdout.match(/^Left out /gm)).toHaveLength(1)
+      expect(result.stdout.match(/^No files listed for /gm)).toHaveLength(1)
       expect(received).toHaveLength(1)
-      expect(sentAdrs()).toStrictEqual(['ADR-0061', 'ADR-0063', 'ADR-0064'])
-      expect(received[0].body).not.toContain('ADR-0060')
+      const sent: { rules: GraphPublishRule[] } = JSON.parse(received[0].body)
+      expect(sent.rules.map((rule) => rule.adr)).toStrictEqual([
+        'ADR-0061',
+        'ADR-0060',
+        'ADR-0063',
+        'ADR-0064',
+      ])
+      expect(sent.rules[1]).toStrictEqual({
+        adr: 'ADR-0060',
+        rule: 'Rule ADR-0060',
+        class: 'lint-test',
+        checkedBy: 'file:src/a.ts',
+        appliesTo: [],
+      })
     })
 
     test('a rule covering exactly 5 of 10 files is sent', async () => {
       const result = await publishWide([FIVE])
       expect(result.status).toBe(0)
-      expect(result.stdout).not.toContain('Left out')
+      expect(result.stdout).not.toContain('No files listed for')
       const sent: { rules: GraphPublishRule[] } = JSON.parse(received[0].body)
       expect(sent.rules).toStrictEqual([
         {
@@ -1093,36 +1110,39 @@ describe('opensaas graph publish', () => {
       ])
     })
 
-    test('left-out rules are listed in rules-file order', async () => {
+    test('rules sent with no files are listed in rules-file order', async () => {
       const result = await publishWide([EIGHT, FIVE, SIX])
       expect(result.status).toBe(0)
       expect(lastLines(result.stdout, 3)).toStrictEqual([
-        'Left out ADR-0062 (Rule ADR-0062): applies to 8 of 10 indexed files, over the repo-wide threshold of 0.5',
-        'Left out ADR-0060 (Rule ADR-0060): applies to 6 of 10 indexed files, over the repo-wide threshold of 0.5',
-        `Published 2 patterns and 1 rule for acme/widgets@${COMMIT}`,
+        'No files listed for ADR-0062 (Rule ADR-0062): applies to 8 of 10 indexed files, over the repo-wide threshold of 0.5',
+        'No files listed for ADR-0060 (Rule ADR-0060): applies to 6 of 10 indexed files, over the repo-wide threshold of 0.5',
+        `Published 2 patterns and 3 rules for acme/widgets@${COMMIT}`,
       ])
-      expect(sentAdrs()).toStrictEqual(['ADR-0061'])
+      expect(sentAdrs()).toStrictEqual(['ADR-0062', 'ADR-0061', 'ADR-0060'])
+      expect(sentWithoutFiles()).toStrictEqual(['ADR-0062', 'ADR-0060'])
     })
 
-    test('--repo-wide-threshold 0.9 sends the 6-file rule and leaves out nothing under it', async () => {
+    test('--repo-wide-threshold 0.9 sends both rules with their files', async () => {
       const result = await publishWide([SIX, EIGHT], ['--repo-wide-threshold', '0.9'])
       expect(result.status).toBe(0)
-      expect(result.stdout).not.toContain('Left out')
+      expect(result.stdout).not.toContain('No files listed for')
       expect(sentAdrs()).toStrictEqual(['ADR-0060', 'ADR-0062'])
+      expect(sentWithoutFiles()).toStrictEqual([])
     })
 
-    test('--repo-wide-threshold 1 leaves nothing out, and the threshold prints as given', async () => {
+    test('--repo-wide-threshold 1 sends every rule with its files, and the threshold prints as given', async () => {
       const atOne = await publishWide([SIX, EIGHT], ['--repo-wide-threshold', '1'])
       expect(atOne.status).toBe(0)
-      expect(atOne.stdout).not.toContain('Left out')
+      expect(atOne.stdout).not.toContain('No files listed for')
       expect(sentAdrs()).toStrictEqual(['ADR-0060', 'ADR-0062'])
+      expect(sentWithoutFiles()).toStrictEqual([])
       received = []
       const atSeven = await publishWide([SIX, EIGHT], ['--repo-wide-threshold', '0.7'])
       expect(atSeven.status).toBe(0)
       expect(lastLines(atSeven.stdout, 2)[0]).toBe(
-        'Left out ADR-0062 (Rule ADR-0062): applies to 8 of 10 indexed files, over the repo-wide threshold of 0.7',
+        'No files listed for ADR-0062 (Rule ADR-0062): applies to 8 of 10 indexed files, over the repo-wide threshold of 0.7',
       )
-      expect(sentAdrs()).toStrictEqual(['ADR-0060'])
+      expect(sentWithoutFiles()).toStrictEqual(['ADR-0062'])
     })
 
     test.each(['0', '1.5', 'abc', '', '-0.5'])(
@@ -1138,20 +1158,17 @@ describe('opensaas graph publish', () => {
       },
     )
 
-    test('when every rule is left out, rules: [] is posted and the empty-rules warning prints', async () => {
+    test('when every rule is repo-wide, all are sent and the empty-rules warning does not print', async () => {
       const rulesFile = wideRules('all-wide-rules', [SIX, EIGHT])
       const result = await publish(['--rules', rulesFile], publishEnv(), repo, wideGraphFile)
       expect(result.status).toBe(0)
-      expect(withoutSkipped(result.stderr)).toBe(
-        `${rulesFile}: no rules; the store's rules for this repository will be replaced with none\n`,
-      )
+      expect(withoutSkipped(result.stderr)).toBe('')
       expect(lastLines(result.stdout, 3)).toStrictEqual([
-        'Left out ADR-0060 (Rule ADR-0060): applies to 6 of 10 indexed files, over the repo-wide threshold of 0.5',
-        'Left out ADR-0062 (Rule ADR-0062): applies to 8 of 10 indexed files, over the repo-wide threshold of 0.5',
-        `Published 2 patterns and 0 rules for acme/widgets@${COMMIT}`,
+        'No files listed for ADR-0060 (Rule ADR-0060): applies to 6 of 10 indexed files, over the repo-wide threshold of 0.5',
+        'No files listed for ADR-0062 (Rule ADR-0062): applies to 8 of 10 indexed files, over the repo-wide threshold of 0.5',
+        `Published 2 patterns and 2 rules for acme/widgets@${COMMIT}`,
       ])
-      const sent: { rules: unknown } = JSON.parse(received[0].body)
-      expect(sent.rules).toStrictEqual([])
+      expect(sentWithoutFiles()).toStrictEqual(['ADR-0060', 'ADR-0062'])
     })
 
     test('without --rules the threshold adds no rules key and no output', async () => {
@@ -1163,7 +1180,7 @@ describe('opensaas graph publish', () => {
       )
       expect(result.status).toBe(0)
       expect(withoutSkipped(result.stderr)).toBe('')
-      expect(result.stdout).not.toContain('Left out')
+      expect(result.stdout).not.toContain('No files listed for')
       expect(lastLines(result.stdout, 1)).toStrictEqual([
         `Published 2 patterns for acme/widgets@${COMMIT}`,
       ])
@@ -1171,7 +1188,7 @@ describe('opensaas graph publish', () => {
       expect(Object.keys(sent)).toStrictEqual(['repository', 'commit', 'patterns', 'graph'])
     })
 
-    test('buildPublishRules returns the left-out rules with their covered and indexed counts', () => {
+    test('buildPublishRules returns the repo-wide rules with their covered and indexed counts', () => {
       expect(
         buildPublishRules(
           [wideEntry('ADR-0062', 'src/c.ts'), wideEntry('ADR-0061', 'src/b.ts')],
@@ -1179,6 +1196,13 @@ describe('opensaas graph publish', () => {
         ),
       ).toStrictEqual({
         rules: [
+          {
+            adr: 'ADR-0062',
+            rule: 'Rule ADR-0062',
+            class: 'lint-test',
+            checkedBy: 'file:src/c.ts',
+            appliesTo: [],
+          },
           {
             adr: 'ADR-0061',
             rule: 'Rule ADR-0061',
@@ -1193,7 +1217,7 @@ describe('opensaas graph publish', () => {
       expect(DEFAULT_REPO_WIDE_THRESHOLD).toBe(0.5)
     })
 
-    test('a repo-wide rule over the 2000-entry limit is left out rather than failing the publish', () => {
+    test('a repo-wide rule over the 2000-entry limit is sent with no files rather than failing the publish', () => {
       const many = Array.from({ length: 2500 }, (_, index) => `src/file-${index}.ts`)
       const graph: Graph = {
         version: 1,
@@ -1207,7 +1231,15 @@ describe('opensaas graph publish', () => {
       }
       const entry = wideEntry('ADR-0065', 'tests/wide.test.ts')
       expect(buildPublishRules([entry], graph)).toStrictEqual({
-        rules: [],
+        rules: [
+          {
+            adr: 'ADR-0065',
+            rule: 'Rule ADR-0065',
+            class: 'lint-test',
+            checkedBy: 'file:tests/wide.test.ts',
+            appliesTo: [],
+          },
+        ],
         leftOut: [{ adr: 'ADR-0065', rule: 'Rule ADR-0065', covered: 2100, indexed: 2501 }],
         hubs: [],
       })
@@ -1437,7 +1469,7 @@ describe('opensaas graph publish', () => {
     })
     expect(help.stdout).toContain('--rules <file>')
     expect(help.stdout.replace(/\s+/g, ' ')).toContain(
-      '--repo-wide-threshold <fraction> With --rules, leave out a rule that applies to more than this share of the indexed files (default: "0.5")',
+      '--repo-wide-threshold <fraction> With --rules, send a rule that applies to more than this share of the indexed files with no files (default: "0.5")',
     )
     expect(help.stdout.replace(/\s+/g, ' ')).toContain(
       '{ adr, rule, class, checks: [{ eslint: <rule id> } | { file: <repo path> }] }',

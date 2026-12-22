@@ -218,7 +218,7 @@ export function needsEslintConfig(entries: readonly RulesFileEntry[]): boolean {
   return entries.some((entry) => entry.checks.some((check) => 'eslint' in check))
 }
 
-/** The share of indexed files above which `opensaas graph publish --rules` leaves a rule out by default. */
+/** The share of indexed files above which `opensaas graph publish --rules` sends a rule with no files by default. */
 export const DEFAULT_REPO_WIDE_THRESHOLD = 0.5
 
 /** The number of importing files above which a file a `{ file }` check imports is a hub, not what the check covers. */
@@ -230,7 +230,7 @@ export interface HubFile {
   importers: number
 }
 
-/** A rule left out of the payload because it applies to more than the repo-wide threshold of the indexed files. */
+/** A rule sent with an empty `appliesTo`, so left out of file lookups, because it applies to more than the repo-wide threshold of the indexed files. */
 export interface LeftOutRule {
   adr: string
   rule: string
@@ -238,7 +238,7 @@ export interface LeftOutRule {
   indexed: number
 }
 
-/** The rules to send and the rules left out as repo-wide, each in rules-file order, and the hub files some `{ file }` check left uncovered, sorted by path. */
+/** The rules to send and those of them left out of file lookups as repo-wide, each in rules-file order, and the hub files some `{ file }` check left uncovered, sorted by path. */
 export interface PublishRules {
   rules: GraphPublishRule[]
   leftOut: LeftOutRule[]
@@ -254,7 +254,7 @@ export interface PublishRuleThresholds {
 /**
  * The rules file's entries as the payload carries them. `eslint` is needed when any entry
  * has an ESLint check. A rule covering more than `repoWideThreshold` of the indexed files
- * is left out before its `appliesTo` is collapsed or held to the 2000-entry limit. A `{ file }`
+ * is sent with an empty `appliesTo`, never collapsed or held to the 2000-entry limit. A `{ file }`
  * check's subjects are the files it imports that are named after it (`http.test.ts` names
  * `http.ts` and `http/index.ts`), else the files it imports from its own folder (the parent of a
  * `__tests__` folder), else every file it imports. It covers the subjects that at most `hub`
@@ -280,21 +280,21 @@ export function buildPublishRules(
   const result: PublishRules = { rules: [], leftOut: [], hubs: [] }
   for (const entry of entries) {
     const covered = coveredFiles(entry, scope)
-    if (covered.size / indexed.length > repoWideThreshold) {
+    const isRepoWide = covered.size / indexed.length > repoWideThreshold
+    if (isRepoWide) {
       result.leftOut.push({
         adr: entry.adr,
         rule: entry.rule,
         covered: covered.size,
         indexed: indexed.length,
       })
-      continue
     }
     result.rules.push({
       adr: entry.adr,
       rule: entry.rule,
       class: entry.class,
       checkedBy: formatCheckedBy(entry.checks),
-      appliesTo: limitedAppliesTo(entry, covered, indexed),
+      appliesTo: isRepoWide ? [] : limitedAppliesTo(entry, covered, indexed),
     })
   }
   result.hubs = [...hubs]
