@@ -41,6 +41,57 @@ export const procedures = { publishPost } satisfies ProcedureRegistry<Context>
 - Use `satisfies`, not an annotation, so each name keeps its own input, output and failure types.
 - List access and hooks still run on every `context.db` call inside `run`. Here `update` returns `null` for a post the caller does not author, because the list's own `update` rule scopes it.
 
+## Do what the caller generally may not
+
+`run` has its caller's own access. Some actions need more: accepting a quote raises an invoice, but a customer must never create invoices in general. Name the rules the procedure replaces in `accessOverrides`, rather than widening the list for everyone or reaching for `sudo()`:
+
+```typescript
+import * as z from 'zod'
+import { procedure } from '@/.opensaas/procedures'
+
+export const acceptQuote = procedure({
+  description: 'Accept a quote and raise its invoice',
+  input: z.object({ quoteId: z.string() }),
+  output: z.object({ invoiceId: z.string() }),
+  failures: { NOT_ACCEPTED: 'This quote can no longer be accepted' },
+  access: ({ session }) => session?.accountId != null,
+  expose: ['web'],
+  accessOverrides: {
+    Invoice: {
+      query: ({ session }) =>
+        session?.accountId != null && { accountId: { equals: session.accountId } },
+      create: ({ session, inputData }) =>
+        session?.accountId != null && inputData.accountId === session.accountId,
+    },
+    InvoiceLine: { create: ({ session }) => session?.accountId != null },
+  },
+  run: async ({ input, context, fail }) =>
+    context.transaction(async (tx) => {
+      const quote = await tx.db.Quote.update({
+        where: { id: input.quoteId },
+        data: { status: 'accepted' },
+      })
+      if (quote === null || quote.accountId === null) throw fail('NOT_ACCEPTED')
+      const invoice = await tx.db.Invoice.create({
+        data: { account: { connect: { id: quote.accountId } } },
+      })
+      if (invoice === null) throw fail('NOT_ACCEPTED')
+      const line = await tx.db.InvoiceLine.create({
+        data: { amount: quote.amount, invoice: { connect: { id: invoice.id } } },
+      })
+      if (line === null) throw fail('NOT_ACCEPTED')
+      return { invoiceId: invoice.id }
+    }),
+})
+```
+
+- **An override replaces one rule on one list.** Anything you do not name keeps the list's own rule. A `create` rule can [compare the new row with the session](/docs/concepts/access-control#comparing-a-new-row-with-the-session).
+- **Linking to a new row needs `query` on it.** The line connects to the invoice, and `connect` checks that the caller can query its target. Without the `Invoice.query` override, creating the line returns `null` and the transaction rolls back.
+- **Field access still applies.** Replace a field's rule by naming it: `Invoice: { fields: { note: { create: () => true } } }`. The `create` and `update` of a field declared `write: 'hooks'` cannot be replaced.
+- **Hooks keep the normal rules**, as do access rules, plugin services and other procedures. A hook that writes to a list the caller cannot write gets `null`, so check it, or make that write in `run`.
+- **Take amounts from your own data, not from `input`.** The override trusts what `run` writes.
+- Give each host the `config`, so an override naming a list or field that does not exist is refused at startup instead of on the first call.
+
 ## Check the actor positively
 
 Every session a host builds carries an `actor`: `{ kind: 'human', userId, via: 'web' }` from the web hosts, `{ kind: 'agent', clientId, onBehalfOf, via: 'mcp' }` from the MCP handler. Check for the kind you want:

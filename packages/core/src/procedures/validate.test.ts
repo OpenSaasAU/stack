@@ -6,7 +6,11 @@ import type { OpenSaasConfig } from '../config/types.js'
 import { text } from '../fields/index.js'
 import type { StackContext } from '../types/context.js'
 import { createProcedureHandler } from './http.js'
-import { createProcedureBuilder, type ProcedureRegistry } from './procedure.js'
+import {
+  createProcedureBuilder,
+  type AccessOverrides,
+  type ProcedureRegistry,
+} from './procedure.js'
 import {
   assertProcedureNamesAvailable,
   assertProcedureRegistry,
@@ -585,5 +589,54 @@ describe('names a host refuses when it is created', () => {
       ProcedureHostError,
     )
     expect(() => assertProcedureRegistry({ ok }, { config: toolConfig() })).not.toThrow()
+  })
+})
+
+describe('access overrides a host refuses when it is created', () => {
+  const overriding = (accessOverrides: AccessOverrides<Ctx>) =>
+    procedure({
+      description: 'Override access',
+      input: plain,
+      output: plain,
+      access: () => true,
+      expose: ['web'],
+      accessOverrides,
+      run: () => ({}),
+    })
+
+  test('a list or field the config does not have, once a config is given', () => {
+    const list = { retitle: overriding({ Pst: { update: () => true } }) }
+    const message = refusal(() => host(list, toolConfig()))
+    expect(message).toContain('Procedure "retitle"')
+    expect(message).toContain('"Pst"')
+    expect(() => host(list)).not.toThrow()
+
+    const field = { retitle: overriding({ Post: { fields: { titel: { update: () => true } } } }) }
+    expect(refusal(() => host(field, toolConfig()))).toContain('"Post.titel"')
+
+    const known = { retitle: overriding({ Post: { update: () => true } }) }
+    expect(() => host(known, toolConfig())).not.toThrow()
+  })
+
+  test.each([
+    ['a rule that is not a function', { Post: { query: true } }, 'accessOverrides.Post.query'],
+    ['an unknown operation', { Post: { read: () => true } }, 'names "read"'],
+    ['a list that is not an object', { Post: () => true }, 'accessOverrides.Post'],
+    [
+      'an unknown field operation',
+      { Post: { fields: { title: { write: () => true } } } },
+      'accessOverrides.Post.fields.title',
+    ],
+  ])('%s, when the procedure is defined', (_name, accessOverrides, named) => {
+    const definition = {
+      description: 'Override access',
+      input: plain,
+      output: plain,
+      access: () => true,
+      expose: ['web'],
+      run: () => ({}),
+      accessOverrides,
+    }
+    expect(() => Reflect.apply(procedure, undefined, [definition])).toThrow(named)
   })
 })

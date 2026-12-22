@@ -541,7 +541,7 @@ function deriveResolveOutputContext(
   }
   bindSessionReadOnly(derived)
   derived.db = binding.rebindDb(derived)
-  withDerivedSessionVocabulary(derived, context, binding.config)
+  withDerivedSessionVocabulary(derived, context, context._config ?? binding.config)
   return derived
 }
 

@@ -83,6 +83,10 @@ create: ({ session, inputData }) => session?.userId != null && inputData.authorI
   holds the id whether the caller wrote `authorId` or
   `author: { connect: { id } }`. It is `null` when the caller cleared it and
   `undefined` when the caller left it out.
+- **The id has the related list's id type.** For a list with integer ids it is a
+  number, so convert a session id held as a string:
+  `inputData.authorId === Number(session.userId)`. Without that, the rule
+  refuses every create.
 - **Check that the session value exists.** Without the first half of the rule, a
   session with no `userId` and a create that names no author would match, because
   both sides are `undefined`.

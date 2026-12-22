@@ -32,6 +32,17 @@ We decided an action is a **Procedure**: a named value with a description, an in
 - **A schema a host cannot carry safely is refused when the host is created.** `input` must convert to JSON Schema on its input side and `output` on its output side, by Zod's own conversion, which refuses dates, bigints and output transforms. Zod converts `z.any()`, `z.unknown()`, `z.json()`, a loose object, a `z.looseRecord`, a `z.record` of `any`/`unknown` and `z.file()`, so the host refuses those itself at any depth, on both sides. `z.json()` is recognised by its structure, a lazy union of string, number, boolean, null, an array of itself and a record of itself, so a recursive schema that declares its shape is accepted. An output object with a `.catchall()` of any type is refused as well, because it returns keys the schema does not declare; an input one with a typed catchall and a `z.record` with a declared value type are accepted. One module holds the check (`procedures/validate.ts`) and every host calls it. Each refusal names the procedure, the offending part and the fix.
 - **Failures have reserved codes.** `UNAUTHENTICATED`, `DENIED`, `INVALID_INPUT`, `VALIDATION`, `RETRY`, `CONFLICT` and `INTERNAL` are the stack's; over HTTP they are 401, 403, 400, 400, 409, 409 and 500. The HTTP host's transport refusals (404, 405, 413, 415) are not pipeline results and answer `{ error: "<message>" }` instead of the result envelope. Only what the existing client-safe rule admits keeps its message; anything else is `INTERNAL`, logged with the procedure's name, and its message reaches no client. A database failure other than a unique-constraint violation or a serialization failure (`RETRY`, the designed outcome of a lost race per ADR-0078) is `INTERNAL`, redacted and reported (#2550). An engine refusal of a payload the procedure itself wrote keeps its `INVALID_INPUT` status and message and is also reported to the operator with the procedure's name. A `CONFLICT`'s `fieldErrors` are keyed by the list's field names, not by the procedure's input keys.
 
+## Access overrides
+
+Some actions must write what their caller generally may not, and the choices were to widen the list for every surface or to leave procedures for `sudo()`, which bypasses every list (#2941). A procedure may declare `accessOverrides`: rules that replace a list's own.
+
+- **List access still runs on every `context.db` operation**, using the procedure's declared override for that list and operation where there is one. The session and the actor stay the caller's, and the context stays as narrow as it was.
+- **An override ends with the procedure's own calls.** Hooks, access rules, plugin services and other procedures get the normal rules. Were hooks to inherit it, what a procedure can touch would depend on every hook its writes reach. The cost is that a hook writing to a list the caller cannot write is denied silently, and naming that list in the override does not help it.
+- **Field access is separate.** Opening a list leaves its restricted fields restricted; a field rule is replaced only by naming it. A hook-only field's write rules are never replaced (ADR-0076).
+- **It is fixed when the procedure is defined.** The builder copies and freezes it, and `run` is not handed it, so the definition shows all the extra access.
+- **The engine sees an overridden config, and nothing else does.** The rules are replaced in a copy of the config that only the procedure's own `db` is bound to, so every place that enforces access honours an override without knowing of one. The context handed to rules and hooks carries the application's config, and a `db` built for it is built from that.
+- **Who may call is unchanged.** The access rule still never sees the input, and whether a procedure is listed as an MCP tool does not depend on its overrides.
+
 ## Transactions and declared failures
 
 - **`run` opens no transaction; the context offers one.** `context.transaction(fn)` is the application context's own interactive transaction (ADR-0012): it takes no options, runs at Read Committed (ADR-0042), and a nested call joins the open one. Its callback receives a context narrowed exactly as the outer one is, built over the transaction's own `db`. The row lock (`.forUpdate()`, ADR-0047) and `advisoryLock` are present; `sudo`, the Unsafe surface, session switching, the admin's action and the engine face are absent from the value. The session is the caller's throughout. Work that must not hold row locks, such as an SMS or a model call, sits outside the callback (ADR-0028).
@@ -93,6 +104,10 @@ The reason is the same as exposure's: an agent should be able to do what the app
 
 **`CONFLICT` for every database error that is not a serialization failure.** Rejected (#2550). A foreign-key or NOT NULL violation, schema drift or a statement timeout would tell the caller its data conflicted when the fault is the application's, and the generic message gives the caller nothing to change. `CONFLICT` is kept for the one case the caller can act on.
 
+**Listing the operations a procedure is granted.** Rejected. It can switch an operation on but cannot say for which rows.
+
+**A `sudo()` scoped to named lists.** Rejected. The extra access would be spread through `run` rather than declared, and it would skip field access too.
+
 **Wrapping `run` in a transaction.** Rejected. Every external call a procedure makes would hold its row locks, and the author could not choose where the transaction ends.
 
 **A client object with a method per procedure.** Rejected. It needs a `Proxy`, which answers to every name, `then` included, so the client would be mistaken for a thenable wherever it is awaited or returned. A function taking the name is typed as precisely.
@@ -127,4 +142,4 @@ The reason is the same as exposure's: an agent should be able to do what the app
 
 ## Checked by
 
-38 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0086 in [rule-coverage.md](rule-coverage.md).
+41 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0086 in [rule-coverage.md](rule-coverage.md).

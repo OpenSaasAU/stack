@@ -3169,6 +3169,39 @@
   },
   {
     "adr": "ADR-0086",
+    "rule": "A procedure's access override replaces one rule for its own `context.db` calls, transactions included; hooks and access rules keep the normal rules",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/access-overrides.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "A procedure's access override leaves field access in force unless a field's rule is named, and never replaces a hook-only field's write rules",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/access-overrides.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
+    "rule": "An access override naming a list or field the config does not declare is refused when a host is given the config, and on the call otherwise",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/procedures/access-overrides.test.ts"
+      },
+      {
+        "file": "packages/core/src/procedures/validate.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0086",
     "rule": "A rule that must always hold goes in list access or a validate hook, not only in a procedure",
     "class": "not code",
     "checks": []

@@ -214,7 +214,7 @@ export async function runWritePipeline(called: WritePipelineArgs): Promise<Visib
     config,
     involvedLists,
     context,
-    afterTransactionContext: resolveAfterTransactionContext(context, config),
+    afterTransactionContext: resolveAfterTransactionContext(context, context._config ?? config),
     joinedOwner: existingOwner,
     ownedRegistry,
     runTransaction: async () => {
@@ -287,7 +287,8 @@ function bindContextToTransaction(
   transactionOwner: TransactionRegistry | undefined,
   openedLock: RowLockLane | undefined,
 ): AccessContext {
-  const { context, config } = args
+  const { context } = args
+  const config = context._config ?? args.config
   const txContext: AccessContext = {
     ...context,
     ormHandle: tx,

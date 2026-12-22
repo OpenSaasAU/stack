@@ -1,7 +1,14 @@
 import type * as z from 'zod'
 import { processGlobal } from '../lib/process-global.js'
 import { DECLARED_FAILURE_CODE_PATTERN } from './codes.js'
+import {
+  definedAccessOverrides,
+  type AccessOverrides,
+  type DefinedAccessOverrides,
+  type ListAccessOverride,
+} from './access-overrides.js'
 import { procedureContextOf } from './context-face.js'
+import { ProcedureDefinitionError } from './definition-error.js'
 import { failWith, type ProcedureFail } from './failures.js'
 import { isReservedFailureCode, type ProcedureResult, type ReservedFailureCode } from './result.js'
 
@@ -179,6 +186,24 @@ export interface ProcedureDefinition<
    * `null` session.
    */
   access: (args: ProcedureAccessArgs<C, Tx>) => boolean | Promise<boolean>
+  /**
+   * Access rules that replace a list's own for this procedure's `context.db`
+   * calls, transactions included, so it can do what its caller generally may
+   * not. A rule not named keeps the list's own, and field access still applies
+   * unless a field's rule is named under `fields`. Hooks, access rules and
+   * other procedures see the normal rules (ADR-0086).
+   *
+   * @example
+   * ```typescript
+   * accessOverrides: {
+   *   Invoice: {
+   *     create: ({ session, inputData }) =>
+   *       session?.accountId != null && inputData.accountId === session.accountId,
+   *   },
+   * }
+   * ```
+   */
+  accessOverrides?: AccessOverrides<C>
   /** The surfaces that expose the procedure. A surface not named answers as an unknown name. */
   expose: ProcedureExposure
   /**
@@ -217,6 +242,8 @@ export interface Procedure<
   readonly expose: ProcedureExposure
   /** The OAuth scopes an MCP token must carry, when the procedure names them. */
   readonly scopes?: readonly string[]
+  /** The access rules it replaces for its own calls, by list. */
+  readonly accessOverrides?: DefinedAccessOverrides
   /** The declared failures, as code and message. */
   readonly failures: Readonly<Partial<Record<TCode, string>>>
   access(args: { context: C }): boolean | Promise<boolean>
@@ -249,13 +276,8 @@ export type ProcedureBuilder<
   definition: ProcedureDefinition<C, TIn, TOut, TCode, Tx>,
 ) => Procedure<C, TIn, TOut, TCode>
 
-/** Thrown when a procedure is defined without one of its required members. */
-export class ProcedureDefinitionError extends Error {
-  constructor(message: string) {
-    super(message)
-    this.name = 'ProcedureDefinitionError'
-  }
-}
+export { ProcedureDefinitionError }
+export type { AccessOverrides, ListAccessOverride }
 
 const SURFACES: ReadonlySet<string> = new Set<ProcedureSurface>(['web', 'mcp'])
 
@@ -394,19 +416,25 @@ export function createProcedureBuilder<
     const { access, run } = definition
     const failures = declaredFailures<TCode>(definition.failures)
     const fail = failWith(failures)
+    const accessOverrides = definedAccessOverrides(definition.accessOverrides)
     const defined: Procedure<C, TIn, TOut, TCode> = Object.freeze({
       description: definition.description,
       input: definition.input,
       output: definition.output,
       expose: Object.freeze([...definition.expose]) satisfies ProcedureExposure,
       ...(definition.scopes === undefined ? {} : { scopes: Object.freeze([...definition.scopes]) }),
+      ...(accessOverrides === undefined ? {} : { accessOverrides }),
       failures,
       access: (args: { context: C }) => {
         const context = procedureContextOf<C, Tx>(args.context)
         return access({ session: context.session, context })
       },
       run: (args: { input: z.output<TIn>; context: C }) =>
-        run({ input: args.input, context: procedureContextOf<C, Tx>(args.context), fail }),
+        run({
+          input: args.input,
+          context: procedureContextOf<C, Tx>(args.context, accessOverrides),
+          fail,
+        }),
     })
     definedProcedures().add(defined)
     return defined
