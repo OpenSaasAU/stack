@@ -185,7 +185,7 @@ export async function executeAfterOperation<
 }
 
 /**
- * Execute list-level beforeTransaction hook (#590 / ADR-0010).
+ * Execute list-level beforeTransaction hook (#590 / ADR-0028).
  *
  * Transaction-boundary hook: runs OUTSIDE the write's transaction, BEFORE it
  * opens. A throw here aborts the write (the transaction never opens). The
@@ -226,7 +226,7 @@ export async function executeBeforeTransaction<
 }
 
 /**
- * Execute list-level afterTransaction hook (#590 / ADR-0010).
+ * Execute list-level afterTransaction hook (#590 / ADR-0028).
  *
  * Transaction-boundary hook: runs OUTSIDE the write's transaction, AFTER it
  * settles, and ALWAYS runs when the paired `beforeTransaction` ran. The
@@ -297,7 +297,7 @@ export async function executeAfterTransaction<
 }
 
 /**
- * Execute field-level beforeTransaction hooks (#590 / ADR-0010).
+ * Execute field-level beforeTransaction hooks (#590 / ADR-0028).
  *
  * Runs each field's `beforeTransaction` (side effects only). Like the list-level
  * hook, these run OUTSIDE the transaction before it opens; a throw aborts the
@@ -359,7 +359,7 @@ export type TransactionOutcome =
   { status: 'committed'; item: Record<string, unknown> } | { status: 'rolled-back'; error: unknown }
 
 /**
- * Execute field-level afterTransaction hooks (#590 / ADR-0010).
+ * Execute field-level afterTransaction hooks (#590 / ADR-0028).
  *
  * Runs each field's `afterTransaction` (side effects only) with the settled
  * transaction outcome. On commit the field receives the persisted `item`/

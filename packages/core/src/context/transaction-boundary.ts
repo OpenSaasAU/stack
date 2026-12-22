@@ -17,9 +17,9 @@ import type {
 } from '../access/transaction-registry.js'
 
 /**
- * Transaction-boundary hooks (#590 / ADR-0010): `beforeTransaction`/`afterTransaction`
+ * Transaction-boundary hooks (#590 / ADR-0028): `beforeTransaction`/`afterTransaction`
  * bracket a write's `$transaction` from the outside, for non-transactional side
- * effects. See ADR-0010 for the bracket's design and ADR-0028 for how a joined
+ * effects. See ADR-0050 for the bracket's design and ADR-0028 for how a joined
  * write's `afterTransaction` defers to the transaction owner.
  */
 

@@ -358,7 +358,7 @@ reach for, and takes the typed `sudo().db` path in `runtime()`, where there is.
 
 The Write Pipeline rebinds `ormHandle` wherever it rebinds `context.db`, so the
 two are always in the same transaction state as each other. Every write opens a
-transaction ([ADR-0010](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0010-nested-writes-decompose-into-a-single-transaction.md)),
+transaction ([ADR-0050](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0050-nested-relation-input-leaves-the-secured-write-surface.md)),
 so database work a `beforeOperation`/`afterOperation` hook does through either
 handle **is** rolled back when the write fails.
 

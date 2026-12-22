@@ -46,7 +46,7 @@ type RowFields<C, R extends RemainderBase, K extends keyof R & string> = StoredF
 /**
  * What a caller receives: the stored row plus the remainder's computed fields,
  * with each relation in the contract's graph present as an optional member —
- * a read with no `include` fetches scalars, not relations (ADR-0024), so the
+ * a read with no `include` fetches scalars, not relations (ADR-0043), so the
  * key is only populated when the caller named it.
  *
  * A to-one relation is `| null` and a to-many `[]`, by arity alone (ADR-0058).

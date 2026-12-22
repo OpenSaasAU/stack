@@ -307,7 +307,7 @@ export interface AccessContext<DB = AccessControlledDB> {
    */
   _baseContext?: AccessContext
   /**
-   * Opens the transaction a write brackets itself with (ADR-0010), when this
+   * Opens the transaction a write brackets itself with (ADR-0050), when this
    * context is over a client that can open one and is not already inside one.
    * Absent on a context rebound to a transaction, on a joined write, and on a
    * context over a hand-built double — each of which runs directly against the

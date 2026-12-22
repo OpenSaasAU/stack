@@ -270,12 +270,6 @@
     ]
   },
   {
-    "adr": "ADR-0010",
-    "rule": "Superseded by ADR-0050; no rule of its own",
-    "class": "not code",
-    "checks": []
-  },
-  {
     "adr": "ADR-0012",
     "rule": "`context.transaction` runs several access-checked, hook-firing `context.db` operations against one transaction, and a throw rolls all of them back",
     "class": "lint-test",
@@ -481,12 +475,6 @@
     "checks": []
   },
   {
-    "adr": "ADR-0011",
-    "rule": "Withdrawn by ADR-0054; the opt-in Node build it decided no longer exists",
-    "class": "not code",
-    "checks": []
-  },
-  {
     "adr": "ADR-0020",
     "rule": "The auth forms take one server-action prop per concern and no `authClient` prop",
     "class": "uncovered",
@@ -609,12 +597,6 @@
     ]
   },
   {
-    "adr": "ADR-0024",
-    "rule": "Withdrawn by ADR-0043; a bare read's shape is now the ORM's",
-    "class": "not code",
-    "checks": []
-  },
-  {
     "adr": "ADR-0025",
     "rule": "A computed field reads only what its `needs` declares; the read fetches those at every level the field is computed and strips them unless the caller asked too",
     "class": "lint-test",
@@ -643,12 +625,6 @@
         "file": "packages/core/src/secured/needs-relation-writes.test.ts"
       }
     ]
-  },
-  {
-    "adr": "ADR-0026",
-    "rule": "Withdrawn by ADR-0043; one hop is now the ORM's behaviour",
-    "class": "not code",
-    "checks": []
   },
   {
     "adr": "ADR-0027",
@@ -2058,12 +2034,6 @@
   {
     "adr": "ADR-0065",
     "rule": "Prisma runs `CREATE EXTENSION` on every path; the deployment only provisions the extension and the privilege",
-    "class": "not code",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0066",
-    "rule": "Superseded by ADR-0050 and ADR-0052; no rule of its own",
     "class": "not code",
     "checks": []
   },
