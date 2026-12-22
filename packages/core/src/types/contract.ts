@@ -64,6 +64,21 @@ export type ColumnInputTypes<C, K extends string> = {
     : never
 }[keyof ExtractFieldInputTypes<C>]
 
+/**
+ * `null` when the contract declares the column nullable. A remainder override
+ * replaces the codec's type and states nothing about nullability, so the
+ * contract's is carried over beside it. Read from the field's own flag, because
+ * a JSON codec's type admits `null` on a column that refuses it.
+ */
+export type ColumnNull<C, K extends string, F> =
+  ModelEntry<C, K> extends { readonly fields: infer Fields }
+    ? F extends keyof Fields
+      ? Fields[F] extends { readonly nullable: true }
+        ? null
+        : never
+      : never
+    : never
+
 export type RelationsOf<C, K extends string> =
   ModelEntry<C, K> extends { readonly relations: infer R } ? R : never
 
@@ -189,18 +204,24 @@ type HasCreateGenerator<C, K extends string, F> = [
   ? false
   : true
 
+type IsAutoCreatedAt<C, K extends string> =
+  HasFunctionDefault<C, K, 'createdAt'> extends true ? HasCreateGenerator<C, K, 'updatedAt'> : false
+
 /**
  * A column the system fills, which therefore never appears on a write input:
- * the primary key, a column with an ORM-side create generator, and a column
- * whose database default is an expression (`createdAt`'s `now()`).
+ * the primary key, a column with an ORM-side create generator, and the
+ * `createdAt` of an auto-maintained pair. Any other column with an expression
+ * default is the application's own to write.
  */
 export type SystemFilledColumn<C, K extends string> = {
   [F in keyof ColumnInputTypes<C, K> & string]: F extends 'id'
     ? F
     : HasCreateGenerator<C, K, F> extends true
       ? F
-      : HasFunctionDefault<C, K, F> extends true
-        ? F
+      : F extends 'createdAt'
+        ? IsAutoCreatedAt<C, K> extends true
+          ? F
+          : never
         : never
 }[keyof ColumnInputTypes<C, K> & string]
 
