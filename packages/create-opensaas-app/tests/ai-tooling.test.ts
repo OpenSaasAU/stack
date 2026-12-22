@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import fs from 'fs-extra'
+import { execFileSync } from 'node:child_process'
+import { createRequire } from 'node:module'
 import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -65,6 +67,39 @@ describe('the AI bundle the templates ship', () => {
     for (const bundled of aiBundlePaths) {
       expect(fs.existsSync(path.join(examples, template, bundled)), bundled).toBe(true)
     }
+  })
+
+  describe.each(['starter', 'starter-auth'])('in a new project from %s', (template) => {
+    let projectDir: string
+
+    beforeEach(async () => {
+      projectDir = await fs.mkdtemp(path.join(os.tmpdir(), 'create-opensaas-app-'))
+      for (const file of ['.gitignore', ...aiBundlePaths]) {
+        await fs.copy(path.join(examples, template, file), path.join(projectDir, file))
+      }
+    })
+
+    afterEach(async () => {
+      await fs.remove(projectDir)
+    })
+
+    it('is committed with the first `git add .`', () => {
+      const git = (...args: string[]) =>
+        execFileSync('git', args, { cwd: projectDir, encoding: 'utf-8' })
+      git('init', '--quiet')
+      git('add', '.')
+
+      expect(git('ls-files').trim().split('\n')).toEqual(expect.arrayContaining([...aiBundlePaths]))
+    })
+
+    it('is left as it was by the block `next dev` keeps in AGENTS.md', () => {
+      const requireFromTemplate = createRequire(path.join(examples, template, 'package.json'))
+      const { writeAgentFiles } = requireFromTemplate(
+        'next/dist/server/lib/generate-agent-files.js',
+      )
+
+      expect(writeAgentFiles(projectDir)).toEqual({ agentsMd: 'unchanged' })
+    })
   })
 
   it('is what the command for adding the server later registers', async () => {
