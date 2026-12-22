@@ -365,6 +365,17 @@ export function describePlan(plan: ReconcilePlan): string[] {
   return lines
 }
 
+const SUMMARISED_OPERATIONS = 3
+
+/** The one line the loop prints for a plan it applied. */
+export function summarisePlan(plan: ReconcilePlan): string {
+  const labels = plan.operations.map((operation) => operation.label)
+  if (labels.length === 0) return 'Config applied: the database needed no change.'
+  const unnamed = labels.length - SUMMARISED_OPERATIONS
+  const named = labels.slice(0, SUMMARISED_OPERATIONS).join(', ')
+  return `Schema applied: ${named}${unnamed > 0 ? `, and ${unnamed} more` : ''}.`
+}
+
 /** A short, stable id for a plan, derived from its operations. */
 export function planId(plan: ReconcilePlan): string {
   const content = [

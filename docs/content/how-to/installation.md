@@ -94,6 +94,10 @@ regenerates and applies the new schema for you — an added field or list is liv
 without a restart. The [Admin UI](http://localhost:3000/admin) rebuilds itself
 from the same config, so reloading it is how you see that the change landed.
 
+A save that goes through prints one line naming what changed, such as
+`Schema applied: Add column "colour" to "Product".` For every generation step
+and the SQL that ran, start the loop with `pnpm dev --verbose`.
+
 A change that would drop data stops short of applying: the loop prints the plan
 and leaves the database on the old schema, and the app shows your options. Undo
 the edit, or approve the plan in a second terminal while `pnpm dev` is still

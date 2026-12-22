@@ -336,6 +336,19 @@ export async function signOutAction(): Promise<void> {
 `createAuth()` appends better-auth's `nextCookies()` plugin, so the session cookie
 set inside these actions persists — there is no extra wiring for that.
 
+In development, Next.js prints every server function call with its arguments, so
+a sign-up shows the password in your terminal. Turn that off in `next.config`.
+The auth starter already does:
+
+```javascript
+// next.config.mjs
+const nextConfig = {
+  logging: { serverFunctions: false },
+}
+
+export default nextConfig
+```
+
 ### Sign-In Page
 
 Create a sign-in page using the pre-built component:

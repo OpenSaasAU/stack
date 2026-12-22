@@ -29,6 +29,7 @@ import {
   formatConfigRefusals,
   generateCommand,
   GenerationFailedError,
+  type GenerationOutput,
 } from './generate.js'
 
 vi.mock('ora', () => ({
@@ -669,6 +670,53 @@ export default {
       expect(fs.existsSync(path.join(tempDir, 'migrations'))).toBe(false)
       expect(fs.existsSync(path.join(tempDir, 'staged'))).toBe(false)
       expect(fs.existsSync(path.join(tempDir, 'prisma'))).toBe(false)
+    })
+  })
+
+  describe('generateCommand output', () => {
+    const generateWith = async (output: GenerationOutput, config: string): Promise<string> => {
+      const originalCwd = process.cwd()
+      const printed: string[] = []
+      const record = (...parts: unknown[]): void => {
+        printed.push(parts.map(String).join(' '))
+      }
+      const spies = [
+        vi.spyOn(console, 'log').mockImplementation(record),
+        vi.spyOn(console, 'error').mockImplementation(record),
+      ]
+      fs.writeFileSync(path.join(tempDir, 'opensaas.config.ts'), config)
+      process.chdir(tempDir)
+      try {
+        await generateCommand({
+          output,
+          stagingDir: path.join(tempDir, 'staged'),
+          checkConfig: () => {
+            throw new Error('reached checkConfig')
+          },
+        }).catch(() => {})
+        return printed.join('\n')
+      } finally {
+        process.chdir(originalCwd)
+        for (const spy of spies) spy.mockRestore()
+      }
+    }
+
+    const valid = "export default { db: { provider: 'postgresql' }, lists: {} }\n"
+    const refused =
+      "export default { db: { provider: 'postgresql' }, lists: { Post: { fields: { title: { type: 'mystery' } } } } }\n"
+
+    it('prints its steps by default and none of them when asked for warnings only', async () => {
+      expect(await generateWith('steps', valid)).toContain('OpenSaas Generator')
+      expect(await generateWith('warnings', valid)).toBe('')
+    })
+
+    it('prints a refusal in full however quiet it was asked to be', async () => {
+      const inFull = await generateWith('steps', refused)
+      expect(inFull).toContain('Post.title')
+
+      for (const output of ['warnings', 'failures'] as const) {
+        expect(await generateWith(output, refused)).toContain('Post.title')
+      }
     })
   })
 

@@ -48,8 +48,9 @@ program
     '--yes',
     'Apply schema changes, at startup and on every config save, to a database named by DATABASE_URL without stopping',
   )
-  .action(async (command: string[], options: { yes?: boolean }) => {
-    await devCommand({ appCommand: command, yes: options.yes })
+  .option('--verbose', 'Print every generation step and statement on each config save')
+  .action(async (command: string[], options: { yes?: boolean; verbose?: boolean }) => {
+    await devCommand({ appCommand: command, yes: options.yes, verbose: options.verbose })
   })
 
 program.addCommand(createDbCommand())
