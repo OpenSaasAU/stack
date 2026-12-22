@@ -230,7 +230,8 @@ With `generateUniqueFilenames: false` on any provider, stable names are per-key,
 its own file is unaffected. The database answers the check without
 loading rows, by scanning the list's table. On a list of many thousands of rows, set
 `db: { indexFilename: true }` on the field to give the check an index. It works for both column
-layouts, and costs a migration and slightly slower writes. The check covers one field of one list, and is not atomic against two concurrent
+layouts, and costs a migration and slightly slower writes. A single-column field must keep the
+default `jsonb` type, and generate refuses any other `db.nativeType` with it. The check covers one field of one list, and is not atomic against two concurrent
 uploads of the same new name. It does not cross access boundaries or fields: an
 anonymous upload to one list's field can overwrite a same-named file another list's
 admin-only row points at, and deleting the public row removes the file the private row
