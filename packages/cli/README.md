@@ -367,24 +367,23 @@ Hub <file>: imported by <count> files, over the hub threshold of 90, so it is co
 value that is not a whole number of at least 1 exits 1 before anything runs or
 is posted.
 
-A rule that applies to more than half the indexed files is left out of `rules`,
-since a repo-wide rule would come back for every file. The share is counted before
-collapsing, so a left-out rule is never held to the 2000-entry limit, and a rule
-with no checks is never left out. Each left-out rule prints, in rules-file order,
-before `Published ...`:
+A rule that applies to more than half the indexed files is sent with an empty
+`appliesTo`, since a repo-wide rule would come back for every file. A store can
+still find it by its text. The share is counted before collapsing, so a repo-wide
+rule is never held to the 2000-entry limit. Each repo-wide rule prints, in
+rules-file order, before `Published ...`:
 
 ```
-Left out <adr> (<rule>): applies to <covered> of <indexed> indexed files, over the repo-wide threshold of 0.5
+No files listed for <adr> (<rule>): applies to <covered> of <indexed> indexed files, over the repo-wide threshold of 0.5
 ```
 
-`--repo-wide-threshold <fraction>` sets the share, default `0.5`; `1` leaves
-nothing out. A value that is not a number greater than 0 and at most 1 exits 1
+`--repo-wide-threshold <fraction>` sets the share, default `0.5`; `1` sends
+every rule with its files. A value that is not a number greater than 0 and at most 1 exits 1
 before anything runs or is posted.
 
 A rules file of `[]` sends `rules: []`, which replaces the store's rules for the
 repository with none. The publish prints `<file>: no rules; the store's rules for
-this repository will be replaced with none` to stderr and carries on. The same
-happens when every rule is left out as repo-wide.
+this repository will be replaced with none` to stderr and carries on.
 
 An edge's `names` are the exported names the importer uses. A dynamic import
 records them when it is destructured (`const { a, b: c } = await import('x')`
