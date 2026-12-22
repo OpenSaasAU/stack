@@ -15,8 +15,8 @@
     "db:seed": "tsx --env-file-if-exists=.env scripts/seed.ts"
   },
   "dependencies": {
-    "@ai-sdk/openai": "^4.0.134",
-    "@ai-sdk/react": "^4.0.201",
+    "@ai-sdk/openai": "^4.0.141",
+    "@ai-sdk/react": "^4.0.211",
     "@opensaas/stack-core": "workspace:*",
     "@opensaas/stack-rag": "workspace:*",
     "@opensaas/stack-ui": "workspace:*",
@@ -25,7 +25,7 @@
     "@prisma/orm-framework": "8.0.0-rc.29",
     "@prisma/orm-postgres": "8.0.0-rc.29",
     "@prisma/orm-target-postgres": "8.0.0-rc.29",
-    "ai": "^7.1.5",
+    "ai": "^7.1.15",
     "next": "^16.5.1",
     "openai": "^7.53.0",
     "pg": "^8.23.1",
