@@ -358,7 +358,7 @@ describe('LocalStorageProvider', () => {
 
       const url = provider.getUrl('my file (1).txt')
 
-      expect(url).toBe('/uploads/my file (1).txt')
+      expect(url).toBe('/uploads/my%20file%20(1).txt')
     })
 
     it('should refuse a traversal name', () => {

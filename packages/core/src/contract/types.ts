@@ -74,6 +74,8 @@ export type ContractIndex = {
   columns: string[]
   unique: boolean
   name?: string
+  /** The access method, when it is not the default btree. */
+  method?: 'gin'
   where?: string
   /** A unique emitted as a unique index rather than a unique constraint, under `db.indexNaming`. */
   asIndex?: boolean

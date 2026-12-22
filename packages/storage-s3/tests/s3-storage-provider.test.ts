@@ -619,7 +619,7 @@ describe('S3StorageProvider', () => {
 
       const url = provider.getUrl('my file (1).txt')
 
-      expect(url).toBe('https://my-bucket.s3.us-east-1.amazonaws.com/my file (1).txt')
+      expect(url).toBe('https://my-bucket.s3.us-east-1.amazonaws.com/my%20file%20(1).txt')
     })
   })
 

@@ -82,6 +82,7 @@ export class LocalStorageProvider implements StorageProvider {
 
     const generatedFilename = this.generateFilename(filename)
     const filePath = this.containedPath(generatedFilename, 'upload')
+    const url = this.getUrl(generatedFilename)
 
     await fs.writeFile(filePath, file)
 
@@ -89,7 +90,7 @@ export class LocalStorageProvider implements StorageProvider {
 
     return {
       filename: generatedFilename,
-      url: `${this.config.serveUrl}/${generatedFilename}`,
+      url,
       size: stats.size,
       contentType: options?.contentType || 'application/octet-stream',
       metadata: options?.metadata,
@@ -122,6 +123,6 @@ export class LocalStorageProvider implements StorageProvider {
         `LocalStorageProvider refused to build a URL outside the upload directory: ${JSON.stringify(filename)}`,
       )
     }
-    return `${this.config.serveUrl}/${filename}`
+    return `${this.config.serveUrl}/${encodeURIComponent(filename)}`
   }
 }

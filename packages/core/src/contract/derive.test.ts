@@ -816,6 +816,21 @@ describe('deriveContract — db.indexNaming', () => {
     expect(post?.indexes.some((i) => i.asIndex)).toBe(false)
   })
 
+  test('keeps the access method of a gin index it names', () => {
+    const tags = json()
+    tags.getContractField = (name) => ({
+      kind: 'column',
+      name,
+      type: { pack: 'pg', type: 'jsonb' },
+      nullable: true,
+      index: 'gin',
+    })
+    const model = single({ Post: { fields: { tags } } }, { indexNaming: 'prisma7' }).models[0]
+    expect(model?.indexes).toEqual([
+      { columns: ['tags'], unique: false, method: 'gin', name: 'Post_tags_idx' },
+    ])
+  })
+
   test('truncates to 63 bytes keeping the suffix', () => {
     const long = 'a'.repeat(70)
     const model = single(

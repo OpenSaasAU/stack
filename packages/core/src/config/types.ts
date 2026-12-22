@@ -965,8 +965,12 @@ export type ContractColumnDescriptor = {
   map?: string
   /** Whether the column carries a unique constraint (`isIndexed: 'unique'`). */
   unique?: boolean
-  /** Whether the column carries a non-unique index (`isIndexed: true`). */
-  index?: boolean
+  /**
+   * Whether the column carries a non-unique index (`isIndexed: true`). `'gin'`
+   * asks for that access method, which a containment or JSON path query over a
+   * `jsonb` column needs.
+   */
+  index?: boolean | 'gin'
   /** The column's default, when it has one. */
   default?: ColumnDefaultDescriptor
   /**

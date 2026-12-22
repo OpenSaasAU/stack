@@ -112,59 +112,9 @@ mkdir -p public/uploads
 !/public/uploads/.gitkeep
 ```
 
-### 4. Create Upload API Route
+### 4. Test Upload
 
-The transformation set is chosen on the server rather than taken from the
-request: transformations cost CPU and storage, so letting a client name them is
-an amplification hole.
-
-```typescript
-// app/api/upload/route.ts
-import { NextRequest, NextResponse } from 'next/server.js'
-import config from '@/opensaas.config'
-import { uploadFile, uploadImage, parseFileFromFormData } from '@opensaas/stack-storage/runtime'
-
-export async function POST(request: NextRequest) {
-  try {
-    const formData = await request.formData()
-    const storageProvider = String(formData.get('storage') ?? '')
-    const fieldType = formData.get('fieldType') === 'image' ? 'image' : 'file'
-
-    const fileData = await parseFileFromFormData(formData, 'file')
-    if (!fileData) {
-      return NextResponse.json({ error: 'No file provided' }, { status: 400 })
-    }
-
-    if (fieldType === 'image') {
-      const metadata = await uploadImage(config, storageProvider, fileData, {
-        transformations: {
-          thumbnail: { width: 100, height: 100, fit: 'cover' },
-        },
-        validation: {
-          maxFileSize: 5 * 1024 * 1024,
-          acceptedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
-        },
-      })
-      return NextResponse.json(metadata)
-    } else {
-      const metadata = await uploadFile(config, storageProvider, fileData, {
-        validation: {
-          maxFileSize: 10 * 1024 * 1024,
-        },
-      })
-      return NextResponse.json(metadata)
-    }
-  } catch (error) {
-    console.error('Upload error:', error)
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Upload failed' },
-      { status: 500 },
-    )
-  }
-}
-```
-
-### 5. Test Upload
+There is no upload route to write. Saving a form uploads the file through the field, under the list's own `create` and `update` access. To store a file that belongs to no field, see [Uploads outside a field](/docs/reference/storage#uploads-outside-a-field).
 
 Generate your schema and start the dev server:
 
@@ -280,11 +230,7 @@ export async function register() {
 
 If you don't have an `instrumentation.ts` yet, create it at your project root.
 
-### 7. Add Upload Route
-
-Use the same upload route from the Local Storage setup (step 4 above).
-
-### 8. CloudFront CDN (Optional)
+### 7. CloudFront CDN (Optional)
 
 For better performance, set up CloudFront:
 
@@ -414,11 +360,7 @@ export async function register() {
 }
 ```
 
-### 6. Add Upload Route
-
-Use the same upload route from the Local Storage setup.
-
-### 7. Deploy to Vercel
+### 6. Deploy to Vercel
 
 ```bash
 vercel --prod
@@ -426,7 +368,7 @@ vercel --prod
 
 Files are automatically distributed via Vercel's global CDN.
 
-### 8. Private Files (Optional)
+### 7. Private Files (Optional)
 
 Set `public: false` to upload private blobs instead. Private blobs are not fetchable via their plain URL — every read (`download()`, `getSignedUrl()`) goes through the SDK's authorized read path instead:
 
@@ -831,22 +773,6 @@ Unknown storage provider type: s3. Register it with registerStorageProvider('s3'
 **Note:** Reads work fine (metadata only stamps the provider name); only writes trigger this error, so the problem may not be visible until your first upload.
 
 **Fix:** Add a `registerStorageProvider` call in `instrumentation.ts` (or any server-only module that runs before the first upload). See the [Provider Registration](#provider-registration) section and the setup steps for your provider. `'local'` is built in and never needs registration.
-
-### "No file provided" Error
-
-Make sure your form sends the file as multipart/form-data:
-
-```typescript
-const formData = new FormData()
-formData.append('file', file)
-formData.append('storage', 'avatars')
-formData.append('fieldType', 'image')
-
-await fetch('/api/upload', {
-  method: 'POST',
-  body: formData,
-})
-```
 
 ### S3 "Access Denied" Error
 

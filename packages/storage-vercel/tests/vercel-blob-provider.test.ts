@@ -749,7 +749,7 @@ describe('VercelBlobStorageProvider', () => {
 
       const url = provider.getUrl('my file (1).txt')
 
-      expect(url).toBe('https://STORE123.public.blob.vercel-storage.com/my file (1).txt')
+      expect(url).toBe('https://STORE123.public.blob.vercel-storage.com/my%20file%20(1).txt')
     })
 
     it('should derive the store ID from an explicit storeId when using OIDC auth', () => {

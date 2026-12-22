@@ -320,13 +320,18 @@ function finishModel(base: ModelToken, model: ContractModel, tokens: Record<stri
     .sql(({ cols, constraints }) => ({
       ...(model.table !== undefined ? { table: model.table } : {}),
       indexes: [
-        ...indexedColumns.map((column) => constraints.index([cols[column.name]])),
+        ...indexedColumns.map((column) =>
+          constraints.index([cols[column.name]], {
+            ...(column.index === 'gin' ? { type: column.index, options: {} } : {}),
+          }),
+        ),
         ...plainIndexes.map((index) =>
           constraints.index(
             index.columns.map((column) => cols[column]),
             {
               ...(index.name !== undefined ? { map: index.name } : {}),
               ...(index.unique ? { unique: true } : {}),
+              ...(index.method !== undefined ? { type: index.method, options: {} } : {}),
               ...(index.where !== undefined ? { where: sqlExpression(index.where) } : {}),
             },
           ),
