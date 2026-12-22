@@ -28,6 +28,7 @@ import {
   splitImageMetadata,
   type FileColumnMap,
   type FileColumnPart,
+  type ImageColumnPart,
   type ImageColumnMap,
   type MultiColumnDescriptor,
 } from '../utils/multi-column.js'
@@ -319,7 +320,9 @@ async function settleStaged<TMetadata extends { filename: string }>(
   return staleAssets(pending, status).filter((asset) => asset !== pending.uploaded)
 }
 
-type ReferenceField = Parameters<typeof isAssetReferenced>[3]
+type FilenameColumns = Parameters<typeof isAssetReferenced>[3]
+const FILE_NAME_PARTS = ['filename', 'url'] satisfies FileColumnPart[]
+const IMAGE_NAME_PARTS = ['pathname', 'url'] satisfies ImageColumnPart[]
 
 async function refusedOnField<T>(fieldKey: string, upload: () => Promise<T>): Promise<T> {
   try {
@@ -337,11 +340,11 @@ function claimStableKeyFor(
   context: AccessContext,
   listKey: string,
   fieldKey: string,
-  field: ReferenceField,
+  filenameColumns: FilenameColumns,
   item: Record<string, unknown> | null | undefined,
 ): (key: string) => Promise<void> {
   return async (key) => {
-    if (await isAssetReferenced(context, listKey, fieldKey, field, key, item?.id)) {
+    if (await isAssetReferenced(context, listKey, fieldKey, filenameColumns, key, item?.id)) {
       throw new ValidationError([
         `${fieldKey}: a file with this name already belongs to another item`,
       ])
@@ -353,14 +356,14 @@ async function withoutSharedVariants<TMetadata extends ImageMetadata>(
   context: AccessContext,
   listKey: string,
   fieldKey: string,
-  field: ReferenceField,
+  filenameColumns: FilenameColumns,
   metadata: TMetadata,
 ): Promise<TMetadata> {
   if (!metadata.transformations) return metadata
   const kept: Record<string, ImageTransformationResult> = {}
   for (const [name, variant] of Object.entries(metadata.transformations)) {
     const key = variant.filename ?? variant.url.split('/').pop()
-    if (key && (await isAssetReferenced(context, listKey, fieldKey, field, key))) continue
+    if (key && (await isAssetReferenced(context, listKey, fieldKey, filenameColumns, key))) continue
     kept[name] = variant
   }
   return { ...metadata, transformations: kept }
@@ -497,6 +500,12 @@ export function file<
     resolveFileColumnMap(fieldName, fileColumnOverrides(options.db?.columns))
   const fileParts: readonly FileColumnPart[] = fileColumnPartsFor(options.db?.columns)
   const nullable = resolveNullable(options.db)
+  const filenameColumnsOf = (fieldName: string): FilenameColumns =>
+    multiColumn
+      ? FILE_NAME_PARTS.filter((part) => fileParts.includes(part)).map(
+          (part) => columnMapFor(fieldName)[part],
+        )
+      : undefined
   const faces = metadataFaces("import('@opensaas/stack-storage').FileMetadata", nullable)
 
   const cleanupAfterTransaction = async ({
@@ -514,7 +523,15 @@ export function file<
       const deleted = logicalValue(fieldConfig, fieldKey, originalItem) as FileMetadata | null
       if (!deleted || typeof deleted !== 'object' || !deleted.filename) return
       try {
-        if (await isAssetReferenced(context, listKey, fieldKey, fieldConfig, deleted.filename))
+        if (
+          await isAssetReferenced(
+            context,
+            listKey,
+            fieldKey,
+            filenameColumnsOf(fieldKey),
+            deleted.filename,
+          )
+        )
           return
         await context.storage.deleteFile(fieldConfig.storage, deleted.filename)
       } catch (error) {
@@ -526,7 +543,15 @@ export function file<
     if (!pending) return
     for (const stale of await settleStaged(pending, status)) {
       try {
-        if (await isAssetReferenced(context, listKey, fieldKey, fieldConfig, stale.filename))
+        if (
+          await isAssetReferenced(
+            context,
+            listKey,
+            fieldKey,
+            filenameColumnsOf(fieldKey),
+            stale.filename,
+          )
+        )
           continue
         await context.storage.deleteFile(fieldConfig.storage, stale.filename)
       } catch (error) {
@@ -574,7 +599,13 @@ export function file<
               context.storage.uploadFile(fieldConfig.storage, fileObj, buffer, {
                 validation: fieldConfig.validation,
                 stageStable: true,
-                claimStableKey: claimStableKeyFor(context, listKey, fieldKey, fieldConfig, item),
+                claimStableKey: claimStableKeyFor(
+                  context,
+                  listKey,
+                  fieldKey,
+                  filenameColumnsOf(fieldKey),
+                  item,
+                ),
               }),
             )) as FileMetadata
 
@@ -667,6 +698,8 @@ export function image<
   const columnMapFor = (fieldName: string): ImageColumnMap =>
     resolveImageColumnMap(fieldName, imageColumnOverrides(options.db?.columns))
   const nullable = resolveNullable(options.db)
+  const filenameColumnsOf = (fieldName: string): FilenameColumns =>
+    multiColumn ? IMAGE_NAME_PARTS.map((part) => columnMapFor(fieldName)[part]) : undefined
   const faces = metadataFaces("import('@opensaas/stack-storage').ImageMetadata", nullable)
 
   const cleanupAfterTransaction = async ({
@@ -684,10 +717,24 @@ export function image<
       const deleted = logicalValue(fieldConfig, fieldKey, originalItem) as ImageMetadata | null
       if (!deleted || typeof deleted !== 'object' || !deleted.filename) return
       try {
-        if (await isAssetReferenced(context, listKey, fieldKey, fieldConfig, deleted.filename))
+        if (
+          await isAssetReferenced(
+            context,
+            listKey,
+            fieldKey,
+            filenameColumnsOf(fieldKey),
+            deleted.filename,
+          )
+        )
           return
         await context.storage.deleteImage({
-          ...(await withoutSharedVariants(context, listKey, fieldKey, fieldConfig, deleted)),
+          ...(await withoutSharedVariants(
+            context,
+            listKey,
+            fieldKey,
+            filenameColumnsOf(fieldKey),
+            deleted,
+          )),
           storageProvider: fieldConfig.storage,
         })
       } catch (error) {
@@ -699,10 +746,24 @@ export function image<
     if (!pending) return
     for (const stale of await settleStaged(pending, status)) {
       try {
-        if (await isAssetReferenced(context, listKey, fieldKey, fieldConfig, stale.filename))
+        if (
+          await isAssetReferenced(
+            context,
+            listKey,
+            fieldKey,
+            filenameColumnsOf(fieldKey),
+            stale.filename,
+          )
+        )
           continue
         await context.storage.deleteImage({
-          ...(await withoutSharedVariants(context, listKey, fieldKey, fieldConfig, stale)),
+          ...(await withoutSharedVariants(
+            context,
+            listKey,
+            fieldKey,
+            filenameColumnsOf(fieldKey),
+            stale,
+          )),
           storageProvider: fieldConfig.storage,
         })
       } catch (error) {
@@ -750,7 +811,13 @@ export function image<
               context.storage.uploadImage(fieldConfig.storage, fileObj, buffer, {
                 validation: fieldConfig.validation,
                 stageStable: true,
-                claimStableKey: claimStableKeyFor(context, listKey, fieldKey, fieldConfig, item),
+                claimStableKey: claimStableKeyFor(
+                  context,
+                  listKey,
+                  fieldKey,
+                  filenameColumnsOf(fieldKey),
+                  item,
+                ),
                 transformations: multiColumn ? undefined : fieldConfig.transformations,
               }),
             )) as ImageMetadata

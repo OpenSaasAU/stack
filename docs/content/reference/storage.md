@@ -269,7 +269,8 @@ With `generateUniqueFilenames: false` on any provider, stable names are per-key,
 `file()`/`image()` upload whose key another row of the same list already stores is refused with a
 `ValidationError` ("a file with this name already belongs to another item"), and cleanup (rollback,
 `cleanupOnReplace`, `cleanupOnDelete`) skips a file another row still references. A row replacing
-its own file is unaffected. The check covers one field of one list, and is not atomic against two
+its own file is unaffected. The database answers the check with a scan of the list's table, so it
+costs more on a very large list, but no rows are loaded. The check covers one field of one list, and is not atomic against two
 concurrent uploads of the same new name. It does not cross access boundaries or fields: an
 anonymous upload to one list's field can overwrite a same-named file another list's
 admin-only row points at, and deleting the public row removes the file the private row

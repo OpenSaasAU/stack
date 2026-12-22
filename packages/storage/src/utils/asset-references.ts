@@ -1,44 +1,46 @@
 import { withOrigin } from '@opensaas/stack-core/origin'
-import { partColumnsOf, resolveListMembers } from '@opensaas/stack-core/internal'
 import type { AccessContext } from '@opensaas/stack-core'
 
-interface ReferenceField {
-  assembleColumns?: (fieldName: string, row: Record<string, unknown>) => unknown
-  getColumnNames?: (fieldName: string) => string[]
+type Condition = object
+
+interface RowColumn {
+  eq(value: unknown): Condition
+  neq(value: unknown): Condition
+}
+
+type RowModel = Readonly<Record<string, RowColumn>>
+
+interface SqlFunctions {
+  or(...conditions: Condition[]): Condition
+  raw(
+    strings: TemplateStringsArray,
+    ...values: (RowColumn | string)[]
+  ): { returns(codecId: string): Condition }
 }
 
 interface RowReader {
-  select(...fields: string[]): { all(): PromiseLike<Record<string, unknown>[]> }
+  select(...fields: string[]): RowReader
+  where(condition: (model: RowModel, tools: { fns: SqlFunctions }) => Condition): RowReader
+  first(): PromiseLike<object | null>
 }
 
 function isRowReader(value: unknown): value is RowReader {
-  return typeof value === 'object' && value !== null && 'select' in value
-}
-
-function filenamesOf(value: unknown): string[] {
-  if (typeof value !== 'object' || value === null) return []
-  const names: string[] = []
-  if ('filename' in value && typeof value.filename === 'string') names.push(value.filename)
-  if ('transformations' in value && typeof value.transformations === 'object') {
-    for (const variant of Object.values(value.transformations ?? {})) {
-      if (typeof variant === 'object' && variant !== null && 'filename' in variant) {
-        if (typeof variant.filename === 'string') names.push(variant.filename)
-      }
-    }
-  }
-  return names
+  return typeof value === 'object' && value !== null && 'select' in value && 'where' in value
 }
 
 /**
  * Whether any row of the list, whatever the session can see, stores `filename`,
  * as the original or as a transformation variant, in this field. Reads through the engine's own handle: the answer must not
  * depend on access rules, since a row the session cannot read still owns its file.
+ *
+ * `filenameColumns` names the text columns a multi-column field may keep the
+ * filename in; leave it out for a field stored as one JSON column.
  */
 export async function isAssetReferenced(
   context: AccessContext,
   listKey: string,
   fieldKey: string,
-  field: ReferenceField,
+  filenameColumns: readonly string[] | undefined,
   filename: string,
   excludeId?: unknown,
 ): Promise<boolean> {
@@ -46,15 +48,14 @@ export async function isAssetReferenced(
   if (!isRowReader(collection)) {
     throw new Error(`Cannot check references to '${filename}': no ORM model for list '${listKey}'`)
   }
-  const parts =
-    context._config === undefined
-      ? undefined
-      : partColumnsOf(resolveListMembers(context._config, listKey), fieldKey)
-  const columns = parts ?? field.getColumnNames?.(fieldKey) ?? [fieldKey]
-  const rows = await withOrigin('engine', async () => collection.select('id', ...columns).all())
-  return rows.some((row) => {
-    if (excludeId !== undefined && String(row.id) === String(excludeId)) return false
-    const value = field.assembleColumns ? field.assembleColumns(fieldKey, row) : row[fieldKey]
-    return filenamesOf(value).includes(filename)
-  })
+  const candidates =
+    excludeId === undefined ? collection : collection.where((model) => model.id.neq(excludeId))
+  const holders = candidates.where((model, { fns }) =>
+    filenameColumns === undefined
+      ? fns.raw`jsonb_path_exists(${model[fieldKey]}::jsonb, '$ ? (@.filename == $name || @.transformations.*.filename == $name)', jsonb_build_object('name', ${filename}::text))`.returns(
+          'pg/bool@1',
+        )
+      : fns.or(...filenameColumns.map((column) => model[column].eq(filename))),
+  )
+  return withOrigin('engine', async () => (await holders.select('id').first()) !== null)
 }
