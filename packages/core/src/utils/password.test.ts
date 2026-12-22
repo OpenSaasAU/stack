@@ -1,3 +1,4 @@
+import { format, inspect } from 'node:util'
 import { describe, it, expect } from 'vitest'
 import { hashPassword, comparePassword, isHashedPassword, HashedPassword } from './password.js'
 
@@ -173,6 +174,31 @@ describe('Password Utilities', () => {
       const json = JSON.stringify({ password: wrapped })
       expect(json).toBe(JSON.stringify({ password: { isSet: true } }))
       expect(json).not.toContain(hash)
+    })
+
+    it('should hide the hash when a row is logged, however it is logged', async () => {
+      const hash = await hashPassword('test', 4)
+      const row = { email: 'a@example.com', password: new HashedPassword(hash) }
+
+      const logged = [
+        inspect(row),
+        inspect(row, { showHidden: true, depth: null }),
+        inspect(row.password, { customInspect: false, showHidden: true }),
+        format('%o %O %j', row, row, row),
+      ]
+
+      for (const line of logged) expect(line).not.toContain(hash)
+      expect(inspect(row)).toContain('HashedPassword { isSet: true }')
+    })
+
+    it('should not carry the hash into a spread, a clone or an enumeration', async () => {
+      const hash = await hashPassword('test', 4)
+      const row = { password: new HashedPassword(hash) }
+
+      expect({ ...row.password }).toEqual({})
+      expect(Object.assign({}, row.password)).toEqual({})
+      expect(structuredClone(row)).toEqual({ password: {} })
+      expect(Reflect.ownKeys(row.password)).toEqual([])
     })
 
     it('should keep returning the raw hash from string-coercion surfaces', async () => {
