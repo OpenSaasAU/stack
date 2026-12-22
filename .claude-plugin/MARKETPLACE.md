@@ -14,9 +14,9 @@ Feature-driven development assistant for building OpenSaaS Stack applications.
 
 - **opensaas-helper agent** - Specialized agent that understands OpenSaaS patterns
 - **opensaas-builder skill** - Proactively helps implement features from high-level requirements
-- `/opensaas-features` - List available features
+- `/opensaas-features` - List the recipes
 - `/opensaas-docs` - Search documentation
-- MCP integration for interactive feature wizards
+- Tested recipes for common features, over MCP
 
 **Use when:** Building new OpenSaaS Stack applications or adding features
 

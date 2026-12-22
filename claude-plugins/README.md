@@ -6,7 +6,7 @@ This directory contains the Claude Code plugins distributed through the OpenSaaS
 
 ### [opensaas-stack](./opensaas-stack/)
 
-Feature-driven development assistant for building OpenSaaS Stack applications. Describe what you want to build and the plugin's agent, skill, and MCP feature wizards implement it — authentication, blog, comments, file uploads, semantic search, or fully custom features.
+Feature-driven development assistant for building OpenSaaS Stack applications. Describe what you want to build and the plugin's agent, skill, and tested recipes help build it: roles, comments, tags, file uploads, semantic search, or features of your own.
 
 ### [opensaas-migration](./opensaas-migration/)
 
@@ -31,7 +31,7 @@ npm create opensaas-app@latest my-app
 npx @opensaas/stack-cli migrate --with-ai
 ```
 
-Both plugins bundle the OpenSaaS Stack MCP server from `@opensaas/stack-cli` (feature wizards, documentation search, schema introspection, and migration tooling).
+Both plugins bundle the OpenSaaS Stack MCP server from `@opensaas/stack-cli` (recipes, documentation search, schema introspection, and migration tooling).
 
 ## Versioning
 

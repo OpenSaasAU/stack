@@ -267,6 +267,9 @@ jobs:
       - name: Check documented TypeScript blocks compile
         run: pnpm check:doc-ts-blocks
 
+      - name: Check the MCP recipes still work on the auth starter
+        run: pnpm check:recipes
+
   examples-build:
     runs-on: ubuntu-latest
 
