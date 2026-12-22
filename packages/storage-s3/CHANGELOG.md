@@ -1,5 +1,11 @@
 # @opensaas/stack-storage-s3
 
+## 0.44.0-alpha.25
+
+### Patch Changes
+
+- [#2953](https://github.com/OpenSaasAU/stack/pull/2953) [`e2dad4e`](https://github.com/OpenSaasAU/stack/commit/e2dad4e4c1420a680cfae097b47f8bb46db25539) Thanks [@borisno2](https://github.com/borisno2)! - Encode stored filenames in URLs, so stable names with spaces, `#`, `?` or `%` upload and load. A custom `StorageProvider` should encode the name in `getUrl` too
+
 ## 0.44.0-alpha.24
 
 No changes in this release.
