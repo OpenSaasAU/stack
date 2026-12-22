@@ -74,7 +74,9 @@ const save = () =>
 
 function expectWrote(data: Record<string, unknown>) {
   expect(serverAction).toHaveBeenCalledTimes(1)
-  expect(serverAction).toHaveBeenCalledWith({ listKey: 'Post', action: 'update', id: 'p1', data })
+  expect(serverAction).toHaveBeenCalledWith(
+    expect.objectContaining({ listKey: 'Post', action: 'update', id: 'p1', data }),
+  )
 }
 
 async function openSelect(user: ReturnType<typeof userEvent.setup>, name: string | RegExp) {

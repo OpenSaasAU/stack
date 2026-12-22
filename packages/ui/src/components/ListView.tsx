@@ -9,7 +9,7 @@ import { projectFieldConfigs } from '../lib/serializeFieldConfig.js'
 import { computeDefaultColumns, withStructuralTimestampDefaults } from '../lib/defaultColumns.js'
 import { resolveListUi } from '../lib/resolveListUi.js'
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '../lib/pageSize.js'
-import { jsonSafeClone } from '../lib/jsonSafeClone.js'
+import { jsonSafeClone } from '@opensaas/stack-core/internal'
 import { applyClientValueTransforms } from '../lib/clientValueTransforms.js'
 import {
   readSessionVocabulary,

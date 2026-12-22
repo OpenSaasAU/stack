@@ -311,7 +311,7 @@ describe('useItemForm update sends only changed fields', () => {
     await act(async () => {
       result.current.handleSubmit({ preventDefault: () => {}, stopPropagation: () => {} })
     })
-    expect(onSubmit).toHaveBeenCalledWith({ author: null }, 'update')
+    expect(onSubmit).toHaveBeenCalledWith({ author: null }, 'update', { author: 'u1' })
   })
 
   it('writes edges without a scalar update when only edges changed', async () => {
@@ -365,7 +365,7 @@ describe('useItemForm update sends only changed fields', () => {
     )
     act(() => result.current.handleFieldChange('title', 'Changed'))
     await submit(result)
-    expect(onSubmit).toHaveBeenCalledWith({ title: 'Changed' }, 'update')
+    expect(onSubmit).toHaveBeenCalledWith({ title: 'Changed' }, 'update', expect.anything())
   })
 
   it('marks a nested JSON change dirty but not an equal reformatted value', async () => {
@@ -379,7 +379,11 @@ describe('useItemForm update sends only changed fields', () => {
 
     act(() => result.current.handleFieldChange('meta', { a: { b: 2 }, list: [1, 2] }))
     await submit(result)
-    expect(onSubmit).toHaveBeenCalledWith({ meta: { a: { b: 2 }, list: [1, 2] } }, 'update')
+    expect(onSubmit).toHaveBeenCalledWith(
+      { meta: { a: { b: 2 }, list: [1, 2] } },
+      'update',
+      expect.anything(),
+    )
   })
 
   it('does not send a field changed and reverted, and calls onUnchanged when nothing changed', async () => {
@@ -404,8 +408,8 @@ describe('useItemForm update sends only changed fields', () => {
     await submit(result)
     act(() => result.current.handleFieldChange('version', '4'))
     await submit(result)
-    expect(onSubmit).toHaveBeenNthCalledWith(1, { title: 'One' }, 'update')
-    expect(onSubmit).toHaveBeenNthCalledWith(2, { version: '4' }, 'update')
+    expect(onSubmit).toHaveBeenNthCalledWith(1, { title: 'One' }, 'update', expect.anything())
+    expect(onSubmit).toHaveBeenNthCalledWith(2, { version: '4' }, 'update', expect.anything())
   })
 
   it('sends a changed to-one as connect and every entered field on create', async () => {
@@ -415,7 +419,11 @@ describe('useItemForm update sends only changed fields', () => {
     )
     act(() => result.current.handleFieldChange('author', 'u2'))
     await submit(result)
-    expect(onSubmit).toHaveBeenCalledWith({ author: { connect: { id: 'u2' } } }, 'update')
+    expect(onSubmit).toHaveBeenCalledWith(
+      { author: { connect: { id: 'u2' } } },
+      'update',
+      expect.anything(),
+    )
 
     const create = vi.fn(async () => ({ success: true }) as const)
     const created = renderHook(() =>
@@ -427,6 +435,7 @@ describe('useItemForm update sends only changed fields', () => {
     expect(create).toHaveBeenCalledWith(
       { title: 'T', version: '1', meta: initialData.meta, author: { connect: { id: 'u1' } } },
       'create',
+      {},
     )
   })
 })

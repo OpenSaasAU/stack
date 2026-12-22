@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { jsonSafeClone } from '../../src/lib/jsonSafeClone.js'
+import { jsonSafeClone } from './json-safe-clone.js'
 
 describe('jsonSafeClone', () => {
   it('round-trips a bigint back to a bigint instead of throwing', () => {

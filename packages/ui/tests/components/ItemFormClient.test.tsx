@@ -97,6 +97,7 @@ describe('ItemFormClient', () => {
         action: 'update',
         id: 'p1',
         data: { title: 'Changed' },
+        opened: { title: 'Hello' },
       })
     })
 
