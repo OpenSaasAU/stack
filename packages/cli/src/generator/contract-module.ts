@@ -295,12 +295,17 @@ function renderModelAttributes(model: ContractModel): string {
   })
 
   const indexEntries = [
-    ...indexedColumns.map((column) => `constraints.index([${member('cols', column.name)}]),`),
+    ...indexedColumns.map((column) => {
+      const options =
+        column.index === 'gin' ? `, { type: ${literal(column.index)}, options: {} }` : ''
+      return `constraints.index([${member('cols', column.name)}]${options}),`
+    }),
     ...plainIndexes.map((index) => {
       const columns = index.columns.map((column) => member('cols', column)).join(', ')
       const options: string[] = []
       if (index.name !== undefined) options.push(`map: ${literal(index.name)}`)
       if (index.unique) options.push('unique: true')
+      if (index.method !== undefined) options.push(`type: ${literal(index.method)}`, 'options: {}')
       if (index.where !== undefined)
         options.push(
           `where: sql(Object.assign([${literal(index.where)}], { raw: [${literal(index.where)}] }))`,

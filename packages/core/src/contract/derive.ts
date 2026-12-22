@@ -629,10 +629,12 @@ function applyPrisma7Names(model: ContractModel): void {
       })
     }
     if (column.index) {
+      const method = column.index === 'gin' ? column.index : undefined
       delete column.index
       hoisted.push({
         columns: [column.name],
         unique: false,
+        ...(method !== undefined ? { method } : {}),
         name: prisma7Name(table, [physical(column.name)], 'idx'),
       })
     }
