@@ -6,6 +6,8 @@ Prisma 8 deliberately drops three constructs the generator emits today: `@defaul
 
 > **Amended 2026-11-03 by [#2094](https://github.com/OpenSaasAU/stack/issues/2094).** Adopting a live database is supported. The strategy set is now `uuid7 | cuid2 | cuid | int autoincrement`, and "Existing dev databases are recreated" below holds for dev databases only. `cuid` keeps the column as `text`, mints cuid2 for new rows, and leaves existing values (including 25-character cuid v1 ids from 0.43 and Keystone) alone. The id boundary accepts both cuid shapes for it. `cuid2` stays `char(24)` and cannot hold a cuid v1 value.
 
+> **Amended 2026-12-22.** For `cuid`, the id boundary accepts any non-empty string without a NUL character, not only the two cuid shapes. The strategy exists to adopt a `text` column, and an adopted column holds ids other tools wrote, such as better-auth's 32-character ids. Refusing them by shape made those rows read as missing, and made `update` and `delete` on them return `null`.
+
 ## Decisions
 
 ### Ids

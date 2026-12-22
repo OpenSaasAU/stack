@@ -266,7 +266,7 @@ db: {
 }
 ```
 
-`'cuid'` keeps the id a `text` column and mints cuid2 for new rows. Use it to adopt a database whose ids are cuid v1 values, which `'cuid2'` (`char(24)`) cannot hold.
+`'cuid'` keeps the id a `text` column and mints cuid2 for new rows. Use it to adopt a database whose ids are cuid v1 values, which `'cuid2'` (`char(24)`) cannot hold. Existing ids of any other shape, such as better-auth's own 32-character ids, keep working too.
 
 A [singleton list](#issingleton) derives its id from `isSingleton` and refuses this option.
 
