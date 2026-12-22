@@ -12,11 +12,11 @@ Many-to-many needs a list of its own: `PostTag` holds one row per post and tag, 
 @@ -2,5 +2,5 @@
  import { text, relationship, select, timestamp, integer } from '@opensaas/stack-core/fields'
  import { authPlugin } from '@opensaas/stack-auth'
--import type { AccessControl, Session } from '@opensaas/stack-core'
-+import type { AccessControl, FieldAccessRuleArgs, Session } from '@opensaas/stack-core'
+-import type { AccessControl } from '@opensaas/stack-core'
++import type { AccessControl, FieldAccessRuleArgs } from '@opensaas/stack-core'
  import type { Lists } from './.opensaas/lists'
 
-@@ -34,4 +34,31 @@
+@@ -20,4 +20,31 @@
  }
 
 +const isOnVisiblePost: AccessControl = () => ({ post: { some: {} } })
@@ -46,15 +46,15 @@ Many-to-many needs a list of its own: `PostTag` holds one row per post and tag, 
 +  return typeof target === 'object' && target !== null && 'id' in target ? target.id : undefined
 +}
 +
- function isSessionUserOrCleared(value: unknown, userId: unknown): boolean {
-   if (value === undefined || value === null) return true
-@@ -186,4 +213,5 @@
+ export default config({
+   plugins: [
+@@ -158,4 +185,5 @@
          publishedAt: timestamp(),
          viewCount: integer({ defaultValue: 0 }),
 +        tags: relationship({ ref: 'PostTag.post', many: true }),
-         author: relationship({
-           ref: 'User.posts',
-@@ -280,4 +308,42 @@
+         author: relationship({ ref: 'User.posts' }),
+       },
+@@ -238,4 +266,42 @@
      }),
 
 +    Tag: list<Lists.Tag.TypeInfo>({
@@ -96,7 +96,7 @@ Many-to-many needs a list of its own: `PostTag` holds one row per post and tag, 
 +    }),
 +
      Note: list<Lists.Note.TypeInfo>({
-       fields: {
+       ownedBy: 'owner',
 ```
 
 ## Read posts by tag

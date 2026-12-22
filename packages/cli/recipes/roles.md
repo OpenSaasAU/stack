@@ -21,27 +21,36 @@ People start as `user`. An admin sees every user and post, and can publish, unpu
 ```
 
 ```diff title="opensaas.config.ts"
-@@ -34,4 +34,12 @@
+@@ -1,6 +1,6 @@
+-import { config, list } from '@opensaas/stack-core'
++import { config, list, ownRows } from '@opensaas/stack-core'
+ import { text, relationship, select, timestamp, integer } from '@opensaas/stack-core/fields'
+ import { authPlugin } from '@opensaas/stack-auth'
+-import type { AccessControl } from '@opensaas/stack-core'
++import type { AccessControl, Session } from '@opensaas/stack-core'
+ import type { Lists } from './.opensaas/lists'
+
+@@ -20,4 +20,12 @@
  }
 
 +const isAdmin = ({ session }: { session: Session | null }): boolean => session?.role === 'admin'
 +
 +const isSelfOrAdmin: AccessControl = (args) => isAdmin(args) || isSelf(args)
 +
-+const isAuthorOrAdmin: AccessControl = (args) => isAdmin(args) || isAuthor(args)
++const isAuthorOrAdmin: AccessControl = (args) => isAdmin(args) || ownRows('author')(args)
 +
 +const isPublishedOrOwnOrAdmin: AccessControl = (args) => isAdmin(args) || isPublishedOrOwn(args)
 +
- function isSessionUserOrCleared(value: unknown, userId: unknown): boolean {
-   if (value === undefined || value === null) return true
-@@ -70,5 +78,5 @@
+ export default config({
+   plugins: [
+@@ -41,5 +49,5 @@
        },
 
 -      sessionFields: ['userId', 'email', 'name'],
 +      sessionFields: ['userId', 'email', 'name', 'role'],
 
        rateLimit: {
-@@ -80,4 +88,12 @@
+@@ -51,4 +59,12 @@
        extendUserList: {
          fields: {
 +          role: select({
@@ -54,7 +63,7 @@ People start as `user`. An admin sees every user and post, and can publish, unpu
 +          }),
            accounts: relationship({
              ref: 'Account.user',
-@@ -127,6 +143,6 @@
+@@ -98,6 +114,6 @@
          user: {
            operation: {
 -            query: isSelf,
@@ -63,14 +72,11 @@ People start as `user`. An admin sees every user and post, and can publish, unpu
 +            update: isSelfOrAdmin,
              delete: ({ session, item }) => session?.userId === item.id,
            },
-@@ -197,8 +213,8 @@
+@@ -162,5 +178,7 @@
        access: {
          operation: {
 -          query: isPublishedOrOwn,
 +          query: isPublishedOrOwnOrAdmin,
-           create: isSignedIn,
--          update: isAuthor,
--          delete: isAuthor,
 +          update: isAuthorOrAdmin,
 +          delete: isAuthorOrAdmin,
          },

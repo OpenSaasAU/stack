@@ -57,14 +57,21 @@ type ForeignKeyOf<C, K extends string, Rel> = Rel extends keyof RelationsOf<C, K
     : never
   : never
 
-type RequiredCreateRelation<C, K extends string> = {
-  [Rel in OwnedRelationKey<C, K>]: null extends ColumnInputTypes<C, K>[ForeignKeyOf<C, K, Rel> &
-    keyof ColumnInputTypes<C, K>]
+type SessionFilledRelation<R extends RemainderBase, K extends keyof R & string> = R[K] extends {
+  readonly ownedBy: infer Owner
+}
+  ? Owner
+  : never
+
+type RequiredCreateRelation<C, R extends RemainderBase, K extends keyof R & string> = {
+  [
+    Rel in Exclude<OwnedRelationKey<C, K>, SessionFilledRelation<R, K>>
+  ]: null extends ColumnInputTypes<C, K>[ForeignKeyOf<C, K, Rel> & keyof ColumnInputTypes<C, K>]
     ? never
     : HasColumnDefault<C, K, ForeignKeyOf<C, K, Rel>> extends true
       ? never
       : Rel
-}[OwnedRelationKey<C, K>]
+}[Exclude<OwnedRelationKey<C, K>, SessionFilledRelation<R, K>>]
 
 type RelationInput<C, K extends string, Rel> = null extends ColumnInputTypes<C, K>[ForeignKeyOf<
   C,
@@ -89,9 +96,17 @@ export type CreateInput<C, R extends RemainderBase, K extends keyof R & string> 
 } & {
   [F in Exclude<WritableColumn<C, R, K>, RequiredCreateColumn<C, R, K>>]?: ColumnInput<C, R, K, F>
 } & {
-  [Rel in Extract<OwnedRelationKey<C, K>, RequiredCreateRelation<C, K>>]: RelationInput<C, K, Rel>
+  [Rel in Extract<OwnedRelationKey<C, K>, RequiredCreateRelation<C, R, K>>]: RelationInput<
+    C,
+    K,
+    Rel
+  >
 } & {
-  [Rel in Exclude<OwnedRelationKey<C, K>, RequiredCreateRelation<C, K>>]?: RelationInput<C, K, Rel>
+  [Rel in Exclude<OwnedRelationKey<C, K>, RequiredCreateRelation<C, R, K>>]?: RelationInput<
+    C,
+    K,
+    Rel
+  >
 } & {
   [F in MultiColumnFieldKey<R, K>]?: ColumnInput<C, R, K, F>
 }

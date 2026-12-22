@@ -1,4 +1,4 @@
-export { config, list, getPluginData } from './config/index.js'
+export { config, list, ownRows, getPluginData } from './config/index.js'
 
 export type {
   OpenSaasConfig,

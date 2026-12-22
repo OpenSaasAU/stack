@@ -236,21 +236,15 @@ examples/auth-demo/
 const isSignedIn = ({ session }: Parameters<AccessControl>[0]): boolean => {
   return !!session
 }
-
-const isAuthor: AccessControl = ({ session }) => {
-  if (!session) return false
-  return {
-    authorId: { equals: session.userId },
-  }
-}
 ```
 
-The session shape they read is declared in `types/session.d.ts`, which augments
+The session shape it reads is declared in `types/session.d.ts`, which augments
 `Session` from `@opensaas/stack-core`.
 
 ### 2. Operation-Level Access
 
 ```typescript
+ownedBy: 'author',
 access: {
   operation: {
     query: ({ session }) => {
@@ -259,18 +253,18 @@ access: {
       }
       return true
     },
-    create: isSignedIn,
-    update: isAuthor,
-    delete: isAuthor,
   }
 }
 ```
 
+`ownedBy` makes the signed-in user the author of each new post, refuses naming
+anyone else, and lets only the author update or delete it.
+
 ### 3. Field-Level Access
 
-Field access is a per-field visibility decision, so it cannot honour the row
-filter `isAuthor` returns — the per-field rules compare `item.authorId`
-directly and answer a **boolean** per fetched item:
+Field access is a per-field visibility decision, so it cannot return a row
+filter — the per-field rules compare `item.authorId` directly and answer a
+**boolean** per fetched item:
 
 ```typescript
 internalNotes: text({
@@ -282,11 +276,9 @@ internalNotes: text({
 })
 ```
 
-The filter-returning `isAuthor` above is not assignable here. `FieldAccess`
-from `@opensaas/stack-core` types the three slots (`read`, `create`, `update`)
-as boolean-returning, so reusing `isAuthor` is a compile error and, untyped, an
+A field rule that returned a filter would be a compile error and, untyped, an
 `InvalidFieldAccessResultError` at runtime. `create` is `isSignedIn` because
-there is no `item` yet on create — the author is whoever is creating the post.
+there is no `item` yet on create.
 
 ### 4. Silent Failures
 

@@ -595,8 +595,8 @@ access: {
       return true
     },
     create: isSignedIn,
-    update: isAuthor,
-    delete: isAuthor,
+    update: ownRows('author'),
+    delete: ownRows('author'),
   },
 }
 ```
@@ -626,7 +626,7 @@ fields: {
 ```
 
 A field rule returns a **boolean**, not a filter: it decides per fetched item.
-The operation-level `isAuthor` above returns a filter and is not reusable here —
+The operation-level `ownRows('author')` above returns a filter and is not reusable here —
 `FieldAccess` types the three slots as boolean-returning, so passing it is a type
 error rather than a silent allow.
 

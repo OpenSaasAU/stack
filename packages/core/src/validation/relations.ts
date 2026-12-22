@@ -336,6 +336,31 @@ function refuseNonOwningSideIndexes(
   return refusals
 }
 
+function refuseOwnedByWithoutForeignKey(
+  config: OpenSaasConfig,
+  listKey: string,
+  { ownedBy, fields }: ListConfig<TypeInfo>,
+): ConfigRefusal[] {
+  if (ownedBy === undefined) return []
+  const field = fields[ownedBy]
+  if (!isRelationshipField(field)) return []
+  const end: RelationshipEnd = { listKey, fieldKey: ownedBy, field }
+  const other = resolveOtherEnd(config, field)
+  if (!other || resolveOwnership(config, end, other) !== 'non-owner') return []
+
+  return [
+    {
+      listKey,
+      entry: 'ownedBy',
+      reason: 'owned-by-without-foreign-key',
+      message:
+        `List "${listKey}": ownedBy names "${ownedBy}", but "${endKey(other)}" holds the foreign ` +
+        `key, so this list has no column to compare with the session. Set db.foreignKey: true on ` +
+        `"${endKey(end)}".`,
+    },
+  ]
+}
+
 /**
  * Refuse the relationship shapes the Prisma 8 contract cannot carry, each
  * naming the list, the entry and the fix: `many: true` on both ends or on a
@@ -358,6 +383,7 @@ export function validateRelations(config: OpenSaasConfig): ConfigRefusal[] {
       refusals.push(...refuseRelationshipField(config, { listKey, fieldKey, field }))
     }
     refusals.push(...refuseNonOwningSideIndexes(config, listKey, listConfig))
+    refusals.push(...refuseOwnedByWithoutForeignKey(config, listKey, listConfig))
   }
 
   return refusals

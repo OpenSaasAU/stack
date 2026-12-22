@@ -35,29 +35,30 @@ The author always comes from the session. Naming someone else is refused.
 ```
 
 ```diff title="opensaas.config.ts"
-@@ -34,4 +34,6 @@
+@@ -20,4 +20,6 @@
  }
 
 +const isOnVisiblePost: AccessControl = () => ({ post: { some: {} } })
 +
- function isSessionUserOrCleared(value: unknown, userId: unknown): boolean {
-   if (value === undefined || value === null) return true
-@@ -111,4 +113,5 @@
+ export default config({
+   plugins: [
+@@ -82,4 +84,5 @@
              },
            }),
 +          comments: relationship({ ref: 'Comment.author', many: true }),
            notes: relationship({
              ref: 'Note.owner',
-@@ -186,4 +189,5 @@
+@@ -158,4 +161,5 @@
          publishedAt: timestamp(),
          viewCount: integer({ defaultValue: 0 }),
 +        comments: relationship({ ref: 'Comment.post', many: true }),
-         author: relationship({
-           ref: 'User.posts',
-@@ -280,4 +284,37 @@
+         author: relationship({ ref: 'User.posts' }),
+       },
+@@ -238,4 +242,22 @@
      }),
 
 +    Comment: list<Lists.Comment.TypeInfo>({
++      ownedBy: 'author',
 +      fields: {
 +        body: text({
 +          validation: { isRequired: true, length: { max: 2000 } },
@@ -68,30 +69,14 @@ The author always comes from the session. Naming someone else is refused.
 +          db: { isNullable: false },
 +          access: { update: () => false },
 +        }),
-+        author: relationship({
-+          ref: 'User.comments',
-+          access: { create: linksOnlyToSessionUser('author'), update: () => false },
-+        }),
++        author: relationship({ ref: 'User.comments', access: { update: () => false } }),
 +      },
 +      db: { timestamps: true },
-+      access: {
-+        operation: {
-+          query: isOnVisiblePost,
-+          create: isSignedIn,
-+          update: isAuthor,
-+          delete: isAuthor,
-+        },
-+      },
-+      hooks: {
-+        resolveInput: async ({ operation, resolvedData, context }) => {
-+          if (operation !== 'create' || !context.session?.userId) return resolvedData
-+          return { ...resolvedData, author: { connect: { id: context.session.userId } } }
-+        },
-+      },
++      access: { operation: { query: isOnVisiblePost } },
 +    }),
 +
      Note: list<Lists.Note.TypeInfo>({
-       fields: {
+       ownedBy: 'owner',
 ```
 
 ```tsx title="app/posts/[slug]/comment-form.tsx"

@@ -24,7 +24,7 @@ Claude edits `opensaas.config.ts` (and auth config where needed), runs `pnpm gen
 2. **List keys are PascalCase everywhere.** `Post` in the config is `context.db.Post` on the context, and the auth lists are `context.db.User`, `context.db.Session`, `context.db.Account`, `context.db.Verification` — `context.db.post` does not exist and is a compile error.
 3. **Reads are composed, then run.** `context.db.Post.where({ status: { equals: 'published' } }).all()` returns rows; `.first()` returns one row or `null`. `where` takes `equals`/`not`/`in`/`notIn`/`lt`/`lte`/`gt`/`gte`/`contains` per column, `AND`/`OR`/`NOT`, and `some`/`every`/`none` on a relation. Reach a relation with `.include('author')`; the included to-one is `Row | null` and must be null-checked, whether or not its column is nullable.
 4. **Writes are `create`, `update`, `delete`.** `create({ data })`, `update({ where: { id }, data })`, `delete({ where: { id } })`. A relationship is written as `{ connect: { id } }` on the field that owns the foreign key (`author` on `Post`, never `posts` on `User`), and cleared by assigning `null`. There is no nested `create`/`update`/`delete`/`set`; write several rows atomically inside `context.transaction`.
-5. **Use the session in access control.** Access checks receive `{ session }`; gate with it and scope rows with a filter in the `where` vocabulary, e.g. an owner check returns `{ authorId: { equals: session.userId } }`. Anonymous = `session` is null.
+5. **Use the session in access control.** Access checks receive `{ session }`; gate with it and scope rows with a filter in the `where` vocabulary. When a list's rows belong to a user, set `ownedBy: 'author'` on the list instead of writing those rules: it fills in the owner, stops anyone naming someone else, and scopes every operation you do not write a rule for. Anonymous = `session` is null.
 6. **Every list needs access control** (`access.operation`: query/create/update/delete). A check returns a boolean or a filter. The auth lists ship closed; open them through `authPlugin({ access })`.
 7. **Access denial is silent.** Denied operations return `null` (single) or `[]` (many) — never an error. Always null-check writes:
    ```ts
@@ -55,7 +55,7 @@ one with `--rename`: `pnpm db:update --plan <id>` alone drops the old field's da
 
 ## Get more help from the plugin
 
-For guided, wizard-style feature building, install the OpenSaaS Stack Claude Code plugin once:
+For the recipes and slash commands, install the OpenSaaS Stack Claude Code plugin once:
 
 ```
 /plugin marketplace add OpenSaasAU/stack

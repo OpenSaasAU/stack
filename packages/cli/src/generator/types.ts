@@ -92,6 +92,8 @@ function generateRemainderEntry(
     `    needs: ${renderMembers(needs, '    ')}`,
   ]
   if (isSingleton) lines.push('    singleton: true')
+  const { ownedBy } = config.lists[listName]
+  if (ownedBy !== undefined) lines.push(`    ownedBy: ${quote(ownedBy)}`)
   lines.push('  }')
   return lines.join('\n')
 }

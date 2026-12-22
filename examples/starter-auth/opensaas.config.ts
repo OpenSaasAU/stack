@@ -1,25 +1,11 @@
 import { config, list } from '@opensaas/stack-core'
 import { text, relationship, select, timestamp, integer } from '@opensaas/stack-core/fields'
 import { authPlugin } from '@opensaas/stack-auth'
-import type { AccessControl, Session } from '@opensaas/stack-core'
+import type { AccessControl } from '@opensaas/stack-core'
 import type { Lists } from './.opensaas/lists'
 
 const isSignedIn = ({ session }: Parameters<AccessControl>[0]): boolean => {
   return !!session
-}
-
-const isAuthor: AccessControl = ({ session }) => {
-  if (!session) return false
-  return {
-    authorId: { equals: session.userId },
-  }
-}
-
-const isOwner: AccessControl = ({ session }) => {
-  if (!session) return false
-  return {
-    ownerId: { equals: session.userId },
-  }
 }
 
 const isSelf: AccessControl = ({ session }) => {
@@ -32,21 +18,6 @@ const isPublishedOrOwn: AccessControl = ({ session }) => {
   if (!session) return published
   return { OR: [published, { authorId: { equals: session.userId } }] }
 }
-
-function isSessionUserOrCleared(value: unknown, userId: unknown): boolean {
-  if (value === undefined || value === null) return true
-  if (typeof userId !== 'string') return false
-  if (value === userId) return true
-  if (typeof value !== 'object' || !('connect' in value)) return false
-  const target = value.connect
-  return typeof target === 'object' && target !== null && 'id' in target && target.id === userId
-}
-
-const linksOnlyToSessionUser =
-  (field: string) =>
-  ({ session, inputData }: { session: Session | null; inputData?: Record<string, unknown> }) =>
-    isSessionUserOrCleared(inputData?.[field], session?.userId) &&
-    isSessionUserOrCleared(inputData?.[`${field}Id`], session?.userId)
 
 export default config({
   plugins: [
@@ -146,6 +117,7 @@ export default config({
 
   lists: {
     Post: list<Lists.Post.TypeInfo>({
+      ownedBy: 'author',
       fields: {
         title: text({
           validation: { isRequired: true },
@@ -185,21 +157,11 @@ export default config({
         }),
         publishedAt: timestamp(),
         viewCount: integer({ defaultValue: 0 }),
-        author: relationship({
-          ref: 'User.posts',
-          access: {
-            read: () => true,
-            create: linksOnlyToSessionUser('author'),
-            update: linksOnlyToSessionUser('author'),
-          },
-        }),
+        author: relationship({ ref: 'User.posts' }),
       },
       access: {
         operation: {
           query: isPublishedOrOwn,
-          create: isSignedIn,
-          update: isAuthor,
-          delete: isAuthor,
         },
       },
       ui: {
@@ -250,12 +212,8 @@ export default config({
         },
       },
       hooks: {
-        resolveInput: async ({ operation, resolvedData, item, context }) => {
-          let data = { ...resolvedData }
-
-          if (operation === 'create' && context.session?.userId) {
-            data.author = { connect: { id: context.session.userId } }
-          }
+        resolveInput: async ({ operation, resolvedData, item }) => {
+          const data = { ...resolvedData }
 
           if (operation === 'create' && data?.status === 'published') {
             data.publishedAt = new Date().toISOString()
@@ -280,32 +238,10 @@ export default config({
     }),
 
     Note: list<Lists.Note.TypeInfo>({
+      ownedBy: 'owner',
       fields: {
         body: text({ validation: { isRequired: true }, ui: { displayMode: 'textarea' } }),
-        owner: relationship({
-          ref: 'User.notes',
-          access: {
-            create: linksOnlyToSessionUser('owner'),
-            update: linksOnlyToSessionUser('owner'),
-          },
-        }),
-      },
-      access: {
-        operation: {
-          query: isOwner,
-          create: isSignedIn,
-          update: isOwner,
-          delete: isOwner,
-        },
-      },
-      hooks: {
-        resolveInput: async ({ operation, resolvedData, context }) => {
-          const data = { ...resolvedData }
-          if (operation === 'create' && context.session?.userId) {
-            data.owner = { connect: { id: context.session.userId } }
-          }
-          return data
-        },
+        owner: relationship({ ref: 'User.notes' }),
       },
     }),
   },
