@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { validateAccessRules } from './access-rules.js'
+import { letsUsersUpdateOwnRow, validateAccessRules } from './access-rules.js'
 import { list } from '../config/index.js'
 import { ownRows } from '../config/owned-by.js'
 import { relationship, text, virtual } from '../fields/index.js'
@@ -169,5 +169,31 @@ describe('validateAccessRules', () => {
       })
       expect(await validateAccessRules(config)).toEqual([])
     })
+  })
+})
+
+describe('letsUsersUpdateOwnRow', () => {
+  const userWith = (update?: OperationRules['update']) =>
+    list({ fields: { name: text() }, access: { operation: { update } } })
+
+  it.each<[string, OperationRules['update']]>([
+    ['open to everyone', () => true],
+    ['comparing the row', ({ session, item }) => session?.userId === item?.id],
+    ['returning a filter', ({ session }) => ({ id: { equals: session?.userId } })],
+  ])('sees through a rule %s', async (_name, update) => {
+    expect(await letsUsersUpdateOwnRow(userWith(update))).toBe(true)
+  })
+
+  it.each<[string, OperationRules['update']]>([
+    ['is missing', undefined],
+    ['is for admins', ({ session }) => session?.role === 'admin'],
+    [
+      'cannot be asked',
+      () => {
+        throw new Error('no session service')
+      },
+    ],
+  ])('says no when the rule %s', async (_name, update) => {
+    expect(await letsUsersUpdateOwnRow(userWith(update))).toBe(false)
   })
 })
