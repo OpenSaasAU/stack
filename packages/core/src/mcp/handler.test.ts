@@ -163,6 +163,19 @@ function schemaConfig(): OpenSaasConfig {
         },
         access: { operation: { query: () => true, create: () => true } },
       },
+      Refund: {
+        fields: {
+          total: text({
+            db: { isNullable: false },
+            defaultValue: 'unposted',
+            access: {
+              create: ({ session }) => session?.role === 'admin',
+              evaluateCreateWhenOmitted: true,
+            },
+          }),
+        },
+        access: { operation: { query: () => true, create: () => true } },
+      },
       Vault: {
         fields: { secret: text() },
         access: { operation: { query: () => true, create: () => false } },
@@ -1521,6 +1534,19 @@ describe('the MCP surface', () => {
           expect(result.isError).toBeUndefined()
           expect(JSON.parse(result.content[0].text)).toMatchObject({ item: { total: 'unposted' } })
         }
+      },
+      BOOT,
+    )
+
+    test(
+      'a defaultValue does not keep the create tool when evaluateCreateWhenOmitted denies it',
+      async () => {
+        const authorNames = (await toolsFor(author)).map((tool) => tool.name)
+        expect(authorNames).toContain('list_refund_query')
+        expect(authorNames).not.toContain('list_refund_create')
+
+        const adminNames = (await toolsFor(admin)).map((tool) => tool.name)
+        expect(adminNames).toContain('list_refund_create')
       },
       BOOT,
     )

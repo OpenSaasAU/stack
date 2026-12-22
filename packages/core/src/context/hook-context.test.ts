@@ -1,10 +1,15 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
+import * as z from 'zod'
 import { config as defineConfig } from '../config/index.js'
 import type { OpenSaasConfig } from '../config/types.js'
 import { createMcpHandlers } from '../mcp/handler.js'
 import { engineContextOf } from './engine-context.js'
 import { checkbox, relationship, text } from '../fields/index.js'
+import { createProcedureBuilder } from '../procedures/procedure.js'
+import { createServerCaller } from '../procedures/server.js'
 import { createTestDatabase, type TestDatabase } from '../testing/context.js'
+import type { AccessControlledDB } from '../access/types.js'
+import type { StackContext } from '../types/context.js'
 
 const BOOT = 120_000
 
@@ -233,6 +238,43 @@ describe('a write’s hook context', () => {
       }),
     )
     expect(await response.text()).toContain('Only server code may send it')
+    expect(heard).toEqual([])
+  })
+
+  const enrolThrough = (input: z.ZodType<{ status: string }>) => {
+    const procedure = createProcedureBuilder<StackContext<AccessControlledDB>>()
+    const enrol = procedure({
+      description: 'Create an enrolment',
+      input,
+      output: z.object({ created: z.boolean() }),
+      access: () => true,
+      expose: ['web'],
+      run: async ({ input: data, context }) => ({
+        created: (await context.db.Enrolment.create({ data })) !== null,
+      }),
+    })
+    const caller = createServerCaller({
+      procedures: { enrol },
+      getContext: async (session) => database.context(session ?? null),
+      getSession: async () => ({ userId: 'u1' }),
+    })
+    const sent = { status: 'new', hookContext: { dispatchedByCaller: true } }
+    return caller.call('enrol', sent)
+  }
+
+  test('a procedure input that sends it reaches no hook', async () => {
+    expect(await enrolThrough(z.object({ status: z.string() }))).toMatchObject({
+      success: true,
+      data: { created: true },
+    })
+    expect(heard).not.toEqual([])
+    for (const [, received] of heard) expect(received).toEqual({})
+  })
+
+  test('a strict procedure input refuses it before any hook runs', async () => {
+    expect(await enrolThrough(z.strictObject({ status: z.string() }))).toMatchObject({
+      success: false,
+    })
     expect(heard).toEqual([])
   })
 })
