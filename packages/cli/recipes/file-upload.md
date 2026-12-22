@@ -21,11 +21,12 @@ Local disk suits development and a single server. For serverless hosting use `@o
 ```
 
 ```diff title="next.config.mjs"
-@@ -1,4 +1,6 @@
+@@ -1,5 +1,7 @@
  /** @type {import('next').NextConfig} */
  const nextConfig = {
 +  experimental: { serverActions: { bodySizeLimit: '6mb' } },
 +  serverExternalPackages: ['sharp'],
+   logging: { serverFunctions: false },
    transpilePackages: ['@opensaas/stack-ui', '@opensaas/stack-core', '@opensaas/stack-auth'],
  }
 ```
