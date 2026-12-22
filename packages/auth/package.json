@@ -89,8 +89,8 @@
     }
   },
   "devDependencies": {
-    "@better-auth/mcp": "^1.7.30",
-    "@better-auth/test-utils": "1.7.30",
+    "@better-auth/mcp": "^1.7.31",
+    "@better-auth/test-utils": "1.7.31",
     "@opensaas/stack-cli": "workspace:*",
     "@opensaas/stack-core": "workspace:*",
     "@prisma/orm-family-sql": "8.0.0-rc.29",
@@ -103,7 +103,7 @@
     "@typescript/native": "npm:typescript@^7.0.2",
     "@vitest/coverage-v8": "5.1.2",
     "@vitest/ui": "5.1.2",
-    "better-auth": "^1.7.30",
+    "better-auth": "^1.7.31",
     "next": "^16.5.1",
     "pg": "^8.23.1",
     "prisma": "8.0.0-rc.45",
