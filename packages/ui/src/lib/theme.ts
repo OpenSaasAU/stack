@@ -165,7 +165,7 @@ export const presetThemes: Record<ThemePreset, PresetDefinition> = {
       secondaryForeground: 'hsl(240 10% 5%)',
       muted: 'hsl(240 5% 96%)',
       mutedForeground: 'hsl(240 5% 45%)',
-      accent: 'hsl(280 100% 60%)',
+      accent: 'hsl(280 90% 56%)',
       accentForeground: 'hsl(0 0% 100%)',
       destructive: 'hsl(0 100% 50%)',
       destructiveForeground: 'hsl(0 0% 100%)',

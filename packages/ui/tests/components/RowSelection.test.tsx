@@ -135,7 +135,7 @@ describe('ListViewClient bulk delete', () => {
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
 
-    const status = await screen.findByText('1 of 2 deleted')
+    const status = await screen.findByText(/^1 of 2 deleted\./)
     expect(status.closest('[data-slot="selection-status"]')).not.toBeNull()
     expect(serverAction).toHaveBeenCalledTimes(1)
     expect(serverAction).toHaveBeenCalledWith({

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { signUp, generateTestUser } from '../utils/auth.js'
+import { chooseStatus } from '../utils/admin.js'
 
 async function createPublishedPost(page: Page, { title, slug }: { title: string; slug: string }) {
   await page.goto('/admin/post')
@@ -9,8 +10,7 @@ async function createPublishedPost(page: Page, { title, slug }: { title: string;
   await page.fill('input[name="title"]', title)
   await page.fill('input[name="slug"]', slug)
   await page.fill('textarea[name="content"]', `${title} content`)
-  await page.getByLabel('Status').click()
-  await page.getByRole('option', { name: 'Published' }).click()
+  await chooseStatus(page, 'Published')
   await page.click('button[type="submit"]')
   await page.waitForURL(/admin\/post$/, { timeout: 10000 })
 }

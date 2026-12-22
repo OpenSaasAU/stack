@@ -57,7 +57,7 @@ This determines which page template to use.
 Use this when auth is NOT configured:
 
 ```typescript
-import { AdminUI } from '@opensaas/stack-ui'
+import { AdminUI, adminMetadata } from '@opensaas/stack-ui'
 import type { ServerActionInput } from '@opensaas/stack-ui/server'
 import { getContext, config } from '@/.opensaas/context'
 
@@ -70,6 +70,11 @@ async function serverAction(props: ServerActionInput) {
 interface AdminPageProps {
   params: Promise<{ {SEGMENT_NAME}?: string[] }>
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}
+
+export async function generateMetadata({ params }: AdminPageProps) {
+  const { {SEGMENT_NAME}: segments } = await params
+  return adminMetadata({ config: await config, params: segments })
 }
 
 export default async function AdminPage({ params, searchParams }: AdminPageProps) {
@@ -93,7 +98,7 @@ export default async function AdminPage({ params, searchParams }: AdminPageProps
 Use this when `authPlugin` is detected and `getSession` is available:
 
 ```typescript
-import { AdminUI } from '@opensaas/stack-ui'
+import { AdminUI, adminMetadata } from '@opensaas/stack-ui'
 import type { ServerActionInput } from '@opensaas/stack-ui/server'
 import { getContext, config } from '@/.opensaas/context'
 import { getSession } from '@/lib/auth'
@@ -110,6 +115,11 @@ async function serverAction(props: ServerActionInput) {
 interface AdminPageProps {
   params: Promise<{ {SEGMENT_NAME}?: string[] }>
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}
+
+export async function generateMetadata({ params }: AdminPageProps) {
+  const { {SEGMENT_NAME}: segments } = await params
+  return adminMetadata({ config: await config, params: segments })
 }
 
 export default async function AdminPage({ params, searchParams }: AdminPageProps) {

@@ -62,6 +62,6 @@ Local disk suits development and a single server. For serverless hosting use `@o
 +          },
 +          ui: { helpText: 'JPG, PNG or WebP, up to 5 MB' },
 +        }),
-         author: relationship({ ref: 'User.posts' }),
+         author: relationship({ ref: 'User.posts', ui: { itemView: { fieldMode: 'read' } } }),
        },
 ```

@@ -174,8 +174,21 @@ export default async function AdminPage({ params, searchParams }: AdminPageProps
 - `basePath?` - Where the page is mounted, default `/admin`. Set it when the route lives elsewhere so links resolve
 - `serverAction` - `'use server'` wrapper around `context.serverAction` for mutations
 - `onSignOut?` - Ends the session and should `redirect()` to the sign-in page, which keeps Next's `basePath`; one that returns without redirecting reloads the page. It must be a server action, because it crosses to a client component; see [Auth actions](/docs/reference/auth#auth-actions) for `signOutAction`. Without it no Sign Out control renders, and it is ignored when `navigation` is supplied: that chrome renders its own `UserMenu` and passes the action there
+- `signInHref?` - Where a user whose session ended while a form was open signs in again. The refused save links there in a new tab, so the form keeps what was typed. Defaults to `basePath`, which suits an admin page that redirects a visitor with no session
 - `navigation?` - Replaces the built-in sidebar wholesale (see [Admin chrome slot](#admin-chrome-slot-and-navitems) below)
 - `navItems?` - Adds host-supplied links to the built-in sidebar (see below); ignored when `navigation` is also supplied
+
+**Page titles:** give each admin page its own document title with `adminMetadata`. It takes the same `params` as `AdminUI` and returns "Posts - Acme Console", "New Post - Acme Console", "Edit Post - Acme Console" or "Dashboard - Acme Console", where the app's name is `ui.brand.name`. It reads the config only, so a title never shows a value from a record.
+
+```tsx
+import { adminMetadata } from '@opensaas/stack-ui'
+import { config } from '@/.opensaas/context'
+
+export async function generateMetadata({ params }: { params: Promise<{ admin?: string[] }> }) {
+  const { admin } = await params
+  return adminMetadata({ config: await config, params: admin })
+}
+```
 
 **Features:**
 

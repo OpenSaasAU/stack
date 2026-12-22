@@ -148,6 +148,16 @@
   );
   --color-gradient-to: light-dark(var(--color-gradient-to-light), var(--color-gradient-to-dark));
 
+  /* ── Text on a tint of the same colour (`bg-success/15 text-success-on-tint`) ── */
+  --color-primary-on-tint: color-mix(in oklab, var(--color-primary) 60%, var(--color-foreground));
+  --color-destructive-on-tint: color-mix(
+    in oklab,
+    var(--color-destructive) 60%,
+    var(--color-foreground)
+  );
+  --color-success-on-tint: color-mix(in oklab, var(--color-success) 40%, var(--color-foreground));
+  --color-warning-on-tint: color-mix(in oklab, var(--color-warning) 40%, var(--color-foreground));
+
   /* ── Typography: family tokens only. Heading defaults to sans. ─────────── */
   --font-sans:
     system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji',

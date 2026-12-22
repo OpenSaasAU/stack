@@ -1,6 +1,8 @@
 const UNIQUE_VIOLATION_SQLSTATE = '23505'
 const FOREIGN_KEY_VIOLATION_SQLSTATE = '23503'
 
+const RESTRICT_VIOLATION_SQLSTATE = '23001'
+
 /** SQLSTATE Postgres reports when a function is called with more than 100 arguments. */
 export const TOO_MANY_ARGUMENTS_SQLSTATE = '54023'
 
@@ -13,6 +15,7 @@ interface DriverQueryError {
   readonly kind: 'sql_query'
   readonly sqlState?: unknown
   readonly constraint?: unknown
+  readonly table?: unknown
 }
 
 function isDriverQueryError(error: unknown): error is Error & DriverQueryError {
@@ -99,6 +102,17 @@ export class UniqueConstraintViolation extends DatabaseError {
   }
 }
 
+/** A write a foreign key refused. {@link table} is the table that holds the foreign key. */
+export class ForeignKeyViolation extends DatabaseError {
+  public readonly table: string | undefined
+
+  constructor(message: string, table: string | undefined, options?: ErrorOptions) {
+    super(message, {}, options)
+    this.name = 'ForeignKeyViolation'
+    this.table = table
+  }
+}
+
 /**
  * A read whose generated SQL passed Postgres's 100-argument function limit,
  * which Prisma's lowering of an include reaches at {@link INCLUDE_COLUMN_LIMIT}
@@ -149,6 +163,9 @@ export const GENERIC_DATABASE_ERROR_MESSAGE = 'The database refused this operati
 export const FOREIGN_KEY_VIOLATION_MESSAGE =
   'Other records still depend on this one, or it points at a record that no longer exists'
 
+export const DEPENDENT_RECORDS_MESSAGE =
+  'Other records still depend on this one. Delete or reassign them first.'
+
 const CAUSE_DEPTH = 4
 
 function driverErrorWithin(error: unknown): (Error & DriverQueryError) | undefined {
@@ -191,7 +208,15 @@ export function classifyDriverError(error: unknown): DatabaseError | undefined {
   }
 
   if (sqlState === FOREIGN_KEY_VIOLATION_SQLSTATE) {
-    return new DatabaseError(FOREIGN_KEY_VIOLATION_MESSAGE, {}, { cause: error })
+    return new ForeignKeyViolation(FOREIGN_KEY_VIOLATION_MESSAGE, asString(driver.table), {
+      cause: error,
+    })
+  }
+
+  if (sqlState === RESTRICT_VIOLATION_SQLSTATE) {
+    return new ForeignKeyViolation(DEPENDENT_RECORDS_MESSAGE, asString(driver.table), {
+      cause: error,
+    })
   }
 
   if (sqlState === TOO_MANY_ARGUMENTS_SQLSTATE) {

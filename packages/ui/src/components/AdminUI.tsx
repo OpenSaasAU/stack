@@ -1,6 +1,7 @@
 import * as React from 'react'
 import Link from 'next/link.js'
 import { notFound, redirect } from 'next/navigation.js'
+import { SignInAgain } from './SignInAgain.js'
 import { SaveNotice } from './SaveNotice.js'
 import { operationAvailable } from '../lib/operationAvailable.js'
 import { AdminWordmark, Navigation, NavLink } from './Navigation.js'
@@ -45,6 +46,13 @@ export interface AdminUIProps {
    */
   onSignOut?: () => Promise<void>
   /**
+   * Where a user whose session ended while a form was open signs in again. A
+   * save refused for that reason links here, in a new tab so the form keeps
+   * what was typed. Defaults to `basePath`, which suits an admin page that
+   * redirects a visitor with no session to sign-in.
+   */
+  signInHref?: string
+  /**
    * Replaces the built-in sidebar wholesale (ADR-0021, the "chrome slot").
    * `AdminUI` keeps routing, the shell, and theme compilation. It renders in
    * the page flow from `md` up, and in the menu button's drawer below that, so
@@ -86,6 +94,7 @@ export async function AdminUI({
   basePath = '/admin',
   serverAction,
   onSignOut,
+  signInHref = basePath,
   navigation,
   navItems,
   nonce,
@@ -257,6 +266,8 @@ export async function AdminUI({
     </Navigation>
   )
 
+  const page = <React.Suspense fallback={fallback}>{content}</React.Suspense>
+
   return (
     <>
       {themeStyles && <style nonce={nonce} dangerouslySetInnerHTML={{ __html: themeStyles }} />}
@@ -274,7 +285,11 @@ export async function AdminUI({
           )
         }
       >
-        <React.Suspense fallback={fallback}>{content}</React.Suspense>
+        {engineContextOf(context).session === null ? (
+          page
+        ) : (
+          <SignInAgain href={signInHref}>{page}</SignInAgain>
+        )}
       </AdminShell>
       <SaveNotice />
     </>

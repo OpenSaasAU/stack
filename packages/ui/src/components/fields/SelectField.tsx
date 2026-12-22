@@ -36,7 +36,7 @@ export interface SelectFieldProps {
   nullable?: boolean
   mode?: 'read' | 'edit'
   helpText?: string
-  /** `radio` renders every option at once instead of a dropdown. `segmented-control` still renders the dropdown. */
+  /** `radio` lists every option, and `segmented-control` puts them all in one bar. Both replace the dropdown. */
   displayMode?: 'select' | 'segmented-control' | 'radio'
 }
 
@@ -67,7 +67,8 @@ export function SelectField({
     )
   }
 
-  if (displayMode === 'radio') {
+  if (displayMode !== 'select') {
+    const segmented = displayMode === 'segmented-control'
     return (
       <FieldRoot>
         <FieldLabel id={`${id}-label`} required={required}>
@@ -78,20 +79,28 @@ export function SelectField({
           id={id}
           aria-labelledby={`${id}-label`}
           aria-required={required}
-          className="flex flex-col gap-2"
+          {...(segmented ? { 'data-slot': 'segmented-control' } : {})}
+          className={
+            segmented
+              ? 'flex w-fit max-w-full flex-wrap overflow-hidden rounded-md border border-input'
+              : 'flex flex-col gap-2'
+          }
           {...describeField(id, { error, helpText })}
         >
           {options.map((option) => (
             <label
               key={option.value}
               className={cn(
-                'flex cursor-pointer items-center gap-2 text-sm',
+                'relative flex cursor-pointer items-center gap-2 text-sm',
+                segmented &&
+                  'h-9 px-3 text-muted-foreground transition-colors hover:bg-muted has-checked:bg-primary has-checked:font-medium has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:-outline-offset-4 has-focus-visible:outline-current',
                 disabled && 'cursor-not-allowed opacity-50',
               )}
             >
               <input
                 type="radio"
                 name={name}
+                className={segmented ? 'sr-only' : undefined}
                 value={option.value}
                 checked={value === option.value}
                 disabled={disabled}

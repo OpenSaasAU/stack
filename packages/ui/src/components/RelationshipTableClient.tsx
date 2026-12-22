@@ -524,9 +524,7 @@ export function RelationshipTableClient({
               )
             })}
             {showRemove && (
-              <TableHead
-                className={cn('w-0 text-right max-md:before:bg-card', STICKY_ACTIONS_CELL)}
-              >
+              <TableHead className={cn('w-0 text-right before:bg-card', STICKY_ACTIONS_CELL)}>
                 <span className="sr-only">Actions</span>
               </TableHead>
             )}
@@ -616,10 +614,7 @@ export function RelationshipTableClient({
                   })}
                   {showRemove && (
                     <TableCell
-                      className={cn(
-                        'text-right align-top max-md:before:bg-card',
-                        STICKY_ACTIONS_CELL,
-                      )}
+                      className={cn('text-right align-top before:bg-card', STICKY_ACTIONS_CELL)}
                     >
                       {(rowAccess ? (rowAccess[rowId]?.removable ?? false) : true) && (
                         <Button

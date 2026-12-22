@@ -2,6 +2,8 @@ import type { OpenSaasConfig, ListConfig } from '../config/types.js'
 import type { AccessContext, OrmClient, OrmRow, TransactionOpener } from '../access/types.js'
 import { checkCreateAccess, filterWritableFields } from '../access/index.js'
 import { refuseUnwritableCallerKeys } from '../access/field-access.js'
+import { blockedDeleteError } from '../lib/blocked-delete.js'
+import { ForeignKeyViolation } from '../lib/database-errors.js'
 import { FieldWriteRefusedError } from '../lib/validation-error.js'
 import { resolveListMembers } from '../members/list-members.js'
 import {
@@ -578,7 +580,12 @@ async function runDeletePath(args: {
 
   const read = lockedRead ?? (await readWrittenRow(binding, item.id))
 
-  const deleted = await strategy.persist(collection, ops, scope, {})
+  const deleted = await strategy
+    .persist(collection, ops, scope, {})
+    .catch(async (error: unknown) => {
+      if (!(error instanceof ForeignKeyViolation)) throw error
+      throw await blockedDeleteError(error, listName, config, context)
+    })
   if (deleted === null) throw new WriteAbandonedSignal()
   context._invalidateSessionVocabulary?.()
 

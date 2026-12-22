@@ -71,6 +71,11 @@ on top of it.
 draft / error badges, toasts) consumes them instead of hardcoded colours, so
 your brand's status palette flows through automatically.
 
+For text on a tint of the same colour, such as a status badge, use the
+`primary-on-tint`, `destructive-on-tint`, `success-on-tint` and `warning-on-tint`
+utilities: `bg-success/15 text-success-on-tint`. They mix the intent colour with
+`foreground`, so they follow your theme and stay readable in light and dark.
+
 The gradient pair is used as garnish only — a few signature moments (dashboard
 header accent, avatar fallbacks, active glows), never on every button.
 

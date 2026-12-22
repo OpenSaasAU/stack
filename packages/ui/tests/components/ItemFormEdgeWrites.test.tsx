@@ -5,13 +5,15 @@ import userEvent from '@testing-library/user-event'
 import type { AccessContext, OpenSaasConfig } from '@opensaas/stack-core'
 import { relationship, text } from '@opensaas/stack-core/fields'
 import { createTestContext, type TestContext } from '@opensaas/stack-core/testing'
-import { ItemFormClient } from '../../src/components/ItemFormClient.js'
+import { ItemFormClient, type ItemFormClientProps } from '../../src/components/ItemFormClient.js'
+import { SignInAgain } from '../../src/components/SignInAgain.js'
 import { prepareItemForm } from '../../src/lib/prepareItemForm.js'
 
 const mockPush = vi.fn()
 const mockRefresh = vi.fn()
 vi.mock('next/navigation.js', () => ({
   useRouter: () => ({ push: mockPush, refresh: mockRefresh }),
+  unstable_rethrow: vi.fn(),
 }))
 
 vi.mock('next/link.js', () => ({
@@ -68,7 +70,12 @@ async function linkedPostTitles(harness: TestContext, userId: string): Promise<s
   return posts.map((post) => String((post as { title: unknown }).title)).sort()
 }
 
-async function renderUserForm(harness: TestContext, config: OpenSaasConfig, userId: string) {
+async function renderUserForm(
+  harness: TestContext,
+  config: OpenSaasConfig,
+  userId: string,
+  { serverAction = harness.context.serverAction }: Partial<ItemFormClientProps> = {},
+) {
   const context = harness.context as unknown as AccessContext
   const record = await harness.context.db.User.where({ id: userId }).include('posts').first()
   const prepared = await prepareItemForm(
@@ -81,17 +88,19 @@ async function renderUserForm(harness: TestContext, config: OpenSaasConfig, user
   )
 
   render(
-    <ItemFormClient
-      listKey="User"
-      urlKey="user"
-      mode="edit"
-      fields={prepared.serializableFields}
-      initialData={prepared.initialData}
-      itemId={userId}
-      basePath="/admin"
-      serverAction={harness.context.serverAction}
-      relationshipData={prepared.relationshipData}
-    />,
+    <SignInAgain href="/sign-in">
+      <ItemFormClient
+        listKey="User"
+        urlKey="user"
+        mode="edit"
+        fields={prepared.serializableFields}
+        initialData={prepared.initialData}
+        itemId={userId}
+        basePath="/admin"
+        serverAction={serverAction}
+        relationshipData={prepared.relationshipData}
+      />
+    </SignInAgain>,
   )
 
   return prepared
@@ -202,6 +211,25 @@ describe("the item form's to-many edges are writes against the related list", ()
     expect(screen.getByRole('link', { name: 'Owned' })).toBeInTheDocument()
     expect(mockPush).not.toHaveBeenCalled()
     expect(await linkedPostTitles(denied, seeded.userId)).toEqual(['Owned'])
+  })
+
+  it('keeps the selection when the session ended, so signing in again saves it', async () => {
+    const seeded = await seed(allowed)
+    const serverAction = vi
+      .fn(allowed.context.serverAction)
+      .mockResolvedValueOnce({ linked: false, error: 'Access denied', noSession: true })
+    await renderUserForm(allowed, blogConfig(), seeded.userId, { serverAction })
+
+    const user = userEvent.setup()
+    await user.click(screen.getByText('Connect Existing'))
+    await user.click(await screen.findByText('Loose'))
+    await user.click(screen.getByRole('button', { name: 'Save and close' }))
+
+    expect(await screen.findByRole('link', { name: /Sign in again/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save and close' }))
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/admin/user'))
+    expect(await linkedPostTitles(allowed, seeded.userId)).toEqual(['Loose', 'Owned'])
   })
 })
 
