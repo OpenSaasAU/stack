@@ -343,14 +343,14 @@ describe('serializeItemForForm', () => {
     expect(values.title).toBe('Plan')
     expect(values.pin).toEqual({ isSet: true })
     expect(values).not.toHaveProperty('secretNote')
-    expect(values).not.toHaveProperty('writeOnly')
+    expect(values?.writeOnly).toEqual({ hiddenFromSession: true })
     expect(values).not.toHaveProperty('sealedPin')
     for (const key of Object.keys(values)) {
       if (key !== 'id') expect(fields).toHaveProperty(key)
     }
   })
 
-  it('strips a field a row-dependent read rule denies on that row', async () => {
+  it('marks a field a row-dependent read rule denies on that row as hidden', async () => {
     const context = author()
     const theirs = await seedDoc({ ownerKey: 'someone-else', ownerRead: 'theirs' })
     const mine = await seedDoc({ ownerKey: 'author-1', ownerRead: 'mine' })
@@ -359,7 +359,7 @@ describe('serializeItemForForm', () => {
     const own = await serializeItemForForm(context, 'Doc', String(mine.id))
 
     expect(values).not.toBeNull()
-    expect(values).not.toHaveProperty('ownerRead')
+    expect(values?.ownerRead).toEqual({ hiddenFromSession: true })
     expect(own?.ownerRead).toBe('mine')
   })
 

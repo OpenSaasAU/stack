@@ -8,6 +8,8 @@ import {
   type CellComponentProps,
 } from './registry.js'
 import type { SerializableFieldConfig } from '../../lib/serializeFieldConfig.js'
+import { isHiddenValue } from '../../lib/hiddenValue.js'
+import { HiddenCell } from './HiddenCell.js'
 import { TextCell } from './TextCell.js'
 
 function resolveCellComponent(field: SerializableFieldConfig): CellComponent {
@@ -38,8 +40,10 @@ function CellRendererInner({
 /**
  * Resolves and renders the Cell for one field value, mirroring `FieldRenderer`'s
  * form-component resolution priority. No switch on field type here, matching
- * the field-builder self-containment rule.
+ * the field-builder self-containment rule. A value the session may not read
+ * never reaches the field's own Cell.
  */
 export function CellRenderer(props: CellComponentProps) {
+  if (isHiddenValue(props.value)) return <HiddenCell />
   return <CellRendererInner {...props} Component={resolveCellComponent(props.field)} />
 }

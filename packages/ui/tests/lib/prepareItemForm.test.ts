@@ -303,11 +303,11 @@ describe('prepareItemForm unreadable fields', () => {
     },
   )
 
-  it('keeps a write-only field on edit, empty and not required', async () => {
+  it('keeps a write-only field on edit, marked hidden and not required', async () => {
     const { serializableFields, initialData } = await run('update')
     expect(serializableFields.writeOnly).toBeDefined()
     expect(serializableFields.writeOnly.validation?.isRequired).toBe(false)
-    expect(initialData).not.toHaveProperty('writeOnly')
+    expect(initialData.writeOnly).toEqual({ hiddenFromSession: true })
   })
 })
 
