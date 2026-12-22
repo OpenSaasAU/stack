@@ -1,4 +1,9 @@
-import type { AccessControlledDB, AccessControl, FieldAccess } from '../access/types.js'
+import type {
+  AccessControlledDB,
+  AccessControl,
+  CreateAccessControl,
+  FieldAccess,
+} from '../access/types.js'
 import type { GeneratedTables } from '../contract/dependencies.js'
 import type { ListIdValue } from '../contract/id-boundary.js'
 import type { FilterSpec } from '../filter/types.js'
@@ -1792,21 +1797,24 @@ export type RelationFieldKey<TFields> = {
   [K in keyof TFields]-?: TFields[K] extends { type: 'relationship' } ? K : never
 }[keyof TFields]
 
-export type OperationAccess<T = Record<string, unknown>, TRelation extends PropertyKey = never> = {
+export type OperationAccess<
+  T = Record<string, unknown>,
+  TRelation extends PropertyKey = never,
+  TCreateInput = Record<string, unknown>,
+> = {
   query?: AccessControl<T, TRelation>
   /**
-   * Shares `AccessControl`'s signature (so a filter still type-checks here),
-   * but at runtime `create` accepts a `boolean` result only. There is no
+   * Receives the caller's `inputData`, so it can compare the new row with the
+   * session: see {@link CreateAccessControl}. A filter type-checks here, but at runtime `create` accepts a `boolean` result only. There is no
    * existing row to scope with a filter, and — unlike `update`/`delete`,
    * which re-check a returned filter against the target row via
    * a read of the target — no equivalent re-check exists for a row that doesn't exist
    * in the database yet. A rule that returns a filter (or any other
    * non-boolean) throws `InvalidCreateAccessResultError` rather than being
-   * treated as an allow (see #1009, ADR-0022, ADR-0030). To scope create by
-   * ownership, evaluate the condition in a `resolveInput`/`validate` hook,
-   * where the input data is in scope.
+   * treated as an allow (see #1009, ADR-0022, ADR-0030). A
+   * rule over what defaults and hooks add belongs in a `validate` hook.
    */
-  create?: AccessControl<T, TRelation>
+  create?: CreateAccessControl<T, TRelation, TCreateInput>
   update?: AccessControl<T, TRelation>
   delete?: AccessControl<T, TRelation>
 }
@@ -1846,11 +1854,15 @@ export type OperationAccess<T = Record<string, unknown>, TRelation extends Prope
  * })
  * ```
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type ListAccessControl<T = any, TRelation extends PropertyKey = never> =
+export type ListAccessControl<
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  T = any,
+  TRelation extends PropertyKey = never,
+  TCreateInput = Record<string, unknown>,
+> =
   | AccessControl<T, TRelation>
   | {
-      operation?: OperationAccess<T, TRelation>
+      operation?: OperationAccess<T, TRelation, TCreateInput>
     }
 
 /**
@@ -2268,7 +2280,11 @@ export type ListConfig<TTypeInfo extends TypeInfo> = {
    * The list() function normalizes function shorthand to this object form.
    */
   access?: {
-    operation?: OperationAccess<TTypeInfo['item'], RelationFieldKey<TTypeInfo['fields']>>
+    operation?: OperationAccess<
+      TTypeInfo['item'],
+      RelationFieldKey<TTypeInfo['fields']>,
+      TTypeInfo['inputs']['create']
+    >
   }
   hooks?: Hooks<
     TTypeInfo['item'],
@@ -3116,7 +3132,11 @@ export type ListConfigInput<TTypeInfo extends TypeInfo> = Omit<ListConfig<TTypeI
    * access: { operation: { query: () => true, create: isAdmin } }
    * ```
    */
-  access?: ListAccessControl<TTypeInfo['item'], RelationFieldKey<TTypeInfo['fields']>>
+  access?: ListAccessControl<
+    TTypeInfo['item'],
+    RelationFieldKey<TTypeInfo['fields']>,
+    TTypeInfo['inputs']['create']
+  >
 }
 
 /**

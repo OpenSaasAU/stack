@@ -12,9 +12,9 @@ import { assertValidHookOnlyFields } from './hook-only-fields.js'
 import { assertUniquePresetKeys, assertUniqueRowActionKeys } from './list-view-keys.js'
 import { applyOwnedBy, ownRows } from './owned-by.js'
 
-function normalizeListAccess<T, TRelation extends PropertyKey>(
-  access: ListAccessControl<T, TRelation> | undefined,
-): { operation?: OperationAccess<T, TRelation> } | undefined {
+function normalizeListAccess<T, TRelation extends PropertyKey, TCreateInput>(
+  access: ListAccessControl<T, TRelation, TCreateInput> | undefined,
+): { operation?: OperationAccess<T, TRelation, TCreateInput> } | undefined {
   if (!access) return undefined
 
   if (typeof access === 'function') {

@@ -25,6 +25,12 @@ The gate ran over `resolvedData`, after `resolveInput`. A field write-denied to 
 
 A caller-supplied `null` on an owning foreign key (`<field>: null` or `<field>Id: null`) is dropped from the write when the stored target fails the session's `query` access on the related list. The rest of the write proceeds and returns as usual, so a hidden edge is indistinguishable from one already null; refusing would tell the session the edge exists. The check costs one reachability query per cleared edge and reuses the one `connect` runs. Hook-introduced clears stay trusted and `sudo()` is unaffected.
 
+## Amendment (#2941): a list's `create` rule sees the caller's input
+
+A list's `create` rule receives `inputData`: a frozen copy of what the caller supplied, taken before defaults and `resolveInput`, for the reason above. The gate stays ahead of the payload's shape checks, so a denied caller learns no field names from them.
+
+Each owning edge is in the copy under its foreign-key column, whichever way it was spelled. A rule reading only one spelling would refuse the other, or, where it compares two missing values, admit it. A rule that reads `inputData` cannot be answered ahead of a request, so what is advertised treats it as it treats a rule that reads the row (ADR-0053).
+
 ## Checked by
 
-3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0075 in [rule-coverage.md](rule-coverage.md).
+4 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0075 in [rule-coverage.md](rule-coverage.md).

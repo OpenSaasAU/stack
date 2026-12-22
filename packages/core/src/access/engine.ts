@@ -1,4 +1,10 @@
-import type { AccessControl, Session, AccessContext, PrismaFilter } from './types.js'
+import type {
+  AccessControl,
+  CreateAccessControl,
+  Session,
+  AccessContext,
+  PrismaFilter,
+} from './types.js'
 import type { OpenSaasConfig, ListConfig } from '../config/types.js'
 import {
   InvalidCreateAccessResultError,
@@ -60,7 +66,7 @@ export function getRelatedListConfig(
  * query as the engine-owned predicate. Only a boolean is a decision.
  * Gate a `create` with {@link checkCreateAccess} instead: create has no row to
  * test a filter against, so a rule that returns one must be refused rather than
- * read as an allow (ADR-0030). `checkCreateAccess` calls this and enforces that.
+ * read as an allow (ADR-0030).
  *
  * @param accessControl - The rule from `access.operation[...]`, or `undefined`.
  * @param args - The session, the existing row (update/delete), and the context
@@ -90,7 +96,8 @@ export async function checkAccess<T = Record<string, unknown>>(
  *
  * Unlike `checkAccess` (which `query`/`update`/`delete` call directly and which
  * legitimately returns a filter for them to re-check against a row), create
- * has no existing row and no way to test a filter against input data. A rule
+ * has no existing row to test a filter against. Its rule is handed the caller's
+ * `inputData` instead and compares it itself. A rule
  * that returns anything other than a strict boolean — most notably a filter,
  * which type-checks against the shared `AccessControl` signature and reads as
  * though it scopes the create — throws `InvalidCreateAccessResultError`
@@ -99,13 +106,14 @@ export async function checkAccess<T = Record<string, unknown>>(
  */
 export async function checkCreateAccess<T = Record<string, unknown>>(
   listKey: string,
-  accessControl: AccessControl<T> | undefined,
+  accessControl: CreateAccessControl<T> | undefined,
   args: {
     session: Session | null
     context: AccessContext
+    inputData: Readonly<Record<string, unknown>>
   },
 ): Promise<boolean> {
-  const result = await checkAccess(accessControl, args)
+  const result = (await accessControl?.(args)) ?? false
 
   if (isBoolean(result)) {
     return result

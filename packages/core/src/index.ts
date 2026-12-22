@@ -39,6 +39,7 @@ export type { Actor, AgentActor, HumanActor } from './access/actor.js'
 
 export type {
   AccessControl,
+  CreateAccessControl,
   FieldAccess,
   FieldAccessControl,
   FieldAccessRuleArgs,

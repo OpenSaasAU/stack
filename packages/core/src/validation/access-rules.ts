@@ -20,13 +20,14 @@ export interface AccessRuleRefusal {
 async function askAsOrdinaryUser(
   rule: ((...args: never[]) => unknown) | undefined,
   item?: Record<string, unknown>,
+  inputData?: Record<string, unknown>,
 ): Promise<unknown> {
   if (rule === undefined) return false
   const session = { userId: ORDINARY_USER_ID }
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
     const answer: unknown = Reflect.apply(rule, undefined, [
-      { session, item, context: { session } },
+      { session, item, inputData, context: { session } },
     ])
     const limit = new Promise<undefined>((resolve) => {
       timer = setTimeout(() => resolve(undefined), RULE_ANSWER_LIMIT_MS)
@@ -69,6 +70,10 @@ function rowOwnedBy(fieldKey: string, userId: string): Record<string, unknown> {
   return { id: 'opensaas-generate-row', [`${fieldKey}Id`]: userId, [fieldKey]: { id: userId } }
 }
 
+function createNaming(fieldKey: string, userId: string): Record<string, unknown> {
+  return { [`${fieldKey}Id`]: userId, [fieldKey]: { connect: { id: userId } } }
+}
+
 async function scopesToOwner(
   listConfig: ListConfig<TypeInfo>,
   operation: Operation,
@@ -95,7 +100,11 @@ async function refuseUndecidedOwners(
 
     const createIsOpen =
       !field.access?.create &&
-      (await askAsOrdinaryUser(listConfig.access?.operation?.create)) === true
+      (await askAsOrdinaryUser(
+        listConfig.access?.operation?.create,
+        undefined,
+        createNaming(fieldKey, OTHER_USER_ID),
+      )) === true
     const missing = [
       ...(createIsOpen ? ['create'] : []),
       ...(scopesUpdate && !field.access?.update ? ['update'] : []),

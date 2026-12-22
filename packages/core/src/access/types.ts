@@ -424,6 +424,30 @@ export type AccessControl<
   context: AccessContext
 }) => boolean | PrismaFilter<T, TRelation> | Promise<boolean | PrismaFilter<T, TRelation>>
 
+/**
+ * A list's `create` rule. No row exists yet, so it is given `inputData`: what
+ * the caller passed to `create`, before any default or hook. A to-one
+ * relationship is always there under its foreign key, so `authorId` holds the
+ * id whether the caller wrote `authorId` or `author: { connect: { id } }`. One
+ * the caller left out is `undefined`.
+ *
+ * @example
+ * ```typescript
+ * create: ({ session, inputData }) =>
+ *   session?.userId != null && inputData.authorId === session.userId
+ * ```
+ */
+export type CreateAccessControl<
+  T = Record<string, unknown>,
+  TRelation extends PropertyKey = never,
+  TCreateInput = Record<string, unknown>,
+> = (args: {
+  session: Session | null
+  item?: T
+  context: AccessContext
+  inputData: Readonly<TCreateInput>
+}) => boolean | PrismaFilter<T, TRelation> | Promise<boolean | PrismaFilter<T, TRelation>>
+
 type FieldAccessControlArgs<TItem, TCreateInput, TUpdateInput> =
   | {
       session: Session | null

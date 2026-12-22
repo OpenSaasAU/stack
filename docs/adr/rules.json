@@ -2259,6 +2259,16 @@
     ]
   },
   {
+    "adr": "ADR-0075",
+    "rule": "A list's `create` rule receives a frozen copy of the caller's input, before defaults and hooks, with each owning edge under its foreign-key column",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/create-rule-input.test.ts"
+      }
+    ]
+  },
+  {
     "adr": "ADR-0076",
     "rule": "A field declared `access: { write: 'hooks' }` is refused in any caller's `inputData`, sudo included; only the owning list's `resolveInput` or `defaultValue` sets it",
     "class": "lint-test",

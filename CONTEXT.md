@@ -15,7 +15,7 @@ A check that gates whether a session may read or write a single field, returning
 _Avoid_: column access, property access
 
 **Row-independent rule**:
-A field-level rule the session alone can decide — one that never reaches into the row (`item`) or, for a write, the payload (`inputData`). Told apart from a row-dependent rule by evaluating it once with those arguments poisoned, so the rule itself is interpreted in exactly one place and each consumer only chooses what to do with the answer: a predicate names it and is refused, an include leaves the relation out, a published vocabulary omits the field (ADR-0031, ADR-0044, ADR-0053). A rule that touches the row is never decided ahead of it.
+A field-level rule, or a list's `create` rule, the session alone can decide — one that never reaches into the row (`item`) or, for a write, the payload (`inputData`). Told apart from a row-dependent rule by evaluating it once with those arguments poisoned, so the rule itself is interpreted in exactly one place and each consumer only chooses what to do with the answer: a predicate names it and is refused, an include leaves the relation out, a published vocabulary omits the field (ADR-0031, ADR-0044, ADR-0053). A rule that touches the row is never decided ahead of it.
 _Avoid_: static rule, session-only rule, constant rule
 
 **Session vocabulary**:

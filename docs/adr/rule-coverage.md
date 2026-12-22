@@ -27,10 +27,10 @@ This table is a snapshot. An ADR that changes, or a check that is added or delet
 | Class     | Rules |
 | --------- | ----- |
 | pattern   | 8     |
-| lint-test | 353   |
+| lint-test | 354   |
 | uncovered | 141   |
 | not code  | 22    |
-| **total** | 524   |
+| **total** | 525   |
 
 ## Every rule and its check
 
@@ -277,6 +277,7 @@ This table is a snapshot. An ADR that changes, or a check that is added or delet
 | [0075](0075-field-write-access-gates-caller-input-not-hook-output.md)                                                | Field write access is checked over the keys the caller supplied, and keys a `resolveInput` hook introduced are trusted                                                                 | lint-test | `packages/core/src/access/field-access.test.ts`                                                                                                                                                            |
 | [0075](0075-field-write-access-gates-caller-input-not-hook-output.md)                                                | Relationship reachability runs over caller-supplied edges only; a hook-introduced edge is lowered to the foreign key with no reachability query                                        | lint-test | `packages/core/src/context/hook-edge-reachability.test.ts`                                                                                                                                                 |
 | [0075](0075-field-write-access-gates-caller-input-not-hook-output.md)                                                | A caller's `null` on an owning foreign key whose stored target it cannot query is dropped and the write proceeds                                                                       | lint-test | `packages/core/src/context/hidden-edge-clear.test.ts`                                                                                                                                                      |
+| [0075](0075-field-write-access-gates-caller-input-not-hook-output.md)                                                | A list's `create` rule receives a frozen copy of the caller's input, before defaults and hooks, with each owning edge under its foreign-key column                                     | lint-test | `packages/core/src/access/create-rule-input.test.ts`                                                                                                                                                       |
 | [0076](0076-hook-only-fields-are-refused-for-every-caller.md)                                                        | A field declared `access: { write: 'hooks' }` is refused in any caller's `inputData`, sudo included; only the owning list's `resolveInput` or `defaultValue` sets it                   | lint-test | `packages/core/src/context/hook-only-field.test.ts`                                                                                                                                                        |
 | [0076](0076-hook-only-fields-are-refused-for-every-caller.md)                                                        | A hooks-only field is refused when another list's hook writes it                                                                                                                       | uncovered | No check found                                                                                                                                                                                             |
 | [0076](0076-hook-only-fields-are-refused-for-every-caller.md)                                                        | The admin form renders a hooks-only field read-only, and MCP omits it from its write vocabulary                                                                                        | uncovered | No check found                                                                                                                                                                                             |

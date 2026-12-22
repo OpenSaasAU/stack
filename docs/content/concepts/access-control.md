@@ -68,9 +68,31 @@ A rule returns one of two things, synchronously or as a `Promise`:
 
 `create` is the exception: it accepts a **boolean result only**. There is no
 existing row for a filter to scope, so a `create` rule that returns one throws
-`InvalidCreateAccessResultError` rather than being read as an allow. To gate a
-create on the incoming data, evaluate the condition in a `resolveInput` or
-`validate` [hook](/docs/concepts/hooks), where the input is in scope.
+`InvalidCreateAccessResultError` rather than being read as an allow. Compare the
+new row with the session instead:
+
+### Comparing a new row with the session
+
+A `create` rule receives `inputData`, the values the caller passed to `create`:
+
+```typescript
+create: ({ session, inputData }) => session?.userId != null && inputData.authorId === session.userId
+```
+
+- **A to-one relationship is always under its foreign key.** `inputData.authorId`
+  holds the id whether the caller wrote `authorId` or
+  `author: { connect: { id } }`. It is `null` when the caller cleared it and
+  `undefined` when the caller left it out.
+- **Check that the session value exists.** Without the first half of the rule, a
+  session with no `userId` and a create that names no author would match, because
+  both sides are `undefined`.
+- **The rule runs before defaults and hooks**, so it does not see what they add. A
+  rule about the finished row belongs in a `validate`
+  [hook](/docs/concepts/hooks).
+- **`inputData` is a read-only copy.** Changing it does not change the write.
+
+When the row should always belong to whoever creates it, use
+[`ownedBy`](#rows-that-belong-to-a-user), which fills the owner in.
 
 ### Scoping by returning a filter
 

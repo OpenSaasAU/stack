@@ -71,6 +71,34 @@ export const User = list<Lists.User.TypeInfo>({
     expect(output).toBe('')
   })
 
+  it("types a create rule's inputData from the list", { timeout: 300_000 }, () => {
+    const output = fixture.check(`${PRELUDE}
+export const Post = list<Lists.Post.TypeInfo>({
+  fields: {},
+  access: {
+    operation: {
+      create: ({ session, inputData }) => {
+        const authorId: string | null | undefined = inputData.authorId
+        return session !== null && authorId === session.userId
+      },
+    },
+  },
+})
+
+export const Misspelt = list<Lists.Post.TypeInfo>({
+  fields: {},
+  access: {
+    operation: {
+      // @ts-expect-error a misspelt column
+      create: ({ session, inputData }) => inputData.autorId === session?.userId,
+    },
+  },
+})
+`)
+
+    expect(output).toBe('')
+  })
+
   it('refuses a name the list cannot filter on, at any depth', { timeout: 300_000 }, () => {
     const output = fixture.check(`${PRELUDE}
 export const Misspelt = list<Lists.Post.TypeInfo>({
