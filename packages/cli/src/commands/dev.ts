@@ -3,7 +3,12 @@ import * as path from 'path'
 import chalk from 'chalk'
 import chokidar, { type FSWatcher } from 'chokidar'
 import type { OpenSaasConfig } from '@opensaas/stack-core'
-import { connectionStringFault, findDatabaseConnection } from '@opensaas/stack-core/internal'
+import {
+  clearHeldChange,
+  connectionStringFault,
+  findDatabaseConnection,
+  writeHeldChange,
+} from '@opensaas/stack-core/internal'
 import {
   DevDatabaseInUseError,
   startDevDatabase,
@@ -19,6 +24,7 @@ import {
   type ControlChannel,
   type ControlReply,
 } from '../dev/control.js'
+import { renameCandidates } from '../dev/rename-candidates.js'
 import {
   changedSince,
   describePlan,
@@ -30,6 +36,7 @@ import {
   restoreRefsAfterReconcile,
   snapshotMigrationRefs,
   STAGING_DIR,
+  type ReconcilePlan,
 } from '../dev/staged-reconcile.js'
 
 const CONFIG_WRITE_SETTLE_MS = 200
@@ -40,8 +47,38 @@ const NOTHING_TO_RECONCILE_ROUTE =
   'To regenerate and reconcile anyway — after a failed reconcile — run `pnpm db:update` ' +
   '(`opensaas db update`) in another terminal.\n'
 
-const parkedRoute = (id: string): string =>
-  `To apply it, run \`pnpm db:update --plan ${id}\` in another terminal.\n`
+interface ParkedChange {
+  readonly id: string
+  readonly routes: string
+}
+
+const WHY_DATA_LOSS = 'This change would destroy data, so it was not applied'
+
+const WHY_ENVIRONMENT =
+  'The database came from the environment and would change, so nothing was applied'
+
+function parkedChange(plan: ReconcilePlan, generation: GenerationResult): ParkedChange {
+  const id = planId(plan)
+  const command = `pnpm db:update --plan ${id}`
+  const candidates = renameCandidates(
+    generation.livePaths.contractJson,
+    generation.paths.contractJson,
+    plan.dataLoss,
+  )
+  const renames = candidates.map((candidate) => {
+    const [from, to] = candidate.split(':')
+    return `  • If you renamed ${from} to ${to}, keep its data: \`${command} --rename ${candidate}\``
+  })
+  const routes = [
+    ...renames,
+    ...(renames.length > 1 ? ['    For several renames, repeat `--rename` in one command.'] : []),
+    plan.dataLoss.length > 0
+      ? `  • To apply the plan and lose that data: \`${command}\``
+      : `  • To apply the plan: \`${command}\``,
+    '  • To drop the change: undo the edit to your config.',
+  ]
+  return { id, routes: `In another terminal:\n${routes.join('\n')}\n` }
+}
 
 const DEV_DATABASE_DIR = path.join('.opensaas', 'dev-db')
 
@@ -188,7 +225,7 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
   let interrupted = false
   let loadedExtensions: readonly DevDatabaseExtension[] = []
 
-  let parkedPlanId: string | undefined
+  let parked: ParkedChange | undefined
   let unpromotedPlanId: string | undefined
   let queue = Promise.resolve()
   let reconciledSource: string | undefined
@@ -196,6 +233,31 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
   let watchedModules: string[] = []
 
   let reconciledModules: Map<string, string | null> = new Map()
+
+  const unpark = (): void => {
+    parked = undefined
+    clearHeldChange(cwd)
+  }
+
+  const park = (plan: ReconcilePlan, generation: GenerationResult, why: string): ParkedChange => {
+    parked = parkedChange(plan, generation)
+    writeHeldChange(
+      cwd,
+      `\`opensaas dev\` is holding a change to your config back, and the app cannot run until you choose what to do with it. ${why}.\n\n${parked.routes}`,
+    )
+    return parked
+  }
+
+  const announceParked = (plan: ReconcilePlan, change: ParkedChange, why: string): void => {
+    console.log(chalk.yellow(`\n${why}:\n`))
+    for (const line of describePlan(plan)) console.log(chalk.yellow(line))
+    console.log(chalk.yellow(`\nPlan id: ${change.id}`))
+    console.log(
+      chalk.yellow(
+        `\nThe app has already loaded the edited config, so it stops with this message until you choose. ${change.routes}`,
+      ),
+    )
+  }
 
   const snapshotModules = (paths: readonly string[]): Map<string, string | null> => {
     const snapshot = new Map<string, string | null>()
@@ -246,6 +308,7 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
   const stop = async (): Promise<void> => {
     await watcher?.close()
     await control?.close()
+    clearHeldChange(cwd)
     await database?.stop()
   }
 
@@ -259,6 +322,7 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
   const onExit = (): void => {
     app?.kill('SIGTERM')
     control?.clearFile()
+    clearHeldChange(cwd)
     if (database !== undefined) fs.rmSync(database.stateFile, { force: true })
   }
 
@@ -279,7 +343,7 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
   }
 
   const stage = async (say: (message: string) => void): Promise<GenerationResult | undefined> => {
-    parkedPlanId = undefined
+    unpark()
     fs.rmSync(stagingDir, { recursive: true, force: true })
     try {
       return await generateCommand({
@@ -297,14 +361,14 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
 
   const promote = (generation: GenerationResult): boolean => {
     promoteStagedGeneration(generation.paths, generation.livePaths, stagingDir)
-    parkedPlanId = undefined
+    unpark()
     const completedFailedPromote = unpromotedPlanId !== undefined
     unpromotedPlanId = undefined
     return completedFailedPromote
   }
 
   const restartApp = (say: (message: string) => void): void => {
-    say('Restarting the app: a client cached across a reload would query the dropped column.')
+    say('Restarting the app: a client cached across a reload would query a column that is gone.')
     app?.restart()
   }
 
@@ -315,6 +379,9 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
   }
 
   const sessionConsent = options.yes === true || process.env.OPENSAAS_DEV_YES === '1'
+
+  const parksWithoutConsent = (plan: ReconcilePlan): boolean =>
+    plan.destructive || (database === undefined && !sessionConsent && plan.operations.length > 0)
 
   const onConfigChange = async (): Promise<void> => {
     const say = (message: string): void => console.log(chalk.gray(message))
@@ -333,9 +400,9 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
       console.log(chalk.gray('\nConfig saved with no change: nothing to reconcile.'))
       console.log(
         chalk.gray(
-          parkedPlanId === undefined
+          parked === undefined
             ? NOTHING_TO_RECONCILE_ROUTE
-            : `The change staged earlier is still parked. ${parkedRoute(parkedPlanId)}`,
+            : `The change staged earlier is still parked. ${parked.routes}`,
         ),
       )
       return
@@ -361,24 +428,13 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
       return
     }
 
-    const unconsentedEnvChange =
-      database === undefined && !sessionConsent && planned.plan.operations.length > 0
-    if (planned.plan.destructive || unconsentedEnvChange) {
+    if (parksWithoutConsent(planned.plan)) {
       restoreMigrationRefs(cwd, refs)
-      const id = planId(planned.plan)
-      parkedPlanId = id
+      const why = planned.plan.destructive ? WHY_DATA_LOSS : WHY_ENVIRONMENT
+      const change = park(planned.plan, generation, why)
       syncWatchedModules(generation.resolvedModules)
       reconciledModules = generatedModules
-      console.log(
-        chalk.yellow(
-          planned.plan.destructive
-            ? '\nThis change would destroy data, so it was not applied:\n'
-            : '\nThe database came from the environment and would change, so nothing was applied:\n',
-        ),
-      )
-      for (const line of describePlan(planned.plan)) console.log(chalk.yellow(line))
-      console.log(chalk.yellow(`\nPlan id: ${id}`))
-      console.log(chalk.yellow(`\nThe app keeps serving the previous schema. ${parkedRoute(id)}`))
+      announceParked(planned.plan, change, why)
       return
     }
 
@@ -400,6 +456,7 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
 
   const onDatabaseUpdateRequest = async (
     requestedPlanId: string | undefined,
+    requestedRenames: readonly string[],
     reply: ControlReply,
   ): Promise<void> => {
     const say = (message: string): void => {
@@ -428,6 +485,9 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
     }
 
     const id = planId(planned.plan)
+    const change = parksWithoutConsent(planned.plan)
+      ? park(planned.plan, generation, planned.plan.destructive ? WHY_DATA_LOSS : WHY_ENVIRONMENT)
+      : undefined
 
     const refuse = (message: string): void => {
       restoreMigrationRefs(cwd, refs)
@@ -436,14 +496,38 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
       reply.finish(false, message)
     }
 
-    if (planned.plan.destructive && requestedPlanId !== id) {
-      say('This change would destroy data, so it was not applied:')
-      for (const line of describePlan(planned.plan)) say(line)
-      say(`Plan id: ${id}`)
+    const renames = planned.plan.operations.length === 0 ? [] : requestedRenames
+    let chosen = planned.plan
+    if (renames.length > 0) {
+      const renamed = await planDatabaseUpdate(cwd, generation.prismaConfig, {
+        dryRun: true,
+        renames,
+      })
+      if (!renamed.ok) {
+        reportFailure(say, renamed.failure.output)
+        refuse('The rename could not be planned, so nothing was applied.')
+        return
+      }
+      chosen = renamed.plan
+    }
+    const chosenId = planId(chosen)
+    const asksNothingNew =
+      chosen.dataLoss.every((subject) => planned.plan.dataLoss.includes(subject)) &&
+      chosen.accessChanges.every((subject) => planned.plan.accessChanges.includes(subject))
+    const consented = requestedPlanId === chosenId || (requestedPlanId === id && asksNothingNew)
+
+    if (chosen.destructive && !consented) {
+      say(`${WHY_DATA_LOSS}:`)
+      for (const line of describePlan(chosen)) say(line)
+      say(`Plan id: ${chosenId}`)
+      const routes =
+        renames.length > 0 || change === undefined
+          ? `To apply it with the rename: \`pnpm db:update --plan ${chosenId}${renames.map((rename) => ` --rename ${rename}`).join('')}\``
+          : change.routes.trim()
       refuse(
         requestedPlanId === undefined
-          ? `Destructive changes need the plan's id. ${parkedRoute(id).trim()}`
-          : `Plan ${requestedPlanId} is not the current plan. ${parkedRoute(id).trim()}`,
+          ? `Destructive changes need the plan's id. ${routes}`
+          : `Plan ${requestedPlanId} is not the current plan. ${routes}`,
       )
       return
     }
@@ -451,7 +535,7 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
     const retryingPromote =
       planned.plan.operations.length === 0 && requestedPlanId === unpromotedPlanId
 
-    if (requestedPlanId !== undefined && requestedPlanId !== id && !retryingPromote) {
+    if (requestedPlanId !== undefined && !consented && !retryingPromote) {
       if (planned.plan.operations.length > 0) {
         refuse(
           `Plan ${requestedPlanId} is not the current plan, so nothing was applied. To apply the config as it stands, run \`pnpm db:update\`.`,
@@ -476,7 +560,8 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
     }
 
     const applied = await planDatabaseUpdate(cwd, generation.prismaConfig, {
-      consent: planned.plan,
+      consent: chosen,
+      renames,
     })
     if (!applied.ok) {
       restoreMigrationRefs(cwd, refs)
@@ -497,7 +582,7 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
 
     for (const line of describePlan(applied.plan)) say(line)
 
-    if (applied.plan.destructive || completedFailedPromote) restartApp(say)
+    if (applied.plan.destructive || renames.length > 0 || completedFailedPromote) restartApp(say)
 
     reply.finish(
       true,
@@ -568,6 +653,7 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
     }
 
     fs.rmSync(stagingDir, { recursive: true, force: true })
+    clearHeldChange(cwd)
 
     reconciledSource = fs.readFileSync(configPath, 'utf-8')
 
@@ -585,14 +671,12 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
         const planned = await planDatabaseUpdate(cwd, staged.prismaConfig, { dryRun: true })
         restoreMigrationRefs(cwd, refs)
         if (planned.ok && planned.plan.destructive) {
-          const id = planId(planned.plan)
-          console.log(chalk.yellow('\nThis change would destroy data, so it was not applied:\n'))
-          for (const line of describePlan(planned.plan)) console.log(chalk.yellow(line))
-          console.log(chalk.yellow(`\nPlan id: ${id}`))
           const hasPromotedBundle =
             fs.existsSync(staged.livePaths.contractJson) &&
             fs.existsSync(path.join(staged.livePaths.opensaasDir, 'context.ts'))
           if (!hasPromotedBundle) {
+            console.log(chalk.yellow(`\n${WHY_DATA_LOSS}:\n`))
+            for (const line of describePlan(planned.plan)) console.log(chalk.yellow(line))
             fs.rmSync(stagingDir, { recursive: true, force: true })
             console.error(
               chalk.red(
@@ -604,16 +688,11 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
             return
           }
           parkedAtBoot = true
-          parkedPlanId = id
+          announceParked(planned.plan, park(planned.plan, staged, WHY_DATA_LOSS), WHY_DATA_LOSS)
           watchedModules = staged.resolvedModules
           reconciledModules = modulesGeneratedFrom(staged, bootModules)
           fs.rmSync(stagingDir, { recursive: true, force: true })
-          console.log(
-            chalk.yellow(
-              `\nThe app starts on the previous schema. ${parkedRoute(id)}` +
-                '`--yes` does not consent to data loss.\n',
-            ),
-          )
+          console.log(chalk.yellow('`--yes` does not consent to data loss.\n'))
         } else {
           fs.rmSync(stagingDir, { recursive: true, force: true })
         }
@@ -671,7 +750,7 @@ export async function devCommand(options: DevCommandOptions = {}): Promise<void>
     control = await startControlChannel(cwd, async (request, reply) => {
       await new Promise<void>((resolve) => {
         queue = queue
-          .then(() => onDatabaseUpdateRequest(request.plan, reply))
+          .then(() => onDatabaseUpdateRequest(request.plan, request.renames ?? [], reply))
           .catch((error: unknown) => {
             reply.finish(false, error instanceof Error ? error.message : String(error))
           })

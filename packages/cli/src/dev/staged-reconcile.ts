@@ -104,14 +104,17 @@ export function readPlan(stdout: string): ReconcilePlan | undefined {
  *   widening this run may carry out, passed to Prisma as `--delete` and
  *   `--allow`. A question the plan did not list stays unanswered, so a plan
  *   that changed since the dry run fails rather than applying unasked.
+ * @param options.renames - Fields or models to rename instead of dropping, each
+ *   `Model.old:Model.new`.
  */
 export async function planDatabaseUpdate(
   cwd: string,
   configPath: string,
-  options: { dryRun?: boolean; consent?: ReconcilePlan } = {},
+  options: { dryRun?: boolean; consent?: ReconcilePlan; renames?: readonly string[] } = {},
 ): Promise<ReconcileOutcome> {
   const args = ['db', 'update', '--config', configPath, '--json', '--no-interactive']
   if (options.dryRun === true) args.push('--dry-run')
+  for (const subject of options.renames ?? []) args.push('--rename', subject)
   for (const subject of options.consent?.dataLoss ?? []) args.push('--delete', subject)
   for (const subject of options.consent?.accessChanges ?? []) args.push('--allow', subject)
 

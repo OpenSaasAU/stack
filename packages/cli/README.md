@@ -83,6 +83,13 @@ supplies Prisma's own consent for the database it is connected to:
 opensaas db update --plan <id>
 ```
 
+Renaming a field plans as a drop and an add, which loses its data. The loop
+prints a command that keeps it, using the same `--rename` as `opensaas db plan`:
+
+```bash
+opensaas db update --plan <id> --rename Product.stock:Product.quantity
+```
+
 `db` carries `update` and `plan` (see "Preparing a production migration"
 below). There is no `opensaas db migrate` — production applies committed
 migrations with the Prisma CLI (`prisma db migrate`).
@@ -608,11 +615,15 @@ terminal:
 pnpm db:update
 ```
 
-If the change would destroy data, pass the plan id the loop printed:
+If the change would destroy data, pass the plan id the loop printed. If you renamed a field, add `--rename` to keep
+its data:
 
 ```bash
 pnpm db:update --plan <id>
+pnpm db:update --plan <id> --rename Product.stock:Product.quantity
 ```
+
+Until you do, or undo the edit, the app answers with an error naming these commands.
 
 ### Preparing a production migration
 

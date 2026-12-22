@@ -65,6 +65,14 @@ The local `opensaas dev -- next start` workflow remains supported: the dev loop 
 
 `opensaas dev` and `generate` resolve `DATABASE_URL` from the files `next dev` loads, in its precedence (highest first): `.env.development.local`, `.env.local`, `.env.development`, `.env`. A shell variable wins over all of them. A `DATABASE_URL` from any file other than `.env` takes the escape with a warning naming the file; the loop starts no Dev database and every reconcile targets that URL.
 
+## Amendment — a held-back change stops the app with the way out (#2879, #2880)
+
+This record said a parked plan leaves the app running on the previous schema. It does not: the app imports the live `opensaas.config.ts`, so the edited config runs against the previous contract, and pages that touch the change fail with unrelated errors.
+
+While a plan is parked, the loop writes the choices it printed to `.opensaas/held-change.json`, and the generated context throws them from `getContext`. The file is removed when the plan is applied or the edit undone, and is ignored in production and when the loop that wrote it is gone. Serving the previous config instead was considered and left out: the config can import any module, so there is no single file to keep a copy of.
+
+A field dropped and one of the same type added to the same list may be a rename. The loop prints that command first and passes `opensaas db update --rename List.old:List.new` through to Prisma. The parked plan's id is consent for a rename as long as the renamed plan loses nothing the parked one did not list; otherwise the renamed plan is printed with its own id. The loop restarts the app after a rename, as after a drop.
+
 ## Checked by
 
 7 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0063 in [rule-coverage.md](rule-coverage.md).

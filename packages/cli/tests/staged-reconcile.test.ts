@@ -66,6 +66,30 @@ server.listen(0, '127.0.0.1', () => {
 })
 `
 
+const CONTEXT_APP = `import { createServer } from 'node:http'
+import { writeFileSync } from 'node:fs'
+import { getContext } from './.opensaas/context.ts'
+
+const server = createServer(async (request, response) => {
+  try {
+    const notes = (await getContext()).sudo().db.Note
+    if (request.method === 'POST') await notes.create({ data: { title: 'kept' } })
+    response.end(JSON.stringify({ rows: await notes.all() }))
+  } catch (error) {
+    response.end(JSON.stringify({ error: error.message }))
+  }
+})
+
+server.listen(0, '127.0.0.1', () => {
+  writeFileSync('app-port', String(server.address().port))
+})
+`
+
+interface ContextAnswer {
+  rows?: Record<string, unknown>[]
+  error?: string
+}
+
 interface AppState {
   pid: number
   contract: string
@@ -209,6 +233,31 @@ async function waitForOutput(
   )
 }
 
+async function askContextApp(projectDir: string, method = 'GET'): Promise<ContextAnswer> {
+  const port = fs.readFileSync(path.join(projectDir, 'app-port'), 'utf-8').trim()
+  const response = await fetch(`http://127.0.0.1:${port}/`, { method })
+  return (await response.json()) as ContextAnswer
+}
+
+async function until<T>(
+  read: () => Promise<T>,
+  accept: (value: T) => boolean,
+  loop: Loop,
+): Promise<T> {
+  const deadline = Date.now() + 60_000
+  let last: T | undefined
+  while (Date.now() < deadline) {
+    try {
+      last = await read()
+      if (accept(last)) return last
+    } catch {
+      last = undefined
+    }
+    await wait(250)
+  }
+  throw new Error(`Timed out. Last: ${JSON.stringify(last)}\n\n${loop.output()}`)
+}
+
 function parkedPlanId(loop: Loop): string {
   const ids = [...loop.output().matchAll(/pnpm db:update --plan ([0-9a-f]+)/g)]
   const id = ids.at(-1)?.[1]
@@ -339,6 +388,54 @@ describe('staged reconcile under opensaas dev', () => {
     expect(run.exitCode, run.output).not.toBe(0)
     expect(run.output).toContain('opensaas dev')
   }, 60_000)
+
+  test('a held-back rename stops the app with the way out, and the rename keeps the data', async () => {
+    const projectDir = createProject('rename')
+    fs.writeFileSync(path.join(projectDir, 'app.mjs'), CONTEXT_APP, 'utf-8')
+    const loop = startLoop(projectDir)
+    loops.push(loop)
+    await until(
+      () => askContextApp(projectDir),
+      (answer) => answer.rows !== undefined,
+      loop,
+    )
+    await askContextApp(projectDir, 'POST')
+
+    const configPath = path.join(projectDir, 'opensaas.config.ts')
+    const original = fs.readFileSync(configPath, 'utf-8')
+    const renamed = original.replace('title: text(', 'heading: text(')
+    fs.writeFileSync(configPath, renamed, 'utf-8')
+    await waitForOutput(loop, 'Plan id:')
+
+    const command = `pnpm db:update --plan ${parkedPlanId(loop)} --rename Note.title:Note.heading`
+    expect(loop.output()).toContain(command)
+    const held = await askContextApp(projectDir)
+    expect(held.error).toContain(command)
+
+    fs.writeFileSync(configPath, original, 'utf-8')
+    const undone = await until(
+      () => askContextApp(projectDir),
+      (answer) => answer.error === undefined,
+      loop,
+    )
+    expect(undone.rows).toHaveLength(1)
+
+    const beforeSecondEdit = loop.output().length
+    fs.writeFileSync(configPath, renamed, 'utf-8')
+    await waitForOutput(loop, 'Plan id:', { from: beforeSecondEdit })
+    const update = await captureCli(
+      projectDir,
+      command.split(' ').slice(1).join(' ').replace('db:update', 'db update').split(' '),
+    )
+    expect(update.exitCode, update.output).toBe(0)
+
+    const kept = await until(
+      () => askContextApp(projectDir),
+      (answer) => answer.rows?.[0]?.heading !== undefined,
+      loop,
+    )
+    expect(kept.rows?.[0]?.heading).toBe('kept')
+  }, 300_000)
 
   test('a pack seeded alongside a parked destructive change survives to `db update`', async () => {
     const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opensaas-new-pack-escape-'))

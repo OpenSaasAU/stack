@@ -29,6 +29,7 @@ const requestSchema = z.object({
   token: z.string(),
   command: z.literal('db-update'),
   plan: z.string().optional(),
+  renames: z.array(z.string()).optional(),
 })
 
 /** What a second terminal asked the loop to do. */
@@ -245,6 +246,7 @@ export async function requestDatabaseUpdate(
   cwd: string,
   plan: string | undefined,
   log: (message: string) => void,
+  renames: readonly string[] = [],
 ): Promise<boolean> {
   let published: z.infer<typeof controlFileSchema>
   try {
@@ -270,7 +272,9 @@ export async function requestDatabaseUpdate(
 
     socket.once('connect', () => {
       connected = true
-      socket.write(`${JSON.stringify({ token: published.token, command: 'db-update', plan })}\n`)
+      socket.write(
+        `${JSON.stringify({ token: published.token, command: 'db-update', plan, renames })}\n`,
+      )
     })
 
     socket.on('data', (chunk: string) => {
