@@ -2,7 +2,7 @@
 
 A Next.js App Router stack for admin-heavy applications: a config-first schema, an access control engine under every database operation, and a generated admin UI. PostgreSQL only, through Prisma 8's contract-driven ORM. The people building on it are mostly AI agents, so the safe path must be the easy one.
 
-`AGENTS.md` is a symlink to this file. Keep this file to rules an agent needs on most tasks. Detail goes in the documents under [Where to look](#where-to-look), and each fact lives in one place.
+`AGENTS.md` is a symlink to this file. Keep this file to rules an agent needs on most tasks. Detail goes in the documents under [Where to look](#where-to-look), and each fact lives in one place. The same holds for each package's guide, and `pnpm check:agent-guides` fails when one outgrows its budget.
 
 ## Where to look
 

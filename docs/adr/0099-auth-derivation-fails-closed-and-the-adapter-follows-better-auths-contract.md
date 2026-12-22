@@ -2,7 +2,7 @@
 
 Status: accepted
 
-These were comments in `packages/auth/src` and `packages/auth/tests` until ADR-0088. ADR-0033, ADR-0034, ADR-0036, ADR-0060 and ADR-0073 are the background, and `packages/auth/CLAUDE.md` describes the behaviour. This record keeps the reasons a simplification would lose.
+These were comments in `packages/auth/src` and `packages/auth/tests` until ADR-0088. ADR-0033, ADR-0034, ADR-0036, ADR-0060 and ADR-0073 are the background, and `docs/content/reference/auth.md` describes the behaviour. This record keeps the reasons a simplification would lose.
 
 ## A seeded deny cannot be loosened by accident
 

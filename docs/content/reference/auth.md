@@ -575,12 +575,14 @@ The same deny covers **better-auth plugin table** credential fields for the plug
 first-class support for — plugin tables derive through the identical field-derivation pass as the
 base models (ADR-0034):
 
-| Model (better-auth key) | Field(s)                | Plugin                 |
-| ----------------------- | ----------------------- | ---------------------- |
-| `oauthClient`           | `clientSecret`          | `mcp` / oauth-provider |
-| `oauthAccessToken`      | `token`                 | `mcp` / oauth-provider |
-| `oauthRefreshToken`     | `token`                 | `mcp` / oauth-provider |
-| `twoFactor`             | `secret`, `backupCodes` | `twoFactor()`          |
+| Model (better-auth key) | Field(s)                 | Plugin                  |
+| ----------------------- | ------------------------ | ----------------------- |
+| `oauthClient`           | `clientSecret`           | `mcp` / oauth-provider  |
+| `oauthAccessToken`      | `token`                  | `mcp` / oauth-provider  |
+| `oauthRefreshToken`     | `token`                  | `mcp` / oauth-provider  |
+| `twoFactor`             | `secret`, `backupCodes`  | `twoFactor()`           |
+| `jwks`                  | `privateKey`             | `jwt()`                 |
+| `deviceCode`            | `deviceCode`, `userCode` | `deviceAuthorization()` |
 
 For any other plugin, mark a field as a credential yourself via `credentialFields` — keyed by
 better-auth's own **model key** (not the derived list key) and naming better-auth's own **field

@@ -39,7 +39,7 @@ Before describing any features, look at what you're standing on:
 
 - **`opensaas.config.ts`** — the single source of truth. The starter ships a `User` list and a `Post` list that already has a draft/published `status`, a `publishedAt` timestamp (auto-set by a hook when a post is first published), and an `internalNotes` field with field-level access.
 - **`.opensaas/`** — generated from the config: TypeScript types and the `getContext()` factory. Application code talks to `context.db`, never to Prisma directly, and every `context.db` operation passes through the access-control engine.
-- **`CLAUDE.md`** — the rules that teach Claude Code the framework: always go through the context, every list declares access control, denied operations fail silently.
+- **`AGENTS.md`** — the rules that teach a coding agent the framework, which `CLAUDE.md` imports for Claude Code: always go through the context, every list declares access control, denied operations fail silently.
 
 That last file is the point of `--with-ai`: there is no unchecked path for the agent to take, and the agent has been told so.
 
@@ -203,7 +203,7 @@ Three things worth staring at:
 2. **Bob's attack returns `null`, not an error.** This is [silent failure](/docs/concepts/access-control#silent-failures): a denied operation is indistinguishable from "not found", so Bob can't even probe whether Alice's draft exists.
 3. **`internalNotes` never leaves the server** for anyone but the author — field-level access strips it from reads after the rows come back.
 
-Ask Claude Code to write a feature that leaks drafts, if you like. Its code will route through `context.db` — the `CLAUDE.md` tells it to, and there's no other wired path — and the engine will scope whatever it writes.
+Ask Claude Code to write a feature that leaks drafts, if you like. Its code will route through `context.db` — `AGENTS.md` tells it to, and there's no other wired path — and the engine will scope whatever it writes.
 
 ## 5. Add comments — by description
 

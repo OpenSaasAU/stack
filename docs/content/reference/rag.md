@@ -367,6 +367,27 @@ The plugin stores a SHA-256 hash of the source text in the embedding metadata. T
 - Re-saving with identical content
 - Running database migrations
 
+A provider failure is logged, not thrown: the write stands and the row keeps a null embedding. Nothing re-embeds it by itself ([#1271](https://github.com/OpenSaasAU/stack/issues/1271)), so re-save the source field.
+
+**Changing `dimensions` drops the stored vectors.** It retypes the column, so the dev loop holds the plan until you run the `pnpm db:update --plan <id>` it prints. Every affected row is left with a null embedding until its source field is saved again. Embeddings an earlier version stored as JSON cannot be converted; regenerate them the same way.
+
+### Showing embeddings in the admin
+
+The admin has no component for an embedding until you register one, and shows `Unsupported field type: embedding` instead. The registries live in the browser, so import the registration from a client component and render that component in the admin page:
+
+```tsx
+// app/admin/[[...admin]]/FieldRegistration.tsx
+'use client'
+
+import '@opensaas/stack-rag/components/register'
+
+export function FieldRegistration() {
+  return null
+}
+```
+
+The field is always read-only. `ui.showMetadata` (default `true`) shows the provider, model, dimensions, time and source hash. `ui.showVector` (default `false`) shows the vector itself; while it is off, the vector is not sent to the browser at all. An embedding is left out of the default list columns, and naming it in `ui.listView.initialColumns` shows its size.
+
 ### Access Control Integration
 
 All semantic searches automatically respect your existing access control rules. This ensures users can only search content they have permission to view.

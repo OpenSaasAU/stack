@@ -587,30 +587,47 @@ storage: {
 
 ### Private Files
 
-Serve files through an authenticated route:
+Serve files through a route of your own that checks the session. The route also owns two things a provider does not do for you: refusing a name that is not a bare filename, and encoding the name before it goes into a header. `getServerContext()` is the context for the signed-in person, from [`lib/server.ts`](/docs/reference/context-api).
 
 ```typescript
 // app/api/files/[filename]/route.ts
+import path from 'node:path'
+import { NextRequest, NextResponse } from 'next/server.js'
 import { createStorageProvider } from '@opensaas/stack-storage/runtime'
 import config from '@/opensaas.config'
+import { getServerContext } from '@/lib/server'
 
-export async function GET(request: NextRequest, { params }: { params: { filename: string } }) {
-  const session = await getSession()
-  if (!session) {
+export async function GET(
+  _request: NextRequest,
+  { params }: { params: Promise<{ filename: string }> },
+) {
+  const context = await getServerContext()
+  if (!context.session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const provider = createStorageProvider(config, 'documents')
-  const buffer = await provider.download(params.filename)
+  const { filename } = await params
+  if (path.basename(filename) !== filename) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  }
 
-  return new NextResponse(buffer, {
-    headers: {
-      'Content-Type': 'application/octet-stream',
-      'Content-Disposition': `attachment; filename="${params.filename}"`,
-    },
-  })
+  const provider = createStorageProvider(config, 'documents')
+  try {
+    const buffer = await provider.download(filename)
+    return new NextResponse(new Uint8Array(buffer), {
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`,
+      },
+    })
+  } catch {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  }
 }
 ```
+
+A session check says who is asking, not whether the file is theirs, so add the ownership check your app needs. Better still, serve uploads from a separate origin (a distinct subdomain, or the S3 or Vercel Blob URL), so a type you chose to accept, such as `text/html`, can never run with your app's cookies.
 
 ### Environment-Specific Storage
 
@@ -652,11 +669,22 @@ as a call and then fails at runtime.
 
 ## Security
 
-- **Server-side validation** - All validation happens server-side in upload routes
-- **MIME type validation** - Prevents file type spoofing
-- **File size limits** - Prevents DoS attacks
-- **Access control** - Implement in upload routes
-- **Signed URLs** - For private S3 or Vercel Blob files (optional)
+What the package enforces:
+
+- **The effective type is checked, not the claim.** `acceptedMimeTypes` is compared with the declared type for `file()` (or the type looked up from the filename when none is declared), and with the type sharp reads from the bytes for `image()`. The stored extension and the provider's content type follow that type, never the client's filename.
+- **Active content is refused by default.** `text/html`, `image/svg+xml`, `application/xhtml+xml`, `text/xml`, `application/xml`, `text/xsl`, every `+xml` type and the JavaScript types are refused unless the field's `acceptedMimeTypes` names the exact type, including on a field with no `validation` at all.
+- **A declared type a browser would sniff becomes inert.** One that does not parse as `type/subtype`, or is `unknown/unknown`, `application/unknown` or `*/*`, is stored as `application/octet-stream` under `.bin`. No field can opt in to it, and `acceptedExtensions` never admits `application/octet-stream`.
+- **`file()` does not read the bytes.** A false declaration produces a correctly typed, inert file.
+- **An upload runs under the list's own access.** It happens in the field's `resolveInput` hook, so `create` and `update` access gate it and there is no upload endpoint to secure.
+- **Metadata is trusted only when it is already the row's own.** A write carrying `FileMetadata` or `ImageMetadata` must equal the row's stored value, or run under `sudo()`. Otherwise a session could point a later cleanup at another row's file.
+- **Cleanup uses the field's configured provider**, never the `storageProvider` a stored value names.
+- **Providers refuse names that are not a single plain segment**: anything containing `/`, `\` or NUL, or equal to `.` or `..`. The local provider also resolves every name inside `uploadDir`.
+
+What it leaves to you:
+
+- **There is no default size limit.** Set `validation.maxFileSize`.
+- **A public `uploadDir` has no read access control.** Anyone with the URL can read the file. Put private files behind a [route of your own](#private-files) or signed URLs.
+- **An upload is not atomic with the write.** The file is stored before the transaction commits, so a write that is refused later can leave an orphaned file ([#1632](https://github.com/OpenSaasAU/stack/issues/1632)).
 
 ## Next Steps
 

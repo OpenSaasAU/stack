@@ -155,7 +155,9 @@ When working with Claude Code in this repo, the `pr-changeset` and
 
 See [`CLAUDE.md`](./CLAUDE.md) for the working rules and an index of where each
 subject is documented, and the
-per-package `CLAUDE.md` files for package-specific patterns.
+per-package `CLAUDE.md` files for package-specific patterns. Each has an
+`AGENTS.md` symlink beside it for other agents, and `pnpm check:agent-guides`
+fails when one outgrows its budget: put detail in `docs/content` and link it.
 
 ## Reporting issues
 

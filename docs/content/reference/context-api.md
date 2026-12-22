@@ -34,6 +34,8 @@ const anonymous = await getContext()
 const authenticated = await getContext({ userId: 'user-123' })
 ```
 
+Pass the session's own fields, and nothing when there is no session. `getContext({ session })` is a bug that reads as signed in, because `{ session: null }` is still an object. A key holding `undefined`, such as `{ userId: undefined }`, throws `InvalidSessionError`. The session must be plain data, or a class instance without private fields: the context keeps a frozen copy of it, so a `Map`, `Date` or array does not survive.
+
 The ORM client behind it is a process singleton, built once from the committed `prisma/contract.json` artifact. Nothing that merely loads the config opens a connection.
 
 ### The session-resolved context

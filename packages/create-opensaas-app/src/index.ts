@@ -103,7 +103,7 @@ async function main() {
     const mcpResponse = await prompts({
       type: 'confirm',
       name: 'enableMCP',
-      message: 'Enable AI development tools? (project MCP server + CLAUDE.md)',
+      message: 'Enable AI development tools? (project MCP server + AGENTS.md)',
       initial: true,
     })
 

@@ -5,7 +5,7 @@ import path from 'path'
  * The relative paths, inside a scaffolded project, that make up the AI bundle.
  * Removing exactly these (and nothing else) is what "opting out" means.
  */
-export const aiBundlePaths: readonly string[] = ['.mcp.json', 'CLAUDE.md']
+export const aiBundlePaths: readonly string[] = ['.mcp.json', 'AGENTS.md', 'CLAUDE.md']
 
 /** Registers the project's own MCP server in its `.mcp.json`, for a project scaffolded without it. */
 export const addMcpServerCommand =

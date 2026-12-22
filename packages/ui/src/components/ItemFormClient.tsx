@@ -70,19 +70,24 @@ function savedValues(data: unknown): Record<string, unknown> | undefined {
   return isRecord(data) && isRecord(data.saved) ? data.saved : undefined
 }
 
+function messagesByField(value: unknown): Record<string, string> | undefined {
+  if (!isRecord(value)) return undefined
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      (entry): entry is [string, string] => typeof entry[1] === 'string',
+    ),
+  )
+}
+
 function toSubmitResult(result: unknown, deniedMessage: string): ItemFormSubmitResult {
-  if (result && typeof result === 'object' && 'success' in result) {
-    const r = result as
-      | { success: true; data: unknown }
-      | {
-          success: false
-          error: string
-          fieldErrors?: Record<string, string>
-          changed?: Record<string, unknown>
-        }
-    return r.success
-      ? { success: true, saved: savedValues(r.data) }
-      : { success: false, error: r.error, fieldErrors: r.fieldErrors, changed: r.changed }
+  if (isRecord(result) && 'success' in result) {
+    if (result.success) return { success: true, saved: savedValues(result.data) }
+    return {
+      success: false,
+      error: typeof result.error === 'string' ? result.error : deniedMessage,
+      fieldErrors: messagesByField(result.fieldErrors),
+      changed: isRecord(result.changed) ? result.changed : undefined,
+    }
   }
   if (result) return { success: true }
   return { success: false, error: deniedMessage }

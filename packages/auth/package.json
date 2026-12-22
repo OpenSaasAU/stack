@@ -14,7 +14,6 @@
     "!dist/**/__tests__",
     "README.md",
     "CHANGELOG.md",
-    "CLAUDE.md",
     "!dist/**/*.map"
   ],
   "exports": {
