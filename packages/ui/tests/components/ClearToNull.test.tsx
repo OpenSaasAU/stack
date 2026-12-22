@@ -434,6 +434,24 @@ describe('emptying a field with a default on create', () => {
     })
   })
 
+  it('leaves an emptied NOT NULL number to its default', async () => {
+    const user = userEvent.setup()
+    renderCreate({
+      title: text(),
+      order: integer({ db: { isNullable: false }, defaultValue: 5 }),
+    })
+
+    await user.clear(screen.getByLabelText(/^Order/))
+    await user.type(screen.getByLabelText('Title'), 'x')
+    await user.click(screen.getByRole('button', { name: /create/i }))
+
+    expect(serverAction).toHaveBeenCalledWith({
+      listKey: 'Post',
+      action: 'create',
+      data: { title: 'x' },
+    })
+  })
+
   it('sends null for a nullable column, which can hold it', async () => {
     const user = userEvent.setup()
     renderCreate({ meta: json({ defaultValue: { a: 1 } }) })

@@ -1,4 +1,5 @@
 import type {
+  ColumnNull,
   ColumnOutputTypes,
   IsToOne,
   ListId,
@@ -8,11 +9,15 @@ import type {
   RemainderBase,
 } from './contract.js'
 
+type OverriddenFields<C, R extends RemainderBase, K extends keyof R & string> = {
+  [F in keyof R[K]['output']]: R[K]['output'][F] | ColumnNull<C, K, F>
+}
+
 type StoredFields<C, R extends RemainderBase, K extends keyof R & string> = Omit<
   ColumnOutputTypes<C, K>,
   keyof R[K]['output'] | MultiColumnPhysicalColumn<R, K>
 > &
-  R[K]['output']
+  OverriddenFields<C, R, K>
 
 /**
  * What a hook sees: the list's stored columns with the remainder's `output`

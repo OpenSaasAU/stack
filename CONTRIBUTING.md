@@ -153,8 +153,8 @@ When working with Claude Code in this repo, the `pr-changeset` and
 
 ## Architecture notes
 
-See [`CLAUDE.md`](./CLAUDE.md) for the in-depth architectural guide (access
-control engine, hooks, config system, generators, field types) and the
+See [`CLAUDE.md`](./CLAUDE.md) for the working rules and an index of where each
+subject is documented, and the
 per-package `CLAUDE.md` files for package-specific patterns.
 
 ## Reporting issues

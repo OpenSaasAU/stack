@@ -233,17 +233,29 @@ authPlugin({
   // Extend User list with custom fields
   extendUserList: {
     fields: {
-      role: text({ defaultValue: 'user' }),
+      role: text({
+        defaultValue: 'user',
+        access: {
+          create: ({ session }) => session?.role === 'admin',
+          update: ({ session }) => session?.role === 'admin',
+        },
+      }),
       company: text(),
     },
   },
 })
 ```
 
+**Any field an access rule reads needs its own write rule.** The rule that lets
+people update their own row covers every column in it, so without
+`access: { create, update }` on `role`, a signed-in user can make themselves an
+admin. The same goes for a `plan`, `organisationId` or `isVerified` field.
+Sign-up still sets the default: better-auth writes past these rules.
+
 `fieldAccess` (see "Field-level access on Auth lists" below) only reaches
 fields better-auth itself derives — a plain `extendUserList.fields.role` like
 the one above is app-authored, so protect it with the field builder's own
-`access` option instead (`role: text({ access: { update: isAdmin } })`).
+`access` option, as shown.
 `fieldAccess` becomes the right tool once `role` is a field the `admin()`
 plugin derives, rather than one your own config adds.
 
@@ -519,6 +531,7 @@ authPlugin({
           // ROW — it does not, on its own, say which COLUMNS. Without this,
           // a signed-in user could self-promote by writing `role` through
           // that same rule (issue #1618).
+          create: isAdmin,
           update: isAdmin,
         },
       }),

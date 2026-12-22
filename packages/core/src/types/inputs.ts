@@ -1,5 +1,6 @@
 import type {
   ColumnInputTypes,
+  ColumnNull,
   ForeignKeyColumn,
   HasColumnDefault,
   ListId,
@@ -14,8 +15,8 @@ import type {
 
 /**
  * Every column a caller may write: the contract's input columns minus the ones
- * the system fills (the primary key, an ORM-side create generator, a database
- * function default) and minus a multi-column field's own physical columns,
+ * the system fills (the primary key, an ORM-side create generator, the
+ * auto-maintained `createdAt`) and minus a multi-column field's own physical columns,
  * which are never writable directly — only its assembled logical key is
  * (#1195). Foreign-key columns stay writable — `connect` lowers to exactly
  * such an assignment (ADR-0050).
@@ -25,13 +26,14 @@ export type WritableColumn<C, R extends RemainderBase, K extends keyof R & strin
   SystemFilledColumn<C, K> | MultiColumnPhysicalColumn<R, K>
 >
 
-type ColumnInput<
+/** The value a write accepts for one column. */
+export type ColumnInput<
   C,
   R extends RemainderBase,
   K extends keyof R & string,
   F,
 > = F extends keyof R[K]['input']
-  ? R[K]['input'][F]
+  ? R[K]['input'][F] | ColumnNull<C, K, F>
   : F extends keyof ColumnInputTypes<C, K>
     ? ColumnInputTypes<C, K>[F]
     : never

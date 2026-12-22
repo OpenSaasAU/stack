@@ -1,9 +1,7 @@
 ---
-description: List all available features that can be implemented
+description: List the recipes for common features
 ---
 
-# Available Features
+# Recipes
 
-Call `opensaas_list_features` to see all features that can be implemented with guided wizards.
-
-This is useful when you want to see what's available before deciding what to implement.
+Call `opensaas_list_recipes` and show the result. Get the one the user picks with `opensaas_get_recipe`.

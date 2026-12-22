@@ -62,4 +62,4 @@ For guided, wizard-style feature building, install the OpenSaaS Stack Claude Cod
 /plugin install opensaas-stack@opensaas-stack-marketplace
 ```
 
-This project already registers the OpenSaaS MCP server in `.claude/settings.json`, so the `opensaas_*` tools are available here. Learn more: https://stack.opensaas.au/docs/how-to/claude-code
+This project registers the OpenSaaS MCP server in `.mcp.json`, at the version it has installed. Run `pnpm install` first, and approve the server when Claude Code asks; the `opensaas_*` tools are then available here. Learn more: https://stack.opensaas.au/docs/how-to/claude-code

@@ -5,7 +5,11 @@ import path from 'path'
  * The relative paths, inside a scaffolded project, that make up the AI bundle.
  * Removing exactly these (and nothing else) is what "opting out" means.
  */
-export const aiBundlePaths: readonly string[] = ['.claude', 'CLAUDE.md']
+export const aiBundlePaths: readonly string[] = ['.mcp.json', 'CLAUDE.md']
+
+/** Registers the project's own MCP server in its `.mcp.json`, for a project scaffolded without it. */
+export const addMcpServerCommand =
+  'claude mcp add --scope project opensaas-stack -- node node_modules/@opensaas/stack-cli/bin/opensaas.js mcp start'
 
 /**
  * Remove the AI development-tooling bundle from a scaffolded project unless it

@@ -172,8 +172,8 @@ function guardColumn(context: AccessContext, listName: string, fieldName: string
  *
  * Driving it through `sudo().db.<list>.update()` therefore runs the list's
  * hooks a second time over a payload naming only this field — which destroys
- * data. A list-level `resolveInput` deriving one field from others (the
- * pattern the root `CLAUDE.md` documents) recomputes the derived field from
+ * data. A list-level `resolveInput` deriving one field from others (a
+ * common pattern) recomputes the derived field from
  * absent inputs and overwrites the persisted value; `validate` sees a record
  * that is mostly missing; `beforeOperation`/`afterOperation` fire a second
  * time for a single logical change; and the plugin's own generation hook

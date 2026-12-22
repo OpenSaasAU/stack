@@ -390,13 +390,21 @@ export type AuthConfig = {
   sessionFields?: string[]
 
   /**
-   * Extend the auto-generated User list with custom fields
+   * Extend the auto-generated User list with custom fields. A field an access
+   * rule reads, such as `role`, needs its own write rule: a rule letting people
+   * update their own row covers every column in it.
    *
    * @example
    * ```typescript
    * extendUserList: {
    *   fields: {
-   *     role: text({ defaultValue: 'user' }),
+   *     role: text({
+   *       defaultValue: 'user',
+   *       access: {
+   *         create: ({ session }) => session?.role === 'admin',
+   *         update: ({ session }) => session?.role === 'admin',
+   *       },
+   *     }),
    *     company: text(),
    *   }
    * }

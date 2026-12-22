@@ -810,10 +810,15 @@ The auth plugin auto-generates a User list, but you can extend it with custom fi
 <!-- doc-check: excuses="authPlugin" reason="a bare name the prose supplies" -->
 
 ```typescript
+import type { Session } from '@opensaas/stack-core'
+import { relationship, select, text } from '@opensaas/stack-core/fields'
+
+const isAdmin = ({ session }: { session: Session | null }) => session?.role === 'admin'
+
 authPlugin({
   extendUserList: {
     fields: {
-      // Add a role field
+      // Add a role field that only an admin can write
       role: select({
         options: [
           { label: 'User', value: 'user' },
@@ -821,6 +826,7 @@ authPlugin({
           { label: 'Moderator', value: 'moderator' },
         ],
         defaultValue: 'user',
+        access: { create: isAdmin, update: isAdmin },
       }),
 
       // Add company and phone
@@ -836,6 +842,12 @@ authPlugin({
   },
 })
 ```
+
+**Any field an access rule reads needs its own write rule.** The rule that lets
+people update their own row covers every column in it, so without
+`access: { create, update }` on `role`, a signed-in user can make themselves an
+admin. The same goes for a `plan`, `organisationId` or `isVerified` field.
+Sign-up still sets the default: better-auth writes past these rules.
 
 ### Including Custom Fields in Session
 
@@ -856,6 +868,7 @@ authPlugin({
 })
 ```
 
+`role` here is the field from the step above, write rule included.
 `session.role` is now available in every access control function:
 
 <!-- doc-check: whole="a bare `access:` object-literal property, not a statement" -->

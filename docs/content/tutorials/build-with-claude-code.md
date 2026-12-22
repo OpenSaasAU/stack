@@ -265,5 +265,5 @@ In half an hour you have:
 
 - **[Access Control](/docs/concepts/access-control)** — how the engine works: operation vs. field level, filters, silent failure
 - **[Add Authentication](/docs/how-to/authentication)** — replace the mock session with Better-auth (`--with-auth` scaffolds it from the start)
-- **[Claude Code Workflow](/docs/how-to/claude-code)** — the plugin, MCP tools, and feature wizards behind the prompts you just used
+- **[Claude Code Workflow](/docs/how-to/claude-code)** — the plugin, MCP tools, and recipes behind the prompts you just used
 - **[Deploy to Production](/docs/how-to/deploy)** — Vercel + Postgres in ~15 minutes

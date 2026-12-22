@@ -233,7 +233,7 @@ Every file in `.opensaas/` is **erasable TypeScript by contract**, checked under
 
 ### With MCP (Model Context Protocol)
 
-- Ships the dev-assistant MCP server (`src/mcp/`) exposed via `opensaas mcp start` — feature wizards, docs search, migration tools
+- Ships the dev-assistant MCP server (`src/mcp/`) exposed via `opensaas mcp start` — recipes, docs search, migration tools
 - Runtime MCP for applications lives in `@opensaas/stack-core/mcp` (handlers) and `@opensaas/stack-auth/mcp` (Better-auth adapter); the generator emits no MCP files
 
 ### With Prisma
@@ -523,19 +523,17 @@ interface MigrationOutput {
 
 Declared in the `TOOLS` array and dispatched in `src/mcp/server/index.ts` (implementations live in `stack-mcp-server.ts`):
 
-1. **opensaas_implement_feature** - Start a feature wizard (authentication, blog, comments, file-upload, semantic-search, custom)
-2. **opensaas_answer_feature** - Answer a feature wizard question
-3. **opensaas_answer_followup** - Answer a wizard follow-up question
-4. **opensaas_feature_docs** - Search hosted documentation
-5. **opensaas_list_features** - List available features
-6. **opensaas_suggest_features** - Suggest complementary features
-7. **opensaas_validate_config** - Validate the config with the checks `opensaas generate` runs (writes no files)
-8. **opensaas_start_migration** - Begin migration wizard
-9. **opensaas_answer_migration** - Answer migration wizard question
-10. **opensaas_introspect_prisma** - Analyze Prisma schema
-11. **opensaas_introspect_keystone** - Analyze Keystone config
-12. **opensaas_search_migration_docs** - Search migration docs (local CLAUDE.md + hosted)
-13. **opensaas_get_example** - Get example code for common patterns
+1. **opensaas_list_recipes** - List the recipes in `recipes/`
+2. **opensaas_get_recipe** - Get one recipe by id
+3. **opensaas_feature_docs** - Search hosted documentation
+4. **opensaas_validate_config** - Validate the config with the checks `opensaas generate` runs (writes no files)
+5. **opensaas_start_migration** - Begin migration wizard
+6. **opensaas_answer_migration** - Answer migration wizard question
+7. **opensaas_introspect_prisma** - Analyze Prisma schema
+8. **opensaas_introspect_keystone** - Analyze Keystone config
+9. **opensaas_search_migration_docs** - Search migration docs (local CLAUDE.md + hosted)
+
+**Recipes** (`recipes/<id>.md`) are Markdown with front matter (`title`, `description`, `starter`, optional `packages`). A fence ` ```diff title="path" ` is a unified diff against `examples/starter-auth`, and any other fence with a `title` is a new file. `pnpm check:recipes [id…]` applies each one to a copy of the starter, then runs `generate`, `eslint`, `tsc` and `scripts/recipes/<id>.check.ts`, which uses the result as several people. A recipe needs a check file. After a change to the starter, regenerate a diff that no longer applies.
 
 **MCP Response Format:**
 

@@ -230,6 +230,8 @@ test.describe('Posts CRUD and Access Control', () => {
       await page.fill('input[name="title"]', 'User 1 Post')
       await page.fill('input[name="slug"]', `user-1-post-${Date.now()}`)
       await page.fill('textarea[name="content"]', 'Content by user 1')
+      await page.getByLabel('Status').click()
+      await page.getByRole('option', { name: 'Published' }).click()
       await page.click('button[type="submit"]')
       await page.waitForURL(/\/admin\/post$/, { timeout: 10000 })
 
@@ -307,6 +309,8 @@ test.describe('Posts CRUD and Access Control', () => {
       await page.fill('input[name="slug"]', 'post-with-notes')
       await page.fill('textarea[name="content"]', 'Public content')
       await page.fill('textarea[name="internalNotes"]', 'Secret notes')
+      await page.getByLabel('Status').click()
+      await page.getByRole('option', { name: 'Published' }).click()
       await page.click('button[type="submit"]')
       await page.waitForURL(/\/admin\/post$/, { timeout: 10000 })
 

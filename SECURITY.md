@@ -1,273 +1,56 @@
 # Security Policy
 
-## Reporting a Vulnerability
+## Reporting a vulnerability
 
-We take the security of OpenSaas Stack seriously. If you discover a security vulnerability, please follow these steps:
+Please don't open a public issue. Report it privately through [GitHub's advisory form](https://github.com/OpenSaasAU/stack/security/advisories/new), with:
 
-1. **Do not** create a public GitHub issue for security vulnerabilities
-2. Email security details to: [Create an issue at https://github.com/your-org/opensaas-stack/security/advisories/new]
-3. Include:
-   - Description of the vulnerability
-   - Steps to reproduce
-   - Potential impact
-   - Suggested fix (if any)
+- what the vulnerability is and what someone could do with it
+- the steps to reproduce it, and the package versions you used
+- a suggested fix, if you have one
 
-We will respond within 48 hours and work with you to understand and address the issue.
+We aim to reply within 48 hours. If you're not sure whether something is expected behaviour, report it anyway.
 
-## Supported Versions
+## Supported versions
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 0.1.x   | :white_check_mark: |
+Security fixes go into the latest minor release of each package. The stack is pre-1.0, so older minor versions don't receive them.
 
-## Security Best Practices
+## What the stack enforces
 
-### 1. Access Control
+- **Access control runs on every `context.db` operation.** A denied operation returns `null`, `[]` or `0`, so a caller can't tell a hidden row from a missing one. Your access functions decide who may do what; a permissive rule is a decision the stack can't second-guess. See [access control](https://stack.opensaas.au/docs/concepts/access-control).
+- **`context.unsafe` and `context.sudo()` bypass access control.** Search for both when you review an app, and never build either from a request without your own check.
+- **A field an access rule reads needs its own write rule.** If a rule tests `role` and people may update their own row, `role` needs an `update` rule or they can promote themselves.
+- **The session comes from the server.** Every `'use server'` export is a public endpoint, so never pass a user id from its arguments to `getContext`. Read the session inside the action.
+- **Uploads are validated on the server.** `image()` and `file()` check size, type and extension against the limits you set, `image()` also checks that the content is an image, and types that can run script, such as SVG and HTML, are refused unless you allow them. The stack does not scan for malware. Anything a local provider writes under `public/` can be read by anyone.
+- **Passwords are hashed.** `password()` fields use bcrypt, and better-auth hashes account passwords itself.
+- **Procedures check the origin.** The HTTP host refuses a cookie request from an origin that isn't in `allowedOrigins`. A route handler you write yourself needs its own check.
 
-OpenSaas Stack's primary security feature is its automatic access control system. **Always** use the context wrapper instead of direct Prisma access:
+## What is yours to add
 
-```typescript
-// ✅ Good - Access control enforced
-const context = await getContext({ userId })
-const posts = await context.db.Post.where({ status: { equals: 'published' } }).all()
+- **Rate limiting beyond sign-in.** With `@opensaas/stack-auth`, better-auth limits its own endpoints in production, in memory by default. On serverless or several instances, use a shared store: `authPlugin({ rateLimit: { enabled: true, storage: 'database' } })`. The stack does not limit the admin, procedures or MCP requests.
+- **Audit logging.** Denied operations aren't logged. Record writes in an `afterOperation` or `afterTransaction` hook.
+- **Response headers**, such as a Content Security Policy, in your Next.js config.
+- **Database access.** Use TLS in production and a role with only the privileges the app needs.
 
-// ❌ Bad - Bypasses access control
-const posts = await context.unsafe.orm.public.Post.all()
-```
+## Raw SQL
 
-### 2. Authentication
-
-When using `@opensaas/stack-auth`:
-
-- **Never store plaintext passwords** - Better-auth handles bcrypt hashing automatically
-- **Use environment variables** for sensitive configuration:
-  ```bash
-  BETTER_AUTH_SECRET=<generate-with-openssl-rand-base64-32>
-  DATABASE_URL=<your-database-connection-string>
-  ```
-- **Enable OAuth providers carefully** - Each provider requires proper callback URL configuration
-- **Validate session data** - Don't trust session fields without verification in access control
-
-### 3. Environment Variables
-
-- **Never commit** `.env` files to version control
-- Use `.env.example` files to document required variables
-- Rotate secrets regularly (BETTER_AUTH_SECRET, OAuth client secrets, etc.)
-
-### 4. Database Security
-
-- **Use connection pooling** in production (e.g., Prisma Data Proxy, PgBouncer)
-- **Limit database user permissions** - Only grant what's necessary
-- **Use read replicas** for query-heavy operations when possible
-- **Enable SSL/TLS** for database connections in production
-
-### 5. Field-Level Access Control
-
-The stack supports field-level access control. Use it for sensitive data:
+Raw SQL runs through `context.unsafe` and skips access control, field visibility and hooks. Prefer the typed builder, which binds values as parameters:
 
 ```typescript
-fields: {
-  internalNotes: text({
-    access: {
-      read: ({ session }) => session?.role === 'admin',
-      create: ({ session }) => session?.role === 'admin',
-      update: ({ session }) => session?.role === 'admin',
-    },
-  })
-}
+const { sql } = context.unsafe
+const plan = sql.public.Post.select('id', 'title')
+  .where((post, fns) => fns.eq(post.authorId, session.userId))
+  .build()
+const posts = await context.unsafe.query(plan)
 ```
 
-### 6. Input Validation
+Never join user input into a SQL string.
 
-Always validate user input using the built-in validation system:
+## Before you deploy
 
-```typescript
-fields: {
-  email: text({
-    validation: {
-      isRequired: true,
-      match: { regex: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: 'Invalid email format' },
-    },
-  })
-}
-```
+- [ ] Every list has the access rules you intend, and sensitive fields have their own
+- [ ] `BETTER_AUTH_SECRET` is a fresh random value, and `BETTER_AUTH_URL` is the app's public origin
+- [ ] No `.env` file is committed
+- [ ] Rate limits use a shared store if you run more than one instance
+- [ ] `pnpm audit` is clean, or its findings are understood
 
-For complex validation, use `validateInput` hooks:
-
-```typescript
-hooks: {
-  // The `delete` member of the args union has no `resolvedData`, so narrow on
-  // `operation` before destructuring.
-  validateInput: async (args) => {
-    if (args.operation === 'delete') return
-    const { url } = args.resolvedData
-    if (typeof url === 'string' && !isValidUrl(url)) {
-      // `ValidationError(errors: string[], fieldErrors?: Record<string, string>)`
-      throw new ValidationError(['Invalid URL format'], { url: 'Invalid URL format' })
-    }
-  }
-}
-```
-
-### 7. Rate Limiting
-
-The stack does not include built-in rate limiting. Implement rate limiting middleware in your Next.js app:
-
-```typescript
-// middleware.ts
-import { Ratelimit } from '@upstash/ratelimit'
-import { Redis } from '@upstash/redis'
-
-const ratelimit = new Ratelimit({
-  redis: Redis.fromEnv(),
-  limiter: Ratelimit.slidingWindow(10, '10 s'),
-})
-
-export async function middleware(request: Request) {
-  const ip = request.headers.get('x-forwarded-for') ?? 'anonymous'
-  const { success } = await ratelimit.limit(ip)
-  if (!success) return new Response('Rate limit exceeded', { status: 429 })
-}
-```
-
-### 8. CSRF Protection
-
-Next.js Server Actions include built-in CSRF protection. If using custom API routes, implement CSRF tokens:
-
-```typescript
-// Use packages like 'csrf' or 'next-csrf'
-import { createCsrfProtect } from '@edge-csrf/nextjs'
-
-const csrfProtect = createCsrfProtect({
-  cookie: { secure: process.env.NODE_ENV === 'production' },
-})
-```
-
-### 9. Content Security Policy
-
-Configure CSP headers in `next.config.js`:
-
-```javascript
-module.exports = {
-  async headers() {
-    return [
-      {
-        source: '/(.*)',
-        headers: [
-          {
-            key: 'Content-Security-Policy',
-            value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline';",
-          },
-        ],
-      },
-    ]
-  },
-}
-```
-
-### 10. Dependency Security
-
-- Run `pnpm audit` regularly to check for vulnerabilities
-- Keep dependencies up to date (especially `@prisma/client`, `better-auth`, `next`)
-- Review security advisories for critical packages
-
-## Known Limitations
-
-### 1. Silent Failures
-
-Access-controlled operations return `null` or `[]` on denial rather than throwing errors. This prevents information leakage but requires explicit null checks:
-
-```typescript
-const post = await context.db.Post.where({ id: { equals: id } }).first()
-if (!post) {
-  // Could be: doesn't exist OR access denied
-  return { error: 'Not found or access denied' }
-}
-```
-
-### 2. No Built-in Audit Logging
-
-The stack does not automatically log access control denials or sensitive operations. Implement audit logging using hooks:
-
-```typescript
-hooks: {
-  // `item` is on the create/update members; `delete` carries `originalItem`
-  // instead. Narrow on `operation` before reading either.
-  afterOperation: async (args) => {
-    await auditLog.create({
-      userId: args.context.session?.userId,
-      operation: args.operation,
-      listKey: 'Post',
-      itemId: args.operation === 'delete' ? args.originalItem.id : args.item.id,
-      timestamp: new Date(),
-    })
-  },
-}
-```
-
-### 3. Context Required for Security
-
-Direct Prisma access bypasses all access control. Ensure all database operations use the context wrapper. Consider restricting Prisma client exports in production code.
-
-### 4. Session Management
-
-When using `@opensaas/stack-auth`:
-
-- Sessions are stored in the database (not JWT-based)
-- Session cleanup is automatic via Better-auth
-- Expired sessions may remain in database until cleanup runs
-- Consider implementing custom session expiry logic for high-security apps
-
-### 5. File Upload Security
-
-The stack does not include file upload handling. When implementing file uploads:
-
-- Validate file types (use MIME type detection, not just extensions)
-- Scan uploads for malware
-- Store files outside web root or use signed URLs
-- Implement size limits
-- Use content-addressable storage (hash-based filenames)
-
-### 6. SQL Injection
-
-Prisma Client provides automatic SQL injection protection. **Never** use raw SQL queries with user input unless properly parameterized:
-
-```typescript
-// ✅ Safe - Parameterized
-await prisma.$queryRaw`SELECT * FROM Post WHERE id = ${postId}`
-
-// ❌ Unsafe - String concatenation
-await prisma.$queryRawUnsafe(`SELECT * FROM Post WHERE id = ${postId}`)
-```
-
-## Security Checklist for Production
-
-Before deploying to production:
-
-- [ ] All access control functions return proper boolean/filter values
-- [ ] Sensitive fields have field-level access control
-- [ ] Environment variables are set and secured
-- [ ] Database connections use SSL/TLS
-- [ ] Rate limiting middleware is implemented
-- [ ] CSRF protection is enabled (built-in for Server Actions)
-- [ ] Content Security Policy headers are configured
-- [ ] Dependencies have been audited (`pnpm audit`)
-- [ ] Authentication secrets are rotated from defaults
-- [ ] OAuth callback URLs are configured correctly
-- [ ] Error messages don't leak sensitive information
-- [ ] Logging captures security events (access denials, auth failures)
-
-## Reporting False Positives
-
-If you believe you've found a security issue that is actually expected behavior, please still report it. We'll clarify the behavior in documentation if needed.
-
-## Security Updates
-
-Security patches will be released as soon as possible after verification. Subscribe to GitHub releases and security advisories to stay informed.
-
-## Additional Resources
-
-- [Better-auth Security Documentation](https://better-auth.com/docs/security)
-- [Prisma Security Best Practices](https://www.prisma.io/docs/guides/database/deployment)
-- [Next.js Security Best Practices](https://nextjs.org/docs/app/building-your-application/configuring/security)
-- [OWASP Top 10](https://owasp.org/www-project-top-ten/)
+Subscribe to this repository's releases to hear about security fixes.

@@ -116,7 +116,10 @@ const userEmail = context.session?.email // ✅ Type: string
      fields: {
        role: select({
          options: [...],
-         access: { update: ({ session }) => session?.role === 'admin' },
+         access: {
+           create: ({ session }) => session?.role === 'admin',
+           update: ({ session }) => session?.role === 'admin',
+         },
        })
      }
    }

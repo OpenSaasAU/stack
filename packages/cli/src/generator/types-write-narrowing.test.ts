@@ -3,11 +3,13 @@ import type { OpenSaasConfig } from '@opensaas/stack-core'
 import {
   calendarDay,
   checkbox,
+  decimal,
   json,
   password,
   relationship,
   select,
   text,
+  timestamp,
 } from '@opensaas/stack-core/fields'
 import {
   CONSUMER_PRELUDE,
@@ -28,6 +30,10 @@ const config: OpenSaasConfig = {
       fields: {
         title: text({ validation: { isRequired: true } }),
         day: calendarDay(),
+        outcome: select({ options: [{ label: 'Won', value: 'won' }] }),
+        opensOn: calendarDay({ validation: { isRequired: true }, defaultValue: '2026-01-01' }),
+        balance: decimal({ defaultValue: '0', validation: { isRequired: true } }),
+        sentAt: timestamp({ defaultValue: { kind: 'now' } }),
         meta: json(),
         secret: password(),
         active: checkbox({ defaultValue: false }),
@@ -105,6 +111,21 @@ async function run() {
 
   // @ts-expect-error \`updatedAt\` is filled by an ORM-side generator and is never writable
   await context.db.Event.create({ data: { title: 't', updatedAt: '2026-01-01T00:00:00Z' } })
+
+  await context.db.Event.update({ where: { id: 'e1' }, data: { day: null, outcome: null } })
+  await context.db.Event.where({ day: { equals: null }, outcome: null }).all()
+
+  // @ts-expect-error a non-nullable calendarDay refuses null
+  await context.db.Event.update({ where: { id: 'e1' }, data: { opensOn: null } })
+
+  const event = await context.db.Event.first()
+  // @ts-expect-error a nullable calendarDay reads as \`string | null\`
+  event!.day.slice(0, 4)
+  event!.opensOn.slice(0, 4)
+  assertType<Exact<NonNullable<typeof event>['outcome'], 'won' | null>>()
+
+  await context.db.Event.create({ data: { title: 't', balance: '10', sentAt: '2026-01-01T00:00:00Z' } })
+  await context.db.Event.update({ where: { id: 'e1' }, data: { balance: '10', sentAt: '2026-01-01T00:00:00Z' } })
 
   // Update is partial, and keeps every narrowing create has.
   await context.db.Event.update({ where: { id: 'e1' }, data: { day: '2026-01-02' } })
@@ -344,7 +365,7 @@ import type { HashedPassword } from '@opensaas/stack-core/internal'
 
 // ADR-0029: a field may read differently from its column. The contract knows
 // only the codec (text); the remainder carries the override.
-assertType<Exact<Event['secret'], HashedPassword>>()
+assertType<Exact<Event['secret'], HashedPassword | null>>()
 assertType<Exact<Event['active'], boolean>>()
 assertType<Exact<Event['status'], 'draft' | 'live'>>()
 `)
