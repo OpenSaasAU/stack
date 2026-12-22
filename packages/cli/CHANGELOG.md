@@ -1,5 +1,35 @@
 # @opensaas/stack-cli
 
+## 0.44.0-alpha.24
+
+### Minor Changes
+
+- [#2911](https://github.com/OpenSaasAU/stack/pull/2911) [`9d1c8f6`](https://github.com/OpenSaasAU/stack/commit/9d1c8f6637e8708e6130038bce749daff275a52f) Thanks [@borisno2](https://github.com/borisno2)! - `opensaas dev` offers a rename when a change is held back, and the app says why it stopped ([#2879](https://github.com/OpenSaasAU/stack/issues/2879), [#2880](https://github.com/OpenSaasAU/stack/issues/2880))
+
+  Renaming a field used to plan as a drop and an add, and accepting it lost the data. The loop now prints a command that keeps it:
+
+  ```bash
+  pnpm db:update --plan <id> --rename Product.stock:Product.quantity
+  ```
+
+  While a change is held back, the app answers with those commands in place of unrelated ORM errors.
+
+- [#2907](https://github.com/OpenSaasAU/stack/pull/2907) [`ee4256f`](https://github.com/OpenSaasAU/stack/commit/ee4256f5dd2c4a46ad7c892ad6cdea8132c59044) Thanks [@borisno2](https://github.com/borisno2)! - The MCP server serves small tested recipes in place of the feature wizard ([#2882](https://github.com/OpenSaasAU/stack/issues/2882))
+
+  `opensaas_list_recipes` lists them and `opensaas_get_recipe` returns one: roles, comments, tags, file upload and semantic search. Each is a set of diffs and new files for the auth starter, and CI applies every recipe to it, then lints, type-checks and runs it as several people.
+
+  ```
+  opensaas_get_recipe({ id: "comments" })
+  ```
+
+  Removed: `opensaas_implement_feature`, `opensaas_answer_feature`, `opensaas_answer_followup`, `opensaas_list_features`, `opensaas_suggest_features` and `opensaas_get_example`. `opensaas_validate_config` no longer takes `feature`.
+
+### Patch Changes
+
+- [#2919](https://github.com/OpenSaasAU/stack/pull/2919) [`af4c4cb`](https://github.com/OpenSaasAU/stack/commit/af4c4cbf429c51857bd05525b632ebef5f85089a) Thanks [@borisno2](https://github.com/borisno2)! - `opensaas graph publish --rules` now sends a repo-wide rule with an empty `appliesTo` instead of dropping it, so a store can still find it by its text. The printed line now starts `No files listed for` instead of `Left out`.
+- Updated dependencies [[`994c6c6`](https://github.com/OpenSaasAU/stack/commit/994c6c6a5d91af5e5089a7557b40869da3f15f11), [`9d1c8f6`](https://github.com/OpenSaasAU/stack/commit/9d1c8f6637e8708e6130038bce749daff275a52f), [`3f6c69b`](https://github.com/OpenSaasAU/stack/commit/3f6c69bd081734bb907eb992d312a317d2b0327f), [`3f6c69b`](https://github.com/OpenSaasAU/stack/commit/3f6c69bd081734bb907eb992d312a317d2b0327f), [`0c5ab54`](https://github.com/OpenSaasAU/stack/commit/0c5ab54dd79d5c4717a98d1242a258106386c3af), [`8ef8de1`](https://github.com/OpenSaasAU/stack/commit/8ef8de1b202d4e45369c5e35f3dcaed916749415), [`1df9c8b`](https://github.com/OpenSaasAU/stack/commit/1df9c8b03a9990b65c7fdc344808b1a818a2fc15), [`1d6964b`](https://github.com/OpenSaasAU/stack/commit/1d6964bc64f7d48b93407fd9bed334091cfa7589), [`3dc1d5c`](https://github.com/OpenSaasAU/stack/commit/3dc1d5c0c2da61c1a9939233b629cd6cebb99dda), [`3f6c69b`](https://github.com/OpenSaasAU/stack/commit/3f6c69bd081734bb907eb992d312a317d2b0327f), [`29117cd`](https://github.com/OpenSaasAU/stack/commit/29117cd17812a208d5e8dbfad344098d5061cfb7)]:
+  - @opensaas/stack-core@0.44.0-alpha.24
+
 ## 0.44.0-alpha.23
 
 ### Minor Changes

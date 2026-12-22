@@ -1,5 +1,35 @@
 # create-opensaas-app
 
+## 0.4.0-alpha.22
+
+### Patch Changes
+
+- [#2916](https://github.com/OpenSaasAU/stack/pull/2916) [`fb16506`](https://github.com/OpenSaasAU/stack/commit/fb165061643859a69b8a623f12609e9c4f944ece) Thanks [@borisno2](https://github.com/borisno2)! - Templates pick up the admin change that marks a value the session may not read as hidden instead of empty.
+
+- [#2915](https://github.com/OpenSaasAU/stack/pull/2915) [`994c6c6`](https://github.com/OpenSaasAU/stack/commit/994c6c6a5d91af5e5089a7557b40869da3f15f11) Thanks [@borisno2](https://github.com/borisno2)! - Pick up the adopted text id fix in `@opensaas/stack-core`.
+
+- [#2911](https://github.com/OpenSaasAU/stack/pull/2911) [`9d1c8f6`](https://github.com/OpenSaasAU/stack/commit/9d1c8f6637e8708e6130038bce749daff275a52f) Thanks [@borisno2](https://github.com/borisno2)! - Scaffolded guidance covers `pnpm db:update --rename` and what the app shows while a schema change is held back ([#2879](https://github.com/OpenSaasAU/stack/issues/2879), [#2880](https://github.com/OpenSaasAU/stack/issues/2880))
+
+- [#2863](https://github.com/OpenSaasAU/stack/pull/2863) [`b122540`](https://github.com/OpenSaasAU/stack/commit/b12254052117ba51c5519643d44dc829849904a1) Thanks [@borisno2](https://github.com/borisno2)! - Templates pick up the admin list view's keyboard focus fixes.
+
+- [#2878](https://github.com/OpenSaasAU/stack/pull/2878) [`3f6c69b`](https://github.com/OpenSaasAU/stack/commit/3f6c69bd081734bb907eb992d312a317d2b0327f) Thanks [@borisno2](https://github.com/borisno2)! - Templates pick up the corrected nullability and expression-default types.
+
+- [#2906](https://github.com/OpenSaasAU/stack/pull/2906) [`0c5ab54`](https://github.com/OpenSaasAU/stack/commit/0c5ab54dd79d5c4717a98d1242a258106386c3af) Thanks [@borisno2](https://github.com/borisno2)! - Templates pick up the core fix that lets the admin save an empty optional number.
+
+- [#2920](https://github.com/OpenSaasAU/stack/pull/2920) [`8ef8de1`](https://github.com/OpenSaasAU/stack/commit/8ef8de1b202d4e45369c5e35f3dcaed916749415) Thanks [@borisno2](https://github.com/borisno2)! - New apps get the fix that keeps password hashes out of logged rows.
+
+- [#2907](https://github.com/OpenSaasAU/stack/pull/2907) [`ee4256f`](https://github.com/OpenSaasAU/stack/commit/ee4256f5dd2c4a46ad7c892ad6cdea8132c59044) Thanks [@borisno2](https://github.com/borisno2)! - Scaffolded projects get the CLI whose MCP server serves tested recipes in place of the feature wizard ([#2882](https://github.com/OpenSaasAU/stack/issues/2882))
+
+- [#2907](https://github.com/OpenSaasAU/stack/pull/2907) [`ee4256f`](https://github.com/OpenSaasAU/stack/commit/ee4256f5dd2c4a46ad7c892ad6cdea8132c59044) Thanks [@borisno2](https://github.com/borisno2)! - The auth starter shows a signed-in person their own user row, and published posts plus their own drafts, instead of every user and every draft ([#2904](https://github.com/OpenSaasAU/stack/issues/2904))
+
+- [#2912](https://github.com/OpenSaasAU/stack/pull/2912) [`37879ae`](https://github.com/OpenSaasAU/stack/commit/37879ae5913a116f231393e4d573d7df5c1df849) Thanks [@borisno2](https://github.com/borisno2)! - New projects carry a `.mcp.json` that runs the stack's MCP server from their own installed CLI, and the scaffolder no longer registers one for the parent folder ([#2881](https://github.com/OpenSaasAU/stack/issues/2881))
+
+- [#2917](https://github.com/OpenSaasAU/stack/pull/2917) [`d644aab`](https://github.com/OpenSaasAU/stack/commit/d644aab9343074b4249a61511a23866561184c1c) Thanks [@borisno2](https://github.com/borisno2)! - New apps get the storage fix for slow file deletes on large lists.
+
+- [#2921](https://github.com/OpenSaasAU/stack/pull/2921) [`3dc1d5c`](https://github.com/OpenSaasAU/stack/commit/3dc1d5c0c2da61c1a9939233b629cd6cebb99dda) Thanks [@borisno2](https://github.com/borisno2)! - New apps can write `OR`, `AND` and `NOT` access rules inline on a typed list.
+
+- [#2862](https://github.com/OpenSaasAU/stack/pull/2862) [`29117cd`](https://github.com/OpenSaasAU/stack/commit/29117cd17812a208d5e8dbfad344098d5061cfb7) Thanks [@borisno2](https://github.com/borisno2)! - Templates pick up the core fix that stops validate hooks telling denied fields from unknown ones.
+
 ## 0.4.0-alpha.21
 
 ### Patch Changes

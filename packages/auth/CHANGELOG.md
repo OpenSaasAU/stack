@@ -1,5 +1,13 @@
 # @opensaas/stack-auth
 
+## 0.44.0-alpha.24
+
+### Patch Changes
+
+- [#2907](https://github.com/OpenSaasAU/stack/pull/2907) [`ee4256f`](https://github.com/OpenSaasAU/stack/commit/ee4256f5dd2c4a46ad7c892ad6cdea8132c59044) Thanks [@borisno2](https://github.com/borisno2)! - The auth docs and the `extendUserList` example give a `role` field its own write rule, so a copied sample cannot be used to self-promote ([#2904](https://github.com/OpenSaasAU/stack/issues/2904))
+
+- [#2913](https://github.com/OpenSaasAU/stack/pull/2913) [`1d6964b`](https://github.com/OpenSaasAU/stack/commit/1d6964bc64f7d48b93407fd9bed334091cfa7589) Thanks [@borisno2](https://github.com/borisno2)! - Point package guidance and TSDoc at the docs that now hold each subject instead of the root CLAUDE.md
+
 ## 0.44.0-alpha.23
 
 ### Minor Changes

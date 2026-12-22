@@ -1,5 +1,13 @@
 # @opensaas/stack-rag
 
+## 0.44.0-alpha.24
+
+### Patch Changes
+
+- [#2914](https://github.com/OpenSaasAU/stack/pull/2914) [`1df9c8b`](https://github.com/OpenSaasAU/stack/commit/1df9c8b03a9990b65c7fdc344808b1a818a2fc15) Thanks [@borisno2](https://github.com/borisno2)! - Documentation comments point to the decision records that apply today instead of five that were replaced.
+
+- [#2921](https://github.com/OpenSaasAU/stack/pull/2921) [`3dc1d5c`](https://github.com/OpenSaasAU/stack/commit/3dc1d5c0c2da61c1a9939233b629cd6cebb99dda) Thanks [@borisno2](https://github.com/borisno2)! - `searchable(text())` type-checks on a list annotated with its generated type, and the wrapped field's hooks are typed for that list.
+
 ## 0.44.0-alpha.23
 
 ### Patch Changes
