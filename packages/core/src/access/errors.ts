@@ -21,12 +21,12 @@ function renderConditionSample(path: readonly string[]): string {
  *
  * Only an explicit request naming something at or past the cap triggers this
  * — a read that simply doesn't reach this deep never throws. Before
- * ADR-0026 made the read pipeline caller-directed, this cap was the engine's
+ * ADR-0043 made the read pipeline caller-directed, this cap was the engine's
  * last line of defense against returning a relation it could not prove was
  * row/field scoped (ADR-0022, issue #830); a request naming anything at this
  * depth is now scoped exactly like every other named relation; the cap
  * exists solely to bound how deep a request may cost the engine to serve. See
- * ADR-0026 and `docs/adr/0022-access-control-fails-closed-when-it-cannot-scope.md`.
+ * ADR-0043 and `docs/adr/0022-access-control-fails-closed-when-it-cannot-scope.md`.
  */
 export class AccessScopeDepthExceededError extends Error {
   public listKey: string

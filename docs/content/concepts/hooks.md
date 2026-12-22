@@ -121,7 +121,7 @@ only hook a query runs.
 
 ## In-transaction vs transaction-boundary hooks
 
-Every write runs inside one database transaction (see ADR-0010). The side-effect
+Every write runs inside one database transaction (see ADR-0050). The side-effect
 hooks split into two families by where they run relative to that transaction:
 
 - **In-transaction hooks — `beforeOperation` / `afterOperation`.** They run

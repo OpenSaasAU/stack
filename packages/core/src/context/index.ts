@@ -1301,7 +1301,7 @@ function resolvingConstraints<Args extends unknown[], Result>(
  * Populate `target` with the access-controlled CRUD operations for every list,
  * each bound to `ormHandle` and `context`. Used both by {@link getContext} (at
  * request setup) and by the Write Pipeline to rebuild a `db` delegate against a
- * transaction client (ADR-0010), so a hook's `context.db` write participates in
+ * transaction client (ADR-0050), so a hook's `context.db` write participates in
  * the same transaction.
  *
  * The operations capture `ormHandle` at construction, so rebinding to a different

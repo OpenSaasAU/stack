@@ -365,7 +365,7 @@ live only on `StackContext`/`StackBaseContext` (`Context`/`BaseContext`),
 which a server action or page component holds. See ADR-0050 and ADR-0052.
 
 That `db` IS bound to the write's own transaction client, not the base one
-(ADR-0010): `bindContextToTransaction` in `write-pipeline.ts` rebuilds the
+(ADR-0050): `bindContextToTransaction` in `write-pipeline.ts` rebuilds the
 delegates against `tx`, so a `context.db` write a hook performs is atomic with
 the write and rolls back with it. It also carries a row-lock lane bound to
 that same transaction (ADR-0047), so an in-transaction hook can take
@@ -392,7 +392,7 @@ this one is a plugin's own column write (`writePluginOwnedField`, ADR-0068) or a
   a plain top-level read resolves against the base client; a `resolveOutput`
   that runs as part of a create/update's OWN result (the write's Field
   Visibility pass) resolves against THAT write's transaction client
-  (ADR-0010).
+  (ADR-0050).
 
 See the hooks concept doc's "In-transaction vs transaction-boundary hooks"
 section.
@@ -548,7 +548,7 @@ A singleton's `get({ include })` takes a **boolean per relation, and nothing els
 
 ### Bare read and One hop are the ORM's (ADR-0043)
 
-A read that names no relations returns the row's own columns plus its computed fields, and a named relation fetches that relation's own columns and stops. Both are the ORM's own behaviour for the same call rather than something this codebase adds: ADR-0024 and ADR-0026, which used to state them as stack rules, are **withdrawn**.
+A read that names no relations returns the row's own columns plus its computed fields, and a named relation fetches that relation's own columns and stops. Both are the ORM's own behaviour for the same call rather than something this codebase adds.
 
 Reaching further means naming further — `.include('author', (author) => author.include('organization'))` — and the rule holds on **both** sides of a one-to-one with no exception (ADR-0064). Foreign-key columns are unaffected and always returned, so a relation stays reachable by id without an include.
 
