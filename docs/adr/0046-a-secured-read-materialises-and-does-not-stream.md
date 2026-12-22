@@ -24,7 +24,7 @@ This is the same shape as the failure mode ADR-0044 rejected when it declined to
 
 ## The resolve chain deadlocks on the local loop
 
-A `resolveOutput` hook may issue its own read: [ADR-0023](0023-the-resolve-chain-is-bounded-by-a-cycle-guard.md) bounds the resolve chain rather than forbidding re-entry, and hook-issued reads are a documented capability. Those hooks run **per row, inside Field Visibility**.
+A `resolveOutput` hook may issue its own read: [ADR-0023](https://github.com/OpenSaasAU/stack/blob/f79a850/docs/adr/0023-the-resolve-chain-is-bounded-by-a-cycle-guard.md) bounds the resolve chain rather than forbidding re-entry, and hook-issued reads are a documented capability. Those hooks run **per row, inside Field Visibility**.
 
 Over a stream the outer cursor stays open for the whole traversal, so every hook-issued read needs a second connection while the first is held. [#1040](https://github.com/OpenSaasAU/stack/issues/1040) fixed the local loop as `prisma dev`, which **takes one connection**. The result is not a slowdown, it is a hang — in the default development environment, on a hook pattern the stack advertises, with no error to read.
 

@@ -25,7 +25,7 @@ export class ElevateContextError extends Error {
  * Use it for an integrity check that must count rows the caller cannot see, or
  * to resolve the ids an access rule scopes by.
  *
- * @throws {ElevateContextError} for the context an application holds, which has `sudo()`.
+ * @throws {ElevateContextError} for the `StackContext` an application holds, which has `sudo()`.
  *
  * @example Refuse a delete while any dependant exists, seen or not
  * ```typescript

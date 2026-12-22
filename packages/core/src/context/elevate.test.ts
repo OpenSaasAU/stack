@@ -160,7 +160,7 @@ describe('elevate', () => {
     expect(rows.map((row) => row.name)).toEqual(['mine'])
   })
 
-  test('the context an application holds is refused and pointed at sudo()', () => {
+  test('the StackContext an application holds is refused and pointed at sudo()', () => {
     const elevateAnything: (context: AccessContext) => unknown = elevate
     const context = database.context(null)
     expect(() => Reflect.apply(elevateAnything, undefined, [context])).toThrow(ElevateContextError)
@@ -171,6 +171,6 @@ describe('elevate', () => {
     await signedIn().db.Project.create({ data: { name: 'p', ownerId: 'u2' } })
     const kept = hookContext
     if (kept === undefined) throw new Error('no hook ran')
-    await expect(async () => elevate(kept).db.Audit.all()).rejects.toThrow()
+    await expect(async () => elevate(kept).db.Audit.all()).rejects.toThrow('after the transaction has ended')
   })
 })
