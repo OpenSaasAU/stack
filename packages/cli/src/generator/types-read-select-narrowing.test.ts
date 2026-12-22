@@ -161,6 +161,42 @@ void run
     expect(output).toBe('')
   })
 
+  it('keeps what a refinement includes beneath its own select', { timeout: 300_000 }, () => {
+    const output = fixture.check(`${CONSUMER_PRELUDE}
+import type { Context } from './.opensaas/types.ts'
+
+declare const context: Context
+
+async function run() {
+  const [post] = await context.db.Post.include('author', (author) =>
+    author.select('name').include('posts', (posts) =>
+      posts.select('title').include('author'),
+    ),
+  ).all()
+  const author = post.author
+  if (author !== null) {
+    assertType<Exact<keyof typeof author, 'id' | 'createdAt' | 'updatedAt' | 'name' | 'posts'>>()
+    assertType<Exact<(typeof author)['posts'][number]['title'], string>>()
+    // @ts-expect-error an included to-one is a null check at every depth
+    author.posts[0].author.name
+  }
+
+  const [counted] = await context.db.Post.include('author', (author) =>
+    author.include('posts', (posts) => posts.count()),
+  ).all()
+  assertType<Exact<NonNullable<typeof counted.author>['posts'], number>>()
+
+  const [bare] = await context.db.Post.include('author').all()
+  // @ts-expect-error a relation nothing included may be absent
+  bare.author!.posts.length
+}
+
+void run
+`)
+
+    expect(output).toBe('')
+  })
+
   it('compiles the example the docs publish', { timeout: 300_000 }, () => {
     const output = fixture.check(`${CONSUMER_PRELUDE}
 import type { Context } from './.opensaas/types.ts'
