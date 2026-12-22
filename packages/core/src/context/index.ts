@@ -1528,7 +1528,7 @@ function createCreate(
       context,
       config,
       inputData: args.data,
-      strategy: createWriteStrategy(listName, listConfig, config),
+      strategy: createWriteStrategy(listName, listConfig, config, args.data),
     })
   }
 }

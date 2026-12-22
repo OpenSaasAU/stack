@@ -31,6 +31,7 @@ import { assertNonNullColumns } from './non-null-columns.js'
 import { bindSessionReadOnly } from '../access/actor.js'
 import { hookPipeline } from './hook-pipeline.js'
 import {
+  createRuleInput,
   lowerRelationInput,
   refuseNestedRelationInput,
   snapshotCallerInput,
@@ -618,6 +619,7 @@ export function createWriteStrategy(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- ListConfig must accept any TypeInfo
   listConfig: ListConfig<any>,
   config: OpenSaasConfig,
+  inputData: Record<string, unknown>,
 ): WriteStrategy {
   const { singleton } = resolveListMembers(config, listName)
   return {
@@ -638,6 +640,7 @@ export function createWriteStrategy(
         const allowed = await checkCreateAccess(listName, listConfig.access?.operation?.create, {
           session: context.session,
           context,
+          inputData: createRuleInput(listName, config, inputData),
         })
         if (!allowed) {
           return { status: 'denied' }

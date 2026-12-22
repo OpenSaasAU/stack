@@ -1162,6 +1162,25 @@ describe('a rule that catches the poison on `item`', () => {
     ).resolves.toBe('row-dependent')
   })
 
+  it('is row-dependent for a create rule that reads the payload', async () => {
+    const context = nonSudoContext()
+    await expect(
+      classifyRowIndependentCreateAccess(
+        ({ session, inputData }) => session !== null && inputData.ownerId === session.userId,
+        { session: { userId: 'u1' }, context },
+      ),
+    ).resolves.toBe('row-dependent')
+  })
+
+  it('denies a create rule the session decides before it reads the payload', async () => {
+    await expect(
+      classifyRowIndependentCreateAccess(
+        ({ session, inputData }) => session !== null && inputData.ownerId === session.userId,
+        { session: null, context: nonSudoContext() },
+      ),
+    ).resolves.toBe('deny')
+  })
+
   it('a non-boolean answer after the touch stays the loud failure it is', async () => {
     const answersAFilter = (({ item }: { item: Record<string, unknown> }) => {
       try {

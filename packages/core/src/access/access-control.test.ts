@@ -146,6 +146,7 @@ describe('Access Control', () => {
       const result = await checkCreateAccess('Post', undefined, {
         session: null,
         context: mockContext,
+        inputData: {},
       })
 
       expect(result).toBe(false)
@@ -157,6 +158,7 @@ describe('Access Control', () => {
       const result = await checkCreateAccess('Post', accessControl, {
         session: null,
         context: mockContext,
+        inputData: {},
       })
 
       expect(result).toBe(true)
@@ -168,6 +170,7 @@ describe('Access Control', () => {
       const result = await checkCreateAccess('Post', accessControl, {
         session: null,
         context: mockContext,
+        inputData: {},
       })
 
       expect(result).toBe(false)
@@ -180,6 +183,7 @@ describe('Access Control', () => {
         checkCreateAccess('Post', accessControl, {
           session: { userId: 'u1' },
           context: mockContext,
+          inputData: {},
         }),
       ).rejects.toThrow(InvalidCreateAccessResultError)
 
@@ -187,6 +191,7 @@ describe('Access Control', () => {
         await checkCreateAccess('Post', accessControl, {
           session: { userId: 'u1' },
           context: mockContext,
+          inputData: {},
         })
         expect.unreachable()
       } catch (err) {
@@ -201,7 +206,11 @@ describe('Access Control', () => {
       const accessControl = vi.fn(async () => undefined) as unknown as AccessControl
 
       await expect(
-        checkCreateAccess('Post', accessControl, { session: null, context: mockContext }),
+        checkCreateAccess('Post', accessControl, {
+          session: null,
+          context: mockContext,
+          inputData: {},
+        }),
       ).resolves.toBe(false)
     })
 
@@ -209,7 +218,11 @@ describe('Access Control', () => {
       const accessControl = vi.fn(async () => 'nope') as unknown as AccessControl
 
       await expect(
-        checkCreateAccess('Post', accessControl, { session: null, context: mockContext }),
+        checkCreateAccess('Post', accessControl, {
+          session: null,
+          context: mockContext,
+          inputData: {},
+        }),
       ).rejects.toThrow(InvalidCreateAccessResultError)
     })
   })

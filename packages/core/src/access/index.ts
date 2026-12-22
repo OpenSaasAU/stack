@@ -1,5 +1,6 @@
 export type {
   AccessControl,
+  CreateAccessControl,
   FieldAccess,
   FieldAccessControl,
   FieldAccessRuleArgs,

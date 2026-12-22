@@ -264,6 +264,29 @@ export function snapshotCallerInput(inputData: Record<string, unknown>): Record<
   return copy
 }
 
+/**
+ * The frozen copy of a create payload a list's `create` rule reads: each edge
+ * is under its foreign-key column in the related list's own id type, whichever
+ * way it was spelled. A malformed edge is left out, because the payload check
+ * after the gate refuses the write.
+ */
+export function createRuleInput(
+  listName: string,
+  config: OpenSaasConfig,
+  inputData: Record<string, unknown>,
+): Readonly<Record<string, unknown>> {
+  const view = snapshotCallerInput(inputData)
+  for (const [fieldKey, value] of Object.entries(inputData)) {
+    if (value === undefined) continue
+    const key = classifyKey(fieldKey, listName, config)
+    if (key.kind !== 'owning' && key.kind !== 'foreignKey') continue
+    const id = key.kind === 'owning' && value !== null ? connectId(value) : value
+    const parsed = parseListId(config, key.target, id)
+    view[key.column] = parsed.ok ? parsed.value : id
+  }
+  return Object.freeze(view)
+}
+
 function refuseDoubleSpelledEdge(
   listName: string,
   config: OpenSaasConfig,

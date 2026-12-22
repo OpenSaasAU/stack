@@ -148,15 +148,15 @@ export class InvalidFieldAccessResultError extends Error {
 /**
  * Thrown when operation-level `create` access control returns anything other
  * than a strict `boolean`. `OperationAccess['create']` is typed as
- * `AccessControl`, which also accepts a `PrismaFilter` — the shape
+ * `CreateAccessControl`, which also accepts a `PrismaFilter` — the shape
  * `query`/`update`/`delete` legitimately use to scope which rows an
  * operation may touch (see ADR-0001). Create has none of that to scope: there
  * is no existing row, and — unlike update/delete, which re-check a returned
  * filter against the target via `findFirst` — no equivalent re-check is
  * possible against data that doesn't exist in the database yet.
  *
- * A filter-returning `create` rule type-checks (the shared `AccessControl`
- * type admits it) and reads as though it scopes the create. Before this it
+ * A filter-returning `create` rule type-checks (its type
+ * admits it) and reads as though it scopes the create. Before this it
  * fell through a check that only tested `=== false` and was silently treated
  * as a full allow. This is the same defect shape ADR-0030 closed for
  * field-level access, resolved the same way per ADR-0022 (an engine that
@@ -176,9 +176,8 @@ export class InvalidCreateAccessResultError extends Error {
     super(
       `Operation-level "create" access control for "${listKey}" returned ` +
         `${describeAccessResult(result)}, not a boolean. Create cannot be row-scoped — there is no ` +
-        `existing row, and no input data is available to test a filter against here. Return a ` +
-        `boolean from create access, or move the ownership check into a \`resolveInput\` or ` +
-        `\`validate\` hook, where the input data is in scope.`,
+        `existing row to test a filter against. Compare the rule's \`inputData\` with the session and ` +
+        `return a boolean.`,
     )
     this.name = 'InvalidCreateAccessResultError'
     this.listKey = listKey

@@ -789,7 +789,7 @@ Operation-level access control rules.
 access: {
   operation: {
     query?: AccessControl,
-    create?: AccessControl,
+    create?: CreateAccessControl,
     update?: AccessControl,
     delete?: AccessControl,
   }
@@ -804,25 +804,15 @@ access: {
 - `false` - Deny access
 - a **filter** — a predicate in the [Where vocabulary](/docs/reference/context-api#the-where-vocabulary), ANDed into the read
 
-**`create` accepts a `boolean` result only** — `true` or `false`. It shares
-`AccessControl`'s type (so a filter still type-checks), but there is no
-existing row for `create` to scope with a filter, and — unlike `update`/
-`delete`, which re-check a returned filter against the target row — no
-equivalent re-check is possible for a row that doesn't exist yet. A `create`
-rule that returns a filter (or any other non-boolean) throws
-`InvalidCreateAccessResultError` rather than being silently treated as an
-allow. To scope who may create a row by ownership, evaluate the condition in
-a `resolveInput` or `validate` hook, where the input data is in scope:
+**`create` accepts a `boolean` result only** — `true` or `false`. There is no
+existing row to scope with a filter, so a `create` rule that returns one (or any
+other non-boolean) throws `InvalidCreateAccessResultError` rather than being
+treated as an allow. It is typed `CreateAccessControl`, and also receives the
+caller's `inputData`, so it can compare the new row with the session. See
+[Comparing a new row with the session](/docs/concepts/access-control#comparing-a-new-row-with-the-session):
 
 ```typescript
-hooks: {
-  resolveInput: async ({ resolvedData, context, operation }) => {
-    if (operation === 'create') {
-      return { ...resolvedData, ownerId: context.session?.userId }
-    }
-    return resolvedData
-  },
-},
+create: ({ session, inputData }) => session?.userId != null && inputData.ownerId === session.userId
 ```
 
 **Type:** `AccessControl<T>`
