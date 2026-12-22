@@ -496,8 +496,6 @@ for (const { chunk, embedding } of chunkedEmbeddings) {
 
 See the [RAG reference](https://stack.opensaas.au/docs/reference/rag) and the [semantic search guide](https://stack.opensaas.au/docs/how-to/rag).
 
-- Migration guides
-
 ## Examples
 
 Two complete working examples:

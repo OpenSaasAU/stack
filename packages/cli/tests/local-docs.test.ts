@@ -35,4 +35,25 @@ describe('searching the project own agent rules', () => {
 
     expect(found.files).toHaveLength(1)
   })
+
+  it('still searches when another guide is a link to a file that is gone', async () => {
+    fs.writeFileSync(path.join(project, 'AGENTS.md'), '## Migrations\n\nRun the plan first.\n')
+    fs.symlinkSync('gone.md', path.join(project, 'CLAUDE.md'))
+
+    const found = await new OpenSaasDocumentationProvider().searchLocalDocs('migrations')
+
+    expect(found.files).toEqual(['AGENTS.md'])
+  })
+
+  it('names a file from the project root when the project is reached through a link', async () => {
+    fs.writeFileSync(path.join(project, 'AGENTS.md'), '## Migrations\n\nRun the plan first.\n')
+    const linked = `${project}-link`
+    fs.symlinkSync(project, linked)
+    vi.spyOn(process, 'cwd').mockReturnValue(linked)
+
+    const found = await new OpenSaasDocumentationProvider().searchLocalDocs('migrations')
+    fs.unlinkSync(linked)
+
+    expect(found.files).toEqual(['AGENTS.md'])
+  })
 })

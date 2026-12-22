@@ -587,7 +587,7 @@ storage: {
 
 ### Private Files
 
-Serve files through a route of your own that checks the session. The route also owns two things a provider does not do for you: refusing a name that is not a bare filename, and encoding the name before it goes into a header.
+Serve files through a route of your own that checks the session. The route also owns two things a provider does not do for you: refusing a name that is not a bare filename, and encoding the name before it goes into a header. `getServerContext()` is the context for the signed-in person, from [`lib/server.ts`](/docs/reference/context-api).
 
 ```typescript
 // app/api/files/[filename]/route.ts
@@ -595,13 +595,13 @@ import path from 'node:path'
 import { NextRequest, NextResponse } from 'next/server.js'
 import { createStorageProvider } from '@opensaas/stack-storage/runtime'
 import config from '@/opensaas.config'
-import { getContext } from '@/.opensaas/context'
+import { getServerContext } from '@/lib/server'
 
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ filename: string }> },
 ) {
-  const context = await getContext()
+  const context = await getServerContext()
   if (!context.session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
