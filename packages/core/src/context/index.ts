@@ -493,6 +493,14 @@ function logDatabaseFailure(error: unknown, listKey: string, action: string): vo
   console.error(`Database error on "${action}" for list "${listKey}":`, error.cause ?? error)
 }
 
+function withoutSession<TResult extends object>(result: TResult): TResult & { noSession?: true } {
+  return 'error' in result ? { ...result, noSession: true } : result
+}
+
+function changedOf(result: { changed?: number } | void): { changed?: number } {
+  return typeof result?.changed === 'number' ? { changed: result.changed } : {}
+}
+
 const ROW_ACTION_NOT_RUN = 'This action was not run'
 
 const ACTION_DENIED = { success: false, error: 'Access denied or operation failed' } as const
@@ -730,7 +738,12 @@ export function getContext<TConfig extends OpenSaasConfig>(
     })
   }
 
-  async function serverAction(props: ServerActionProps): Promise<
+  async function serverAction(props: ServerActionProps) {
+    const result = await runServerAction(props)
+    return session === null && !_isSudo ? withoutSession(result) : result
+  }
+
+  async function runServerAction(props: ServerActionProps): Promise<
     | { success: true; data: unknown }
     | {
         success: false
@@ -748,9 +761,9 @@ export function getContext<TConfig extends OpenSaasConfig>(
         fieldErrors?: Record<string, string>
         code?: string
       }
-    | { bulkAction: true; message?: string }
+    | { bulkAction: true; message?: string; changed?: number }
     | { bulkAction: false; error: string; code?: string }
-    | { rowAction: true; message?: string }
+    | { rowAction: true; message?: string; changed?: number }
     | { rowAction: false; error: string; code?: string }
     | { updated: boolean; error?: string; fieldErrors?: Record<string, string>; code?: string }
     | {
@@ -828,7 +841,7 @@ export function getContext<TConfig extends OpenSaasConfig>(
             context: engineContextOf(tx),
           }),
         )
-        return { bulkAction: true, message: result?.message }
+        return { bulkAction: true, message: result?.message, ...changedOf(result) }
       } catch (error) {
         const failure = clientFailure(error, config, props.listKey, props.action, {
           genericMessage: 'Action failed',
@@ -870,7 +883,7 @@ export function getContext<TConfig extends OpenSaasConfig>(
             item,
             context: txContext,
           })
-          return { rowAction: true, message: result?.message } as const
+          return { rowAction: true, message: result?.message, ...changedOf(result) } as const
         })
       } catch (error) {
         const failure = clientFailure(error, config, props.listKey, props.action, {

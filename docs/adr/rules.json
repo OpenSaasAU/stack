@@ -1069,11 +1069,14 @@
   },
   {
     "adr": "ADR-0042",
-    "rule": "A unique violation keeps its field-mapped message even though it reveals that some row holds the value",
+    "rule": "A unique violation keeps its field-mapped message even though it reveals that some row holds the value; a blocked delete names the blocking list only to a session that may query it",
     "class": "lint-test",
     "checks": [
       {
         "file": "packages/core/src/lib/database-errors.test.ts"
+      },
+      {
+        "file": "packages/core/src/context/blocked-delete.test.ts"
       }
     ]
   },

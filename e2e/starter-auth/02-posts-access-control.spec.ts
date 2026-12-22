@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { signUp, signIn, signOut, generateTestUser } from '../utils/auth.js'
+import { chooseStatus } from '../utils/admin.js'
 
 test.describe('Posts CRUD and Access Control', () => {
   test.describe('Unauthenticated Access', () => {
@@ -30,8 +31,7 @@ test.describe('Posts CRUD and Access Control', () => {
       await setupPage.fill('input[name="title"]', 'Published Post')
       await setupPage.fill('input[name="slug"]', publishedSlug)
       await setupPage.fill('textarea[name="content"]', 'This is published')
-      await setupPage.getByLabel('Status').click()
-      await setupPage.getByRole('option', { name: 'Published' }).click()
+      await chooseStatus(setupPage, 'Published')
       await setupPage.click('button[type="submit"]')
       await setupPage.waitForURL(/\/admin\/post$/, { timeout: 10000 })
 
@@ -160,8 +160,7 @@ test.describe('Posts CRUD and Access Control', () => {
       await page.fill('input[name="title"]', uniqueTitle)
       await page.fill('input[name="slug"]', `published-post-${Date.now()}`)
       await page.fill('textarea[name="content"]', 'Content')
-      await page.getByLabel('Status').click()
-      await page.getByRole('option', { name: 'Published' }).click()
+      await chooseStatus(page, 'Published')
 
       await page.click('button[type="submit"]')
       await page.waitForURL(/\/admin\/post$/, { timeout: 10000 })
@@ -230,8 +229,7 @@ test.describe('Posts CRUD and Access Control', () => {
       await page.fill('input[name="title"]', 'User 1 Post')
       await page.fill('input[name="slug"]', `user-1-post-${Date.now()}`)
       await page.fill('textarea[name="content"]', 'Content by user 1')
-      await page.getByLabel('Status').click()
-      await page.getByRole('option', { name: 'Published' }).click()
+      await chooseStatus(page, 'Published')
       await page.click('button[type="submit"]')
       await page.waitForURL(/\/admin\/post$/, { timeout: 10000 })
 
@@ -309,8 +307,7 @@ test.describe('Posts CRUD and Access Control', () => {
       await page.fill('input[name="slug"]', 'post-with-notes')
       await page.fill('textarea[name="content"]', 'Public content')
       await page.fill('textarea[name="internalNotes"]', 'Secret notes')
-      await page.getByLabel('Status').click()
-      await page.getByRole('option', { name: 'Published' }).click()
+      await chooseStatus(page, 'Published')
       await page.click('button[type="submit"]')
       await page.waitForURL(/\/admin\/post$/, { timeout: 10000 })
 

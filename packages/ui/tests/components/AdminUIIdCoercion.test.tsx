@@ -3,6 +3,7 @@ import * as React from 'react'
 import type { AccessContext, OpenSaasConfig } from '@opensaas/stack-core'
 import { text } from '@opensaas/stack-core/fields'
 import { createTestContext, type TestContext } from '@opensaas/stack-core/testing'
+import { SignInAgain } from '../../src/components/SignInAgain.js'
 import { AdminShell } from '../../src/components/AdminShell.js'
 import { AdminUI } from '../../src/components/AdminUI.js'
 import { ItemForm } from '../../src/components/ItemForm.js'
@@ -50,7 +51,10 @@ function routedContent(tree: React.ReactNode): React.ReactElement<Record<string,
       React.isValidElement(child) && child.type === AdminShell,
   )
   if (!shell) throw new Error('AdminShell not found')
-  const boundary = shell.props.children as React.ReactElement<{ children: React.ReactNode }>
+  const body = shell.props.children as React.ReactElement<{ children: React.ReactNode }>
+  const boundary = (body.type === SignInAgain ? body.props.children : body) as React.ReactElement<{
+    children: React.ReactNode
+  }>
   return React.isValidElement(boundary) && boundary.type === React.Suspense
     ? (boundary.props.children as React.ReactElement<Record<string, unknown>>)
     : boundary

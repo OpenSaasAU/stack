@@ -157,7 +157,7 @@ export default config({
         }),
         publishedAt: timestamp(),
         viewCount: integer({ defaultValue: 0 }),
-        author: relationship({ ref: 'User.posts' }),
+        author: relationship({ ref: 'User.posts', ui: { itemView: { fieldMode: 'read' } } }),
       },
       access: {
         operation: {
@@ -181,7 +181,7 @@ export default config({
                   })
                   if (updated) published++
                 }
-                return { message: `Published ${published} of ${ids.length}` }
+                return { message: `Published ${published} of ${ids.length}`, changed: published }
               },
             },
           ],
@@ -196,7 +196,10 @@ export default config({
                   where: { id },
                   data: { status: 'published' },
                 })
-                return { message: updated ? 'Post published' : 'Post not published' }
+                return {
+                  message: updated ? 'Post published' : 'Post not published',
+                  changed: updated ? 1 : 0,
+                }
               },
             },
           ],
@@ -241,7 +244,7 @@ export default config({
       ownedBy: 'owner',
       fields: {
         body: text({ validation: { isRequired: true }, ui: { displayMode: 'textarea' } }),
-        owner: relationship({ ref: 'User.notes' }),
+        owner: relationship({ ref: 'User.notes', ui: { itemView: { fieldMode: 'read' } } }),
       },
     }),
   },

@@ -203,7 +203,7 @@ describe('the admin under the prebuilt stylesheet', () => {
                 <TableCell>{'unbroken'.repeat(60)}</TableCell>
                 <TableCell
                   data-testid="actions"
-                  className={cn('max-md:before:bg-card', STICKY_ACTIONS_CELL)}
+                  className={cn('before:bg-card', STICKY_ACTIONS_CELL)}
                 >
                   Edit
                 </TableCell>

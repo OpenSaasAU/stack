@@ -549,7 +549,7 @@ export type EmbeddingField = {
     fieldType?: string
     description?: string
     listView?: { defaultColumn?: boolean }
-    itemView?: { fieldMode?: 'edit' | 'hidden'; [key: string]: unknown }
+    itemView?: { fieldMode?: 'edit' | 'read' | 'hidden'; [key: string]: unknown }
     valueForClientSerialization?: (args: { value: unknown }) => unknown
     [key: string]: unknown
     showVector?: boolean
@@ -619,7 +619,7 @@ export type EmbeddingField = {
     fieldType?: string
     description?: string
     listView?: { defaultColumn?: boolean }
-    itemView?: { fieldMode?: 'edit' | 'hidden'; [key: string]: unknown }
+    itemView?: { fieldMode?: 'edit' | 'read' | 'hidden'; [key: string]: unknown }
     valueForClientSerialization?: (args: { value: unknown }) => unknown
     [key: string]: unknown
     showVector?: boolean

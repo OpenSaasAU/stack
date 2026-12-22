@@ -137,6 +137,63 @@ describe('after a bulk action', () => {
   })
 })
 
+describe('an action that changed fewer rows than were chosen', () => {
+  const report = async (result: unknown, button: string): Promise<HTMLElement> => {
+    renderList(vi.fn<Action>(async () => result))
+    await selectBoth()
+    await userEvent.click(within(bar()).getByRole('button', { name: button }))
+    const dialog = screen.queryByRole('dialog')
+    if (dialog) await userEvent.click(within(dialog).getByRole('button', { name: button }))
+    return await screen.findByRole('status')
+  }
+
+  it.each([
+    [
+      'Delete',
+      { deleted: 0, total: 2 },
+      'Nothing was deleted. The records may be gone, or you may not have permission.',
+    ],
+    [
+      'Delete',
+      { deleted: 1, total: 2 },
+      '1 of 2 deleted. The rest may be gone, or you may not have permission.',
+    ],
+    [
+      'Publish',
+      { bulkAction: true, message: 'Published 0 of 2', changed: 0 },
+      'Published 0 of 2. The records may be gone, or you may not have permission.',
+    ],
+    [
+      'Publish',
+      { bulkAction: true, changed: 0 },
+      'Publish: nothing was changed. The records may be gone, or you may not have permission.',
+    ],
+  ])('%s %j warns and says why', async (button, result, message) => {
+    const status = await report(result, button)
+
+    expect(status).toHaveTextContent(message)
+    expect(status).toHaveAttribute('data-tone', 'warning')
+  })
+
+  it.each([
+    ['Delete', { deleted: 2, total: 2 }],
+    ['Publish', { bulkAction: true, message: 'Published 2 of 2', changed: 2 }],
+    ['Publish', { bulkAction: true, message: 'Report queued' }],
+  ])('%s %j does not warn', async (button, result) => {
+    const status = await report(result, button)
+
+    expect(status).not.toHaveAttribute('data-tone')
+    expect(status).not.toHaveTextContent('permission')
+  })
+
+  it('warns when the action was refused', async () => {
+    expect(await report({ bulkAction: false, error: 'Access denied' }, 'Publish')).toHaveAttribute(
+      'data-tone',
+      'warning',
+    )
+  })
+})
+
 describe('the confirmations use the list’s plural', () => {
   it('follows English plural rules', async () => {
     renderList(vi.fn<Action>(), { listKey: 'Category', urlKey: 'category' })
@@ -186,7 +243,7 @@ describe('the status line', () => {
     )
 
     expect(await screen.findByRole('status')).toHaveTextContent(
-      '“Draft one” not deleted. It may already be gone, or you may not have access.',
+      '“Draft one” not deleted. The record may be gone, or you may not have permission.',
     )
   })
 

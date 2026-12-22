@@ -18,6 +18,7 @@ import {
   projectFieldConfigs,
   type SerializableFieldConfig,
 } from './serializeFieldConfig.js'
+import { itemViewFieldMode } from './itemViewFields.js'
 
 /**
  * What serialised field configs are for: `'create'` and `'update'` feed an
@@ -111,6 +112,15 @@ export function serializeFieldsForSession(args: {
   markUnwritableRelationships(serialized, listKey, fields, config)
   if (purpose === 'update') markToManyEdgeWrites(serialized, listKey, fields, config, args.itemId)
 
+  for (const [fieldName, fieldConfig] of Object.entries(fields)) {
+    const field = serialized[fieldName]
+    if (!field || itemViewFieldMode(fieldConfig) !== 'read') continue
+    if (purpose === 'create') delete serialized[fieldName]
+    if (purpose !== 'update') continue
+    field.readOnly = true
+    delete field.edgeWrite
+  }
+
   for (const fieldName of Object.keys(fields)) {
     const field = serialized[fieldName]
     if (!field || field.readOnly || field.virtual || field.edgeWrite) continue
@@ -153,31 +163,29 @@ export function formValuesForSession(args: {
     if (vocabulary.fields.get(fieldName)?.read === 'deny') delete values[fieldName]
     if (!withheld.has(fieldName)) shown[fieldName] = fieldConfig
   }
-  const hidden = purpose === 'update' ? hiddenFieldNames(vocabulary, shown, args.values) : []
+  const toOnes = Object.keys(shown).filter((fieldName) => isToOne(shown[fieldName]))
+  const hidden =
+    purpose === 'update' ? hiddenFieldNames(vocabulary, shown, args.values, toOnes) : []
   return jsonSafeClone(withHiddenValues(applyClientValueTransforms(shown, values), hidden))
-}
-
-function isToMany(field: FieldConfig): boolean {
-  return field.type === 'relationship' && !isToOne(field)
 }
 
 /**
  * The fields of `fields` whose value in `row`, one record of the session's own
  * secured read, the session may not see. A denied key is absent from the row,
- * where an empty one is `null`. A to-many is also absent when the read did not
- * ask for it, so `askedToMany` names those it did.
+ * where an empty one is `null`. A relationship is also absent when the read did
+ * not ask for it, so `askedRelations` names those it did.
  */
 export function hiddenFieldNames(
   vocabulary: SessionVocabulary,
   fields: Record<string, FieldConfig>,
   row: Readonly<Record<string, unknown>>,
-  askedToMany: readonly string[] = [],
+  askedRelations: readonly string[],
 ): string[] {
   return Object.entries(fields).flatMap(([fieldName, field]) => {
     const read = vocabulary.fields.get(fieldName)?.read
     if (read === 'deny') return [fieldName]
     if (read !== 'row-dependent') return []
-    if (isToMany(field) && !askedToMany.includes(fieldName)) return []
+    if (field.type === 'relationship' && !askedRelations.includes(fieldName)) return []
     return Object.hasOwn(row, fieldName) ? [] : [fieldName]
   })
 }

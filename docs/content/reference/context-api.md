@@ -598,6 +598,10 @@ The direct mirror of `context.db.<List>.create/update/delete`, run against `list
 
 `id` arrives as a string over the wire and is parsed through the list's own id type ([ADR-0048](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0048-the-deleted-psl-constructs-become-config-defaults-not-ddl.md)) before it reaches the ORM; an id the list's key type cannot hold denies the same way an access refusal does. A thrown `ValidationError` or `DatabaseError` is caught here and turned into `{ success: false, error, fieldErrors? }` rather than reaching the caller as a rejection, so a form can show a per-field message with no `try/catch` of its own.
 
+A refused delete says what blocks it. When other records still point at the row, the error names their list, "This user still has records in Post. Delete or reassign them first.", as long as the session may query that list. Otherwise it says only "Other records still depend on this one. Delete or reassign them first." The error thrown by `context.db.<List>.delete` carries the same message.
+
+A refusal to a request that had no session also carries `noSession: true`, whichever action was asked for. The admin form uses it to tell a user whose session ended while the form was open to sign in again.
+
 #### Refusing a stale update
 
 An update may also send `opened`: what the form held for the fields in `data` when it opened, as the admin form does. The row is locked and compared before the write. If one of those fields is stored differently now, nothing is written and the result is `{ success: false, error, changed }`, where `changed` holds the stored values of those fields. A saved result then carries `saved`, the fields' values after hooks ran, to send as the next `opened`.
@@ -635,7 +639,7 @@ Deletes each id **row by row through the secured context**, so every row's own d
 
 ### `bulkAction`
 
-`{ listKey, action: 'bulkAction', key, ids }` → `{ bulkAction: true, message? }` or `{ bulkAction: false, error }`.
+`{ listKey, action: 'bulkAction', key, ids }` → `{ bulkAction: true, message?, changed? }` or `{ bulkAction: false, error }`.
 
 Runs a list's own custom bulk action ([`ui.listView.bulkActions`](/docs/reference/config-api)), looked up server-side by `key` — the client only ever sends the serialisable `{ key, ids }`, never the handler itself. Refusals:
 
@@ -647,7 +651,7 @@ The handler receives `{ listKey, ids, context }` and does its own row-by-row wor
 
 ### `rowAction`
 
-`{ listKey, action: 'rowAction', key, id }` → `{ rowAction: true, message? }` or `{ rowAction: false, error }`.
+`{ listKey, action: 'rowAction', key, id }` → `{ rowAction: true, message?, changed? }` or `{ rowAction: false, error }`.
 
 Runs a list's own Row action ([`ui.listView.rowActions`](/docs/reference/ui#row-actions)), looked up server-side by `key`. It re-runs the action's `hasAccess` first, before anything touches the row, so a refused session never takes a lock. It then opens a [transaction](#transactions), takes a [row lock](#the-row-lock) on the target row with `.forUpdate()`, re-reads the row in its own statement after the lock, and re-runs `isAvailable` against that read before the handler runs. `isAvailable` must return a boolean synchronously; any other result, a Promise included, is logged and treated as unavailable, exactly as the list view treats it. Refusals:
 

@@ -84,5 +84,5 @@ export async function applyEdgeWrites({
     persisted[change.fieldName] = [...linked]
   }
 
-  return { persisted, errors }
+  return { persisted, errors: [...new Set(errors)] }
 }
