@@ -25,11 +25,28 @@ const released = new Set(
   existsSync(preFile) ? JSON.parse(readFileSync(preFile, 'utf8')).changesets : [],
 )
 
-const bumped = readdirSync(directory)
+const pending = readdirSync(directory)
   .filter(
     (file) => file.endsWith('.md') && file !== 'README.md' && !released.has(file.slice(0, -3)),
   )
-  .flatMap((file) => bumpedPackages(readFileSync(join(directory, file), 'utf8')))
+  .map((file) => ({ file, names: bumpedPackages(readFileSync(join(directory, file), 'utf8')) }))
+
+const isPublished = (name) => name.startsWith('@opensaas/') || name === SCAFFOLDER
+
+const mixed = pending
+  .map(({ file, names }) => ({ file, names, unpublished: names.filter((n) => !isPublished(n)) }))
+  .filter(({ names, unpublished }) => unpublished.length > 0 && unpublished.length < names.length)
+
+if (mixed.length > 0) {
+  for (const { file, unpublished } of mixed) {
+    console.error(`${file} names ${unpublished.join(', ')}, which is never published.`)
+  }
+  console.error('`changeset version` refuses such a changeset, so nothing would be released.')
+  console.error('Remove the unpublished package from it.')
+  process.exit(1)
+}
+
+const bumped = pending.flatMap(({ names }) => names)
 
 const triggers = [
   ...new Set(

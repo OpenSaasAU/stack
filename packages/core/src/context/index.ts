@@ -494,7 +494,7 @@ function logDatabaseFailure(error: unknown, listKey: string, action: string): vo
   if (!(error instanceof DatabaseError)) return
   if (error instanceof UniqueConstraintViolation && error.fields.length > 0) {
     console.error(
-      `"${action}" on list "${listKey}" refused by ${error.constraintName}: ${error.message}`,
+      `"${action}" on list "${listKey}" refused by ${error.constraintName ?? error.fields.join(', ')}: ${error.message}`,
     )
     return
   }

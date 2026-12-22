@@ -1,6 +1,5 @@
 ---
 '@opensaas/stack-core': minor
-'opensaas-stack-docs': patch
 ---
 
 A list's `create` rule receives `inputData`, so it can compare the new row with the session

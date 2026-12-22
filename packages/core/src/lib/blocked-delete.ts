@@ -1,8 +1,19 @@
 import type { AccessContext } from '../access/types.js'
 import type { OpenSaasConfig } from '../config/types.js'
 import { deriveContract } from '../contract/derive.js'
+import type { ContractData } from '../contract/types.js'
 import { DEPENDENT_RECORDS_MESSAGE, DatabaseError, ForeignKeyViolation } from './database-errors.js'
 import { humanizeKey } from './prisma-errors.js'
+
+const derivedModels = new WeakMap<OpenSaasConfig, ContractData['models']>()
+
+function modelsOf(config: OpenSaasConfig): ContractData['models'] {
+  const known = derivedModels.get(config)
+  if (known !== undefined) return known
+  const { models } = deriveContract(config)
+  derivedModels.set(config, models)
+  return models
+}
 
 function dependentListOf(
   config: OpenSaasConfig,
@@ -11,7 +22,7 @@ function dependentListOf(
 ): string | undefined {
   if (table === undefined) return undefined
   try {
-    const dependents = deriveContract(config).models.filter(
+    const dependents = modelsOf(config).filter(
       (model) =>
         (model.table ?? model.name) === table &&
         [...model.foreignKeys, ...(model.compositeForeignKeys ?? [])].some(

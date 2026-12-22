@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest'
 import type { OpenSaasConfig } from '../config/types.js'
+import * as derive from '../contract/derive.js'
 import { relationship, text } from '../fields/index.js'
 import { createTestContext, type TestContext } from '../testing/context.js'
 
@@ -86,6 +87,16 @@ describe('deleting a record that others depend on', () => {
     expect(await deleting(await memberWith('Audit'), auditor)).toMatchObject({
       error: 'This team member still has records in Audit. Delete or reassign them first.',
     })
+  })
+
+  test('derives the contract once however many deletes are blocked', async () => {
+    const first = await memberWith('BlogPost')
+    const second = await memberWith('BlogPost')
+    await deleting(first)
+    const derived = vi.spyOn(derive, 'deriveContract')
+
+    expect(await deleting(second)).toMatchObject({ success: false })
+    expect(derived).not.toHaveBeenCalled()
   })
 
   test('gives the reason for a bulk delete of one row', async () => {

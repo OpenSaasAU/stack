@@ -145,6 +145,14 @@ function refuseMultiColumnTransformations(
   )
 }
 
+function refuseUnindexableNativeType(fieldName: string, nativeType: string | undefined): void {
+  if (nativeType === undefined || nativeType.toLowerCase() === 'jsonb') return
+  throw new Error(
+    `"${fieldName}" sets db.indexFilename with db.nativeType: '${nativeType}', but ` +
+      'db.indexFilename needs a jsonb column. Remove db.nativeType, or remove db.indexFilename.',
+  )
+}
+
 function metadataColumn(
   fieldName: string,
   db: ImageDbConfig | FileDbConfig | undefined,
@@ -157,7 +165,10 @@ function metadataColumn(
   }
   if (db?.nativeType !== undefined) descriptor.nativeType = db.nativeType
   if (db?.map !== undefined) descriptor.map = db.map
-  if (db?.indexFilename) descriptor.index = 'gin'
+  if (db?.indexFilename) {
+    refuseUnindexableNativeType(fieldName, db.nativeType)
+    descriptor.index = 'gin'
+  }
   return descriptor
 }
 

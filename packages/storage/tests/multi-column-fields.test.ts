@@ -61,6 +61,21 @@ describe('image() / file() multi-column mode', () => {
   })
 
   describe('the contract descriptor', () => {
+    it.each([
+      ['file', file],
+      ['image', image],
+    ])('%s() refuses db.indexFilename on a column type that cannot hold the index', (_, field) => {
+      const contractWith = (nativeType: string) => () =>
+        field({ storage: 'docs', db: { indexFilename: true, nativeType } }).getContractField?.(
+          'doc',
+          'Post',
+          CONFIG,
+        )
+
+      expect(contractWith('Json')).toThrow('db.indexFilename needs a jsonb column')
+      expect(contractWith('JsonB')).not.toThrow()
+    })
+
     it('image() describes one nullable jsonb column under the field key', () => {
       expect(image({ storage: 'images' }).getContractField?.('image', 'Post', CONFIG)).toEqual({
         kind: 'column',

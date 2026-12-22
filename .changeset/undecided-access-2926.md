@@ -2,7 +2,6 @@
 '@opensaas/stack-core': minor
 '@opensaas/stack-cli': minor
 '@opensaas/stack-auth': minor
-'opensaas-stack-docs': patch
 ---
 
 `opensaas generate` stops on three access mistakes it can see in the config, and names the list, the field and the fix:

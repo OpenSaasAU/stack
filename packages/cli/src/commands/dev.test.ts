@@ -481,6 +481,48 @@ describe('devCommand', () => {
     await pendingLoop
   })
 
+  describe('a boot whose staged config warns', () => {
+    const boot = async (operationClass: 'destructive' | 'additive'): Promise<string[]> => {
+      process.stdin.isTTY = false
+      const { paths: live } = resolveOutputPaths(tempDir)
+      const staged = stageWritePaths(live, path.join(tempDir, '.opensaas', 'staged'))
+      for (const file of [live.contractJson, path.join(live.opensaasDir, 'context.ts')]) {
+        fs.mkdirSync(path.dirname(file), { recursive: true })
+        fs.writeFileSync(file, '{}')
+      }
+      vi.mocked(generateCommand).mockImplementation(async (options = {}) => {
+        options.onWithheldWarning?.('Comment.label needs its object form')
+        const paths = options.stagingDir === undefined ? live : staged
+        return { paths, livePaths: live, prismaConfig: paths.prismaConfig, resolvedModules: [] }
+      })
+      const stdout = JSON.stringify({
+        ok: true,
+        result: { accessChanges: [], operations: [{ label: 'alter Post', operationClass }] },
+      })
+      vi.mocked(runPrismaCli).mockResolvedValue({
+        exitCode: 0,
+        signal: null,
+        output: stdout,
+        stdout,
+      })
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      try {
+        await startLoop({ appCommand: ['node', 'server.mjs'] })
+        return warn.mock.calls.map((parts) => parts.join(' '))
+      } finally {
+        warn.mockRestore()
+      }
+    }
+
+    it('prints the warnings when the change is held back', async () => {
+      expect(await boot('destructive')).toEqual(['Comment.label needs its object form'])
+    })
+
+    it('leaves them to the generation that follows when nothing is held back', async () => {
+      expect(await boot('additive')).toEqual([])
+    })
+  })
+
   it('refuses a pack the running Dev database did not load, before planning', async () => {
     child.hold = true
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
