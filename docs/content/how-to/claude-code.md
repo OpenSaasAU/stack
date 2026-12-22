@@ -60,15 +60,17 @@ npm create opensaas-app@latest my-app --with-ai
 
 Or answer "yes" when prompted about AI development tools during interactive setup.
 
+The project then carries a `.mcp.json` that runs the MCP server from its own installed `@opensaas/stack-cli`, so everyone who clones it gets the same version. Claude Code asks you to approve the server the first time you open the project.
+
 ### Option 2: Add to Existing Project
 
-Install the MCP server:
+From the project folder, register the server its `@opensaas/stack-cli` provides:
 
 ```bash
-npx @opensaas/stack-cli mcp install
+claude mcp add --scope project opensaas-stack -- node node_modules/@opensaas/stack-cli/bin/opensaas.js mcp start
 ```
 
-This adds the OpenSaaS MCP server to your Claude Code configuration.
+This writes `.mcp.json`. Commit it to share the server with your team.
 
 ### Option 3: Install Plugin from Marketplace
 
@@ -92,17 +94,9 @@ The plugin is automatically available when you trust the repository folder in Cl
 
 The MCP server gives Claude the recipes, the docs and a config check.
 
-### Automatic Installation
+### Outside a Stack project
 
-```bash
-npx @opensaas/stack-cli mcp install
-```
-
-This command updates your Claude Code configuration automatically.
-
-### Manual Configuration
-
-If you prefer manual setup in Claude Code, register the server directly:
+A project being migrated has no `@opensaas/stack-cli` installed yet. Register the published server there instead:
 
 ```bash
 claude mcp add opensaas-stack -- npx -y @opensaas/stack-cli mcp start

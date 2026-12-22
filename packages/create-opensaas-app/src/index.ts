@@ -15,7 +15,7 @@ import { applyPeerOverrides, applyProjectName, rewriteReadmeHeading } from './li
 import { removedDbFlagMessage, missingNonInteractiveFlags } from './lib/args.js'
 import { planSetupSteps, formatStepFailure, nextStepCommands, type SetupStep } from './lib/setup.js'
 import { renderPnpmWorkspace } from './lib/pnpm-workspace.js'
-import { removeAiTooling } from './lib/ai-tooling.js'
+import { addMcpServerCommand, removeAiTooling } from './lib/ai-tooling.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -103,7 +103,7 @@ async function main() {
     const mcpResponse = await prompts({
       type: 'confirm',
       name: 'enableMCP',
-      message: 'Enable AI development tools? (MCP server + Claude Code plugin)',
+      message: 'Enable AI development tools? (project MCP server + CLAUDE.md)',
       initial: true,
     })
 
@@ -168,10 +168,6 @@ async function createProject(options: TemplateOptions) {
 
     spinner.succeed(chalk.green('Project created!'))
 
-    if (enableMCP) {
-      await installMCPServer()
-    }
-
     const autoRan = skipInstall ? false : await runSetup(targetDir, projectName)
 
     console.log(chalk.green('\n✅ Your project is ready!\n'))
@@ -194,8 +190,8 @@ async function createProject(options: TemplateOptions) {
     }
 
     if (!enableMCP) {
-      console.log(chalk.dim('💡 Enable AI development tools later with:'))
-      console.log(chalk.dim('   npx @opensaas/stack-cli mcp install\n'))
+      console.log(chalk.dim('💡 To add the MCP server later, run this in the project:'))
+      console.log(chalk.dim(`   ${addMcpServerCommand}\n`))
     }
   } catch (error) {
     spinner.fail(chalk.red('Failed to create project'))
@@ -250,35 +246,6 @@ function runStep(step: SetupStep, cwd: string): Promise<boolean> {
     })
     child.on('close', (code) => resolve(code === 0))
     child.on('error', () => resolve(false))
-  })
-}
-
-async function installMCPServer(): Promise<boolean> {
-  return new Promise((resolve) => {
-    console.log(chalk.cyan('\n📦 Installing MCP server for AI development tools...'))
-
-    const child = spawn('npx', ['@opensaas/stack-cli', 'mcp', 'install'], {
-      stdio: 'inherit',
-    })
-
-    child.on('close', (code) => {
-      if (code === 0) {
-        console.log(chalk.green('\n✅ MCP server installed!'))
-        console.log(chalk.dim('🔄 Restart Claude Code to use AI development tools.'))
-        resolve(true)
-      } else {
-        console.log(chalk.yellow('\n⚠️  MCP installation failed. You can install it later with:'))
-        console.log(chalk.dim('   npx @opensaas/stack-cli mcp install'))
-        resolve(false)
-      }
-    })
-
-    child.on('error', () => {
-      console.log(chalk.yellow('\n⚠️  Could not install MCP server automatically.'))
-      console.log(chalk.dim('   You can install it later with:'))
-      console.log(chalk.dim('   npx @opensaas/stack-cli mcp install'))
-      resolve(false)
-    })
   })
 }
 
