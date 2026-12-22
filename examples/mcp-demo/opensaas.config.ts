@@ -15,6 +15,17 @@ const isAuthor: AccessControl = ({ session }) => {
   return { authorId: { equals: session.userId } }
 }
 
+const isSelf: AccessControl = ({ session }) => {
+  if (!session) return false
+  return { id: { equals: session.userId } }
+}
+
+const isPublishedOrOwn: AccessControl = ({ session }) => {
+  const published = { status: { equals: 'published' } }
+  if (!session) return published
+  return { OR: [published, { authorId: { equals: session.userId } }] }
+}
+
 function isSessionUserOrCleared(value: unknown, userId: unknown): boolean {
   if (value === undefined || value === null) return true
   if (typeof userId !== 'string') return false
@@ -57,7 +68,7 @@ export default config({
       access: {
         user: {
           operation: {
-            query: isSignedIn,
+            query: isSelf,
             update: ({ session, item }) => session?.userId === item.id,
             delete: ({ session, item }) => session?.userId === item.id,
           },
@@ -125,12 +136,7 @@ export default config({
       },
       access: {
         operation: {
-          query: ({ session }) => {
-            if (!session) {
-              return { status: { equals: 'published' } }
-            }
-            return true
-          },
+          query: isPublishedOrOwn,
           create: isSignedIn,
           update: isAuthor,
           delete: isAuthor,

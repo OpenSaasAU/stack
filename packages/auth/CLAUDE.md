@@ -615,11 +615,21 @@ authPlugin({
           { label: 'User', value: 'user' },
         ],
         defaultValue: 'user',
+        access: {
+          create: ({ session }) => session?.role === 'admin',
+          update: ({ session }) => session?.role === 'admin',
+        },
       }),
     },
   },
 })
 ```
+
+**Any field an access rule reads needs its own write rule.** The rule that lets
+people update their own row covers every column in it, so without
+`access: { create, update }` on `role`, a signed-in user can make themselves an
+admin. The same goes for a `plan`, `organisationId` or `isVerified` field.
+Sign-up still sets the default: better-auth writes past these rules.
 
 **Result: Fully typed session everywhere**
 
@@ -651,7 +661,7 @@ Add custom fields to User:
 authPlugin({
   extendUserList: {
     fields: {
-      role: select({ options: [{ label: 'User', value: 'user' }] }),
+      jobTitle: text(),
       company: text(),
     },
   },

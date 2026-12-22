@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { signUp, generateTestUser } from '../utils/auth.js'
 
-async function createPost(page: Page, { title, slug }: { title: string; slug: string }) {
+async function createPublishedPost(page: Page, { title, slug }: { title: string; slug: string }) {
   await page.goto('/admin/post')
   await page.waitForLoadState('networkidle')
   await page.click('text=/create|new/i')
@@ -9,6 +9,8 @@ async function createPost(page: Page, { title, slug }: { title: string; slug: st
   await page.fill('input[name="title"]', title)
   await page.fill('input[name="slug"]', slug)
   await page.fill('textarea[name="content"]', `${title} content`)
+  await page.getByLabel('Status').click()
+  await page.getByRole('option', { name: 'Published' }).click()
   await page.click('button[type="submit"]')
   await page.waitForURL(/admin\/post$/, { timeout: 10000 })
 }
@@ -42,8 +44,8 @@ test.describe('Relationship-table row removal', () => {
     await signUp(page, user)
 
     const stamp = `${Date.now()}`
-    await createPost(page, { title: `Keep ${stamp}`, slug: `keep-${stamp}` })
-    await createPost(page, { title: `Drop ${stamp}`, slug: `drop-${stamp}` })
+    await createPublishedPost(page, { title: `Keep ${stamp}`, slug: `keep-${stamp}` })
+    await createPublishedPost(page, { title: `Drop ${stamp}`, slug: `drop-${stamp}` })
 
     await openCurrentUserEditPage(page, user.email)
 

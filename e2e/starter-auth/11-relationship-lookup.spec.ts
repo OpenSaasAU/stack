@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { signUp, generateTestUser } from '../utils/auth.js'
 
 test.describe('Relationship lookup', () => {
-  async function createPost(page: Page, { title, slug }: { title: string; slug: string }) {
+  async function createPublishedPost(page: Page, { title, slug }: { title: string; slug: string }) {
     await page.goto('/admin/post')
     await page.waitForLoadState('networkidle')
     await page.click('text=/create|new/i')
@@ -10,6 +10,8 @@ test.describe('Relationship lookup', () => {
     await page.fill('input[name="title"]', title)
     await page.fill('input[name="slug"]', slug)
     await page.fill('textarea[name="content"]', 'Body content for the post.')
+    await page.getByLabel('Status').click()
+    await page.getByRole('option', { name: 'Published' }).click()
     await page.click('button[type="submit"]')
     await page.waitForURL(/\/admin\/post$/, { timeout: 10000 })
   }
@@ -17,54 +19,56 @@ test.describe('Relationship lookup', () => {
   const titleCell = (page: Page, title: string) =>
     page.getByRole('cell', { name: title, exact: true })
 
-  test('picks an author by name, filters to exactly their posts, and links from a count', async ({
+  test('offers only the author the session can see, filters to exactly their posts, and links from a count', async ({
     page,
     browser,
   }) => {
     const tag = Math.random().toString(36).slice(2, 8)
-    const exactName = `Lookup ${tag}`
-    const similarName = `Lookup ${tag} Reed`
-    const exact = generateTestUser(exactName)
-    const similar = generateTestUser(similarName)
+    const ownName = `Lookup ${tag}`
+    const otherName = `Lookup ${tag} Reed`
+    const own = generateTestUser(ownName)
 
-    const other = await browser.newContext()
-    const otherPage = await other.newPage()
-    await signUp(otherPage, exact)
-    await createPost(otherPage, { title: `By ${exactName}`, slug: `lookup-exact-${tag}` })
-    await other.close()
+    const otherContext = await browser.newContext()
+    const otherPage = await otherContext.newPage()
+    await signUp(otherPage, generateTestUser(otherName))
+    await createPublishedPost(otherPage, { title: `By ${otherName}`, slug: `lookup-other-${tag}` })
+    await otherContext.close()
 
-    await signUp(page, similar)
-    await createPost(page, { title: `By ${similarName}`, slug: `lookup-similar-${tag}` })
+    await signUp(page, own)
+    await createPublishedPost(page, { title: `By ${ownName}`, slug: `lookup-own-${tag}` })
 
     await page.goto('/admin/post')
     await page.waitForLoadState('networkidle')
+    await expect(titleCell(page, `By ${otherName}`)).toHaveCount(1)
     await page.getByRole('combobox', { name: 'Filter post' }).fill('author')
     await page.getByRole('option', { name: 'Author', exact: true }).click()
-    await page.keyboard.type(exactName)
-    await expect(page.getByRole('option', { name: similarName, exact: true })).toBeVisible()
-    await page.getByRole('option', { name: exactName, exact: true }).click()
+    await page.keyboard.type(ownName)
+    const ownOption = page.getByRole('option', { name: ownName, exact: true })
+    await expect(ownOption).toBeVisible()
+    await expect(page.getByRole('option', { name: otherName, exact: true })).toHaveCount(0)
+    await ownOption.click()
 
     await page.waitForURL(/search=author(%3A|:)(%23|#)/, { timeout: 10000 })
     await page.waitForLoadState('networkidle')
-    await expect(page.getByRole('group', { name: `Author is ${exactName}` })).toBeVisible()
-    await expect(titleCell(page, `By ${exactName}`)).toHaveCount(1)
-    await expect(titleCell(page, `By ${similarName}`)).toHaveCount(0)
+    await expect(page.getByRole('group', { name: `Author is ${ownName}` })).toBeVisible()
+    await expect(titleCell(page, `By ${ownName}`)).toHaveCount(1)
+    await expect(titleCell(page, `By ${otherName}`)).toHaveCount(0)
 
     await page.reload()
     await page.waitForLoadState('networkidle')
-    await expect(page.getByRole('group', { name: `Author is ${exactName}` })).toBeVisible()
+    await expect(page.getByRole('group', { name: `Author is ${ownName}` })).toBeVisible()
 
-    await page.goto(`/admin/user?search=${encodeURIComponent(similar.email)}`)
+    await page.goto(`/admin/user?search=${encodeURIComponent(own.email)}`)
     await page.waitForLoadState('networkidle')
-    const row = page.locator('tbody tr', { hasText: similar.email })
+    const row = page.locator('tbody tr', { hasText: own.email })
     await expect(row).toHaveCount(1)
     await row.getByRole('link', { name: '1', exact: true }).click()
 
     await page.waitForURL(/\/admin\/post\?search=author(%3A|:)(%23|#)/, { timeout: 10000 })
     await page.waitForLoadState('networkidle')
-    await expect(page.getByRole('group', { name: `Author is ${similarName}` })).toBeVisible()
-    await expect(titleCell(page, `By ${similarName}`)).toHaveCount(1)
-    await expect(titleCell(page, `By ${exactName}`)).toHaveCount(0)
+    await expect(page.getByRole('group', { name: `Author is ${ownName}` })).toBeVisible()
+    await expect(titleCell(page, `By ${ownName}`)).toHaveCount(1)
+    await expect(titleCell(page, `By ${otherName}`)).toHaveCount(0)
   })
 
   test('typing the field and a name together goes straight to the matching authors', async ({
@@ -74,7 +78,7 @@ test.describe('Relationship lookup', () => {
     const name = `Typed ${tag}`
     const author = generateTestUser(name)
     await signUp(page, author)
-    await createPost(page, { title: `By ${name}`, slug: `lookup-typed-${tag}` })
+    await createPublishedPost(page, { title: `By ${name}`, slug: `lookup-typed-${tag}` })
 
     await page.goto('/admin/post')
     await page.waitForLoadState('networkidle')

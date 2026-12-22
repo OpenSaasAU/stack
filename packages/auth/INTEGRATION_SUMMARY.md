@@ -206,10 +206,10 @@ authPlugin({
 authPlugin({
   extendUserList: {
     fields: {
-      role: select({ options: [...] }),
+      jobTitle: text(),
       company: text(),
-    }
-  }
+    },
+  },
 })
 ```
 

@@ -195,15 +195,15 @@ All MCP tools respect the access control rules defined in `opensaas.config.ts`:
 ### Operation-Level Access
 
 ```typescript
+const isPublishedOrOwn: AccessControl = ({ session }) => {
+  const published = { status: { equals: 'published' } }
+  if (!session) return published
+  return { OR: [published, { authorId: { equals: session.userId } }] }
+}
+
 access: {
   operation: {
-    query: ({ session }) => {
-      // Non-authenticated users can only see published posts
-      if (!session?.userId) {
-        return { status: { equals: 'published' } }
-      }
-      return true
-    },
+    query: isPublishedOrOwn,
     create: isSignedIn,
     update: isAuthor,
     delete: isAuthor
