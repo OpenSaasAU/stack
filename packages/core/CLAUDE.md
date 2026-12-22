@@ -340,7 +340,7 @@ const result = await context.transaction(async (tx) => {
   but a transaction that holds it and then needs `FOR UPDATE` on the same row
   does: update then `forUpdate()`, update then delete, `forUpdate()` in the
   row's own update hook, or an update changing a column in a unique index. See
-  root `CLAUDE.md`'s costs and ADR-0078.
+  section 14 of `specs/prisma-8/architecture-spec.md` and ADR-0078.
 - **`tx.advisoryLock(key)`** takes PostgreSQL's transaction-scoped advisory lock
   for an invariant that is not a row. It sits on the transaction context rather
   than on `db`, because it locks a number and belongs to no list. The key is

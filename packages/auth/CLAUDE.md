@@ -58,7 +58,7 @@ Pre-built forms (client components). Each takes **server action** props (not an
   unaffected by the `@better-auth/mcp` split) registered alongside it — the
   OAuth Provider `mcp()` is built on issues JWT-based access tokens and
   throws `BetterAuthError: jwt_config` at init without it. See the
-  `betterAuthPlugins` example in the root `CLAUDE.md`'s MCP section.
+  `betterAuthPlugins` example in `docs/content/how-to/mcp.md`.
 
 ## Architecture Patterns
 
@@ -730,8 +730,8 @@ export const auth = betterAuth({
 ```
 
 This is the same async-resolve-then-construct step `createAuth()` performs
-internally, exported standalone — see ADR-0014 and root `CLAUDE.md`'s
-"Getting the ORM client outside a request" for why `createAuth()` itself
+internally, exported standalone — see ADR-0014 and "Module-init-time
+consumers" in `docs/content/reference/context-api.md` for why `createAuth()` itself
 can't be synchronous. It gives an incremental path onto `createAuth()`: adopt
 the builder first, then fold options into `betterAuthOptions` above as the
 stack grows first-class config for them.

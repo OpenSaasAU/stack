@@ -313,7 +313,7 @@ export default config({
 
 - `opensaas generate` produces the Contract module and the committed `migrations/` directory from your config — there is no Prisma schema language in this pipeline, so there's no `schema.prisma` to hand-edit
 - Don't point the interactive `opensaas dev` reconcile loop at a database with existing data — that loop is for the dev database. Apply the committed migrations to production data with Prisma's own migrate tooling instead, and review the generated migration the same way you'd review any schema change
-- Dev reconciles, production migrates — see CLAUDE.md's "Migrations and the dev loop"
+- Dev reconciles, production migrates — see [Deploy](https://stack.opensaas.au/docs/how-to/deploy)
 
 ### Challenge: Complex Access Control
 
@@ -408,7 +408,7 @@ export function money<
     // strings are emitted verbatim into the generated types, so they must
     // name a package specifier the consuming project can resolve — never a
     // path relative to this field package's own source. The `{ value, from }`
-    // object form (see the `Decimal` example in the root CLAUDE.md) is the
+    // object form (`{ value: Decimal, from: 'decimal.js' }`) is the
     // alternative for a type with a real runtime constructor; `Money` here is
     // a plain interface, so the import-string form names it directly.
     outputType: "import('@myorg/money-field').Money",
