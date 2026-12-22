@@ -3209,28 +3209,6 @@
     "checks": []
   },
   {
-    "adr": "ADR-0088",
-    "rule": "Every comment is a lint error except directives and TSDoc on an exported declaration in `packages/*/src` outside tests",
-    "class": "lint-test",
-    "checks": [
-      {
-        "eslint": "local/no-comments"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0088",
-    "rule": "Comments are never suppressed: there is no suppressions file and no `eslint-disable` for a comment",
-    "class": "not code",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0088",
-    "rule": "A decision or outside constraint goes in an ADR, a workaround in an issue, and an explanation in a better name",
-    "class": "not code",
-    "checks": []
-  },
-  {
     "adr": "ADR-0089",
     "rule": "Every reader of a declared MIME type goes through the one strict essence parser in `utils/upload.ts`",
     "class": "uncovered",

@@ -4,7 +4,7 @@ Status: accepted
 
 These decisions were recorded as comments in `packages/storage*` until ADR-0088. The [storage reference](../content/reference/storage.md#security) states the security rules for users of the package; this record keeps the reasons for maintainers.
 
-**An upload is judged by what it is, and a write may only point at a file the row already owns.**
+**`image()` judges an upload by its bytes. `file()` judges the declared type, through one strict parser, and never reads the bytes. A write may only point at a file the row already owns.** An app that accepts only some file types checks the bytes itself before the write.
 
 ## Types
 

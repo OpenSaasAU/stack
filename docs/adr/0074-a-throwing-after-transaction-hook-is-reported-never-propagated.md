@@ -14,7 +14,8 @@ ADR-0028 accepted that a deferred hook throwing after a commit rejects the call 
 - On the rolled-back path the caller still receives the transaction's or callback's own error, with ADR-0028's precedence unchanged. Hook errors raised there, previously dropped, now reach the reporting channel too.
 - The rule is the same at a top-level write, a joined write's deferred bracket and `context.transaction()`'s settle.
 - `AfterTransactionError` is removed. `beforeTransaction` errors still abort and reject.
-- Hook authors no longer need a blanket `try/catch` to protect the caller, though one remains good practice for local handling.
+- From 0.44, a hook needs no blanket `try/catch` to protect the caller. Up to 0.43 it does, because an uncaught error rejects the finished write.
+- Reporting an error does not recover the work. When a person must act on the failure, the hook records it on the row with a way to try again.
 
 ## Checked by
 
