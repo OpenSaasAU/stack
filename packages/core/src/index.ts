@@ -151,6 +151,7 @@ export type {
   CountReduction,
   NearestMatch,
   NearestOptions,
+  NearestVector,
   OrderBy,
   OrderDirection,
   OrderNulls,

@@ -340,6 +340,23 @@ The result is a JavaScript `number`. Rather than round silently past the safe-in
 
 The ranking, the `limit` and the `minScore` bound are all inside one query, alongside the Access Filter, so the top-K is computed over the rows this session may see rather than filtered down afterwards. Searching requires read access to `field`: ordering by a vector measures its contents.
 
+`vector` is an array of numbers, or a function that returns one. Pass a function when making the vector costs money, as embedding a search query does. It runs only once the search is allowed and its options are valid, so a session that may not search never reaches the provider:
+
+```typescript
+import { createEmbeddingProvider } from '@opensaas/stack-rag/providers'
+
+const provider = createEmbeddingProvider({
+  type: 'openai',
+  apiKey: process.env.OPENAI_API_KEY!,
+})
+
+const matches = await context.db.Article.nearest(
+  'contentEmbedding',
+  () => provider.embed('how do refunds work'),
+  { limit: 5 },
+)
+```
+
 ### Materialisation
 
 #### Cost: a secured read holds its whole result

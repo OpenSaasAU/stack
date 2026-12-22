@@ -1,6 +1,6 @@
 import type { Aggregations, CountReduction } from '../secured/aggregate.js'
 import type { NearestMatch } from '../secured/read.js'
-import type { NearestOptions } from '../secured/vocabulary.js'
+import type { NearestOptions, NearestVector } from '../secured/vocabulary.js'
 import type {
   FilterableRelationKey,
   IsToOne,
@@ -547,7 +547,7 @@ export type ComposedRead<
    */
   nearest: (
     field: VectorKey<C, R, K>,
-    vector: readonly number[],
+    vector: NearestVector,
     options?: NearestOptions,
   ) => Promise<NearestMatch<IncludedRow<ComposedRow<C, R, K, Selected>, Included>>[]>
   /**

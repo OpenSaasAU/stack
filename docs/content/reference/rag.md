@@ -112,9 +112,8 @@ export async function searchArticles(query: string) {
     type: 'openai',
     apiKey: process.env.OPENAI_API_KEY!,
   })
-  const queryVector = await provider.embed(query)
 
-  return await context.db.Article.nearest('contentEmbedding', queryVector, {
+  return await context.db.Article.nearest('contentEmbedding', () => provider.embed(query), {
     limit: 10,
     minScore: 0.25,
   })
@@ -583,10 +582,17 @@ AI assistants can then use semantic search:
 
 The MCP tools automatically:
 
-- Generate query embeddings
+- Generate the query embedding, only for a session that may search the list
 - Perform semantic search
 - Respect access control rules
 - Return results with similarity scores
+
+The tool name is the list name in lowercase, so two lists that differ only in case,
+such as `BlogPost` and `Blogpost`, would share one. The config is refused and both
+lists are named.
+
+The generated `list_article_query` tool leaves embedding fields out of its default
+result. An assistant that wants the vector names it: `"fields": { "contentEmbedding": true }`.
 
 ## Data Model
 
@@ -658,12 +664,15 @@ export async function searchArticles(query: string) {
     type: 'openai',
     apiKey: process.env.OPENAI_API_KEY!,
   })
-  const queryVector = await provider.embed(query)
 
-  const matches = await context.db.Article.nearest('contentEmbedding', queryVector, {
-    limit: 10,
-    minScore: 0.25,
-  })
+  const matches = await context.db.Article.nearest(
+    'contentEmbedding',
+    () => provider.embed(query),
+    {
+      limit: 10,
+      minScore: 0.25,
+    },
+  )
 
   return matches.map((match) => ({
     article: match.item,

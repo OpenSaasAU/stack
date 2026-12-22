@@ -42,11 +42,9 @@ export async function searchKnowledge(
       model: 'text-embedding-3-small',
     })
 
-    const queryVector = await provider.embed(query)
-
     const matches = await context.db.KnowledgeBase.nearest(
       'contentEmbedding',
-      queryVector,
+      () => provider.embed(query),
       {
         limit,
         minScore,

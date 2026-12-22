@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import pg from 'pg'
 import { config as defineConfig } from '@opensaas/stack-core'
 import type { OpenSaasConfig } from '@opensaas/stack-core'
@@ -55,6 +55,13 @@ const source: OpenSaasConfig = {
         contentEmbedding: embedding({ sourceField: 'content', dimensions: 3 }),
       },
       access: { operation: { query: () => true, create: () => true } },
+    },
+    Closed: {
+      fields: {
+        content: text(),
+        contentEmbedding: embedding({ sourceField: 'content', dimensions: 3 }),
+      },
+      access: { operation: { query: () => false } },
     },
     Signal: {
       fields: {
@@ -142,6 +149,20 @@ describe.skipIf(!available)(
     })
 
     describe('semanticSearch', () => {
+      test('does not embed the query for a session that may not read the list', async () => {
+        const embed = vi.fn(searchProvider.embed)
+
+        const results = await semanticSearch({
+          list: database.context(null).db.Closed,
+          fieldName: 'contentEmbedding',
+          query: 'red',
+          provider: { ...searchProvider, embed },
+        })
+
+        expect(results).toEqual([])
+        expect(embed).not.toHaveBeenCalled()
+      })
+
       test('embeds the query and ranks the list it was given', async () => {
         await seedPalette()
 

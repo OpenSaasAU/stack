@@ -376,11 +376,10 @@ export async function searchArticles(query: string, limit = 10) {
     type: 'openai',
     apiKey: process.env.OPENAI_API_KEY!,
   })
-  const queryVector = await provider.embed(query)
 
   const matches = await context.db.Article.where({
     published: { equals: true },
-  }).nearest('contentEmbedding', queryVector, { limit, minScore: 0.25 })
+  }).nearest('contentEmbedding', () => provider.embed(query), { limit, minScore: 0.25 })
 
   return matches.map((match) => ({
     id: match.item.id,
@@ -523,11 +522,10 @@ export async function searchKnowledge(
     type: 'openai',
     apiKey: process.env.OPENAI_API_KEY!,
   })
-  const queryVector = await provider.embed(query)
 
   const matches = await context.db.KnowledgeBase.where({
     published: { equals: true },
-  }).nearest('contentEmbedding', queryVector, { limit, minScore })
+  }).nearest('contentEmbedding', () => provider.embed(query), { limit, minScore })
 
   return matches.map((match) => ({
     id: match.item.id,
@@ -733,11 +731,14 @@ async function test() {
     type: 'openai',
     apiKey: process.env.OPENAI_API_KEY!,
   })
-  const queryVector = await provider.embed(query)
 
-  const matches = await context.db.Article.nearest('contentEmbedding', queryVector, {
-    limit: 5,
-  })
+  const matches = await context.db.Article.nearest(
+    'contentEmbedding',
+    () => provider.embed(query),
+    {
+      limit: 5,
+    },
+  )
 
   console.log(`Found ${matches.length} results:`)
   matches.forEach((match, i) => {

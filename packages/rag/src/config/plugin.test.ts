@@ -4,6 +4,7 @@ import type { RAGConfig } from './types.js'
 import type {
   AccessContext,
   FieldConfig,
+  NearestVector,
   OpenSaasConfig,
   Session,
   StackContext,
@@ -518,6 +519,15 @@ describe('ragPlugin', () => {
       expect(harness.mcpTools).toEqual([])
     })
 
+    it('refuses two lists whose search tools would share a name, naming both', async () => {
+      const fields = { content: text(), contentEmbedding: embedding({ sourceField: 'content' }) }
+      const harness = pluginContext({ lists: { BlogPost: { fields }, Blogpost: { fields } } })
+
+      await expect(ragPlugin(openai).init!(harness.context)).rejects.toThrow(
+        /"BlogPost" and "Blogpost".*"semantic_search_blogpost"/,
+      )
+    })
+
     async function searchTool() {
       const harness = pluginContext({
         lists: {
@@ -548,8 +558,12 @@ describe('ragPlugin', () => {
             {
               get: (_delegate, member) =>
                 member === 'nearest'
-                  ? async (field: string, vector: readonly number[], options: unknown) => {
-                      calls.push({ field, vector, options })
+                  ? async (field: string, vector: NearestVector, options: unknown) => {
+                      calls.push({
+                        field,
+                        vector: typeof vector === 'function' ? await vector() : vector,
+                        options,
+                      })
                       return []
                     }
                   : unreachable,

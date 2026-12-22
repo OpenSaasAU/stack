@@ -1132,7 +1132,7 @@
   },
   {
     "adr": "ADR-0045",
-    "rule": "`nearest()` requires read access to the embedding field and to its source field",
+    "rule": "`nearest()` requires read access to the embedding field and to its source field, checked before a query is embedded",
     "class": "lint-test",
     "checks": [
       {
