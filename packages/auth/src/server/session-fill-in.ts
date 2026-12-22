@@ -4,6 +4,7 @@ import type { OpenSaasConfig } from '@opensaas/stack-core'
 import type { UnsafeSurface } from '@opensaas/stack-core/unsafe'
 import { authCollection } from '../adapter/surface.js'
 import { buildBetterAuthTableOptions } from '../config/derive-auth-lists.js'
+import { betterAuthUserFields } from '../config/session-field-writes.js'
 import type { NormalizedAuthConfig } from '../config/types.js'
 
 export const SESSION_FILL_IN = Symbol.for('@opensaas/stack-auth/session-fill-in')
@@ -34,13 +35,6 @@ function userListScalarFields(config: OpenSaasConfig, userListKey: string): Set<
       })
       .map(([name]) => name),
   )
-}
-
-function betterAuthUserFields(authConfig: NormalizedAuthConfig): Set<string> {
-  const tables = getAuthTables(
-    buildBetterAuthTableOptions(authConfig.models, authConfig.betterAuthPlugins),
-  )
-  return new Set(Object.keys(tables.user?.fields ?? {}))
 }
 
 function betterAuthSessionNames(authConfig: NormalizedAuthConfig): Set<string> {

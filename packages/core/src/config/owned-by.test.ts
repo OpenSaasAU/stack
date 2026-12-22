@@ -190,8 +190,12 @@ describe('ownedBy on a list with integer ids', () => {
         const { db } = harness.context.withSession({ userId })
         const data = { body: 'x', owner: { connect: { id } } }
         expect(present(await db.Note.create({ data })).ownerId).toBe(id)
+        expect(present(await db.Note.create({ data: { body: 'y' } })).ownerId).toBe(id)
       }
-      expect(await harness.context.withSession({ userId: id }).db.Note.all()).toHaveLength(2)
+      for (const userId of [id, String(id)]) {
+        const { db } = harness.context.withSession({ userId })
+        expect(await db.Note.all()).toHaveLength(4)
+      }
     } finally {
       await harness.close()
     }

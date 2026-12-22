@@ -142,6 +142,25 @@ const isAuthorOrAdmin: AccessControl = (args) =>
   args.session?.role === 'admin' || ownRows('author')(args)
 ```
 
+### What `opensaas generate` refuses
+
+Three access mistakes show in the config alone. `opensaas generate` and `pnpm dev`
+stop on them and name the list, the field and the fix:
+
+| Field                                                                                | Why it is refused                                                   | Fix                                              |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------- | ------------------------------------------------ |
+| The relationship `update` or `delete` scopes to the signed-in user, with no own rule | A user can put someone else's id there                              | `ownedBy`, or `create` and `update` on the field |
+| A `sessionFields` entry you added to the user list, with no `update` rule            | Users who may update their own row can change what your rules trust | `access: { update }` on the field                |
+| A field whose `needs` names a field with a `read` rule, with no `read` rule itself   | It shows a value made from a field the reader may not see           | `access: { read }` on the field                  |
+
+Only a field with no rule is refused. Any rule you write is taken as your decision,
+so `() => true` says "this is meant to be open".
+
+To find the first two, generate asks your operation rules what they answer for an
+ordinary signed-in user. A rule that reads the database, or needs anything else that is
+not there yet, is skipped. A clean run is not proof that your rules are right, so
+[test them](#4-test-access-control) too.
+
 ### The filter vocabulary is a closed set
 
 A returned filter is written in the same grammar as `.where()`, and that grammar
