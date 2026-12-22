@@ -347,7 +347,8 @@ resolves it on the server against the list's displayable fields:
 - Field Visibility still applies. A field the session can never read (its
   `read` rule denies regardless of the row) is not offered as a column, and a
   `?columns=` naming it is ignored. A field whose `read` rule depends on the
-  row shows its column, with no value on the rows it denies.
+  row shows its column, and a cell it denies reads "Hidden", so it is not
+  mistaken for an empty one.
 
 A pick that lands back on the default set drops `?columns=`, so the default
 set never appears in the URL.
@@ -1461,7 +1462,7 @@ const editFields = await serializeFieldConfigs(context, 'Post', 'update', post)
 
 It reads the session's Session vocabulary for the list:
 
-- A field the session can never read is withheld. On a `'create'` or `'update'` form, a field it may write but never read stays, empty and not required.
+- A field the session can never read is withheld. On a `'create'` or `'update'` form, a field it may write but never read stays and is not required. An `'update'` form shows "You can't view this value" for it, with a **Replace** button.
 - A field the session can never write for `purpose` carries `readOnly: true`, and the form renders it as a value rather than a control. A rule that reads the row (`item?.ownerId === session.userId`) is row-dependent and keeps the field editable; the write itself still decides.
 - `item` is the stored record an `'update'` form edits. Pass it and each row-dependent write rule is answered for the row with its `id`, against that row as stored, as the update decides it, so a field the rule denies there carries `readOnly: true` too. A row-dependent `read` rule keeps its field: Field Visibility applies it on the read that produced the form's values. It is ignored for `'create'` and `'display'`.
 - `purpose` is `'create'`, `'update'` or `'display'` (the default). `'display'` withholds every never-readable field and marks read-only a field the session can write on neither operation.
@@ -1471,6 +1472,8 @@ A `listKey` the context's config does not declare throws `SessionVocabularyUnava
 ### serializeItemForForm
 
 `serializeItemForForm(context, listKey, id, purpose?)` prepares one record as `ItemEditForm`'s `initialData`. It takes the record's `id`, not the record: it reads the row itself through the session's own secured surface, so Field Visibility applies every `read` rule, one that depends on the row included, and a row from `context.unsafe`, a `sudo()` read or a hand-built object has no way in. It then applies each field's `ui.valueForClientSerialization` (a `password()` field becomes `{ isSet }`), leaves out every field `serializeFieldConfigs(context, listKey, purpose)` withholds, and reduces a to-one relationship to its related id. `purpose` defaults to `'update'`.
+
+On an `'update'`, a value the session may not read arrives as `{ hiddenFromSession: true }`, which says nothing about whether the field holds anything. The form shows "You can't view this value" there, with a **Replace** button when the session may write the field, and never submits the marker, so a save that leaves it alone keeps the stored value. If you read `initialData` yourself, test a value with `isHiddenValue` from `@opensaas/stack-ui/server`.
 
 The access that applies is that of the context you pass: pass `context.sudo()` and the row is read as sudo.
 

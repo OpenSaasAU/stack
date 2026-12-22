@@ -11,7 +11,12 @@ import { resolveListUi } from '../lib/resolveListUi.js'
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '../lib/pageSize.js'
 import { jsonSafeClone } from '../lib/jsonSafeClone.js'
 import { applyClientValueTransforms } from '../lib/clientValueTransforms.js'
-import { readSessionVocabulary, withheldFieldNames } from '../lib/sessionFieldConfigs.js'
+import {
+  readSessionVocabulary,
+  hiddenFieldNames,
+  withHiddenValues,
+  withheldFieldNames,
+} from '../lib/sessionFieldConfigs.js'
 import { fieldReadable, vocabularyQuestionsOf } from '../lib/vocabularyQuestions.js'
 import { planAdminRead } from '../lib/adminReadPlan.js'
 import { EmptyState } from './EmptyState.js'
@@ -719,7 +724,12 @@ export async function ListView({
   })
 
   const serializedItems = jsonSafeClone(
-    itemsWithResolvedLabels.map((item) => applyClientValueTransforms(readableListFields, item)),
+    itemsWithResolvedLabels.map((item, index) =>
+      withHiddenValues(
+        applyClientValueTransforms(readableListFields, item),
+        hiddenFieldNames(vocabulary, readableListFields, items[index], [...countedRelations]),
+      ),
+    ),
   )
 
   const recordLabels = await resolveRecordLabels(

@@ -7,7 +7,7 @@
  * assumes. Deliberately shallower than `READ_INCLUDE_MAX_DEPTH` (5) so no
  * schema-conforming request can reach the engine's depth refusal.
  *
- * Fixed (not configurable) by design (ADR-0033, ADR-0026's position on the
+ * Fixed (not configurable) by design (ADR-0033, ADR-0043's position on the
  * depth cap) — `generateFieldsProjectionSchema` and `resolveFieldsProjection`
  * (`projection.ts`) are hand-written for exactly this depth (one loop over
  * the root list's fields, one nested loop over a relation's), not driven by

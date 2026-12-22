@@ -9,6 +9,7 @@ import type {
 } from '@opensaas/stack-core'
 import type { FieldVocabulary, SessionVocabulary } from '@opensaas/stack-core/internal'
 import { applyClientValueTransforms } from './clientValueTransforms.js'
+import { HIDDEN_VALUE } from './hiddenValue.js'
 import { jsonSafeClone } from './jsonSafeClone.js'
 import {
   FIELD_WRITE_DENIED_REASON,
@@ -133,9 +134,10 @@ export function serializeFieldsForSession(args: {
 }
 
 /**
- * One record's values as a form may send them to the browser: a value the
- * session can never read is dropped, so is a withheld field's key, and each
- * remaining field's `ui.valueForClientSerialization` is applied.
+ * One record's values as a form may send them to the browser: a withheld
+ * field's key is dropped, each remaining field's
+ * `ui.valueForClientSerialization` is applied, and on an update a value the
+ * session may not read is replaced by the hidden marker.
  */
 export function formValuesForSession(args: {
   vocabulary: SessionVocabulary
@@ -151,7 +153,42 @@ export function formValuesForSession(args: {
     if (vocabulary.fields.get(fieldName)?.read === 'deny') delete values[fieldName]
     if (!withheld.has(fieldName)) shown[fieldName] = fieldConfig
   }
-  return jsonSafeClone(applyClientValueTransforms(shown, values))
+  const hidden = purpose === 'update' ? hiddenFieldNames(vocabulary, shown, args.values) : []
+  return jsonSafeClone(withHiddenValues(applyClientValueTransforms(shown, values), hidden))
+}
+
+function isToMany(field: FieldConfig): boolean {
+  return field.type === 'relationship' && !isToOne(field)
+}
+
+/**
+ * The fields of `fields` whose value in `row`, one record of the session's own
+ * secured read, the session may not see. A denied key is absent from the row,
+ * where an empty one is `null`. A to-many is also absent when the read did not
+ * ask for it, so `askedToMany` names those it did.
+ */
+export function hiddenFieldNames(
+  vocabulary: SessionVocabulary,
+  fields: Record<string, FieldConfig>,
+  row: Readonly<Record<string, unknown>>,
+  askedToMany: readonly string[] = [],
+): string[] {
+  return Object.entries(fields).flatMap(([fieldName, field]) => {
+    const read = vocabulary.fields.get(fieldName)?.read
+    if (read === 'deny') return [fieldName]
+    if (read !== 'row-dependent') return []
+    if (isToMany(field) && !askedToMany.includes(fieldName)) return []
+    return Object.hasOwn(row, fieldName) ? [] : [fieldName]
+  })
+}
+
+/** `values` with each of `hidden` marked as one the session may not see. */
+export function withHiddenValues(
+  values: Record<string, unknown>,
+  hidden: readonly string[],
+): Record<string, unknown> {
+  if (hidden.length === 0) return values
+  return { ...values, ...Object.fromEntries(hidden.map((name) => [name, HIDDEN_VALUE])) }
 }
 
 function updatedRowId(
@@ -177,7 +214,7 @@ function resolveList(context: AnyStackContext, listKey: string) {
  *
  * A field the session can never read is withheld. A field it can never write
  * for `purpose` is marked `readOnly`. On a `'create'` or `'update'` form a
- * field the session may write but never read stays, empty.
+ * field the session may write but never read stays.
  *
  * A rule that depends on the row keeps the field editable, and the write
  * itself still enforces it — unless `item` is given on an `'update'`: then each
@@ -293,7 +330,9 @@ async function readSingletonFormRow(
  * the Access Filter and Field Visibility, including a `read` rule that depends
  * on the row; each field's `ui.valueForClientSerialization` is then applied,
  * every field `serializeFieldConfigs(context, listKey, purpose)` withholds is
- * left out, and a to-one relationship is reduced to its related id.
+ * left out, and a to-one relationship is reduced to its related id. On an
+ * `'update'` a value the session may not read is `{ hiddenFromSession: true }`,
+ * which the form shows as hidden and never submits (`isHiddenValue`).
  *
  * `id` is parsed against the list's `db.idField`, as an admin URL segment is.
  * Resolves `null` when the session may not read the row, when no row has that

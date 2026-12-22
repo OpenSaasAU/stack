@@ -64,13 +64,20 @@ describe('the contract-driven id boundary (ADR-0048)', () => {
     expect(parseListId(config(), 'Tag', UUID)).toEqual({ ok: false })
   })
 
-  test('a cuid-keyed list accepts both cuid v1 and cuid2 values and refuses the rest', () => {
+  test('a cuid-keyed list accepts whatever id its adopted text column already holds', () => {
     const v1 = 'ckx1a2b3c4d5e6f7g8h9i0j1k'
+    const betterAuth = 'Zk3nQ8vT1mWc5xLr7bYp0dHs2gJf9aEu'
     expect(listIdColumn(config(), 'Legacy')?.strategy).toBe('cuid')
     expect(parseListId(config(), 'Legacy', v1)).toEqual({ ok: true, value: v1 })
     expect(parseListId(config(), 'Legacy', CUID)).toEqual({ ok: true, value: CUID })
-    expect(parseListId(config(), 'Legacy', UUID)).toEqual({ ok: false })
-    expect(parseListId(config(), 'Legacy', v1 + 'x')).toEqual({ ok: false })
+    expect(parseListId(config(), 'Legacy', UUID)).toEqual({ ok: true, value: UUID })
+    expect(parseListId(config(), 'Legacy', betterAuth)).toEqual({ ok: true, value: betterAuth })
+  })
+
+  test('a cuid-keyed list refuses what a text column cannot hold as an id', () => {
+    expect(parseListId(config(), 'Legacy', '')).toEqual({ ok: false })
+    expect(parseListId(config(), 'Legacy', 'a\0b')).toEqual({ ok: false })
+    expect(parseListId(config(), 'Legacy', 12)).toEqual({ ok: false })
   })
 
   test('an id for a list the config does not declare is refused', () => {

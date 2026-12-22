@@ -54,6 +54,13 @@ export {
 
 export { findDatabaseConnection, connectionStringFault } from './db/url.js'
 
+export {
+  assertNoHeldChange,
+  clearHeldChange,
+  HeldSchemaChangeError,
+  writeHeldChange,
+} from './db/held-change.js'
+
 export { processGlobal, processGlobalKey } from './lib/process-global.js'
 
 export { processLifetimeContext } from './context/process-lifetime.js'

@@ -17,7 +17,12 @@ import { formatFieldName, formatListName } from '../lib/utils.js'
 import { projectFieldConfig, type SerializableFieldConfig } from '../lib/serializeFieldConfig.js'
 import { jsonSafeClone } from '../lib/jsonSafeClone.js'
 import type { SessionVocabulary } from '@opensaas/stack-core/internal'
-import { vocabularyOrDeny, withheldFieldNames } from '../lib/sessionFieldConfigs.js'
+import {
+  vocabularyOrDeny,
+  hiddenFieldNames,
+  withHiddenValues,
+  withheldFieldNames,
+} from '../lib/sessionFieldConfigs.js'
 import { vocabularyQuestionsOf } from '../lib/vocabularyQuestions.js'
 import { prepareItemForm } from '../lib/prepareItemForm.js'
 import type { RelationshipTableSection } from '../lib/deriveItemView.js'
@@ -443,7 +448,10 @@ export async function RelationshipTable({
       prepared[column] =
         target === undefined ? row[column] : toRelationshipCellValue(row[column], target)
     }
-    return applyClientValueTransforms(shownFields, prepared)
+    return withHiddenValues(
+      applyClientValueTransforms(shownFields, prepared),
+      hiddenFieldNames(relatedVocabulary, shownFields, row, section.countedColumns),
+    )
   })
 
   const sums: Record<string, number> = {}

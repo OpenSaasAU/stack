@@ -89,7 +89,8 @@ export default config({
 
 `pnpm dev` picks the edit up: it regenerates and reconciles the database
 before the app reloads. A change that would destroy data is not applied — the
-plan is printed and the app keeps serving until you run `pnpm db:update`.
+plan is printed, and the app shows the commands to choose from until you run one
+or undo the edit.
 
 ## Available Scripts
 

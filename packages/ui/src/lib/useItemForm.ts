@@ -4,6 +4,7 @@ import { unstable_rethrow } from 'next/navigation.js'
 import { useEffect, useMemo, useRef, useState, useTransition, type RefObject } from 'react'
 import type { FieldFocusTarget, FieldValidityChannel } from './fieldValidity.js'
 import type { SerializableFieldConfig } from './serializeFieldConfig.js'
+import { isHiddenValue } from './hiddenValue.js'
 import { resolveFieldLabel } from './utils.js'
 
 export type ItemFormAction = 'create' | 'update'
@@ -115,6 +116,7 @@ function hasSelection(value: unknown): boolean {
  *   omitted. A relationship the form rendered read-only sends nothing.
  * - Password fields whose value is an `{ isSet }` sentinel (an unchanged password
  *   read back from the server) are skipped, so they are not re-submitted.
+ * - A value hidden from the session is skipped until the user replaces it.
  * - A field whose value is `undefined` is omitted, so it never reaches the
  *   server action as `$undefined`.
  * - All other fields pass through unchanged (including `File` objects, which the
@@ -146,6 +148,10 @@ export function transformItemFormData(
     }
 
     if (value === undefined) {
+      continue
+    }
+
+    if (isHiddenValue(value)) {
       continue
     }
 

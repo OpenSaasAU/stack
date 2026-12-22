@@ -49,8 +49,9 @@ pnpm dev        # regenerates, reconciles the database, runs the app + admin UI
 
 `pnpm dev` watches `opensaas.config.ts`, so an edit regenerates and reconciles
 on its own. A change that would destroy data is not applied: the plan is
-printed, the app keeps serving the previous schema, and `pnpm db:update --plan <id>` in a
-second terminal applies it, using the plan id the loop printed.
+printed, and the app answers with an error until you run one of the printed
+commands in a second terminal or undo the edit. If you renamed a field, use the
+one with `--rename`: `pnpm db:update --plan <id>` alone drops the old field's data.
 
 ## Get more help from the plugin
 

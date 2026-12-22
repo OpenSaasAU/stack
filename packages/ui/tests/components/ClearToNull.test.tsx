@@ -234,7 +234,7 @@ describe('an empty optional number', () => {
     await user.clear(screen.getByLabelText('Order'))
     await user.click(save())
 
-    expect(screen.getByText('Order is required')).toBeInTheDocument()
+    expect(await screen.findByText('Order is required')).toBeInTheDocument()
     expect(serverAction).not.toHaveBeenCalled()
   })
 })
@@ -304,7 +304,7 @@ describe('emptying JSON', () => {
     await user.clear(screen.getByLabelText('Meta'))
     await user.click(save())
 
-    expect(screen.getByText('Meta is required')).toHaveAttribute('data-slot', 'field-error')
+    expect(await screen.findByText('Meta is required')).toHaveAttribute('data-slot', 'field-error')
     expect(mockPush).not.toHaveBeenCalled()
   })
 })

@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { useRouter } from 'next/navigation.js'
+import { isHiddenValue } from '../lib/hiddenValue.js'
 import { cn, formatFieldName } from '../lib/utils.js'
 import { CellRenderer } from './cells/CellRenderer.js'
 import type { CellValue } from './cells/registry.js'
@@ -60,6 +61,10 @@ function readUpdateOutcome(
     }
   }
   return { ok: false }
+}
+
+function emptyIfHidden(value: unknown): unknown {
+  return isHiddenValue(value) ? undefined : value
 }
 
 function isInOverlay(target: EventTarget | null): boolean {
@@ -175,8 +180,8 @@ export function RelationshipTableCell({
 
   const startEdit = () => {
     settledRef.current = false
-    draftRef.current = displayValue
-    setDraft(displayValue)
+    draftRef.current = emptyIfHidden(displayValue)
+    setDraft(emptyIfHidden(displayValue))
     setError(undefined)
     setFieldError(undefined)
     setIsEditing(true)
@@ -211,7 +216,7 @@ export function RelationshipTableCell({
     settledRef.current = true
     const draft = draftRef.current
 
-    if (draft === displayValue) {
+    if (draft === emptyIfHidden(displayValue)) {
       setIsEditing(false)
       return
     }

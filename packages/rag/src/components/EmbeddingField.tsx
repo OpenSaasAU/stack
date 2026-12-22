@@ -66,7 +66,7 @@ function MetadataList({ metadata }: { metadata: EmbeddingDisplayMetadata }) {
  * Read-only regardless of the `mode` it is given: the column is written by
  * `ragPlugin` after the write's transaction settles, and an ordinary create or
  * update naming it is refused unless the field sets `allowManualWrites`
- * (ADR-0045, ADR-0066). There is no editable control to offer.
+ * (ADR-0045, ADR-0068). There is no editable control to offer.
  */
 export function EmbeddingField({
   value,

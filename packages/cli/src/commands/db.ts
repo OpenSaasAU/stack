@@ -7,6 +7,8 @@ import { DevLoopUnreachableError, NoDevLoopError, requestDatabaseUpdate } from '
 export interface DbUpdateCommandOptions {
   /** The id of the destructive plan the loop printed; it is the consent to apply it. */
   plan?: string
+  /** Fields or lists to rename instead of dropping, each `List.old:List.new`. */
+  rename?: string[]
 }
 
 /**
@@ -20,13 +22,19 @@ export interface DbUpdateCommandOptions {
  * @example
  * ```bash
  * opensaas db update --plan <id>
+ * opensaas db update --plan <id> --rename Product.stock:Product.quantity
  * ```
  */
 export async function dbUpdateCommand(options: DbUpdateCommandOptions = {}): Promise<void> {
   try {
-    const ok = await requestDatabaseUpdate(process.cwd(), options.plan, (message) => {
-      console.log(message)
-    })
+    const ok = await requestDatabaseUpdate(
+      process.cwd(),
+      options.plan,
+      (message) => {
+        console.log(message)
+      },
+      options.rename,
+    )
     if (!ok) process.exitCode = 1
   } catch (error) {
     if (!(error instanceof NoDevLoopError) && !(error instanceof DevLoopUnreachableError))
@@ -45,8 +53,12 @@ export function createDbCommand(): Command {
   db.command('update')
     .description('Apply the staged schema change through the running `opensaas dev` loop')
     .option('--plan <id>', 'The id of the destructive plan the loop printed, to apply it')
-    .action(async (options: { plan?: string }) => {
-      await dbUpdateCommand({ plan: options.plan })
+    .option(
+      '--rename <subject...>',
+      'Rename a field or list instead of dropping it, keeping its data: List.old:List.new',
+    )
+    .action(async (options: DbUpdateCommandOptions) => {
+      await dbUpdateCommand(options)
     })
 
   db.command('plan')

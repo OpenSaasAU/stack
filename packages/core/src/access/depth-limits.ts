@@ -2,7 +2,7 @@
  * Maximum nesting depth of relation `include`s the Access Filter
  * (`buildAccessScopedInclude`) will scope on a read.
  *
- * Since ADR-0026 made the read pipeline caller-directed, this is a COST
+ * Since the read pipeline became caller-directed (ADR-0043), this is a COST
  * limit, not an access-control boundary: nothing walks the relationship
  * graph unprompted anymore, so there is no unscoped tree to fail open on. A
  * request naming a relation at or beyond this depth still throws

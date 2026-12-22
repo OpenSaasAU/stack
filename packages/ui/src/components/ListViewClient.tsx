@@ -31,6 +31,7 @@ import {
 } from '../primitives/dropdown-menu.js'
 import { EmptyState } from './EmptyState.js'
 import { CellRenderer, rendersAnchorFreeCell } from './cells/CellRenderer.js'
+import { isHiddenValue } from '../lib/hiddenValue.js'
 import type { CellValue } from './cells/registry.js'
 import { FilterBuilder, type FilterBuilderHandle } from './FilterBuilder.js'
 import { AvatarLabelCell } from './cells/AvatarLabelCell.js'
@@ -753,7 +754,7 @@ export function ListViewClient({
       ...(href ? { href } : {}),
     }
     const cell =
-      column === avatarColumn && !field.ui?.cell ? (
+      column === avatarColumn && !field.ui?.cell && !isHiddenValue(item[column]) ? (
         <AvatarLabelCell {...cellProps} />
       ) : (
         <CellRenderer {...cellProps} />

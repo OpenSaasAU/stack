@@ -174,7 +174,7 @@ async function run() {
   const withMany = await context.db.Model0.include('next').all()
   assertType<Exact<(typeof withMany)[number]['next'], Model1[]>>()
 
-  // A relation the caller did not name is optional, not present (ADR-0024).
+  // A relation the caller did not name is optional, not present (ADR-0043).
   const bare = await context.db.Model1.all()
   assertType<Exact<(typeof bare)[number]['previous'], Model0 | null | undefined>>()
 

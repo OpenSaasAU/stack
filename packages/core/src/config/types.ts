@@ -133,7 +133,7 @@ export type FieldAfterOperationHookArgs<
     }
 
 /**
- * Arguments for field-level beforeTransaction hook (#590 / ADR-0010).
+ * Arguments for field-level beforeTransaction hook (#590 / ADR-0028).
  *
  * Transaction-boundary hooks run OUTSIDE the write's database transaction.
  * `beforeTransaction` runs before the transaction opens, so it has the input
@@ -172,7 +172,7 @@ export type FieldBeforeTransactionHookArgs<
     }
 
 /**
- * Arguments for field-level afterTransaction hook (#590 / ADR-0010).
+ * Arguments for field-level afterTransaction hook (#590 / ADR-0028).
  *
  * Runs AFTER the transaction settles and ALWAYS runs when its paired
  * `beforeTransaction` ran (symmetric bracket). The `status` discriminant tells
@@ -388,7 +388,7 @@ export type FieldHooks<
 
   /**
    * Perform side effects BEFORE the write's database transaction opens
-   * (#590 / ADR-0010 transaction-boundary hook).
+   * (#590 / ADR-0028 transaction-boundary hook).
    *
    * Unlike `beforeOperation` (which runs INSIDE the transaction and rolls back
    * with it), this runs OUTSIDE the transaction — use it for non-transactional
@@ -410,7 +410,7 @@ export type FieldHooks<
 
   /**
    * Perform side effects AFTER the write's database transaction settles
-   * (#590 / ADR-0010 transaction-boundary hook).
+   * (#590 / ADR-0028 transaction-boundary hook).
    *
    * ALWAYS runs when the paired `beforeTransaction` ran (symmetric bracket),
    * receiving `status: 'committed' | 'rolled-back'`. On `committed` it gets the
@@ -1989,7 +1989,7 @@ export type AfterOperationHookArgs<
     }
 
 /**
- * Hook arguments for the list-level beforeTransaction hook (#590 / ADR-0010).
+ * Hook arguments for the list-level beforeTransaction hook (#590 / ADR-0028).
  *
  * Runs BEFORE the write's transaction opens (outside it). Has input data but no
  * persisted `item`. For update/delete the existing `item` is best-effort:
@@ -2024,7 +2024,7 @@ export type BeforeTransactionHookArgs<
     }
 
 /**
- * Hook arguments for the list-level afterTransaction hook (#590 / ADR-0010).
+ * Hook arguments for the list-level afterTransaction hook (#590 / ADR-0028).
  *
  * Runs AFTER the write's transaction settles and ALWAYS runs when the paired
  * `beforeTransaction` ran (symmetric bracket). The `status` discriminant tells
@@ -2121,7 +2121,7 @@ export type Hooks<
     args: AfterOperationHookArgs<TOutput, TCreateInput, TUpdateInput, TDb>,
   ) => Promise<void>
   /**
-   * Side effect BEFORE the write's transaction opens (#590 / ADR-0010).
+   * Side effect BEFORE the write's transaction opens (#590 / ADR-0028).
    * Runs OUTSIDE the transaction — for non-transactional work (external API
    * calls). Throwing aborts the write; the paired `afterTransaction` then fires
    * with `status: 'rolled-back'`. See {@link BeforeTransactionHookArgs}.
@@ -2130,7 +2130,7 @@ export type Hooks<
     args: BeforeTransactionHookArgs<TOutput, TCreateInput, TUpdateInput, TDb>,
   ) => Promise<void> | void
   /**
-   * Side effect AFTER the write's transaction settles (#590 / ADR-0010).
+   * Side effect AFTER the write's transaction settles (#590 / ADR-0028).
    * ALWAYS runs when `beforeTransaction` ran; receives `committed | rolled-back`
    * + `error`. The persisted `item`/`originalItem` are present only on commit
    * AND only for the top-level record (`undefined` for nested lists). The
@@ -3098,7 +3098,7 @@ export type ListConfigInput<TTypeInfo extends TypeInfo> = Omit<ListConfig<TTypeI
  * - `'uuid7'` — time-sortable UUID, minted by the ORM. The default.
  * - `'cuid2'` — CUID, minted by the ORM.
  * - `'cuid'` — a `text` column minted as cuid2. Use it to adopt a database whose
- *   ids are `text` holding cuid v1 values; existing values are left alone.
+ *   ids are `text`; existing values of any shape are left alone and stay readable.
  * - `'int autoincrement'` — a serial integer key.
  *
  * A singleton list derives its id from `isSingleton` and refuses this option.
@@ -3907,7 +3907,7 @@ export type Plugin = {
    * hook's transaction, and a write to the row being written waits on that
    * row's lock forever. A method a hook calls should take the hook's own
    * `context` as an argument and use `context.db`, which is bound to the
-   * write's transaction (ADR-0066).
+   * write's transaction (ADR-0050).
    *
    * It is a `StackContext`, not the `AccessContext` of the first argument:
    * the two differ, and the difference bites. `StackContext` omits

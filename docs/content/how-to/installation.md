@@ -94,12 +94,16 @@ without a restart. The [Admin UI](http://localhost:3000/admin) rebuilds itself
 from the same config, so reloading it is how you see that the change landed.
 
 A change that would drop data stops short of applying: the loop prints the plan
-and leaves both the database and the running app on the old schema. Approve it
-in a second terminal, while `pnpm dev` is still running:
+and leaves the database on the old schema, and the app shows your options. Undo
+the edit, or approve the plan in a second terminal while `pnpm dev` is still
+running:
 
 ```bash
 pnpm db:update --plan <id>
 ```
+
+If you renamed a field, use the `--rename` command the loop prints instead. It
+keeps the field's data, where the plan on its own drops it.
 
 The id is the one the loop printed with the plan, and the loop applies the change
 only if the plan it computes now still has that id. `pnpm db:update` on its own is refused and exits non-zero — the loop reports that nothing was

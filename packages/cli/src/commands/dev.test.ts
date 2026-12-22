@@ -65,7 +65,7 @@ vi.mock('@opensaas/stack-core/dev-database', () => ({
 vi.mock('@opensaas/stack-core/internal', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@opensaas/stack-core/internal')>()
   return {
-    connectionStringFault: actual.connectionStringFault,
+    ...actual,
     findDatabaseConnection: vi.fn(() => undefined),
   }
 })
@@ -589,6 +589,70 @@ describe('devCommand', () => {
     const applied = applyCalls()
     expect(applied).toHaveLength(1)
     expect(applied[0]).toEqual(expect.arrayContaining(['--delete', 'Post.title']))
+
+    child.emit('exit', 0, null)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    child.emit('exit', 0, null)
+    await pendingLoop
+  })
+
+  it('asks again when a rename would lose data the parked plan did not list', async () => {
+    child.hold = true
+    const { paths: live } = resolveOutputPaths(tempDir)
+    const staged = stageWritePaths(live, path.join(tempDir, '.opensaas', 'staged'))
+    vi.mocked(generateCommand).mockImplementation(async (options = {}) => ({
+      paths: options.stagingDir === undefined ? live : staged,
+      livePaths: live,
+      prismaConfig: 'prisma.config.ts',
+      resolvedModules: [],
+    }))
+
+    const planLosing = (field: string): string =>
+      JSON.stringify({
+        ok: true,
+        result: {
+          accessChanges: [],
+          dataLoss: [{ argument: field }],
+          operations: [{ label: `drop ${field}`, operationClass: 'destructive' }],
+        },
+      })
+    vi.mocked(runPrismaCli).mockImplementation(async (_cwd, args) => {
+      const stdout = planLosing(args.includes('--rename') ? 'Post.body' : 'Post.title')
+      return { exitCode: 0, signal: null, output: stdout, stdout }
+    })
+
+    startLoop({ appCommand: ['node', 'server.mjs'] })
+    await until(() => fs.existsSync(path.join(tempDir, CONTROL_FILE)))
+
+    const applied = (): string[][] =>
+      vi
+        .mocked(runPrismaCli)
+        .mock.calls.map(([, args]) => [...args])
+        .filter((args) => !args.includes('--dry-run') && args.includes('--no-interactive'))
+    const request = async (plan: string | undefined): Promise<{ ok: boolean; said: string }> => {
+      await pastClockTick()
+      const said: string[] = []
+      const ok = await requestDatabaseUpdate(tempDir, plan, (line) => said.push(line), [
+        'Post.title:Post.heading',
+      ])
+      return { ok, said: said.join('\n') }
+    }
+
+    const plain: string[] = []
+    await requestDatabaseUpdate(tempDir, undefined, (line) => plain.push(line))
+    const parkedId = /Plan id: ([0-9a-f]+)/.exec(plain.join('\n'))?.[1]
+
+    const refused = await request(parkedId)
+    expect(refused.ok).toBe(false)
+    expect(refused.said).toContain('drop Post.body')
+    expect(applied()).toHaveLength(0)
+
+    const renamedId = /Plan id: ([0-9a-f]+)/.exec(refused.said)?.[1]
+    expect(renamedId).not.toBe(parkedId)
+    expect((await request(renamedId)).ok).toBe(true)
+    expect(applied()[0]).toEqual(
+      expect.arrayContaining(['--rename', 'Post.title:Post.heading', '--delete', 'Post.body']),
+    )
 
     child.emit('exit', 0, null)
     await new Promise((resolve) => setTimeout(resolve, 50))
