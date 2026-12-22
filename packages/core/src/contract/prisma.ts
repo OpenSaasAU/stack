@@ -1,6 +1,9 @@
 import {
+  autoincrement,
   defineContract,
+  extension as postgresExtension,
   nativeEnum,
+  now,
   pg,
   postgres15,
   postgresDriver,
@@ -27,6 +30,7 @@ import type { Contract } from '@prisma/orm-postgres/contract/types'
 import { PostgresContractSerializer } from '@prisma/orm-postgres/target/runtime'
 import type { SqlStorage } from '@prisma/orm-postgres/family-contract/types'
 import type { ColumnTypeDescriptor, ContractLiteral } from '../config/types.js'
+import { postgresExtensionsOf } from './postgres-extensions.js'
 import type { EmittedContract } from './relation-graph.js'
 import type { ContractColumn, ContractData, ContractIdColumn, ContractModel } from './types.js'
 
@@ -53,6 +57,8 @@ export type BuildPrismaContractOptions = {
    */
   packs?: PrismaContractPacks
 }
+
+const CREATION_TIME = sql`clock_timestamp()`
 
 const REQUIRED_CAPABILITIES = [...postgres15, ...postgresDriver]
 
@@ -198,15 +204,17 @@ function pgColumn(
 
 function idField(helpers: AuthoringHelpers, id: ContractIdColumn): ScalarFieldBuilder {
   const { field, type, gen } = helpers
+  const minted = (column: ScalarFieldBuilder) =>
+    id.databaseDefault === undefined ? column : column.default(sqlDefault(id.databaseDefault))
   switch (id.strategy) {
     case 'uuid7':
-      return field.column(type.Uuid()).id().onCreate(gen.uuid(7))
+      return minted(field.column(type.Uuid())).id().onCreate(gen.uuid(7))
     case 'cuid2':
-      return field.column(type.Cuid2()).id().onCreate(gen.cuid(2))
+      return minted(field.column(type.Cuid2())).id().onCreate(gen.cuid(2))
     case 'cuid':
-      return field.column(type.String()).id().onCreate(gen.cuid(2))
+      return minted(field.column(type.String())).id().onCreate(gen.cuid(2))
     case 'int autoincrement':
-      return field.column(type.Int()).defaultSql('autoincrement()').id()
+      return field.column(type.Int()).default(autoincrement()).id()
     case 'singleton':
       return field.column(type.Int()).default(1).id()
   }
@@ -227,9 +235,21 @@ function scalarField(
   if (column.unique) builder = builder.unique()
   if (column.default?.kind === 'literal')
     builder = builder.default(codecLiteral(column, column.default.value))
-  if (column.default?.kind === 'now') builder = builder.defaultSql('clock_timestamp()')
-  if (column.default?.kind === 'sql') builder = builder.defaultSql(column.default.expression)
+  if (column.default?.kind === 'now') builder = builder.default(CREATION_TIME)
+  if (column.default?.kind === 'sql')
+    builder = builder.default(sqlDefault(column.default.expression))
   return builder
+}
+
+function sqlDefault(expression: string) {
+  switch (expression.trim()) {
+    case 'now()':
+      return now()
+    case 'autoincrement()':
+      return autoincrement()
+    default:
+      return sqlExpression(expression)
+  }
 }
 
 function codecLiteral(column: ContractColumn, value: unknown): unknown {
@@ -252,7 +272,7 @@ function modelFields(
       model.timestampType?.type === 'timestamp'
         ? withPrecision(timestampStringColumn, firstNumber(model.timestampType.args, 0))
         : withPrecision(timestamptzStringColumn, firstNumber(model.timestampType?.args, 0))
-    fields.createdAt = helpers.field.column(column).defaultSql('clock_timestamp()')
+    fields.createdAt = helpers.field.column(column).default(CREATION_TIME)
   }
   if (model.timestamps.updatedAt) {
     const updatedColumn =
@@ -406,11 +426,15 @@ export function buildPrismaContract(
     packs[extension.name] = pack
   }
   const enums = nativeEnums(data)
+  const entities = postgresExtensionsOf(data.extensions).map(({ name, schema }) =>
+    postgresExtension(name, schema === undefined ? {} : { namespace: schema }),
+  )
 
   return defineContract(
     {
       requiredCapabilities: REQUIRED_CAPABILITIES,
       extensions: packs,
+      ...(entities.length > 0 ? { entities } : {}),
       ...(data.namespaces.length > 0 ? { namespaces: data.namespaces } : {}),
     },
     (helpers) => {

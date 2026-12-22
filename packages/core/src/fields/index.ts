@@ -1480,9 +1480,10 @@ function getContractRelation<
   }
 
   const explicitMap = typeof field.db?.foreignKey === 'object' ? field.db.foreignKey.map : undefined
+  const map = explicitMap ?? (config.db.foreignKeyNaming === 'prisma7' ? fieldName : undefined)
   const foreignKey: ContractForeignKeyDescriptor = {
     name: `${fieldName}Id`,
-    ...(explicitMap !== undefined ? { map: explicitMap } : {}),
+    ...(map !== undefined ? { map } : {}),
     nullable: field.db?.isNullable ?? true,
     unique: field.isIndexed === 'unique' || isOneToOneRelationship(fieldName, field, config),
     index: field.isIndexed === undefined || field.isIndexed === true,

@@ -12,14 +12,8 @@ import {
   OrphanExtensionSpaceError,
 } from './extension-spaces.js'
 
-const PGVECTOR_HASH = 'c813e7b2ab6a2be80a4828441d01e59862909c202cb5a5c664690c3ce56533e9'
-const PGVECTOR_PACKAGES = [
-  '20260601T0000_install_vector_extension',
-  '20261029T1342_declare_vector_extension',
-  '20261029T1342_create_vector_extension',
-  '20261106T1035_find_vector_on_search_path',
-  '20261106T1401_install_vector_on_search_path',
-]
+const SPACED_HASH = 'c'.repeat(64)
+const SPACED_PACKAGES = ['20260601T0000_install', '20261029T1342_declare']
 
 const testsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../tests')
 
@@ -42,6 +36,34 @@ function contract(extensions: ContractData['extensions'] = []): ContractData {
 }
 
 const pgvector = { name: 'pgvector', from: '@prisma/orm-extension-pgvector' }
+const spaced = { name: 'spaced', from: '@fake/spaced' }
+
+function spacedProject(): string {
+  const cwd = scratchProject()
+  const descriptor = {
+    id: 'spaced',
+    contractSpace: {
+      contractJson: { formatVersion: 1, storage: { storageHash: SPACED_HASH } },
+      headRef: { hash: SPACED_HASH, invariants: [] },
+      migrations: SPACED_PACKAGES.map((dirName) => ({
+        dirName,
+        metadata: { from: null, to: SPACED_HASH, migrationHash: SPACED_HASH },
+        ops: [],
+      })),
+    },
+  }
+  fakePack(
+    cwd,
+    '@fake/spaced',
+    { exports: { './pack': './pack.mjs', './control': './control.mjs', './runtime': './rt.mjs' } },
+    {
+      'pack.mjs': 'export default {}\n',
+      'control.mjs': `export default ${JSON.stringify(descriptor)}\n`,
+      'rt.mjs': 'export default {}\n',
+    },
+  )
+  return cwd
+}
 
 function fakePack(
   cwd: string,
@@ -96,52 +118,52 @@ describe('seedExtensionContractSpaces', () => {
   })
 
   it('materialises the pack, head ref and snapshot for a declared pack', async () => {
-    const cwd = scratchProject()
+    const cwd = spacedProject()
 
-    const result = await seedExtensionContractSpaces(cwd, contract([pgvector]))
+    const result = await seedExtensionContractSpaces(cwd, contract([spaced]))
 
     expect(result.seeded).toEqual([
       {
-        pack: 'pgvector',
-        spaceId: 'pgvector',
+        pack: 'spaced',
+        spaceId: 'spaced',
         action: 'updated',
-        migrationDirs: PGVECTOR_PACKAGES,
+        migrationDirs: SPACED_PACKAGES,
       },
     ])
     expect(readSpaceFiles(cwd)).toEqual([
-      ...[...PGVECTOR_PACKAGES]
+      path.join('snapshots', SPACED_HASH, 'contract.d.ts'),
+      path.join('snapshots', SPACED_HASH, 'contract.json'),
+      ...[...SPACED_PACKAGES]
         .sort()
         .flatMap((dir) => [
-          path.join('pgvector', dir, 'migration.json'),
-          path.join('pgvector', dir, 'ops.json'),
+          path.join('spaced', dir, 'migration.json'),
+          path.join('spaced', dir, 'ops.json'),
         ]),
-      path.join('pgvector', 'refs', 'head.json'),
-      path.join('snapshots', PGVECTOR_HASH, 'contract.d.ts'),
-      path.join('snapshots', PGVECTOR_HASH, 'contract.json'),
+      path.join('spaced', 'refs', 'head.json'),
     ])
   })
 
   it('pins the head ref at the installed pack version', async () => {
-    const cwd = scratchProject()
+    const cwd = spacedProject()
 
-    await seedExtensionContractSpaces(cwd, contract([pgvector]))
+    await seedExtensionContractSpaces(cwd, contract([spaced]))
 
     const head = JSON.parse(
-      fs.readFileSync(path.join(cwd, 'migrations/pgvector/refs/head.json'), 'utf-8'),
+      fs.readFileSync(path.join(cwd, 'migrations/spaced/refs/head.json'), 'utf-8'),
     )
-    expect(head.hash).toBe(PGVECTOR_HASH)
+    expect(head.hash).toBe(SPACED_HASH)
     expect(head.invariants).toEqual([])
   })
 
   it('is byte-identical on a second run and reports the space unchanged', async () => {
-    const cwd = scratchProject()
+    const cwd = spacedProject()
 
-    await seedExtensionContractSpaces(cwd, contract([pgvector]))
+    await seedExtensionContractSpaces(cwd, contract([spaced]))
     const before = readSpaceFiles(cwd).map((file) =>
       fs.readFileSync(path.join(cwd, 'migrations', file), 'utf-8'),
     )
 
-    const second = await seedExtensionContractSpaces(cwd, contract([pgvector]))
+    const second = await seedExtensionContractSpaces(cwd, contract([spaced]))
 
     expect(second.seeded[0].action).toBe('unchanged')
     expect(second.seeded[0].migrationDirs).toEqual([])
@@ -152,17 +174,30 @@ describe('seedExtensionContractSpaces', () => {
   })
 
   it('rewrites a stale head ref, so a pack version bump shows up as a diff', async () => {
-    const cwd = scratchProject()
-    await seedExtensionContractSpaces(cwd, contract([pgvector]))
+    const cwd = spacedProject()
+    await seedExtensionContractSpaces(cwd, contract([spaced]))
 
-    const headPath = path.join(cwd, 'migrations/pgvector/refs/head.json')
-    const stale = { hash: 'a'.repeat(64), invariants: ['pgvector:install-vector-v0'] }
+    const headPath = path.join(cwd, 'migrations/spaced/refs/head.json')
+    const stale = {
+      formatVersion: 1,
+      hash: 'a'.repeat(64),
+      invariants: ['spaced:install-v0'],
+    }
     fs.writeFileSync(headPath, JSON.stringify(stale))
+
+    const result = await seedExtensionContractSpaces(cwd, contract([spaced]))
+
+    expect(result.seeded[0].action).toBe('updated')
+    expect(JSON.parse(fs.readFileSync(headPath, 'utf-8')).hash).toBe(SPACED_HASH)
+  })
+
+  it('seeds nothing for pgvector, whose extension the app contract declares', async () => {
+    const cwd = scratchProject()
 
     const result = await seedExtensionContractSpaces(cwd, contract([pgvector]))
 
-    expect(result.seeded[0].action).toBe('updated')
-    expect(JSON.parse(fs.readFileSync(headPath, 'utf-8')).hash).toBe(PGVECTOR_HASH)
+    expect(result.seeded).toEqual([])
+    expect(readSpaceFiles(cwd)).toEqual([])
   })
 
   it('refuses a pack that does not publish /control, naming both', async () => {
@@ -324,40 +359,40 @@ describe('seedExtensionContractSpaces', () => {
 
 describe('detecting an orphaned extension space', () => {
   it('refuses and leaves the directory untouched when a seeded pack is dropped', async () => {
-    const cwd = scratchProject()
-    await seedExtensionContractSpaces(cwd, contract([pgvector]))
+    const cwd = spacedProject()
+    await seedExtensionContractSpaces(cwd, contract([spaced]))
     const before = readSpaceFiles(cwd)
 
     await expect(seedExtensionContractSpaces(cwd, contract())).rejects.toThrow(
       OrphanExtensionSpaceError,
     )
     await expect(seedExtensionContractSpaces(cwd, contract())).rejects.toThrow(
-      /migrations[/\\]pgvector.*remove the directory or re-add the extension/s,
+      /migrations[/\\]spaced.*remove the directory or re-add the extension/s,
     )
     expect(readSpaceFiles(cwd)).toEqual(before)
   })
 
   it('names every orphaned space, sorted, when more than one is left behind', async () => {
-    const cwd = scratchProject()
-    await seedExtensionContractSpaces(cwd, contract([pgvector]))
-    fs.cpSync(path.join(cwd, 'migrations/pgvector'), path.join(cwd, 'migrations/other-orphan'), {
+    const cwd = spacedProject()
+    await seedExtensionContractSpaces(cwd, contract([spaced]))
+    fs.cpSync(path.join(cwd, 'migrations/spaced'), path.join(cwd, 'migrations/other-orphan'), {
       recursive: true,
     })
 
     const error: unknown = await seedExtensionContractSpaces(cwd, contract()).catch((e) => e)
 
     expect(error).toBeInstanceOf(OrphanExtensionSpaceError)
-    expect((error as OrphanExtensionSpaceError).spaceIds).toEqual(['other-orphan', 'pgvector'])
+    expect((error as OrphanExtensionSpaceError).spaceIds).toEqual(['other-orphan', 'spaced'])
   })
 
   it('flags only the dropped pack when another declared pack keeps its space', async () => {
-    const cwd = scratchProject()
-    await seedExtensionContractSpaces(cwd, contract([pgvector]))
-    fs.cpSync(path.join(cwd, 'migrations/pgvector'), path.join(cwd, 'migrations/other-orphan'), {
+    const cwd = spacedProject()
+    await seedExtensionContractSpaces(cwd, contract([spaced]))
+    fs.cpSync(path.join(cwd, 'migrations/spaced'), path.join(cwd, 'migrations/other-orphan'), {
       recursive: true,
     })
 
-    const error: unknown = await seedExtensionContractSpaces(cwd, contract([pgvector])).catch(
+    const error: unknown = await seedExtensionContractSpaces(cwd, contract([spaced])).catch(
       (e) => e,
     )
 

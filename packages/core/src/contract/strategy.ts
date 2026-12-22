@@ -25,6 +25,23 @@ export function idColumn(strategy: ContractIdStrategy): ContractIdColumn {
   }
 }
 
+const ID_DATABASE_DEFAULTS: Partial<Record<ContractIdStrategy, string>> = {
+  uuid7: 'gen_random_uuid()',
+  cuid: '(gen_random_uuid())::text',
+  cuid2: `('c'::text || substr(replace((gen_random_uuid())::text, '-'::text, ''::text), 1, 23))`,
+}
+
+export function listIdColumnOf(
+  listConfig: ListConfig<TypeInfo>,
+  config: OpenSaasConfig,
+): ContractIdColumn {
+  const strategy = resolveIdStrategy(listConfig, config)
+  const databaseDefault =
+    listConfig.db?.idDatabaseDefault === true ? ID_DATABASE_DEFAULTS[strategy] : undefined
+  const column = idColumn(strategy)
+  return databaseDefault === undefined ? column : { ...column, databaseDefault }
+}
+
 export function resolveIdStrategy(
   listConfig: ListConfig<TypeInfo>,
   config: OpenSaasConfig,

@@ -759,7 +759,7 @@ authorId: field.uuidNative().optional().column('author_user_id')
 
 The relation field stays `author` in your code and in the Where vocabulary; only the physical column moves.
 
-**Default behavior:** When `db.foreignKey` is `true` (without `map`), the foreign key column defaults to the field name:
+**Default behavior:** Without `map`, the column takes the member's own name, `authorId`:
 
 ```typescript
 author: relationship({
@@ -771,11 +771,11 @@ author: relationship({
 **Generated contract module:**
 
 ```typescript
-authorId: field.uuidNative().optional().column('author')
+authorId: field.uuidNative().optional()
 ```
 
 {% callout type="info" %}
-For list-only relationships (ref without field name), the foreign key column automatically maps to the field name for consistency with Keystone's behavior.
+To keep every column named after its relationship field, as Prisma 7 and Keystone do, set [`db.foreignKeyNaming: 'prisma7'`](/docs/reference/config-api#foreignkeynaming-and-indexnaming) once instead of a `map` on each field.
 {% /callout %}
 
 ### Access Control

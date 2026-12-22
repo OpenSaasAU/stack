@@ -74,9 +74,9 @@ createdb rag_chatbot
 ```
 
 You do **not** enable the extension yourself, and there is no install script to
-run. `ragPlugin` declares the pgvector extension pack, `pnpm generate` seeds
-that pack's contract space under `migrations/` — it writes no app migration of
-its own — and `pnpm dev` enables the extension when it reconciles. `pnpm dev`
+run. `ragPlugin` declares the pgvector extension pack, `pnpm generate`
+declares its Postgres extension in `prisma/contract.ts`, and `pnpm dev` creates
+it when it reconciles. `pnpm dev`
 has to be running for `pnpm db:update` to have anything to talk to.
 
 pgvector is not a trusted extension, so the role in your `DATABASE_URL` needs

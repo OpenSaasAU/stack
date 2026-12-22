@@ -14,25 +14,28 @@ export class ContractEmitError extends Error {
   }
 }
 
+/** Where a staged emit reads its config from and writes its artifacts to. */
+export interface StagedEmit {
+  configPath: string
+  outputPath: string
+}
+
 /**
  * Shell to `prisma contract emit`, which reads `prisma.config.ts`, evaluates
- * the Contract module and writes `contract.json` + `contract.d.ts` into
- * `outputPath`.
+ * the Contract module and writes `contract.json` + `contract.d.ts` where that
+ * config says.
  *
- * @param configPath - A Prisma config to read instead of the project root's,
- *   which is how a staged Contract module is emitted without the live one
- *   being touched.
+ * @param staged - Emit a staged Contract module instead, touching neither the
+ *   live artifacts nor `migrations/`. Prisma keeps its own files under
+ *   `migrations/` current only on an emit that names no output path.
  *
  * @throws {ContractEmitError} on a non-zero exit, carrying the CLI's own
  *   output so a purity violation or a validation failure reaches the user as
  *   the toolchain worded it.
  */
-export async function emitContract(
-  cwd: string,
-  outputPath: string,
-  configPath?: string,
-): Promise<void> {
-  const config = configPath === undefined ? [] : ['--config', configPath]
-  const run = await runPrismaCli(cwd, ['contract', 'emit', ...config, '--output-path', outputPath])
+export async function emitContract(cwd: string, staged?: StagedEmit): Promise<void> {
+  const flags =
+    staged === undefined ? [] : ['--config', staged.configPath, '--output-path', staged.outputPath]
+  const run = await runPrismaCli(cwd, ['contract', 'emit', ...flags])
   if (run.exitCode !== 0) throw new ContractEmitError(run.output, run.exitCode)
 }
