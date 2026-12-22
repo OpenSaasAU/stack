@@ -71,7 +71,7 @@ console.error(`Bulk action "${props.key}" on list "${props.listKey}" failed:`, e
 return { bulkAction: false, error: 'Action failed' }
 ```
 
-This is the case CLAUDE.md's `isRequired`/`isNullable` example is pointing at: a reader skimming the catch block might reflexively return `error.message` to the client, the way the two branches above it do for known error types. That edit compiles, looks consistent with the surrounding code, and leaks internal detail. The comment is the only thing standing between the reader and that mistake — it survives because there's no name or type signature that carries the warning instead.
+This is a warning where the obvious edit is the wrong one: a reader skimming the catch block might reflexively return `error.message` to the client, the way the two branches above it do for known error types. That edit compiles, looks consistent with the surrounding code, and leaks internal detail. The comment is the only thing standing between the reader and that mistake — it survives because there's no name or type signature that carries the warning instead.
 
 ## 4. A file header that needs a page — trim to an orientation line and a link
 

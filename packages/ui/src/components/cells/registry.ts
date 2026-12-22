@@ -16,9 +16,8 @@ import { FileCell } from './FileCell.js'
  * A field's resolved value as a Cell renders it: a JSON-safe scalar, a
  * `bigint` (an integer/bigInt/decimal value survives the client JSON
  * round-trip as one), a plain object or array (a relationship's `{ id, label
- * }` ref, a `json()` payload, or a virtual field's own custom TypeScript type
- * — CLAUDE.md's "Virtual Fields with Custom Scalar Types" can return any class
- * instance an npm package exports, e.g. `Decimal`), or an absent value.
+ * }` ref, a `json()` payload, or any class instance
+ * a virtual field returns, e.g. `Decimal`), or an absent value.
  */
 export type CellValue = string | number | boolean | bigint | object | null | undefined
 

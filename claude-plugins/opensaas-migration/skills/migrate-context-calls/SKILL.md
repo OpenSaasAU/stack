@@ -337,7 +337,7 @@ const cleared = await context.db.Post.update({
 
 ### Many-to-many: from an implicit Keystone relation to an explicit junction list
 
-Keystone's `tags: { connect: [...] }` / `disconnect: [...]` / `set: [...]` on a many-to-many field has no equivalent on `context.db`. Migrate the relation to a junction list (e.g. `PostTag`, with its own surrogate id and a unique pair index — see CLAUDE.md's Relationship Patterns section), then write its rows directly:
+Keystone's `tags: { connect: [...] }` / `disconnect: [...]` / `set: [...]` on a many-to-many field has no equivalent on `context.db`. Migrate the relation to a junction list (e.g. `PostTag`, with its own surrogate id and a unique pair index), then write its rows directly:
 
 ```typescript
 // Before — Keystone: add/remove tags on a many-to-many field
@@ -372,7 +372,7 @@ if (link) {
 }
 ```
 
-Writing several of these atomically belongs inside `context.transaction` (ADR-0050) — see CLAUDE.md's Interactive transactions section.
+Writing several of these atomically belongs inside `context.transaction` (ADR-0050) — see [Transactions](https://stack.opensaas.au/docs/reference/context-api#transactions).
 
 ### Nested-write translation table
 

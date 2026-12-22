@@ -41,7 +41,7 @@ e2e/
 
 `json-demo` and `tiptap-demo` each register a custom field component
 (`jsonEditor`/`taxonomy`, `richText`) via the client-registration pattern
-described in the root `CLAUDE.md`. Neither example's own build, `tsc`, or
+described in `docs/content/how-to/custom-fields.md`. Neither example's own build, `tsc`, or
 vitest suite renders a form, so a broken registration — the exact regression
 in #1172/#1388 — passes every other check and is only caught by loading the
 admin page in a real browser. `playwright.config.ts`'s `webServer` array boots
