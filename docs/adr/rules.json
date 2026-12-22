@@ -3927,9 +3927,13 @@
   },
   {
     "adr": "ADR-0098",
-    "rule": "`HashedPassword.toJSON` never returns the hash",
-    "class": "uncovered",
-    "checks": []
+    "rule": "Logging, spreading, cloning or serialising a `HashedPassword` never shows the hash",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/utils/password.test.ts"
+      }
+    ]
   },
   {
     "adr": "ADR-0098",
