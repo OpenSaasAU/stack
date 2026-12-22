@@ -107,7 +107,7 @@ Write order: list `resolveInput`, field `resolveInput`, list `validate`, field `
 Comments are a lint error (`local/no-comments`): agents copy the comments they see, excuses included, and no test notices when one goes stale. Say it with names, types and test names. Tool directives are allowed, and so is TSDoc on exported config options, field builders and plugin surfaces in `packages/*/src`, because the consumer's editor shows it.
 
 - Keep a TSDoc block only if it says something the line does not, and would not silently become false when the line changes.
-- An outside constraint or a decision goes in an ADR, a workaround waiting on a fix goes in an issue, and a warning about a tempting wrong edit becomes a test that fails on it.
+- A constraint or decision that would cause a real bug if undone becomes a rule in `docs/adr/rule-coverage.md`, with a check where one is possible; `/delete-comment` says how. A workaround waiting on a fix goes in an issue. A warning about a tempting wrong edit becomes a test that fails on it.
 - There are no suppressions. To clear existing comments, use `/delete-comment`.
 
 ## Shipping a change

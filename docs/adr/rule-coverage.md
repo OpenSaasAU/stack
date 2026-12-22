@@ -11,6 +11,8 @@ A retired record has no file. If its rules still hold, its rows stay below, each
 - [0066](https://github.com/OpenSaasAU/stack/blob/230f68e/docs/adr/0066-the-hook-bound-context-is-the-same-secured-context-as-a-transactions.md), replaced by ADR-0050 and ADR-0052
 - [0088](https://github.com/OpenSaasAU/stack/blob/48b5674/docs/adr/0088-comments-are-banned-by-lint-and-ratcheted-down.md), replaced by the Comments section of `CLAUDE.md`
 
+A rule with no ADR links to the document that owns its area instead, such as a package's `CLAUDE.md`, and is named by that path. Most new rules need no ADR: `.claude/skills/delete-comment/SKILL.md` says how to record one.
+
 This table is a snapshot. An ADR that changes, or a check that is added or deleted, makes it stale until it is regenerated.
 
 ## What each class means

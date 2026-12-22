@@ -319,6 +319,27 @@ ${STALE_TOTALS}
     expect(checked.stderr).toContain('ADR-0001: src/gone.test.ts')
   })
 
+  test('refuses a rule whose document does not exist, and takes it once it does', () => {
+    const original = fs.readFileSync(table, 'utf-8')
+    const originalRules = fs.readFileSync(rules, 'utf-8')
+    const guide = path.join(root, 'docs', 'billing.md')
+    fs.writeFileSync(
+      table,
+      `${original.trimEnd()}\n| [docs/billing.md](../billing.md) | New | uncovered | |\n`,
+    )
+    const refused = rulesCommand('--write', 'docs/adr/rules.json')
+    fs.writeFileSync(guide, '')
+    const written = rulesCommand('--write', 'docs/adr/rules.json')
+    const rewritten = fs.readFileSync(rules, 'utf-8')
+    fs.rmSync(guide)
+    fs.writeFileSync(table, original)
+    fs.writeFileSync(rules, originalRules)
+    expect(refused.status).toBe(1)
+    expect(refused.stderr).toContain('docs/billing.md')
+    expect(written.status).toBe(0)
+    expect(JSON.parse(rewritten).at(-1)).toMatchObject({ adr: 'docs/billing.md', rule: 'New' })
+  })
+
   test('refuses a pattern row whose pattern has no module, naming the row, and writes nothing', () => {
     const original = fs.readFileSync(table, 'utf-8')
     const before = fs.readFileSync(rules, 'utf-8')
