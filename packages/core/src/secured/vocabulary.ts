@@ -861,6 +861,13 @@ export async function resolveColumns(
   return plans
 }
 
+/**
+ * What `nearest()` measures against: a vector, or a function that produces one.
+ * The function runs only once the read is allowed, so a session that may not
+ * search never pays for an embedding.
+ */
+export type NearestVector = readonly number[] | (() => Promise<readonly number[]>)
+
 /** What `nearest()` takes beside the field and the query vector. */
 export interface NearestOptions {
   /** How many rows to return. Defaults to {@link NEAREST_DEFAULT_LIMIT}. */
@@ -936,7 +943,7 @@ function refuseUnlessSearchable(member: ListMember, ctx: ResolveContext): void {
  */
 export async function resolveNearest(
   fieldKey: string,
-  vector: unknown,
+  vector: NearestVector,
   options: NearestOptions,
   ctx: ResolveContext,
 ): Promise<NearestPlan> {
@@ -970,7 +977,12 @@ export async function resolveNearest(
     listName: ctx.listName,
     column: descriptor.column,
     distanceFunction,
-    vector: queryVector(fieldKey, descriptor, vector, ctx),
+    vector: queryVector(
+      fieldKey,
+      descriptor,
+      typeof vector === 'function' ? await vector() : vector,
+      ctx,
+    ),
     limit,
     distanceBound:
       options.minScore === undefined

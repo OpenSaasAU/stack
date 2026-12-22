@@ -537,6 +537,7 @@ import type { EmbeddingIndexConfig, ResolvedEmbeddingIndex } from '@opensaas/sta
 
 export type EmbeddingField = {
   type: 'embedding'
+  mcp?: { defaultField?: boolean }
   access?: FieldAccess<TypeInfo['item'], TypeInfo['inputs']['create'], TypeInfo['inputs']['update']>
   defaultValue?: unknown
   nullable?: boolean
@@ -607,6 +608,7 @@ import type { EmbeddingIndexConfig, ResolvedEmbeddingIndex } from '@opensaas/sta
 
 export type EmbeddingField = {
   type: 'embedding'
+  mcp?: { defaultField?: boolean }
   access?: FieldAccess<TypeInfo['item'], TypeInfo['inputs']['create'], TypeInfo['inputs']['update']>
   defaultValue?: unknown
   nullable?: boolean

@@ -64,7 +64,7 @@ declare namespace DocBlocksPrelude {
     first(): Promise<TSelected | null>
     nearest(
       field: VectorKey<TRow>,
-      vector: readonly number[],
+      vector: readonly number[] | (() => Promise<readonly number[]>),
       options?: NearestOptions,
     ): Promise<NearestMatch<TSelected>[]>
     aggregate<S extends Record<string, CountReduction>>(

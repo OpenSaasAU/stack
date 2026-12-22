@@ -370,6 +370,7 @@ export function ragPlugin(config: RAGConfig): Plugin {
       }
 
       if (normalized.enableMcpTools && context.registerMcpTool) {
+        const listsByToolName = new Map<string, string>()
         for (const [listName, listConfig] of Object.entries(context.config.lists)) {
           const embeddingFields = Object.entries(listConfig.fields).filter(
             (entry): entry is [string, EmbeddingField] => isEmbeddingField(entry[1]),
@@ -383,6 +384,15 @@ export function ragPlugin(config: RAGConfig): Plugin {
 
           if (embeddingFields.length > 0) {
             const toolName = `semantic_search_${listName.toLowerCase()}`
+            const otherList = listsByToolName.get(toolName)
+            if (otherList !== undefined) {
+              throw new Error(
+                `RAG plugin: the lists "${otherList}" and "${listName}" would both register the ` +
+                  `MCP tool "${toolName}", because its name ignores case. Rename one of the lists, ` +
+                  `or set mcp: { enabled: false } on the one agents should not search.`,
+              )
+            }
+            listsByToolName.set(toolName, listName)
             const defaultField = embeddingFields[0][0]
             const providerNames = new Map(
               embeddingFields.map(([name, fieldConfig]) => [name, fieldConfig.provider]),
@@ -453,12 +463,14 @@ export function ragPlugin(config: RAGConfig): Plugin {
                 }
 
                 const provider = createEmbeddingProvider(providerConfig)
-                const queryVector = await provider.embed(query)
-
-                const matches = await context.db[listName].nearest(field, queryVector, {
-                  limit,
-                  ...(minScore === undefined ? {} : { minScore }),
-                })
+                const matches = await context.db[listName].nearest(
+                  field,
+                  () => provider.embed(query),
+                  {
+                    limit,
+                    ...(minScore === undefined ? {} : { minScore }),
+                  },
+                )
 
                 return {
                   results: matches.map((match) => ({

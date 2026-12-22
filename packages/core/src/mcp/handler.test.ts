@@ -1132,8 +1132,8 @@ describe('the MCP surface', () => {
               description: expect.stringContaining('Where vocabulary'),
             },
             orderBy: { type: 'object', description: expect.any(String) },
-            take: { type: 'number', description: expect.any(String) },
-            skip: { type: 'number', description: expect.any(String) },
+            take: { type: 'integer', minimum: 0, description: expect.any(String) },
+            skip: { type: 'integer', minimum: 0, description: expect.any(String) },
             count: { type: 'boolean', description: expect.any(String) },
           },
           additionalProperties: false,
@@ -3221,11 +3221,11 @@ describe('the MCP surface', () => {
     test(
       'a negative page bound is refused at the root as it is inside a relation',
       async () => {
-        expect(await refusal({ take: -1 })).toContain('"Post.take" must not be negative')
-        expect(await refusal({ skip: -5 })).toContain('"Post.skip" must not be negative')
+        expect(await refusal({ take: -1 })).toContain('"Post.take" must be a whole number')
+        expect(await refusal({ skip: -5 })).toContain('"Post.skip" must be a whole number')
         expect(
           await refusal({ fields: { comments: { fields: { body: true }, skip: -5 } } }),
-        ).toContain('"Post.comments.skip" must not be negative')
+        ).toContain('"Post.comments.skip" must be a whole number')
       },
       BOOT,
     )
@@ -3233,8 +3233,8 @@ describe('the MCP surface', () => {
     test(
       'a root take/skip is type-checked, matching the nested selector',
       async () => {
-        expect(await refusal({ take: '1' })).toContain('"Post.take" must be a number.')
-        expect(await refusal({ skip: '1' })).toContain('"Post.skip" must be a number.')
+        expect(await refusal({ take: '1' })).toContain('"Post.take" must be a whole number')
+        expect(await refusal({ skip: '1' })).toContain('"Post.skip" must be a whole number')
       },
       BOOT,
     )
@@ -3463,7 +3463,7 @@ describe('the MCP surface', () => {
         )
         expect(
           await refusal({ fields: { comments: { fields: { body: true }, take: -1 } } }),
-        ).toContain('must not be negative')
+        ).toContain('must be a whole number')
       },
       BOOT,
     )
