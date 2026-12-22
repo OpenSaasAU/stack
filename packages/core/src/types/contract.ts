@@ -25,6 +25,8 @@ import type {
  *   integer primary key with a default; singleton-ness is a config fact.
  * - `ownedBy` — the relation the list's `ownedBy` names, which a create may
  *   leave out because the signed-in user fills it.
+ * - `synthetic` — the back-relations a list-only `ref` elsewhere adds to this
+ *   list. A read may `include` one, and `where` refuses it.
  */
 export type ListRemainder = {
   computed: Record<string, unknown>
@@ -34,6 +36,7 @@ export type ListRemainder = {
   needs: Record<string, string>
   singleton?: boolean
   ownedBy?: string
+  synthetic?: string
 }
 
 /**
@@ -97,6 +100,12 @@ export type RelationKey<C, K extends string> = {
   [Rel in keyof RelationsOf<C, K>]: [RelationsOf<C, K>[Rel]] extends [never] ? never : Rel
 }[keyof RelationsOf<C, K>] &
   string
+
+/** The relations a predicate may name: every one but the synthetic back-relations. */
+export type FilterableRelationKey<C, R extends RemainderBase, K extends keyof R & string> = Exclude<
+  RelationKey<C, K>,
+  R[K] extends { synthetic: infer Synthetic } ? Synthetic : never
+>
 
 export type RelationTarget<C, K extends string, Rel> = Rel extends keyof RelationsOf<C, K>
   ? RelationsOf<C, K>[Rel] extends { readonly to: { readonly model: infer M } }

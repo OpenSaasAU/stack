@@ -80,6 +80,12 @@ describe('CheckboxCell', () => {
     rerender(<CheckboxCell value={false} field={{ type: 'checkbox' }} fieldName="done" />)
     expect(screen.getByLabelText('No')).toBeInTheDocument()
   })
+
+  it('does not show an unanswered nullable checkbox as No', () => {
+    render(<CheckboxCell value={null} field={{ type: 'checkbox' }} fieldName="done" />)
+    expect(screen.queryByLabelText('No')).toBeNull()
+    expect(screen.getByText('-')).toBeInTheDocument()
+  })
 })
 
 describe('RelationshipCell', () => {

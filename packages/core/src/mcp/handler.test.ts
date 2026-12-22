@@ -144,6 +144,15 @@ function schemaConfig(): OpenSaasConfig {
         },
         access: { operation: { query: () => true, create: () => true } },
       },
+      Receipt: {
+        fields: {
+          total: text({
+            db: { isNullable: false },
+            access: { create: ({ session }) => session?.role === 'admin' },
+          }),
+        },
+        access: { operation: { query: () => true, create: () => true } },
+      },
       Invoice: {
         fields: {
           total: text({
@@ -1486,40 +1495,32 @@ describe('the MCP surface', () => {
       'a db.isNullable: false field the session cannot write removes the create tool the same way',
       async () => {
         const authorNames = (await toolsFor(author)).map((tool) => tool.name)
-        expect(authorNames).toContain('list_invoice_query')
-        expect(authorNames).not.toContain('list_invoice_create')
+        expect(authorNames).toContain('list_receipt_query')
+        expect(authorNames).not.toContain('list_receipt_create')
 
         const adminNames = (await toolsFor(admin)).map((tool) => tool.name)
-        expect(adminNames).toContain('list_invoice_create')
+        expect(adminNames).toContain('list_receipt_create')
       },
       BOOT,
     )
 
     test(
-      "a defaultValue doesn't rescue a denied db.isNullable: false field — the tool stays right to drop it",
+      'a defaultValue keeps the create tool, without the denied field in its schema',
       async () => {
-        const { body: authorBody } = await rpc(
-          'tools/call',
-          { name: 'list_invoice_create', arguments: { data: {} } },
-          schemaConfig(),
-          author,
-        )
-        expect((authorBody?.result as { isError?: boolean }).isError).toBe(true)
+        expect(await dataSchemaFor(author, 'list_invoice_create')).toEqual({})
+        expect(await dataSchemaFor(admin, 'list_invoice_create')).toHaveProperty('total')
 
-        const { body: adminBody } = await rpc(
-          'tools/call',
-          { name: 'list_invoice_create', arguments: { data: {} } },
-          schemaConfig(),
-          admin,
-        )
-        const adminResult = adminBody?.result as {
-          isError?: boolean
-          content: Array<{ text: string }>
+        for (const session of [author, admin]) {
+          const { body } = await rpc(
+            'tools/call',
+            { name: 'list_invoice_create', arguments: { data: {} } },
+            schemaConfig(),
+            session,
+          )
+          const result = body?.result as { isError?: boolean; content: Array<{ text: string }> }
+          expect(result.isError).toBeUndefined()
+          expect(JSON.parse(result.content[0].text)).toMatchObject({ item: { total: 'unposted' } })
         }
-        expect(adminResult.isError).toBeUndefined()
-        expect(JSON.parse(adminResult.content[0].text)).toMatchObject({
-          item: { total: 'unposted' },
-        })
       },
       BOOT,
     )

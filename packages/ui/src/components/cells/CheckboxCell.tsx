@@ -5,6 +5,13 @@ import { Check, Minus } from 'lucide-react'
 import type { CellComponentProps } from './registry.js'
 
 export function CheckboxCell({ value }: CellComponentProps) {
+  if (value === null || value === undefined) {
+    return (
+      <span data-slot="cell-checkbox" className="text-muted-foreground">
+        -
+      </span>
+    )
+  }
   if (value) {
     return (
       <Check

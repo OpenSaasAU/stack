@@ -106,7 +106,7 @@ export type ContractRelation = {
 /**
  * Which auto-timestamp columns the model carries (`db.timestamps`, per list
  * over the config default, off by default). `createdAt` takes a database
- * `now()` default; `updatedAt` is maintained application-side with no
+ * `clock_timestamp()` default; `updatedAt` is maintained application-side with no
  * database backstop (ADR-0048).
  */
 export type ContractTimestamps = {

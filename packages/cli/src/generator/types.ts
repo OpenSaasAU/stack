@@ -94,6 +94,10 @@ function generateRemainderEntry(
   if (isSingleton) lines.push('    singleton: true')
   const { ownedBy } = config.lists[listName]
   if (ownedBy !== undefined) lines.push(`    ownedBy: ${quote(ownedBy)}`)
+  const synthetic = [...resolveListMembers(config, listName).members.values()]
+    .filter((member) => member.kind === 'syntheticBackRelation')
+    .map((member) => member.name)
+  if (synthetic.length > 0) lines.push(`    synthetic: ${union(synthetic)}`)
   lines.push('  }')
   return lines.join('\n')
 }
