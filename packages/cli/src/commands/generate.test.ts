@@ -29,6 +29,7 @@ import {
   formatConfigRefusals,
   generateCommand,
   GenerationFailedError,
+  type GenerateCommandOptions,
   type GenerationOutput,
 } from './generate.js'
 
@@ -585,7 +586,10 @@ describe('Generate Command Integration', () => {
   describe('generateCommand warns on a chained array-form needs (ADR-0085)', () => {
     const fields = import.meta.resolve('@opensaas/stack-core/fields')
 
-    async function warningsFor(needs: string): Promise<string> {
+    async function warningsFor(
+      needs: string,
+      options: GenerateCommandOptions = {},
+    ): Promise<string> {
       const originalCwd = process.cwd()
       fs.writeFileSync(
         path.join(tempDir, 'opensaas.config.ts'),
@@ -615,6 +619,7 @@ export default {
       try {
         await expect(
           generateCommand({
+            ...options,
             stagingDir: path.join(tempDir, 'staged'),
             checkConfig: () => {
               throw new Error('reached checkConfig')
@@ -637,6 +642,18 @@ export default {
 
     it('accepts the remedy it names, silently', async () => {
       expect(await warningsFor('{ post: { author: true } }')).toBe('')
+    })
+
+    it('hands a withheld warning to the caller instead of printing it', async () => {
+      const withheld: string[] = []
+
+      const printed = await warningsFor("['post']", {
+        output: 'failures',
+        onWithheldWarning: (warning) => withheld.push(warning),
+      })
+
+      expect(printed).toBe('')
+      expect(withheld).toEqual([expect.stringContaining('"Comment.label"')])
     })
   })
 

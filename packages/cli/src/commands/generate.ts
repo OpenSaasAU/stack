@@ -138,7 +138,10 @@ interface GenerationReporter {
   warn(...message: string[]): void
 }
 
-function reporterFor(output: GenerationOutput): GenerationReporter {
+function reporterFor(
+  output: GenerationOutput,
+  onWithheldWarning: ((warning: string) => void) | undefined,
+): GenerationReporter {
   const showsSteps = output === 'steps'
   return {
     start: (text) =>
@@ -149,7 +152,8 @@ function reporterFor(output: GenerationOutput): GenerationReporter {
       if (showsSteps) console.log(message)
     },
     warn: (...message) => {
-      if (output !== 'failures') console.warn(...message)
+      if (output === 'failures') onWithheldWarning?.(message.join(' '))
+      else console.warn(...message)
     },
   }
 }
@@ -161,6 +165,8 @@ export interface GenerateCommandOptions {
    * nothing. Defaults to `'steps'`.
    */
   output?: GenerationOutput
+  /** Receives each warning that `output: 'failures'` keeps from being printed. */
+  onWithheldWarning?: (warning: string) => void
   /**
    * Write the Contract module, its emitted artifacts and the bundle under this
    * directory instead of their resolved homes, so a generation can be planned
@@ -206,7 +212,7 @@ export interface GenerationResult {
 export async function generateCommand(
   options: GenerateCommandOptions = {},
 ): Promise<GenerationResult> {
-  const report = reporterFor(options.output ?? 'steps')
+  const report = reporterFor(options.output ?? 'steps', options.onWithheldWarning)
   report.say(chalk.bold('\n🚀 OpenSaas Generator\n'))
 
   const cwd = process.cwd()
