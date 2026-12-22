@@ -8,8 +8,8 @@ The config DSL, the access control engine, hooks, field builders, contract deriv
 | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | What each entry point holds                                                   | `docs/content/reference/core.md`                                          |
 | Reads, writes, transactions, row locks, `sudo`, `withSession`, server actions | `docs/content/reference/context-api.md`; ADR-0041, 0043, 0047, 0050, 0055 |
-| Field visibility, `select` widening, `needs`, computed fields                 | ADR-0027, 0044, 0051, 0081, 0082, 0085                                    |
-| Write Pipeline order and transaction boundaries                               | `docs/content/concepts/hooks.md`; ADR-0028, 0075, 0076, 0078              |
+| Field visibility, `select` widening, `needs`, computed fields                 | ADR-0027, 0044, 0051, 0082, 0085                                          |
+| Write Pipeline order and transaction boundaries                               | `docs/content/concepts/hooks.md`; ADR-0028, 0076                          |
 | Sessions and the Actor, procedures and their hosts                            | `docs/content/how-to/procedures.md`; ADR-0086                             |
 | MCP handlers and what they advertise                                          | `docs/content/how-to/mcp.md`; ADR-0053, 0096, 0103                        |
 | Contract derivation and generated types                                       | ADR-0040, 0052                                                            |
@@ -34,7 +34,7 @@ The config DSL, the access control engine, hooks, field builders, contract deriv
 - **Do not merge an access filter into a caller's `where`.** It travels as a second predicate, and into every include. `checkAccess` and `mergeFilters` are exported so no other package copies them.
 - **Every query carries an origin.** A client built by hand installs `originTripwire`, or its statements throw `UnmarkedQueryError`.
 - **`ormHandle` and `unsafe` are different things.** `ormHandle` is the engine's own client on `AccessContext` and enforces nothing. `unsafe` is the application's bypass on `StackContext`.
-- **`AccessContext` has no `sudo()`.** A self-referential method there broke type checking downstream, so a plugin's `runtime(context, sudo)` receives it as a second argument.
+- **`AccessContext` has no `sudo()`.** A self-referential method there broke type checking downstream, so a hook or a rule calls `elevate(context)` and a plugin's `runtime(context, sudo)` receives it as a second argument.
 - **A hook's `context.db` runs on the write's own transaction**; `beforeTransaction` and `afterTransaction` run on the base client.
 - **Only a host mints an actor.** `sealSession` drops any other. Never export the constructors.
 

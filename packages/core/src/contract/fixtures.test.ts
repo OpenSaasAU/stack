@@ -72,7 +72,7 @@ describe('deriveContract + buildPrismaContract — the fixtures yield a valid co
     expect(model(data, 'Category').timestamps).toEqual({ createdAt: false, updatedAt: false })
     expect(table(contract, 'User').columns.createdAt).toMatchObject({
       codecId: 'pg/timestamptz-string@1',
-      default: { kind: 'function', expression: 'now()' },
+      default: { kind: 'function', expression: 'clock_timestamp()' },
     })
     expect(contract.execution?.mutations.defaults).not.toContainEqual(
       expect.objectContaining({ ref: { namespace: 'public', entry: 'User', field: 'createdAt' } }),

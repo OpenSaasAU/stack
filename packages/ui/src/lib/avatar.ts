@@ -12,10 +12,10 @@
  * tone deterministically by {@link getAvatarTone}.
  */
 export const AVATAR_TONES: readonly string[] = [
-  'bg-primary/15 text-primary',
-  'bg-success/15 text-success',
-  'bg-warning/15 text-warning',
-  'bg-destructive/15 text-destructive',
+  'bg-primary/15 text-primary-on-tint',
+  'bg-success/15 text-success-on-tint',
+  'bg-warning/15 text-warning-on-tint',
+  'bg-destructive/15 text-destructive-on-tint',
   'bg-accent text-accent-foreground',
   'bg-secondary text-secondary-foreground',
 ]

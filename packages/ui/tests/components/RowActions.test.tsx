@@ -295,6 +295,19 @@ describe('Row actions', () => {
     expect(titleLink).toHaveTextContent('Draft one')
   })
 
+  it('warns when a row action reports that it changed nothing', async () => {
+    const user = userEvent.setup()
+    renderList(vi.fn(async () => ({ rowAction: true, changed: 0 })))
+    await user.click(trigger('Draft one'))
+    await user.click(await screen.findByRole('menuitem', { name: 'Publish now' }))
+
+    const status = await screen.findByRole('status')
+    expect(status).toHaveTextContent(
+      'Publish now: nothing was changed. The record may be gone, or you may not have permission.',
+    )
+    expect(status).toHaveAttribute('data-tone', 'warning')
+  })
+
   it('confirms Delete, and reports a denied delete as not deleted', async () => {
     const user = userEvent.setup()
     const serverAction = vi.fn(async () => ({ deleted: 0, total: 1 }))

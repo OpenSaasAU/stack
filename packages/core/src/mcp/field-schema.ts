@@ -1,4 +1,4 @@
-import type { OpenSaasConfig } from '../config/types.js'
+import type { FieldConfig, OpenSaasConfig } from '../config/types.js'
 import type { AccessContext, Session } from '../access/types.js'
 import { classifyRowIndependentWrite } from '../access/field-access.js'
 import { controlFlowPredicateOf, decideAdvertisement } from '../access/decide-advertisement.js'
@@ -137,6 +137,12 @@ export async function assertWritableData(
   }
 }
 
+function fillsItselfOnCreate(fieldConfig: FieldConfig): boolean {
+  return (
+    fieldConfig.defaultValue !== undefined && fieldConfig.access?.evaluateCreateWhenOmitted !== true
+  )
+}
+
 export async function generateFieldSchemas(
   listKey: string,
   config: OpenSaasConfig,
@@ -165,6 +171,7 @@ export async function generateFieldSchemas(
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Validation property varies by field type
         !!(fieldConfig.validation as any)?.isRequired) ||
         fieldConfig.db?.isNullable === false)
+    const createNeedsCallerValue = isRequired && !fillsItselfOnCreate(fieldConfig)
 
     if (
       relation !== undefined &&
@@ -185,7 +192,7 @@ export async function generateFieldSchemas(
       controlFlowPredicateOf(context, config),
     )
     if (classification === 'deny') {
-      if (isRequired) deniedRequiredField ??= fieldName
+      if (createNeedsCallerValue) deniedRequiredField ??= fieldName
       continue
     }
 

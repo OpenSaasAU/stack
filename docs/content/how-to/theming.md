@@ -20,7 +20,7 @@ The token names, the `data-slot` names, and the `ThemeConfig` shape are the
 **stable public contract**. Everything else (how tokens are wired internally,
 the raw `--color-*-light` / `--color-*-dark` split) is an implementation detail
 that may change. Design decisions are recorded in
-[ADR-0015](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0015-css-variables-are-the-theming-contract.md)
+[ADR-0015](https://github.com/OpenSaasAU/stack/blob/f79a850/docs/adr/0015-css-variables-are-the-theming-contract.md)
 and
 [ADR-0016](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0016-component-customization-restyle-or-compose-never-swap.md).
 {% /callout %}
@@ -70,6 +70,11 @@ on top of it.
 `success` and `warning` are first-class tokens: status rendering (published /
 draft / error badges, toasts) consumes them instead of hardcoded colours, so
 your brand's status palette flows through automatically.
+
+For text on a tint of the same colour, such as a status badge, use the
+`primary-on-tint`, `destructive-on-tint`, `success-on-tint` and `warning-on-tint`
+utilities: `bg-success/15 text-success-on-tint`. They mix the intent colour with
+`foreground`, so they follow your theme and stay readable in light and dark.
 
 The gradient pair is used as garnish only — a few signature moments (dashboard
 header accent, avatar fallbacks, active glows), never on every button.

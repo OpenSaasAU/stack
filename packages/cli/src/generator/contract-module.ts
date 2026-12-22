@@ -175,7 +175,7 @@ function columnExpression(model: string, column: ContractColumn): Rendered {
   if (column.unique) expression += '.unique()'
   if (column.default?.kind === 'literal')
     expression += `.default(${codecLiteral(column, column.default.value)})`
-  if (column.default?.kind === 'now') expression += `.defaultSql('now()')`
+  if (column.default?.kind === 'now') expression += `.defaultSql('clock_timestamp()')`
   if (column.default?.kind === 'sql')
     expression += `.defaultSql(${literal(column.default.expression)})`
   return { expression, helpers: base.helpers }
@@ -239,7 +239,7 @@ function renderModelDeclaration(
       type: model.timestampType ?? { pack: 'pg', type: 'timestamptz' },
     })
     for (const helper of created.helpers) helpers.add(helper)
-    fields.push(`        createdAt: ${created.expression}.defaultSql('now()'),`)
+    fields.push(`        createdAt: ${created.expression}.defaultSql('clock_timestamp()'),`)
   }
   if (model.timestamps.updatedAt) {
     if (model.timestampType === undefined) {
@@ -295,12 +295,17 @@ function renderModelAttributes(model: ContractModel): string {
   })
 
   const indexEntries = [
-    ...indexedColumns.map((column) => `constraints.index([${member('cols', column.name)}]),`),
+    ...indexedColumns.map((column) => {
+      const options =
+        column.index === 'gin' ? `, { type: ${literal(column.index)}, options: {} }` : ''
+      return `constraints.index([${member('cols', column.name)}]${options}),`
+    }),
     ...plainIndexes.map((index) => {
       const columns = index.columns.map((column) => member('cols', column)).join(', ')
       const options: string[] = []
       if (index.name !== undefined) options.push(`map: ${literal(index.name)}`)
       if (index.unique) options.push('unique: true')
+      if (index.method !== undefined) options.push(`type: ${literal(index.method)}`, 'options: {}')
       if (index.where !== undefined)
         options.push(
           `where: sql(Object.assign([${literal(index.where)}], { raw: [${literal(index.where)}] }))`,

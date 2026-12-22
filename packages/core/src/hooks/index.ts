@@ -5,6 +5,7 @@ import { validateWithZod } from '../validation/schema.js'
 import { checkFieldAccess, writeRuleRow } from '../access/field-access.js'
 import type { ListMembers } from '../members/list-members.js'
 import { FieldWriteRefusedError, ValidationError } from '../lib/validation-error.js'
+import { hookContextOf } from './hook-context.js'
 
 export { ValidationError } from '../lib/validation-error.js'
 export { DatabaseError } from '../lib/database-errors.js'
@@ -37,7 +38,7 @@ export async function executeResolveInput<
     return args.resolvedData
   }
 
-  const result = await hooks.resolveInput(args)
+  const result = await hooks.resolveInput({ ...args, hookContext: hookContextOf(args.context) })
   if (!isPlainObject(result)) {
     throw new ValidationError([
       `resolveInput on "${args.listKey}" must return the resolved data object, got ${result === null ? 'null' : typeof result}.`,
@@ -96,6 +97,7 @@ export async function executeValidate<
 
   await validateHook({
     ...args,
+    hookContext: hookContextOf(args.context),
     addValidationError,
   })
 
@@ -143,7 +145,7 @@ export async function executeBeforeOperation<
     return
   }
 
-  await hooks.beforeOperation(args)
+  await hooks.beforeOperation({ ...args, hookContext: hookContextOf(args.context) })
 }
 
 export async function executeAfterOperation<
@@ -181,7 +183,7 @@ export async function executeAfterOperation<
     return
   }
 
-  await hooks.afterOperation(args)
+  await hooks.afterOperation({ ...args, hookContext: hookContextOf(args.context) })
 }
 
 /**
@@ -222,7 +224,7 @@ export async function executeBeforeTransaction<
   if (!hooks?.beforeTransaction) {
     return
   }
-  await hooks.beforeTransaction(args)
+  await hooks.beforeTransaction({ ...args, hookContext: hookContextOf(args.context) })
 }
 
 /**
@@ -293,7 +295,7 @@ export async function executeAfterTransaction<
   if (!hooks?.afterTransaction) {
     return
   }
-  await hooks.afterTransaction(args)
+  await hooks.afterTransaction({ ...args, hookContext: hookContextOf(args.context) })
 }
 
 /**
@@ -324,6 +326,7 @@ export async function executeFieldBeforeTransactionHooks(
         operation: 'delete',
         item,
         context,
+        hookContext: hookContextOf(context),
       })
     } else if (operation === 'create') {
       await fieldConfig.hooks.beforeTransaction({
@@ -332,6 +335,7 @@ export async function executeFieldBeforeTransactionHooks(
         operation: 'create',
         inputData,
         context,
+        hookContext: hookContextOf(context),
       })
     } else {
       await fieldConfig.hooks.beforeTransaction({
@@ -341,6 +345,7 @@ export async function executeFieldBeforeTransactionHooks(
         inputData,
         item,
         context,
+        hookContext: hookContextOf(context),
       })
     }
   }
@@ -383,7 +388,7 @@ export async function executeFieldAfterTransactionHooks(
   const runField = async (fieldKey: string, fieldConfig: FieldConfig): Promise<void> => {
     if (!fieldConfig.hooks?.afterTransaction) return
 
-    const base = { listKey, fieldKey, context }
+    const base = { listKey, fieldKey, context, hookContext: hookContextOf(context) }
 
     if (outcome.status === 'rolled-back') {
       if (operation === 'delete') {
@@ -487,6 +492,7 @@ export async function executeFieldResolveInputHooks(
       item,
       resolvedData: { ...result },
       context,
+      hookContext: hookContextOf(context),
     })
 
     result = { ...result, [fieldKey]: resolvedValue }
@@ -604,6 +610,7 @@ export async function executeFieldValidateHooks(
         operation: 'delete',
         item,
         context,
+        hookContext: hookContextOf(context),
         addValidationError: addValidationError(fieldKey),
       })
     } else if (operation === 'create') {
@@ -615,6 +622,7 @@ export async function executeFieldValidateHooks(
         item: undefined,
         resolvedData,
         context,
+        hookContext: hookContextOf(context),
         addValidationError: addValidationError(fieldKey),
       })
     } else {
@@ -626,6 +634,7 @@ export async function executeFieldValidateHooks(
         item,
         resolvedData,
         context,
+        hookContext: hookContextOf(context),
         addValidationError: addValidationError(fieldKey),
       })
     }
@@ -667,6 +676,7 @@ export async function executeFieldBeforeOperationHooks(
         operation: 'delete',
         item,
         context,
+        hookContext: hookContextOf(context),
       })
     } else if (operation === 'create') {
       await fieldConfig.hooks.beforeOperation({
@@ -676,6 +686,7 @@ export async function executeFieldBeforeOperationHooks(
         inputData,
         resolvedData,
         context,
+        hookContext: hookContextOf(context),
       })
     } else {
       await fieldConfig.hooks.beforeOperation({
@@ -686,6 +697,7 @@ export async function executeFieldBeforeOperationHooks(
         item,
         resolvedData,
         context,
+        hookContext: hookContextOf(context),
       })
     }
   }
@@ -714,6 +726,7 @@ export async function executeFieldAfterOperationHooks(
         operation: 'delete',
         originalItem,
         context,
+        hookContext: hookContextOf(context),
       })
     } else if (operation === 'create') {
       await fieldConfig.hooks.afterOperation({
@@ -724,6 +737,7 @@ export async function executeFieldAfterOperationHooks(
         item,
         resolvedData,
         context,
+        hookContext: hookContextOf(context),
       })
     } else {
       await fieldConfig.hooks.afterOperation({
@@ -735,6 +749,7 @@ export async function executeFieldAfterOperationHooks(
         item,
         resolvedData,
         context,
+        hookContext: hookContextOf(context),
       })
     }
   }

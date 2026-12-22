@@ -144,12 +144,34 @@ function schemaConfig(): OpenSaasConfig {
         },
         access: { operation: { query: () => true, create: () => true } },
       },
+      Receipt: {
+        fields: {
+          total: text({
+            db: { isNullable: false },
+            access: { create: ({ session }) => session?.role === 'admin' },
+          }),
+        },
+        access: { operation: { query: () => true, create: () => true } },
+      },
       Invoice: {
         fields: {
           total: text({
             db: { isNullable: false },
             defaultValue: 'unposted',
             access: { create: ({ session }) => session?.role === 'admin' },
+          }),
+        },
+        access: { operation: { query: () => true, create: () => true } },
+      },
+      Refund: {
+        fields: {
+          total: text({
+            db: { isNullable: false },
+            defaultValue: 'unposted',
+            access: {
+              create: ({ session }) => session?.role === 'admin',
+              evaluateCreateWhenOmitted: true,
+            },
           }),
         },
         access: { operation: { query: () => true, create: () => true } },
@@ -1123,8 +1145,8 @@ describe('the MCP surface', () => {
               description: expect.stringContaining('Where vocabulary'),
             },
             orderBy: { type: 'object', description: expect.any(String) },
-            take: { type: 'number', description: expect.any(String) },
-            skip: { type: 'number', description: expect.any(String) },
+            take: { type: 'integer', minimum: 0, description: expect.any(String) },
+            skip: { type: 'integer', minimum: 0, description: expect.any(String) },
             count: { type: 'boolean', description: expect.any(String) },
           },
           additionalProperties: false,
@@ -1486,40 +1508,45 @@ describe('the MCP surface', () => {
       'a db.isNullable: false field the session cannot write removes the create tool the same way',
       async () => {
         const authorNames = (await toolsFor(author)).map((tool) => tool.name)
-        expect(authorNames).toContain('list_invoice_query')
-        expect(authorNames).not.toContain('list_invoice_create')
+        expect(authorNames).toContain('list_receipt_query')
+        expect(authorNames).not.toContain('list_receipt_create')
 
         const adminNames = (await toolsFor(admin)).map((tool) => tool.name)
-        expect(adminNames).toContain('list_invoice_create')
+        expect(adminNames).toContain('list_receipt_create')
       },
       BOOT,
     )
 
     test(
-      "a defaultValue doesn't rescue a denied db.isNullable: false field — the tool stays right to drop it",
+      'a defaultValue keeps the create tool, without the denied field in its schema',
       async () => {
-        const { body: authorBody } = await rpc(
-          'tools/call',
-          { name: 'list_invoice_create', arguments: { data: {} } },
-          schemaConfig(),
-          author,
-        )
-        expect((authorBody?.result as { isError?: boolean }).isError).toBe(true)
+        expect(await dataSchemaFor(author, 'list_invoice_create')).toEqual({})
+        expect(await dataSchemaFor(admin, 'list_invoice_create')).toHaveProperty('total')
 
-        const { body: adminBody } = await rpc(
-          'tools/call',
-          { name: 'list_invoice_create', arguments: { data: {} } },
-          schemaConfig(),
-          admin,
-        )
-        const adminResult = adminBody?.result as {
-          isError?: boolean
-          content: Array<{ text: string }>
+        for (const session of [author, admin]) {
+          const { body } = await rpc(
+            'tools/call',
+            { name: 'list_invoice_create', arguments: { data: {} } },
+            schemaConfig(),
+            session,
+          )
+          const result = body?.result as { isError?: boolean; content: Array<{ text: string }> }
+          expect(result.isError).toBeUndefined()
+          expect(JSON.parse(result.content[0].text)).toMatchObject({ item: { total: 'unposted' } })
         }
-        expect(adminResult.isError).toBeUndefined()
-        expect(JSON.parse(adminResult.content[0].text)).toMatchObject({
-          item: { total: 'unposted' },
-        })
+      },
+      BOOT,
+    )
+
+    test(
+      'a defaultValue does not keep the create tool when evaluateCreateWhenOmitted denies it',
+      async () => {
+        const authorNames = (await toolsFor(author)).map((tool) => tool.name)
+        expect(authorNames).toContain('list_refund_query')
+        expect(authorNames).not.toContain('list_refund_create')
+
+        const adminNames = (await toolsFor(admin)).map((tool) => tool.name)
+        expect(adminNames).toContain('list_refund_create')
       },
       BOOT,
     )
@@ -3220,11 +3247,11 @@ describe('the MCP surface', () => {
     test(
       'a negative page bound is refused at the root as it is inside a relation',
       async () => {
-        expect(await refusal({ take: -1 })).toContain('"Post.take" must not be negative')
-        expect(await refusal({ skip: -5 })).toContain('"Post.skip" must not be negative')
+        expect(await refusal({ take: -1 })).toContain('"Post.take" must be a whole number')
+        expect(await refusal({ skip: -5 })).toContain('"Post.skip" must be a whole number')
         expect(
           await refusal({ fields: { comments: { fields: { body: true }, skip: -5 } } }),
-        ).toContain('"Post.comments.skip" must not be negative')
+        ).toContain('"Post.comments.skip" must be a whole number')
       },
       BOOT,
     )
@@ -3232,8 +3259,8 @@ describe('the MCP surface', () => {
     test(
       'a root take/skip is type-checked, matching the nested selector',
       async () => {
-        expect(await refusal({ take: '1' })).toContain('"Post.take" must be a number.')
-        expect(await refusal({ skip: '1' })).toContain('"Post.skip" must be a number.')
+        expect(await refusal({ take: '1' })).toContain('"Post.take" must be a whole number')
+        expect(await refusal({ skip: '1' })).toContain('"Post.skip" must be a whole number')
       },
       BOOT,
     )
@@ -3462,7 +3489,7 @@ describe('the MCP surface', () => {
         )
         expect(
           await refusal({ fields: { comments: { fields: { body: true }, take: -1 } } }),
-        ).toContain('must not be negative')
+        ).toContain('must be a whole number')
       },
       BOOT,
     )

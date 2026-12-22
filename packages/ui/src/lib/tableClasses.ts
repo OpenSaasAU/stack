@@ -1,6 +1,6 @@
 /**
- * Keeps a row's actions on screen while a table wider than a phone scrolls under
- * them. Pair it with a `before:` background naming the surface behind the table.
+ * Keeps a row's actions on screen while a table wider than its container scrolls
+ * under them. Pair it with a `before:` background naming the surface behind the table.
  *
  * Inheriting the row's background alone is not enough: a translucent one (hover, a
  * theme's zebra stripe) would show the cells scrolling underneath. So `::before`
@@ -9,7 +9,11 @@
  * both behind its content.
  */
 export const STICKY_ACTIONS_CELL =
-  'max-md:sticky max-md:right-0 max-md:bg-inherit max-md:before:absolute max-md:before:inset-0 max-md:before:-z-10 max-md:after:absolute max-md:after:inset-0 max-md:after:-z-10 max-md:after:bg-inherit'
+  'sticky right-0 bg-inherit before:absolute before:inset-0 before:-z-10 after:absolute after:inset-0 after:-z-10 after:bg-inherit'
+
+/** {@link STICKY_ACTIONS_CELL} for a table whose rows become cards below `md`, over the page background. */
+export const WIDE_STICKY_ACTIONS_CELL =
+  'md:sticky md:right-0 md:bg-inherit md:before:absolute md:before:inset-0 md:before:-z-10 md:after:absolute md:after:inset-0 md:after:-z-10 md:after:bg-inherit md:before:border-l md:before:bg-background'
 
 /** Lays a table row out as a labelled card below `md`. Each cell names its column in `data-label`. */
 export const CARD_ROW =

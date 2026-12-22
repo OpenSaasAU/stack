@@ -19,13 +19,19 @@ interface SqlFunctions {
 }
 
 interface RowReader {
-  select(...fields: string[]): RowReader
   where(condition: (model: RowModel, tools: { fns: SqlFunctions }) => Condition): RowReader
-  first(): PromiseLike<object | null>
+  aggregate(
+    build: (reductions: { count(): unknown }) => { holders: unknown },
+  ): PromiseLike<{ holders: number }>
 }
 
 function isRowReader(value: unknown): value is RowReader {
-  return typeof value === 'object' && value !== null && 'select' in value && 'where' in value
+  return typeof value === 'object' && value !== null && 'aggregate' in value && 'where' in value
+}
+
+function holdsFilename(filename: string): string {
+  const name = JSON.stringify(filename)
+  return `$ ? (@.filename == ${name} || @.transformations.*.filename == ${name})`
 }
 
 /**
@@ -52,10 +58,13 @@ export async function isAssetReferenced(
     excludeId === undefined ? collection : collection.where((model) => model.id.neq(excludeId))
   const holders = candidates.where((model, { fns }) =>
     filenameColumns === undefined
-      ? fns.raw`jsonb_path_exists(${model[fieldKey]}::jsonb, '$ ? (@.filename == $name || @.transformations.*.filename == $name)', jsonb_build_object('name', ${filename}::text))`.returns(
+      ? fns.raw`(${model[fieldKey]}::jsonb @? ${holdsFilename(filename)}::text::jsonpath)`.returns(
           'pg/bool@1',
         )
       : fns.or(...filenameColumns.map((column) => model[column].eq(filename))),
   )
-  return withOrigin('engine', async () => (await holders.select('id').first()) !== null)
+  const { holders: count } = await withOrigin('engine', async () =>
+    holders.aggregate(({ count }) => ({ holders: count() })),
+  )
+  return count > 0
 }

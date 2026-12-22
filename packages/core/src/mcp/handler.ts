@@ -54,6 +54,8 @@ import { relationFieldOf, relationOf } from './relation-member.js'
 import { listIdJsonSchema, parseListId } from '../contract/id-boundary.js'
 import { RELATION_QUANTIFIERS, SCALAR_OPERATORS } from '../secured/operators.js'
 import type { SecuredQuery } from '../secured/read.js'
+import { defaultItem, nonDefaultFieldsNote } from './default-fields.js'
+import { pageBound, pageBoundSchema } from './page-bounds.js'
 import { orderByArgument, whereArgument, type WhereScope } from './arguments.js'
 import {
   assertOrderByReachable,
@@ -710,16 +712,17 @@ async function handleToolsList(
       )
       tools.push({
         name: `list_${toolKey}_query`,
-        description: `Query ${listKey} records with optional filters`,
+        description:
+          `Query ${listKey} records with optional filters` +
+          nonDefaultFieldsNote(config, listKey, fieldsSchema.properties),
         inputSchema: {
           type: 'object',
           properties: {
             where: { type: 'object', description: whereDescription(listKey) },
-            take: {
-              type: 'number',
-              description: 'Number of records to return (max 100; 0 returns no rows)',
-            },
-            skip: { type: 'number', description: 'Number of records to skip' },
+            take: pageBoundSchema(
+              'Number of records to return (default 10, at most 100 are returned; 0 returns no rows)',
+            ),
+            skip: pageBoundSchema('Number of records to skip'),
             orderBy: {
               type: 'object',
               description: `Sort order: ${listKey} column names against "asc" or "desc"`,
@@ -1013,7 +1016,7 @@ async function querySingleton(
     if (!isPlainObject(row)) return createSuccessResponse({ items: [], count: 0 }, id)
     const item = picked
       ? Object.fromEntries(Object.entries(row).filter(([key]) => picked.includes(key)))
-      : row
+      : defaultItem(config, listKey, row)
     return createSuccessResponse({ items: [item], count: 1 }, id)
   } catch (error) {
     return redactMcpError(error, listKey, 'Query', id)
@@ -1059,26 +1062,21 @@ async function handleCrudTool(
     let result: any
     const mayReadBack =
       enabledToolsFor(config, listConfig).query && holdsListScope(config, listKey, context, 'read')
+    if (operation !== 'query' && Object.hasOwn(args, 'hookContext')) {
+      return createErrorResultResponse(
+        '`hookContext` is not an argument of this tool. Only server code may send it.',
+        id,
+      )
+    }
     const writeResult = (row: { id: unknown }) =>
-      mayReadBack ? { success: true, item: row } : { success: true, id: row.id }
+      mayReadBack
+        ? { success: true, item: defaultItem(config, listKey, row) }
+        : { success: true, id: row.id }
 
     switch (operation) {
       case 'query': {
-        if (args.take !== undefined && typeof args.take !== 'number') {
-          return createErrorResultResponse(`"${listKey}.take" must be a number.`, id)
-        }
-        if (typeof args.take === 'number' && args.take < 0) {
-          return createErrorResultResponse(
-            `"${listKey}.take" must not be negative (reverse pagination isn't supported).`,
-            id,
-          )
-        }
-        if (args.skip !== undefined && typeof args.skip !== 'number') {
-          return createErrorResultResponse(`"${listKey}.skip" must be a number.`, id)
-        }
-        if (typeof args.skip === 'number' && args.skip < 0) {
-          return createErrorResultResponse(`"${listKey}.skip" must not be negative.`, id)
-        }
+        const take = pageBound(args.take, `${listKey}.take`) ?? 10
+        const skip = pageBound(args.skip, `${listKey}.skip`)
 
         if (resolveListMembers(config, listKey).singleton) {
           if (isPlainObject(args.where) && Object.keys(args.where).length > 0) {
@@ -1143,9 +1141,11 @@ async function handleCrudTool(
             query = projection.apply(query)
           }
 
-          if (args.skip !== undefined) query = query.offset(args.skip)
-          const rows = await query.limit(Math.min(args.take ?? 10, 100)).all()
-          const items = projection ? projection.toWire(rows) : rows
+          if (skip !== undefined) query = query.offset(skip)
+          const rows = await query.limit(Math.min(take, 100)).all()
+          const items = projection
+            ? projection.toWire(rows)
+            : rows.map((row) => defaultItem(config, listKey, row))
 
           return createSuccessResponse({ items, count: items.length }, id)
         } catch (error) {

@@ -1,7 +1,6 @@
 ---
 '@opensaas/stack-core': minor
 '@opensaas/stack-cli': minor
-'opensaas-stack-docs': patch
 ---
 
 Add `ownedBy` to `list()`: name the relationship that says whose row it is, and each user sees and changes only their own.

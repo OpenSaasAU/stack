@@ -40,7 +40,7 @@ export const contract = defineContract(
         email: field.column(type.String()).unique(),
         emailVerified: field.column(type.Boolean()).default(false),
         image: field.column(type.String()).optional(),
-        createdAt: field.column(timestamptzStringColumn).defaultSql('now()'),
+        createdAt: field.column(timestamptzStringColumn).defaultSql('clock_timestamp()'),
         updatedAt: field.column(type.TimestamptzString()).onCreate(gen.now()).onUpdate(gen.now()),
       },
       relations: {
@@ -58,7 +58,7 @@ export const contract = defineContract(
         ipAddress: field.column(type.String()).optional(),
         userAgent: field.column(type.String()).optional(),
         userId: field.column(type.Uuid()),
-        createdAt: field.column(timestamptzStringColumn).defaultSql('now()'),
+        createdAt: field.column(timestamptzStringColumn).defaultSql('clock_timestamp()'),
         updatedAt: field.column(type.TimestamptzString()).onCreate(gen.now()).onUpdate(gen.now()),
       },
       relations: {
@@ -79,7 +79,7 @@ export const contract = defineContract(
         scope: field.column(type.String()).optional(),
         idToken: field.column(type.String()).optional(),
         password: field.column(type.String()).optional(),
-        createdAt: field.column(timestamptzStringColumn).defaultSql('now()'),
+        createdAt: field.column(timestamptzStringColumn).defaultSql('clock_timestamp()'),
         updatedAt: field.column(type.TimestamptzString()).onCreate(gen.now()).onUpdate(gen.now()),
       },
       relations: {
@@ -93,7 +93,7 @@ export const contract = defineContract(
         identifier: field.column(type.String()),
         value: field.column(type.String()),
         expiresAt: field.column(timestamptzStringColumn),
-        createdAt: field.column(timestamptzStringColumn).defaultSql('now()'),
+        createdAt: field.column(timestamptzStringColumn).defaultSql('clock_timestamp()'),
         updatedAt: field.column(type.TimestamptzString()).onCreate(gen.now()).onUpdate(gen.now()),
       },
       relations: {},

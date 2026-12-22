@@ -23,7 +23,7 @@ export const contract = defineContract(
         siteName: field.column(type.String()).default('My Blog'),
         maintenanceMode: field.column(type.Boolean()).default(false),
         maxUploadSize: field.column(type.Int()).optional().default(10),
-        createdAt: field.column(timestamptzStringColumn).defaultSql('now()'),
+        createdAt: field.column(timestamptzStringColumn).defaultSql('clock_timestamp()'),
         updatedAt: field.column(type.TimestamptzString()).onCreate(gen.now()).onUpdate(gen.now()),
       },
       relations: {},
@@ -35,7 +35,7 @@ export const contract = defineContract(
         name: field.column(type.String()),
         email: field.column(type.String()).unique(),
         password: field.column(type.String()),
-        createdAt: field.column(timestamptzStringColumn).defaultSql('now()'),
+        createdAt: field.column(timestamptzStringColumn).defaultSql('clock_timestamp()'),
         updatedAt: field.column(type.TimestamptzString()).onCreate(gen.now()).onUpdate(gen.now()),
       },
       relations: {
@@ -54,7 +54,7 @@ export const contract = defineContract(
         publishDate: field.column(dateStringColumn).optional().column('publish_date'),
         publishedAt: field.column(timestamptzStringColumn).optional(),
         authorId: field.column(type.Uuid()).optional(),
-        createdAt: field.column(timestamptzStringColumn).defaultSql('now()'),
+        createdAt: field.column(timestamptzStringColumn).defaultSql('clock_timestamp()'),
         updatedAt: field.column(type.TimestamptzString()).onCreate(gen.now()).onUpdate(gen.now()),
       },
       relations: {
@@ -67,7 +67,7 @@ export const contract = defineContract(
       fields: {
         id: field.column(type.Uuid()).id().onCreate(gen.uuid(7)),
         name: field.column(type.String()).unique(),
-        createdAt: field.column(timestamptzStringColumn).defaultSql('now()'),
+        createdAt: field.column(timestamptzStringColumn).defaultSql('clock_timestamp()'),
         updatedAt: field.column(type.TimestamptzString()).onCreate(gen.now()).onUpdate(gen.now()),
       },
       relations: {
@@ -80,7 +80,7 @@ export const contract = defineContract(
         id: field.column(type.Uuid()).id().onCreate(gen.uuid(7)),
         postId: field.column(type.Uuid()).optional(),
         tagId: field.column(type.Uuid()).optional(),
-        createdAt: field.column(timestamptzStringColumn).defaultSql('now()'),
+        createdAt: field.column(timestamptzStringColumn).defaultSql('clock_timestamp()'),
         updatedAt: field.column(type.TimestamptzString()).onCreate(gen.now()).onUpdate(gen.now()),
       },
       relations: {

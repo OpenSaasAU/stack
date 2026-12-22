@@ -107,6 +107,7 @@ describe('Hooks', () => {
         resolvedData: { name: 'John' },
         item: { id: '1' },
         context: mockContext,
+        hookContext: {},
       })
     })
 
@@ -132,6 +133,7 @@ describe('Hooks', () => {
         resolvedData: { name: 'Updated' },
         item,
         context: mockContext,
+        hookContext: {},
       })
     })
   })
@@ -252,6 +254,7 @@ describe('Hooks', () => {
         inputData: { name: 'John' },
         resolvedData: { name: 'John' },
         context: mockContext,
+        hookContext: {},
       })
     })
 
@@ -324,6 +327,7 @@ describe('Hooks', () => {
         resolvedData: { name: 'John' },
         item,
         context: mockContext,
+        hookContext: {},
       })
     })
 
@@ -352,6 +356,7 @@ describe('Hooks', () => {
         item: updatedItem,
         originalItem,
         context: mockContext,
+        hookContext: {},
       })
     })
 
@@ -373,6 +378,7 @@ describe('Hooks', () => {
         operation: 'delete',
         originalItem: item,
         context: mockContext,
+        hookContext: {},
       })
     })
 
@@ -399,6 +405,7 @@ describe('Hooks', () => {
         item,
         originalItem: undefined,
         context: mockContext,
+        hookContext: {},
       })
     })
   })

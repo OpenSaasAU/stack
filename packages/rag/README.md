@@ -119,9 +119,8 @@ export async function searchArticles(query: string) {
     type: 'openai',
     apiKey: process.env.OPENAI_API_KEY!,
   })
-  const queryVector = await provider.embed(query)
 
-  return await context.db.Article.nearest('contentEmbedding', queryVector, {
+  return await context.db.Article.nearest('contentEmbedding', () => provider.embed(query), {
     limit: 10,
     minScore: 0.25,
   })

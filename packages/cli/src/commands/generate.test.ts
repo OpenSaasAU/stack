@@ -29,6 +29,8 @@ import {
   formatConfigRefusals,
   generateCommand,
   GenerationFailedError,
+  type GenerateCommandOptions,
+  type GenerationOutput,
 } from './generate.js'
 
 vi.mock('ora', () => ({
@@ -584,7 +586,10 @@ describe('Generate Command Integration', () => {
   describe('generateCommand warns on a chained array-form needs (ADR-0085)', () => {
     const fields = import.meta.resolve('@opensaas/stack-core/fields')
 
-    async function warningsFor(needs: string): Promise<string> {
+    async function warningsFor(
+      needs: string,
+      options: GenerateCommandOptions = {},
+    ): Promise<string> {
       const originalCwd = process.cwd()
       fs.writeFileSync(
         path.join(tempDir, 'opensaas.config.ts'),
@@ -614,6 +619,7 @@ export default {
       try {
         await expect(
           generateCommand({
+            ...options,
             stagingDir: path.join(tempDir, 'staged'),
             checkConfig: () => {
               throw new Error('reached checkConfig')
@@ -636,6 +642,18 @@ export default {
 
     it('accepts the remedy it names, silently', async () => {
       expect(await warningsFor('{ post: { author: true } }')).toBe('')
+    })
+
+    it('hands a withheld warning to the caller instead of printing it', async () => {
+      const withheld: string[] = []
+
+      const printed = await warningsFor("['post']", {
+        output: 'failures',
+        onWithheldWarning: (warning) => withheld.push(warning),
+      })
+
+      expect(printed).toBe('')
+      expect(withheld).toEqual([expect.stringContaining('"Comment.label"')])
     })
   })
 
@@ -669,6 +687,53 @@ export default {
       expect(fs.existsSync(path.join(tempDir, 'migrations'))).toBe(false)
       expect(fs.existsSync(path.join(tempDir, 'staged'))).toBe(false)
       expect(fs.existsSync(path.join(tempDir, 'prisma'))).toBe(false)
+    })
+  })
+
+  describe('generateCommand output', () => {
+    const generateWith = async (output: GenerationOutput, config: string): Promise<string> => {
+      const originalCwd = process.cwd()
+      const printed: string[] = []
+      const record = (...parts: unknown[]): void => {
+        printed.push(parts.map(String).join(' '))
+      }
+      const spies = [
+        vi.spyOn(console, 'log').mockImplementation(record),
+        vi.spyOn(console, 'error').mockImplementation(record),
+      ]
+      fs.writeFileSync(path.join(tempDir, 'opensaas.config.ts'), config)
+      process.chdir(tempDir)
+      try {
+        await generateCommand({
+          output,
+          stagingDir: path.join(tempDir, 'staged'),
+          checkConfig: () => {
+            throw new Error('reached checkConfig')
+          },
+        }).catch(() => {})
+        return printed.join('\n')
+      } finally {
+        process.chdir(originalCwd)
+        for (const spy of spies) spy.mockRestore()
+      }
+    }
+
+    const valid = "export default { db: { provider: 'postgresql' }, lists: {} }\n"
+    const refused =
+      "export default { db: { provider: 'postgresql' }, lists: { Post: { fields: { title: { type: 'mystery' } } } } }\n"
+
+    it('prints its steps by default and none of them when asked for warnings only', async () => {
+      expect(await generateWith('steps', valid)).toContain('OpenSaas Generator')
+      expect(await generateWith('warnings', valid)).toBe('')
+    })
+
+    it('prints a refusal in full however quiet it was asked to be', async () => {
+      const inFull = await generateWith('steps', refused)
+      expect(inFull).toContain('Post.title')
+
+      for (const output of ['warnings', 'failures'] as const) {
+        expect(await generateWith(output, refused)).toContain('Post.title')
+      }
     })
   })
 

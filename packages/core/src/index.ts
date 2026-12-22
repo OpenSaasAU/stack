@@ -75,6 +75,7 @@ export { requireOrmHandle, OrmHandleUnresolvableError } from './context/index.js
 export type { OrmRoot } from './context/index.js'
 export { resolveJunctionEdge } from './context/junction.js'
 export { engineContextOf, EngineContextUnavailableError } from './context/engine-context.js'
+export { elevate, ElevateContextError } from './context/elevate.js'
 export type { AnyStackContext } from './context/engine-context.js'
 export type { JunctionEdge } from './context/junction.js'
 
@@ -150,6 +151,7 @@ export type {
   CountReduction,
   NearestMatch,
   NearestOptions,
+  NearestVector,
   OrderBy,
   OrderDirection,
   OrderNulls,

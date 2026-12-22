@@ -287,7 +287,7 @@ A `Timestamp` column needs a UTC database session. Otherwise `createdAt` and `up
 
 Separately, `new Date(row.at)` parses a zoneless string as process-local time, even on a UTC session. For a UTC-valued column, parse it with a `Z` appended: `new Date(`${row.at}Z`)`.
 
-Adopting a database whose `updatedAt` columns carry a `now()` default drops that default, because `updatedAt` is application-side ([ADR-0048](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0048-the-deleted-psl-constructs-become-config-defaults-not-ddl.md)). A raw `INSERT` that omits the `NOT NULL` column then fails instead of taking `now()`. On a `Timestamp` column the ORM writes `updatedAt` in UTC while `createdAt`'s `now()` default uses the session's timezone, so the two differ on a non-UTC session.
+Adopting a database whose `updatedAt` columns carry a `now()` default drops that default, because `updatedAt` is application-side ([ADR-0048](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0048-the-deleted-psl-constructs-become-config-defaults-not-ddl.md)). A raw `INSERT` that omits the `NOT NULL` column then fails instead of taking `now()`. On a `Timestamp` column the ORM writes `updatedAt` in UTC while `createdAt`'s `clock_timestamp()` default uses the session's timezone, so the two differ on a non-UTC session.
 
 ##### `extensions`
 
@@ -375,7 +375,7 @@ Both columns are then **system fields**: always readable, never writable through
 
 ###### Cost: `updatedAt` is application-side
 
-`createdAt` takes a database `now()` default. `updatedAt` does not have a database backstop — it is maintained by the write pipeline, in the application ([ADR-0048](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0048-the-deleted-psl-constructs-become-config-defaults-not-ddl.md)).
+`createdAt` takes a database `clock_timestamp()` default: the time the row was written, not the time its transaction began. `updatedAt` does not have a database backstop — it is maintained by the write pipeline, in the application ([ADR-0048](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0048-the-deleted-psl-constructs-become-config-defaults-not-ddl.md)).
 
 Two consequences, both taken knowingly:
 
@@ -544,6 +544,7 @@ list({
     operation?: OperationAccess
   },
   hooks?: Hooks,
+  hookContext?: Record<string, 'boolean' | 'string' | 'number'>,
   mcp?: ListMcpConfig,
   isSingleton?: boolean,
   db?: {
@@ -598,6 +599,13 @@ List-level hooks for data transformation and side effects.
 **Type:** [`Hooks`](#hooks-1)
 
 **See:** [Hooks guide](/docs/concepts/hooks)
+
+##### `hookContext`
+
+The values a write on this list may pass its own hooks, such as
+`{ dispatchedByCaller: 'boolean' }`. Each is optional, none is stored, and only
+server code can send one. See
+[Telling a write's hooks something](/docs/concepts/hooks#telling-a-writes-hooks-something).
 
 ##### `mcp`
 
@@ -1006,6 +1014,7 @@ type BaseFieldConfig = {
   defaultValue?: unknown
   hooks?: FieldHooks
   needs?: readonly string[] | NeedsObject
+  mcp?: { defaultField?: boolean }
   ui?: object
 }
 ```
@@ -1060,6 +1069,12 @@ UI-specific configuration passed to field components.
 - `fieldType?: string` - Reference to globally registered field type
 - `valueForClientSerialization?: (args) => unknown` - Transform value before sending to browser
 - `listView?: { defaultColumn?: boolean }` - Whether this field belongs in a list/related-list table's default column set (default `true`). Naming the field explicitly in `ui.listView.initialColumns` or a relationship's `ui.itemView.columns` always shows it regardless of this flag. **Presentation only** — it does not affect who can read the field; use `access.read` for that.
+
+##### `mcp`
+
+**Type:** `object`
+
+- `defaultField?: boolean` - Whether an MCP tool returns this field when the caller names no `fields` (default `true`; `embedding()` sets `false`). Naming the field returns it either way. It does not affect who can read the field; use `access.read` for that.
 
 ---
 

@@ -100,6 +100,7 @@ describe('a plugin extending a list that declares its own hooks', () => {
       resolvedData: { title: 'a' },
       item: undefined,
       context,
+      hookContext: {},
       addValidationError: () => {},
     } as const
 

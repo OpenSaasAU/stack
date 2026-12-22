@@ -48,6 +48,32 @@ const config: OpenSaasConfig = {
       fields: { sha: text(), repo: relationship({ ref: 'Repo.commits' }) },
       access: { operation: OPEN },
     }),
+    Article: list({
+      ownedBy: 'writer',
+      fields: {
+        title: text(),
+        stage: text({ defaultValue: 'draft', ui: { itemView: { fieldMode: 'read' } } }),
+        writer: relationship({ ref: 'Writer', ui: { itemView: { fieldMode: 'read' } } }),
+      },
+      access: { operation: OPEN },
+    }),
+    Writer: list({ fields: { name: text() }, access: { operation: OPEN } }),
+    Vendor: list({
+      fields: {
+        name: text(),
+        invoices: relationship({ ref: 'Invoice.vendor', many: true }),
+        orders: relationship({ ref: 'Order.vendor', many: true }),
+      },
+      access: { operation: OPEN },
+    }),
+    Invoice: list({
+      fields: { code: text(), vendor: relationship({ ref: 'Vendor.invoices' }) },
+      access: { operation: { ...OPEN, query: () => false } },
+    }),
+    Order: list({
+      fields: { code: text(), vendor: relationship({ ref: 'Vendor.orders' }) },
+      access: { operation: { ...OPEN, query: () => ({ code: { equals: 'none' } }) } },
+    }),
     Settings: list({
       isSingleton: { autoCreate: false },
       fields: {
@@ -196,6 +222,55 @@ describe('a field hidden from the item view', () => {
       const row = await harness.context.db.Graph.where({ id: { equals: ids.graph } }).first()
 
       expect(row?.nodes).toEqual({ marker: MARKER })
+    },
+    BOOT,
+  )
+})
+
+describe('a field shown read-only on the item view', () => {
+  async function article() {
+    const db = harness.context.db
+    const writer = await db.Writer.create({ data: { name: 'Ada' } })
+    const created = await harness.context.sudo().db.Article.create({
+      data: { title: 'One', writer: { connect: { id: String(writer?.id) } } },
+    })
+    return String(created?.id)
+  }
+
+  it(
+    'shows its value with no control on the edit page',
+    async () => {
+      const props = await page('Article', 'edit', await article())
+
+      expect(props?.fields).toMatchObject({ stage: { readOnly: true }, writer: { readOnly: true } })
+      expect(screen.getByRole('textbox', { name: 'Title' })).toBeInTheDocument()
+      expect(screen.queryByRole('textbox', { name: 'Stage' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+      expect(screen.getByText('Ada')).toBeInTheDocument()
+    },
+    BOOT,
+  )
+
+  it(
+    'is left off the create form, which has no value to show',
+    async () => {
+      const props = await page('Article', 'create')
+
+      expect(Object.keys(props?.fields ?? {})).toEqual(['title'])
+    },
+    BOOT,
+  )
+})
+
+describe('the related tables of an item', () => {
+  it(
+    'leave out a list the session can never query, and keep one it queries through a filter',
+    async () => {
+      const vendor = await harness.context.db.Vendor.create({ data: { name: 'Acme' } })
+      await page('Vendor', 'edit', String(vendor?.id))
+
+      expect(screen.queryByRole('heading', { name: 'Invoices' })).not.toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Orders' })).toBeInTheDocument()
     },
     BOOT,
   )

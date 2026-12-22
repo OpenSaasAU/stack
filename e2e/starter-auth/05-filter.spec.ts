@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { signUp, generateTestUser } from '../utils/auth.js'
+import { chooseStatus } from '../utils/admin.js'
 
 test.describe('List filtering (URL-driven, server-side)', () => {
   let testUser: ReturnType<typeof generateTestUser>
@@ -21,8 +22,7 @@ test.describe('List filtering (URL-driven, server-side)', () => {
     await page.fill('input[name="slug"]', slug)
     await page.fill('textarea[name="content"]', 'Body content for the post.')
     if (status === 'published') {
-      await page.getByLabel('Status').click()
-      await page.getByRole('option', { name: 'published' }).click()
+      await chooseStatus(page, 'Published')
     }
     await page.click('button[type="submit"]')
     await page.waitForURL(/\/admin\/post$/, { timeout: 10000 })

@@ -105,6 +105,8 @@ export type { RelationshipTableClientProps } from './components/RelationshipTabl
 export type { RelationshipCreateDrawerProps } from './components/RelationshipCreateDrawer.js'
 export type { RelationshipLinkControlProps } from './components/RelationshipLinkControl.js'
 
+export { adminMetadata } from './lib/adminMetadata.js'
+export type { AdminMetadataInput } from './lib/adminMetadata.js'
 export { deriveCurrentPath } from './lib/currentPath.js'
 
 export { deriveItemViewLayout } from './lib/deriveItemView.js'

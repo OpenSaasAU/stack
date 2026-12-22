@@ -32,7 +32,7 @@ These were comments elsewhere in `packages/core` until ADR-0088. Each line descr
 - `calendarDay` strings: pg serialises a `Date` in local time, which drifts a day under negative offsets (#621, #1437). An impossible day such as `2025-02-31` degrades to free text in a filter.
 - `db.keystoneCompat` gives a non-null text column an implicit `''` default only where the field's create schema accepts both the omission and `''`.
 - Required json fields: a bare `z.unknown()` is optional inside `z.object()` (#597, #604). Under Zod 4.4 a union with `z.undefined()` rejects a missing key, so update shapes use `.optional()` (#570).
-- `createdAt`'s database default: ADR-0048, #1693.
+- `createdAt`'s database default: ADR-0048, #1693. It is `clock_timestamp()`, not `now()`, because `now()` is when the transaction started: every row one transaction created would share it, and an order over `createdAt` would tie (#2942).
 
 ## Checked by
 

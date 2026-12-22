@@ -31,3 +31,4 @@ export {
   type PlanRecorder,
   type RecordedPlan,
 } from './plans.js'
+export { refusedReads, type RefusedRead } from './refused-reads.js'

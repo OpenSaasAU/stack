@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import pg from 'pg'
 import type {
   BaseFieldConfig,
@@ -317,6 +317,15 @@ describe.skipIf(!available)(
         expect(titles(matches)).toEqual(['unit', 'long', 'tilt'])
       })
 
+      test('a vector given as a function ranks as the vector it produces', async () => {
+        for (const row of SEED) await seed('Cosine', row)
+        const { Cosine } = database.context(anonymous).db
+
+        expect(await Cosine.nearest('embedding', async () => QUERY)).toEqual(
+          await Cosine.nearest('embedding', QUERY),
+        )
+      })
+
       test('the caller predicate narrows the set the ranking runs over', async () => {
         for (const row of SEED) await seed('Cosine', row)
 
@@ -520,6 +529,16 @@ describe.skipIf(!available)(
         await seed('Locked', { title: 'nobody may read this', embedding: [1, 0, 0] })
 
         expect(await database.context(anonymous).db.Locked.nearest('embedding', QUERY)).toEqual([])
+      })
+
+      test('a vector given as a function is not produced for a denied or refused search', async () => {
+        const produce = vi.fn(async () => QUERY)
+        const { Locked, Guarded, Cosine } = database.context(anonymous).db
+
+        expect(await Locked.nearest('embedding', produce)).toEqual([])
+        await expect(Guarded.nearest('embedding', produce)).rejects.toThrow(ValidationError)
+        await expect(Cosine.nearest('embedding', produce, { limit: 0 })).rejects.toThrow()
+        expect(produce).not.toHaveBeenCalled()
       })
 
       test('the denial short-circuits before the field is resolved', async () => {

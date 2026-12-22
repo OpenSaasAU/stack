@@ -172,5 +172,60 @@ procedure({
         expect(output).toBe('')
       },
     )
+
+    it("types access overrides from the app's own lists", { timeout: 300_000 }, () => {
+      const output = fixture.check(`${CONSUMER_PRELUDE}
+import * as z from 'zod'
+import { procedure } from './.opensaas/procedures.ts'
+
+const shape = {
+  description: 'x',
+  input: z.object({}),
+  output: z.object({}),
+  access: () => true,
+  expose: ['web' as const] as const,
+  run: () => ({}),
+}
+
+procedure({
+  ...shape,
+  accessOverrides: {
+    Post: {
+      query: ({ session }) => session !== null && { title: { equals: 'a' } },
+      create: ({ session, inputData }) => {
+        const title: string = inputData.title
+        return session !== null && title !== ''
+      },
+      update: () => ({ OR: [{ body: { equals: 'b' } }] }),
+      fields: { body: { read: ({ item }) => item.title === 'a' } },
+    },
+  },
+})
+
+procedure({
+  ...shape,
+  accessOverrides: {
+    // @ts-expect-error the app has no list called Comment
+    Comment: { query: () => true },
+  },
+})
+
+procedure({
+  ...shape,
+  accessOverrides: {
+    Post: {
+      // @ts-expect-error a misspelt column in a filter
+      query: () => ({ titel: { equals: 'a' } }),
+      // @ts-expect-error a misspelt column in the new row
+      create: ({ inputData }) => inputData.titel === 'a',
+      // @ts-expect-error a misspelt field
+      fields: { bdy: { read: () => true } },
+    },
+  },
+})
+`)
+
+      expect(output).toBe('')
+    })
   })
 })

@@ -578,6 +578,7 @@ import { checkbox } from '@opensaas/stack-core/fields'
 
 checkbox(options?: {
   defaultValue?: boolean
+  db?: { map?: string; isNullable?: boolean }
   ui?: {
     [key: string]: unknown
   }
@@ -590,7 +591,11 @@ checkbox(options?: {
 
 ##### `defaultValue`
 
-Default boolean value.
+Default boolean value. Without one, the column defaults to `false`, unless `db.isNullable` is `true`.
+
+##### `db.isNullable`
+
+`true` makes a three-state field: yes, no and not answered. With no `defaultValue` it has no default, so a create that leaves it out stores `null`.
 
 **Type:** `boolean`
 
@@ -607,7 +612,7 @@ Postgres `bool` (`field.boolean()`).
 
 #### TypeScript Type
 
-`boolean`, or `boolean | null` when the column is nullable (a `defaultValue` makes it non-nullable).
+`boolean`, or `boolean | null` when `db.isNullable` is `true`.
 
 ---
 
@@ -639,7 +644,7 @@ Default timestamp value.
 
 **Values:**
 
-- `{ kind: 'now' }` - Automatically set to current time on create
+- `{ kind: 'now' }` - Set to the current time on create, by a database default. It is the time the row was written, so rows created one after another in a transaction get increasing times
 - `Date` - Specific date/time value
 
 **Example:**
@@ -1101,7 +1106,7 @@ relationship(options: {
     onUpdate?: ReferentialAction
   }
   ui?: {
-    displayMode?: 'select' | 'cards'
+    displayMode?: 'select'
     [key: string]: unknown
   }
   access?: FieldAccess
@@ -1291,13 +1296,12 @@ constraints.foreignKey(cols.userId, model_User.refs.id, { index: false, onDelete
 
 UI component for selecting related items.
 
-**Type:** `'select' | 'cards'`
+**Type:** `'select'`
 **Default:** `'select'`
 
 **Values:**
 
 - `'select'` - Dropdown select for choosing related items
-- `'cards'` - Card-based UI for managing relationships
 
 #### Relationship Patterns
 
@@ -1958,7 +1962,7 @@ UI-specific configuration passed to field components.
 - `component?: React.Component` - Custom field component (per-field override)
 - `fieldType?: string` - Reference to globally registered field type
 - `valueForClientSerialization?: (args) => unknown` - Transform value before sending to browser
-- `itemView?: { fieldMode?: 'edit' | 'hidden' }` - `'hidden'` leaves the field off the admin item (edit) page, a singleton's page included, and out of what that page sends the browser. Don't hide the list's label field: the page title falls back to the default without it. The create form and list tables still show it. A presentation choice, not access control: the field stays readable through `context.db`, MCP and procedures
+- `itemView?: { fieldMode?: 'edit' | 'read' | 'hidden' }` - `'read'` shows the value on the admin item (edit) page with no control, and leaves the field off the create form: use it for a field that a hook, a default or [`ownedBy`](/docs/concepts/access-control#rows-that-belong-to-a-user) fills in. `'hidden'` leaves the field off the admin item (edit) page, a singleton's page included, and out of what that page sends the browser. Don't hide the list's label field: the page title falls back to the default without it. The create form and list tables still show a hidden field. Both are a presentation choice, not access control: the field stays readable through `context.db`, MCP and procedures
 - Additional field-type-specific options
 
 **Example:**

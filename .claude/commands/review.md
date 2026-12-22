@@ -24,7 +24,7 @@ Read the issue the PR body links, so you review against what was asked for, then
 - **Standards**: does it follow this repo's documented rules? The root `CLAUDE.md` is the authority, with the `CLAUDE.md` of each package the diff touches and any ADR in `docs/adr/` that covers the code it changes. Mandatory rules include:
   - Access control stays on the secured surface; anything on `context.unsafe` says why it bypasses it.
   - No `any` exposed as an external type, and no type casting.
-  - No code comments outside exported TSDoc (`local/no-comments`, ADR-0088), and no `eslint-disable` to land one.
+  - No code comments outside exported TSDoc (`local/no-comments`), and no `eslint-disable` to land one.
   - Field types stay self-contained: no switch on field type in core or UI.
   - A change under `packages/*` carries a changeset; a change under `claude-plugins/*` or `.claude-plugin/` bumps the plugin version.
   - Generated contract artifacts match the config that produced them.

@@ -54,7 +54,7 @@ These were comments in `packages/cli/src/commands`, `packages/cli/src/dev` and `
 - The Dev database load test keeps `CONCURRENCY` above 1 so cycles interleave on the shared PGlite session, and low enough that a round's last worker stays inside the 20 s `connectionTimeoutMillis` of the single-connection pool (ADR-0097). Raising it turns a busy runner red without testing more; add load through `ROUNDS`.
 - A child killed by a signal reports `exitCode` null and carries `signalCode`, and `close` will not fire again, so an "already exited" check reads both.
 - `afterAll` stops loops and leaked `db update` children concurrently. Two sequential 5 s waits approach Vitest's 10 s `hookTimeout` in exactly the failure case the cleanup exists for.
-- The staged-reconcile test waits for the loop's "Database updated and the new contract promoted." line, not for the app, because `prisma.config.ts` lands last and only that line says the whole set is in place.
+- The staged-reconcile test waits for the loop's "Schema applied" line, not for the app, because `prisma.config.ts` lands last and only that line says the whole set is in place.
 - A save of identical bytes reproduces what truncate-then-write looks like to inotify. A save that changes nothing must reconcile nothing, or the second event promotes over the stamp.
 - The #1226 test (a config edit that declares a pack for the first time alongside a destructive change must not leave the seeded pack without refs) runs the loop over the Database escape against a second PGlite with vector loaded, because PGlite loads extensions only at construction.
 

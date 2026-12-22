@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { signUp, generateTestUser } from '../utils/auth.js'
+import { chooseStatus } from '../utils/admin.js'
 
 test.describe('Admin UI', () => {
   let testUser: ReturnType<typeof generateTestUser>
@@ -77,8 +78,7 @@ test.describe('Admin UI', () => {
       await page.fill('input[name="title"]', 'Full Post')
       await page.fill('input[name="slug"]', 'full-post')
       await page.fill('textarea[name="content"]', 'Content here')
-      await page.getByLabel('Status').click()
-      await page.getByRole('option', { name: 'published' }).click()
+      await chooseStatus(page, 'Published')
       await page.click('button[type="submit"]')
       await page.waitForURL(/\/admin\/post$/, { timeout: 10000 })
 
@@ -101,8 +101,7 @@ test.describe('Admin UI', () => {
       await page.fill('input[name="title"]', 'Badged Post')
       await page.fill('input[name="slug"]', 'badged-post')
       await page.fill('textarea[name="content"]', 'Content here')
-      await page.getByLabel('Status').click()
-      await page.getByRole('option', { name: 'published' }).click()
+      await chooseStatus(page, 'Published')
       await page.click('button[type="submit"]')
       await page.waitForURL(/\/admin\/post$/, { timeout: 10000 })
 
@@ -127,7 +126,7 @@ test.describe('Admin UI', () => {
       await expect(page.locator('input[name="slug"]')).toBeVisible()
       await expect(page.locator('textarea[name="content"]')).toBeVisible()
       await expect(page.locator('textarea[name="internalNotes"]')).toBeVisible()
-      await expect(page.getByLabel('Status')).toBeVisible()
+      await expect(page.getByRole('radiogroup', { name: 'Status' })).toBeVisible()
       await expect(page.locator('button[type="submit"]')).toBeVisible()
     })
 
@@ -157,7 +156,7 @@ test.describe('Admin UI', () => {
       const contentInput = page.locator('textarea[name="content"]')
       await expect(contentInput).toBeVisible()
 
-      const statusField = page.getByLabel('Status')
+      const statusField = page.getByRole('radiogroup', { name: 'Status' })
       await expect(statusField).toBeVisible()
     })
   })
@@ -217,8 +216,9 @@ test.describe('Admin UI', () => {
       await page.click('text=/create|new/i')
       await page.waitForLoadState('networkidle')
 
-      const statusField = page.getByRole('combobox', { name: 'Status' })
-      await expect(statusField).toBeVisible()
+      const statusField = page.getByRole('radiogroup', { name: 'Status' })
+      await expect(statusField.getByRole('radio')).toHaveCount(2)
+      await expect(statusField.getByRole('radio', { name: 'Draft' })).toBeChecked()
     })
   })
 

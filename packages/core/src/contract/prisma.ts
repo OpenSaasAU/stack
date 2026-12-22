@@ -227,7 +227,7 @@ function scalarField(
   if (column.unique) builder = builder.unique()
   if (column.default?.kind === 'literal')
     builder = builder.default(codecLiteral(column, column.default.value))
-  if (column.default?.kind === 'now') builder = builder.defaultSql('now()')
+  if (column.default?.kind === 'now') builder = builder.defaultSql('clock_timestamp()')
   if (column.default?.kind === 'sql') builder = builder.defaultSql(column.default.expression)
   return builder
 }
@@ -252,7 +252,7 @@ function modelFields(
       model.timestampType?.type === 'timestamp'
         ? withPrecision(timestampStringColumn, firstNumber(model.timestampType.args, 0))
         : withPrecision(timestamptzStringColumn, firstNumber(model.timestampType?.args, 0))
-    fields.createdAt = helpers.field.column(column).defaultSql('now()')
+    fields.createdAt = helpers.field.column(column).defaultSql('clock_timestamp()')
   }
   if (model.timestamps.updatedAt) {
     const updatedColumn =
@@ -320,13 +320,18 @@ function finishModel(base: ModelToken, model: ContractModel, tokens: Record<stri
     .sql(({ cols, constraints }) => ({
       ...(model.table !== undefined ? { table: model.table } : {}),
       indexes: [
-        ...indexedColumns.map((column) => constraints.index([cols[column.name]])),
+        ...indexedColumns.map((column) =>
+          constraints.index([cols[column.name]], {
+            ...(column.index === 'gin' ? { type: column.index, options: {} } : {}),
+          }),
+        ),
         ...plainIndexes.map((index) =>
           constraints.index(
             index.columns.map((column) => cols[column]),
             {
               ...(index.name !== undefined ? { map: index.name } : {}),
               ...(index.unique ? { unique: true } : {}),
+              ...(index.method !== undefined ? { type: index.method, options: {} } : {}),
               ...(index.where !== undefined ? { where: sqlExpression(index.where) } : {}),
             },
           ),

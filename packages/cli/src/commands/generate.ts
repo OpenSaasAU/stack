@@ -123,8 +123,50 @@ export class GenerationFailedError extends Error {
   }
 }
 
+/** How much a successful generation prints. A refusal or a failure is always printed in full. */
+export type GenerationOutput = 'steps' | 'warnings' | 'failures'
+
+interface GenerationStep {
+  text: string
+  succeed(message: string): void
+  fail(message: string): void
+}
+
+interface GenerationReporter {
+  start(text: string): GenerationStep
+  say(message: string): void
+  warn(...message: string[]): void
+}
+
+function reporterFor(
+  output: GenerationOutput,
+  onWithheldWarning: ((warning: string) => void) | undefined,
+): GenerationReporter {
+  const showsSteps = output === 'steps'
+  return {
+    start: (text) =>
+      showsSteps
+        ? ora(text).start()
+        : { text, succeed: () => {}, fail: (message) => void ora().fail(message) },
+    say: (message) => {
+      if (showsSteps) console.log(message)
+    },
+    warn: (...message) => {
+      if (output === 'failures') onWithheldWarning?.(message.join(' '))
+      else console.warn(...message)
+    },
+  }
+}
+
 /** Options for {@link generateCommand}. */
 export interface GenerateCommandOptions {
+  /**
+   * What a successful generation prints: every step, only its warnings, or
+   * nothing. Defaults to `'steps'`.
+   */
+  output?: GenerationOutput
+  /** Receives each warning that `output: 'failures'` keeps from being printed. */
+  onWithheldWarning?: (warning: string) => void
   /**
    * Write the Contract module, its emitted artifacts and the bundle under this
    * directory instead of their resolved homes, so a generation can be planned
@@ -170,7 +212,8 @@ export interface GenerationResult {
 export async function generateCommand(
   options: GenerateCommandOptions = {},
 ): Promise<GenerationResult> {
-  console.log(chalk.bold('\n🚀 OpenSaas Generator\n'))
+  const report = reporterFor(options.output ?? 'steps', options.onWithheldWarning)
+  report.say(chalk.bold('\n🚀 OpenSaas Generator\n'))
 
   const cwd = process.cwd()
   const configPath = path.join(cwd, 'opensaas.config.ts')
@@ -190,7 +233,7 @@ export async function generateCommand(
 
   loadProjectEnvFile(cwd)
 
-  const spinner = ora('Loading configuration...').start()
+  const spinner = report.start('Loading configuration...')
 
   try {
     const {
@@ -206,11 +249,11 @@ export async function generateCommand(
 
     spinner.succeed(chalk.green('Configuration loaded'))
     for (const warning of aliasWarnings) {
-      console.log(chalk.yellow(`⚠️  ${warning}`))
+      report.warn(chalk.yellow(`⚠️  ${warning}`))
     }
 
     if (config.plugins && config.plugins.length > 0) {
-      const pluginSpinner = ora('Running plugin beforeGenerate hooks...').start()
+      const pluginSpinner = report.start('Running plugin beforeGenerate hooks...')
 
       try {
         config = await executeBeforeGenerateHooks(config)
@@ -221,7 +264,7 @@ export async function generateCommand(
       }
     }
 
-    const validationSpinner = ora('Validating field configuration...').start()
+    const validationSpinner = report.start('Validating field configuration...')
     const fieldErrors = validateConfigFields(config)
     if (fieldErrors.length > 0) {
       validationSpinner.fail(chalk.red('Field configuration invalid'))
@@ -230,7 +273,7 @@ export async function generateCommand(
     }
     validationSpinner.succeed(chalk.green('Field configuration valid'))
 
-    const needsSpinner = ora('Validating declared dependencies...').start()
+    const needsSpinner = report.start('Validating declared dependencies...')
     const needsErrors = validateNeedsDeclarations(config)
     if (needsErrors.length > 0) {
       needsSpinner.fail(chalk.red('Declared dependencies invalid'))
@@ -239,7 +282,7 @@ export async function generateCommand(
     }
     needsSpinner.succeed(chalk.green('Declared dependencies valid'))
 
-    const surfaceSpinner = ora('Validating config surface...').start()
+    const surfaceSpinner = report.start('Validating config surface...')
     const refusals = [...validateDatabaseConfig(config), ...validateRelations(config)]
     if (refusals.length > 0) {
       surfaceSpinner.fail(chalk.red('Config surface invalid'))
@@ -248,7 +291,7 @@ export async function generateCommand(
     }
     surfaceSpinner.succeed(chalk.green('Config surface valid'))
 
-    const accessSpinner = ora('Checking access rules...').start()
+    const accessSpinner = report.start('Checking access rules...')
     const accessRefusals = await validateAccessRules(config)
     if (accessRefusals.length > 0) {
       accessSpinner.fail(chalk.red('Access rules undecided'))
@@ -259,10 +302,10 @@ export async function generateCommand(
 
     const chainedNeeds = findChainedNeeds(config)
     if (chainedNeeds.length > 0) {
-      console.warn(chalk.yellow('\n⚠️  Warning:'), formatChainedNeedsWarnings(chainedNeeds))
+      report.warn(chalk.yellow('\n⚠️  Warning:'), formatChainedNeedsWarnings(chainedNeeds))
     }
 
-    const deriveSpinner = ora('Deriving the contract...').start()
+    const deriveSpinner = report.start('Deriving the contract...')
     let contractData: ContractData
     try {
       contractData = deriveContract(config)
@@ -273,7 +316,7 @@ export async function generateCommand(
       throw new GenerationFailedError('contract derivation failed')
     }
 
-    const packSpinner = ora('Resolving declared extension packs...').start()
+    const packSpinner = report.start('Resolving declared extension packs...')
     try {
       verifyExtensionSubpaths(cwd, contractData)
       packSpinner.succeed(chalk.green('Declared extension packs resolved'))
@@ -297,7 +340,7 @@ export async function generateCommand(
     const staging = options.stagingDir
     const paths = staging === undefined ? resolved : stageWritePaths(resolved, staging)
 
-    const generatorSpinner = ora('Writing the Contract module and prisma.config.ts...').start()
+    const generatorSpinner = report.start('Writing the Contract module and prisma.config.ts...')
     try {
       writeContractModule(contractData, paths.contractModule)
       if (staging === undefined) {
@@ -320,8 +363,8 @@ export async function generateCommand(
       }
 
       generatorSpinner.succeed(chalk.green('Contract module written'))
-      console.log(chalk.green('✅ Contract module generated'))
-      console.log(chalk.green('✅ Prisma config generated'))
+      report.say(chalk.green('✅ Contract module generated'))
+      report.say(chalk.green('✅ Prisma config generated'))
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
       generatorSpinner.fail(chalk.red('Failed to write the Contract module'))
@@ -334,7 +377,7 @@ export async function generateCommand(
 
     const generatedTables = deriveGeneratedTables(config, contractData)
 
-    const bundleSpinner = ora('Generating the bundle...').start()
+    const bundleSpinner = report.start('Generating the bundle...')
     try {
       writeTypes(
         config,
@@ -358,15 +401,15 @@ export async function generateCommand(
       writeProcedures(paths.procedures)
 
       bundleSpinner.succeed(chalk.green('Bundle generation complete'))
-      console.log(chalk.green('✅ TypeScript types generated'))
-      console.log(chalk.green('✅ Lists namespace generated'))
-      console.log(chalk.green('✅ Dependency-set table and constraint map generated'))
-      console.log(chalk.green('✅ Context factory generated'))
-      console.log(chalk.green('✅ Plugin types generated'))
-      console.log(chalk.green('✅ Procedure builder generated'))
+      report.say(chalk.green('✅ TypeScript types generated'))
+      report.say(chalk.green('✅ Lists namespace generated'))
+      report.say(chalk.green('✅ Dependency-set table and constraint map generated'))
+      report.say(chalk.green('✅ Context factory generated'))
+      report.say(chalk.green('✅ Plugin types generated'))
+      report.say(chalk.green('✅ Procedure builder generated'))
 
       if (config.plugins && config.plugins.length > 0) {
-        const afterGenSpinner = ora('Running plugin afterGenerate hooks...').start()
+        const afterGenSpinner = report.start('Running plugin afterGenerate hooks...')
 
         try {
           const generatedFiles = {
@@ -391,7 +434,7 @@ export async function generateCommand(
             if (!['contractModule', 'types', 'context'].includes(filename)) {
               const filePath = path.join(paths.opensaasDir, filename)
               fs.writeFileSync(filePath, content)
-              console.log(chalk.green(`✅ Plugin generated: ${filename}`))
+              report.say(chalk.green(`✅ Plugin generated: ${filename}`))
             }
           }
 
@@ -411,12 +454,12 @@ export async function generateCommand(
       throw new GenerationFailedError('bundle generation failed')
     }
 
-    const seedSpinner = ora('Seeding extension contract spaces...').start()
+    const seedSpinner = report.start('Seeding extension contract spaces...')
     try {
       const { seeded } = await seedExtensionContractSpaces(cwd, contractData)
       seedSpinner.succeed(chalk.green('Extension contract spaces seeded'))
       for (const space of seeded) {
-        console.log(chalk.green(`✅ ${space.pack}: migrations/${space.spaceId} ${space.action}`))
+        report.say(chalk.green(`✅ ${space.pack}: migrations/${space.spaceId} ${space.action}`))
       }
     } catch (err) {
       seedSpinner.fail(chalk.red('Failed to seed extension contract spaces'))
@@ -424,7 +467,7 @@ export async function generateCommand(
       throw new GenerationFailedError('extension contract spaces were not seeded')
     }
 
-    const emitSpinner = ora('Emitting contract artifacts...').start()
+    const emitSpinner = report.start('Emitting contract artifacts...')
     try {
       await emitContract(
         cwd,
@@ -432,8 +475,8 @@ export async function generateCommand(
         staging === undefined ? undefined : paths.prismaConfig,
       )
       emitSpinner.succeed(chalk.green('Contract artifacts emitted'))
-      console.log(chalk.green(`✅ ${path.relative(cwd, paths.contractJson)} emitted`))
-      console.log(chalk.green(`✅ ${path.relative(cwd, paths.contractTypes)} emitted`))
+      report.say(chalk.green(`✅ ${path.relative(cwd, paths.contractJson)} emitted`))
+      report.say(chalk.green(`✅ ${path.relative(cwd, paths.contractTypes)} emitted`))
     } catch (err) {
       emitSpinner.fail(chalk.red('Failed to emit contract artifacts'))
       console.error(chalk.red('\n❌ Error:'), err instanceof Error ? err.message : String(err))
@@ -454,7 +497,7 @@ export async function generateCommand(
       throw new GenerationFailedError('the emitted contract could not be read')
     }
 
-    const agreementSpinner = ora('Checking the emitted relation graph...').start()
+    const agreementSpinner = report.start('Checking the emitted relation graph...')
     try {
       assertRelationGraphAgrees(contractData, emitted)
       agreementSpinner.succeed(chalk.green('Emitted relation graph agrees with the config'))
@@ -464,12 +507,12 @@ export async function generateCommand(
       throw new GenerationFailedError('the emitted relation graph disagrees with the config')
     }
 
-    console.log(chalk.bold('\n✨ Generation complete!\n'))
+    report.say(chalk.bold('\n✨ Generation complete!\n'))
     if (staging === undefined && options.showNextSteps !== false) {
-      console.log(chalk.gray('Next steps:'))
-      console.log(chalk.gray('  1. Commit prisma/contract.json and prisma/contract.d.ts'))
-      console.log(chalk.gray('  2. Run: pnpm dev (or pnpm db:update while dev is running)'))
-      console.log(chalk.gray('  3. Start using your generated types!\n'))
+      report.say(chalk.gray('Next steps:'))
+      report.say(chalk.gray('  1. Commit prisma/contract.json and prisma/contract.d.ts'))
+      report.say(chalk.gray('  2. Run: pnpm dev (or pnpm db:update while dev is running)'))
+      report.say(chalk.gray('  3. Start using your generated types!\n'))
     }
 
     return { paths, livePaths: resolved, prismaConfig: paths.prismaConfig, resolvedModules }

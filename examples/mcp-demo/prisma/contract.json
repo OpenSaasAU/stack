@@ -2032,7 +2032,7 @@
                   "codecId": "pg/timestamptz-string@1",
                   "dataType": "pg/timestamptz",
                   "default": {
-                    "expression": "now()",
+                    "expression": "clock_timestamp()",
                     "kind": "function"
                   },
                   "nullable": false
@@ -2208,7 +2208,7 @@
                   "codecId": "pg/timestamptz-string@1",
                   "dataType": "pg/timestamptz",
                   "default": {
-                    "expression": "now()",
+                    "expression": "clock_timestamp()",
                     "kind": "function"
                   },
                   "nullable": false
@@ -2297,7 +2297,7 @@
                   "codecId": "pg/timestamptz-string@1",
                   "dataType": "pg/timestamptz",
                   "default": {
-                    "expression": "now()",
+                    "expression": "clock_timestamp()",
                     "kind": "function"
                   },
                   "nullable": false
@@ -2358,7 +2358,7 @@
                   "codecId": "pg/timestamptz-string@1",
                   "dataType": "pg/timestamptz",
                   "default": {
-                    "expression": "now()",
+                    "expression": "clock_timestamp()",
                     "kind": "function"
                   },
                   "nullable": false
@@ -2650,10 +2650,6 @@
                 "backchannelLogoutSessionRequired": {
                   "codecId": "pg/bool@1",
                   "dataType": "pg/bool",
-                  "default": {
-                    "kind": "literal",
-                    "value": false
-                  },
                   "nullable": true
                 },
                 "backchannelLogoutUri": {
@@ -2690,7 +2686,7 @@
                   "codecId": "pg/timestamptz-string@1",
                   "dataType": "pg/timestamptz",
                   "default": {
-                    "expression": "now()",
+                    "expression": "clock_timestamp()",
                     "kind": "function"
                   },
                   "nullable": false
@@ -2716,10 +2712,6 @@
                 "enableEndSession": {
                   "codecId": "pg/bool@1",
                   "dataType": "pg/bool",
-                  "default": {
-                    "kind": "literal",
-                    "value": false
-                  },
                   "nullable": true
                 },
                 "grantTypes": {
@@ -2780,10 +2772,6 @@
                 "requirePKCE": {
                   "codecId": "pg/bool@1",
                   "dataType": "pg/bool",
-                  "default": {
-                    "kind": "literal",
-                    "value": false
-                  },
                   "nullable": true
                 },
                 "responseTypes": {
@@ -2799,10 +2787,6 @@
                 "skipConsent": {
                   "codecId": "pg/bool@1",
                   "dataType": "pg/bool",
-                  "default": {
-                    "kind": "literal",
-                    "value": false
-                  },
                   "nullable": true
                 },
                 "softwareId": {
@@ -2980,7 +2964,7 @@
                   "codecId": "pg/timestamptz-string@1",
                   "dataType": "pg/timestamptz",
                   "default": {
-                    "expression": "now()",
+                    "expression": "clock_timestamp()",
                     "kind": "function"
                   },
                   "nullable": false
@@ -3257,7 +3241,7 @@
                   "codecId": "pg/timestamptz-string@1",
                   "dataType": "pg/timestamptz",
                   "default": {
-                    "expression": "now()",
+                    "expression": "clock_timestamp()",
                     "kind": "function"
                   },
                   "nullable": false
@@ -3356,7 +3340,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "fb35408cc89ebc9cc06072b0e567a18bba26693534c7704aaa625c5bb4e5ab9b"
+    "storageHash": "9ed1f29e3221c1680e8851c85b54059c07c4285a6abcd6aa44df062192c10741"
   },
   "execution": {
     "executionHash": "73a95f92b51b43e33ac702772ee4eaeb02f2b6d2eabd968fbbeaa448d8d42fcf",

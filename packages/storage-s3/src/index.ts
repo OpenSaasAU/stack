@@ -97,6 +97,7 @@ export class S3StorageProvider implements StorageProvider {
   ): Promise<UploadResult> {
     const generatedFilename = this.generateFilename(filename)
     const key = this.getFullKey(generatedFilename)
+    const url = this.getUrl(generatedFilename)
 
     const command = new PutObjectCommand({
       Bucket: this.config.bucket,
@@ -109,8 +110,6 @@ export class S3StorageProvider implements StorageProvider {
     })
 
     await this.client.send(command)
-
-    const url = this.getUrl(generatedFilename)
 
     return {
       filename: generatedFilename,
@@ -170,9 +169,7 @@ export class S3StorageProvider implements StorageProvider {
   }
 
   getUrl(filename: string): string {
-    this.getFullKey(filename)
-    const encoded = filename.replace(/%/g, '%25')
-    const key = this.config.pathPrefix ? `${this.config.pathPrefix}/${encoded}` : encoded
+    const key = this.getFullKey(filename).split('/').map(encodeURIComponent).join('/')
 
     if (this.config.customDomain) {
       return `${this.config.customDomain}/${key}`

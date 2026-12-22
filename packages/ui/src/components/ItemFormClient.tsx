@@ -13,6 +13,7 @@ import type { SerializableFieldConfig } from '../lib/serializeFieldConfig.js'
 import { FieldValidityContext } from '../lib/fieldValidity.js'
 import { useItemForm, type ItemFormSubmitResult } from '../lib/useItemForm.js'
 import { useUnsavedChangesGuard } from '../lib/useUnsavedChangesGuard.js'
+import { RefusalMessage, SIGNED_OUT_SAVE, useSignedOutRefusal } from './SignInAgain.js'
 import { queueSaveNotice } from './SaveNotice.js'
 import { UNREACHABLE_SAVE, unreachableDelete } from '../lib/unreachable.js'
 import { applyEdgeWrites } from '../lib/applyEdgeWrites.js'
@@ -106,7 +107,7 @@ export function ItemFormClient({
   initialData = {},
   itemId,
   basePath,
-  serverAction,
+  serverAction: hostAction,
   relationshipData = {},
   canDelete = true,
   fieldMode = 'edit',
@@ -114,6 +115,7 @@ export function ItemFormClient({
   itemLabel,
 }: ItemFormClientProps) {
   const router = useRouter()
+  const serverAction = useSignedOutRefusal(hostAction)
   const closeAfterSave = React.useRef(false)
   const listHref = `${basePath}/${urlKey}`
   const listName = formatListName(listKey)
@@ -142,7 +144,11 @@ export function ItemFormClient({
     initialData,
     mode: mode === 'create' ? 'create' : 'update',
     errorFallback: 'Access denied or operation failed',
-    onEdgeWrites: (changes) => applyEdgeWrites({ changes, parentId: itemId ?? '', serverAction }),
+    onEdgeWrites: async (changes) => {
+      const outcome = await applyEdgeWrites({ changes, parentId: itemId ?? '', serverAction })
+      if (outcome.errors.includes(SIGNED_OUT_SAVE)) throw new Error(SIGNED_OUT_SAVE)
+      return outcome
+    },
     onUnchanged: ({ edgesCommitted }) => {
       if (stayAfterSave && !closeAfterSave.current) {
         queueSaveNotice(edgesCommitted ? 'Saved.' : 'No changes to save.')
@@ -227,9 +233,11 @@ export function ItemFormClient({
           ref={errorBannerRef}
           role="alert"
           tabIndex={-1}
-          className="bg-destructive/10 border border-destructive text-destructive rounded-lg p-4 outline-none"
+          className="bg-destructive/10 border border-destructive text-destructive-on-tint rounded-lg p-4 outline-none"
         >
-          <p className="text-sm font-medium">{generalError}</p>
+          <p className="text-sm font-medium">
+            <RefusalMessage message={generalError} />
+          </p>
         </div>
       )}
 

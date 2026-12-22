@@ -273,7 +273,7 @@ describe('preset shape & elevation', () => {
   it('neon keeps its high-chroma cyan/purple/pink identity and rounder radius', () => {
     const css = compileTheme({ preset: 'neon' })
     expect(css).toContain('--color-primary-light: hsl(330 100% 50%);')
-    expect(css).toContain('--color-accent-light: hsl(280 100% 60%);')
+    expect(css).toContain('--color-accent-light: hsl(280 90% 56%);')
     expect(css).toContain('--color-gradient-from-light: hsl(190 100% 50%);')
     expect(css).toContain('--color-gradient-to-light: hsl(320 100% 55%);')
     expect(css).toContain('--radius: 0.75rem;')

@@ -2,6 +2,8 @@ export {
   createProcedureBuilder,
   isProcedure,
   ProcedureDefinitionError,
+  type AccessOverrides,
+  type ListAccessOverride,
   type Procedure,
   type ProcedureAccessArgs,
   type ProcedureBuilder,

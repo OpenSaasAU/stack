@@ -62,6 +62,19 @@ describe('renderContractModule partial indexes', () => {
     expect(out).toMatch(/uniques: \[\],/)
   })
 
+  it('emits the access method of a gin index, named or not', () => {
+    const data = model('')
+    const [first] = data.models
+    if (first === undefined) throw new Error('fixture has no model')
+    first.columns[0].index = 'gin'
+    first.indexes = [{ columns: ['name'], unique: false, method: 'gin', name: 'A_name_idx' }]
+    const out = renderContractModule(data)
+    expect(out).toContain("constraints.index([cols.name], { type: 'gin', options: {} })")
+    expect(out).toContain(
+      "constraints.index([cols.name], { map: 'A_name_idx', type: 'gin', options: {} })",
+    )
+  })
+
   it('keeps quotes, backticks and template syntax inside a string literal', () => {
     const where = "kind = 'X' AND note <> `a${b}\\`"
     const out = renderContractModule(model(where))

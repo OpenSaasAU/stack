@@ -340,6 +340,23 @@ The result is a JavaScript `number`. Rather than round silently past the safe-in
 
 The ranking, the `limit` and the `minScore` bound are all inside one query, alongside the Access Filter, so the top-K is computed over the rows this session may see rather than filtered down afterwards. Searching requires read access to `field`: ordering by a vector measures its contents.
 
+`vector` is an array of numbers, or a function that returns one. Pass a function when making the vector costs money, as embedding a search query does. It runs only once the search is allowed and its options are valid, so a session that may not search never reaches the provider:
+
+```typescript
+import { createEmbeddingProvider } from '@opensaas/stack-rag/providers'
+
+const provider = createEmbeddingProvider({
+  type: 'openai',
+  apiKey: process.env.OPENAI_API_KEY!,
+})
+
+const matches = await context.db.Article.nearest(
+  'contentEmbedding',
+  () => provider.embed('how do refunds work'),
+  { limit: 5 },
+)
+```
+
 ### Materialisation
 
 #### Cost: a secured read holds its whole result
@@ -401,6 +418,8 @@ const removed = await context.db.Post.delete({ where: { id } })
 ```
 
 Each returns `Row | null`, and `null` is denial-or-absence. The composed read's `where()` never feeds a write: there is no `.where({ id }).update(data)` form.
+
+Each also takes `hookContext`, the values the list's own [`hookContext`](/docs/reference/config-api#hookcontext) declares, which only that write's hooks see. See [Telling a write's hooks something](/docs/concepts/hooks#telling-a-writes-hooks-something).
 
 ### `where` is identity-only
 
@@ -520,7 +539,7 @@ An update that changes a column in a unique index, or a `connect` that changes a
 
 `forUpdate()` is **two statements**, not one. The scoped read resolves operation access, the Access Filter and Field Visibility exactly as any read does; the engine then locks the identity rows it returned. That is what makes the locked set provably a subset of the readable set — and it costs a second round trip.
 
-Two consequences follow, and both are taken knowingly ([ADR-0047](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0047-a-row-lock-is-an-engine-owned-two-statement-terminal.md), [ADR-0062](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0062-the-row-lock-statement-is-composed-by-the-engine-over-the-orms-raw-lane.md)):
+Two consequences follow, and both are taken knowingly ([ADR-0047](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0047-a-row-lock-is-an-engine-owned-two-statement-terminal.md), [ADR-0062](https://github.com/OpenSaasAU/stack/blob/f79a850/docs/adr/0062-the-row-lock-statement-is-composed-by-the-engine-over-the-orms-raw-lane.md)):
 
 - **The row's columns are as of before the lock.** Each statement takes its own snapshot under Read Committed, so a column another transaction committed in between arrives stale. Only the identity is post-lock — the lock is a mutex token on the row, not protection for the row's own data. Read a gate's threshold in its own statement _after_ the lock, which is why the sample above re-reads `Slot` for `capacity` rather than taking it off the locked row.
 - **`forUpdate().all()` is bounded** at 1000 keys in one terminal — a fail-closed cost limit, raised rather than silently truncated.
@@ -598,6 +617,10 @@ The direct mirror of `context.db.<List>.create/update/delete`, run against `list
 
 `id` arrives as a string over the wire and is parsed through the list's own id type ([ADR-0048](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0048-the-deleted-psl-constructs-become-config-defaults-not-ddl.md)) before it reaches the ORM; an id the list's key type cannot hold denies the same way an access refusal does. A thrown `ValidationError` or `DatabaseError` is caught here and turned into `{ success: false, error, fieldErrors? }` rather than reaching the caller as a rejection, so a form can show a per-field message with no `try/catch` of its own.
 
+A refused delete says what blocks it. When other records still point at the row, the error names their list, "This user still has records in Post. Delete or reassign them first.", as long as the session may query that list. Otherwise it says only "Other records still depend on this one. Delete or reassign them first." The error thrown by `context.db.<List>.delete` carries the same message.
+
+A refusal to a request that had no session also carries `noSession: true`, whichever action was asked for. The admin form uses it to tell a user whose session ended while the form was open to sign in again.
+
 #### Refusing a stale update
 
 An update may also send `opened`: what the form held for the fields in `data` when it opened, as the admin form does. The row is locked and compared before the write. If one of those fields is stored differently now, nothing is written and the result is `{ success: false, error, changed }`, where `changed` holds the stored values of those fields. A saved result then carries `saved`, the fields' values after hooks ran, to send as the next `opened`.
@@ -635,7 +658,7 @@ Deletes each id **row by row through the secured context**, so every row's own d
 
 ### `bulkAction`
 
-`{ listKey, action: 'bulkAction', key, ids }` → `{ bulkAction: true, message? }` or `{ bulkAction: false, error }`.
+`{ listKey, action: 'bulkAction', key, ids }` → `{ bulkAction: true, message?, changed? }` or `{ bulkAction: false, error }`.
 
 Runs a list's own custom bulk action ([`ui.listView.bulkActions`](/docs/reference/config-api)), looked up server-side by `key` — the client only ever sends the serialisable `{ key, ids }`, never the handler itself. Refusals:
 
@@ -647,7 +670,7 @@ The handler receives `{ listKey, ids, context }` and does its own row-by-row wor
 
 ### `rowAction`
 
-`{ listKey, action: 'rowAction', key, id }` → `{ rowAction: true, message? }` or `{ rowAction: false, error }`.
+`{ listKey, action: 'rowAction', key, id }` → `{ rowAction: true, message?, changed? }` or `{ rowAction: false, error }`.
 
 Runs a list's own Row action ([`ui.listView.rowActions`](/docs/reference/ui#row-actions)), looked up server-side by `key`. It re-runs the action's `hasAccess` first, before anything touches the row, so a refused session never takes a lock. It then opens a [transaction](#transactions), takes a [row lock](#the-row-lock) on the target row with `.forUpdate()`, re-reads the row in its own statement after the lock, and re-runs `isAvailable` against that read before the handler runs. `isAvailable` must return a boolean synchronously; any other result, a Promise included, is logged and treated as unavailable, exactly as the list view treats it. Refusals:
 
@@ -764,6 +787,8 @@ export async function purgeExpiredSessions(context: Context) {
   return expired.length
 }
 ```
+
+The context a hook or an access rule receives has no `sudo()`. There, call [`elevate(context)`](/docs/concepts/hooks#reading-past-the-callers-access), which stays in the write's transaction.
 
 Sudo is not an authorisation — it is you taking the decision instead of the engine. Check the caller's right to elevate _before_ you elevate, in code the caller cannot reach.
 

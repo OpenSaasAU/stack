@@ -17,6 +17,8 @@ These decisions were recorded as comments in `packages/storage*` until ADR-0088.
 ## Paths
 
 - With `generateUniqueFilenames: false`, a traversal-shaped name is reduced rather than refused. The generated extension comes from the sanitised basename, never the raw input, so `path.extname` cannot carry a separator into it.
+- The stored `filename` is the raw name and `url` is its percent-encoded form. A provider encodes each path segment in `getUrl` and never decodes: Next.js has already decoded a route's `params` once.
+- The shared-file check counts matches rather than taking the first. Under `LIMIT 1` Postgres expects an early match and passes over the index `db.indexFilename` builds.
 - Cleanup deletes by the recorded `filename`, falling back to parsing `url` for older rows. The provider, not that fallback, is the containment boundary.
 - A metadata-shaped write must equal the row's stored value outside `sudo()`: otherwise a session could point cleanup at another row's file.
 

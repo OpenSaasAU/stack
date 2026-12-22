@@ -122,6 +122,13 @@ _Avoid_: nested connect, link, attach
 The single module that runs the canonical, secured write sequence (operation-level access → hooks → validation → writable-field filtering → relationship resolution → persistence → after-hooks → Field Visibility) for one create/update/delete. Operation-level access is resolved first, outside the transaction (#590) — a denied write short-circuits to `null` before any hook fires. Owns the phase order in one place; per-operation differences (target resolution, which input phases run, the database verb and returned row) are supplied by a per-operation strategy.
 _Avoid_: operation handler, mutation service
 
+**Elevated context**:
+What `elevate(context)` returns: the context a hook or an access rule was handed, with access decisions bypassed and the transaction, session and row lock lane kept. The application's own context elevates with `sudo()` instead.
+
+**Hook context values** (`hookContext`):
+What one write tells its own hooks, limited to the keys its list declares. Never stored, never inherited by a write made inside a hook, and never accepted from MCP.
+_Avoid_: hook metadata, write options
+
 **Plugin-owned field write**:
 The write a plugin makes to a field it computes and application code is denied — an embedding, say. It is not an application update: it carries that field's columns alone and completes a write the application already made, whose hooks have already run against the caller's real input, so it runs **no** hook. `writePluginOwnedField` on `@opensaas/stack-core/extend` is the whole of it: resolve the field against the config the context carries, split the value through that field's own `splitColumns`, issue one id-scoped `UPDATE` marked with the engine origin. It reaches no field but the one named — enforced, since the caller supplies no column layout — and a list, a field or a value (`undefined`) it cannot make sense of is refused by name. Driving it through `sudo().db` instead re-runs the list's pipeline over a payload naming one field, which recomputes a derived field from input that is not there and destroys it (ADR-0068).
 _Avoid_: sudo write, plugin update, escalated update
@@ -229,6 +236,10 @@ _Avoid_: auth handler, form action, authClient call
 **Procedure**:
 A named application action with a description, input and output schemas, the failures it declares, an access rule, the surfaces that expose it, and a `run` function, defined with the generated builder and held in an application-owned registry, never in the config. Its name is its identity on every surface: one HTTP route, and one MCP tool when it exposes `'mcp'`. A host resolves who is calling; nothing in a call supplies a session. `run` sees the secured surface, the session, storage, plugin services and a transaction it may open, and never `sudo`, the Unsafe surface or a way to change who is asking, inside that transaction included. It opens no transaction of its own, and reports an expected outcome by throwing a declared failure, which rolls an open transaction back. A rule that must always hold still belongs in list access or a validate hook, because other surfaces can change the same list (ADR-0086).
 _Avoid_: server action (that is Next's mechanism a procedure can be called from), endpoint, RPC, command
+
+**Access override**:
+A rule a procedure declares in place of one operation's or one field's own, in force for that procedure's own `context.db` calls and nothing they set off: hooks, access rules and other procedures keep the list's rules. Not a scoped `sudo`, because every rule not named, validation, hooks and Field Visibility still run (ADR-0086).
+_Avoid_: grant, elevation, scoped sudo
 
 **Actor**:
 Who a session says is acting, under the reserved `actor` key: a human (`{ kind: 'human', userId, via: 'web' }`), set by the procedure HTTP host and by the In-process caller, or an agent acting on behalf of a human (`{ kind: 'agent', clientId, onBehalfOf, via: 'mcp' }`), set by the MCP handler from the OAuth client id its session provider verified. An agent's session keeps the user's `userId`, so existing rules scope it as that user. Only a host mints one: core keeps a private record of minted actors and strips any other `actor` value before a session reaches a rule, a hook or a transaction, so no caller, token claim or session provider can choose it, and application code chooses identity only through the `getSession` it gives a host. A minted actor is kept only on a session whose own `userId` it was minted for. The actor is frozen and so is the session a context carries. The MCP handler answers `500` for a session with no verified client id, and `mcpContextSession` builds the same agent session for a context built outside the handler. A session no host built has none, and an absent actor is never read as human: a rule checks positively for the kind it wants. There is no system actor (ADR-0086).

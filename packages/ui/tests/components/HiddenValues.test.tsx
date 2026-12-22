@@ -47,6 +47,19 @@ const config: OpenSaasConfig = {
       },
       access: { operation: OPEN },
     }),
+    Safe: list({
+      fields: { code: text() },
+      access: { operation: { ...OPEN, query: () => false } },
+    }),
+    Key: list({
+      fields: {
+        label: text(),
+        owner: text(),
+        opens: relationship({ ref: 'Safe', access: { read: ownRow } }),
+        lentTo: relationship({ ref: 'Person', access: { read: ownRow } }),
+      },
+      access: { operation: OPEN },
+    }),
   },
 }
 
@@ -217,6 +230,29 @@ describe('a value the session cannot read, in a table', () => {
       expect(row(/Theirs/).getAllByText(HIDDEN)).toHaveLength(3)
       expect(row(/Mine/).queryByText(HIDDEN)).not.toBeInTheDocument()
       expect(row(/Mine/).getByText('-')).toBeInTheDocument()
+    },
+    BOOT,
+  )
+
+  it(
+    'leaves a to-one the read did not ask for unmarked, and marks the one access refused',
+    async () => {
+      await context.db.Key.create({ data: { label: 'Spare', owner: 'them' } })
+      render(
+        await ListView({
+          context,
+          config,
+          listKey: 'Key',
+          basePath: '/admin',
+          columns: ['label', 'opens', 'lentTo'],
+          serverAction: harness.context.serverAction,
+        }),
+      )
+
+      const cells = within(screen.getByRole('row', { name: /Spare/ })).getAllByRole('cell')
+      const marked = cells.map((cell) => within(cell).queryByText(HIDDEN) !== null)
+      const label = cells.findIndex((cell) => cell.textContent === 'Spare')
+      expect(marked.slice(label, label + 3)).toEqual([false, false, true])
     },
     BOOT,
   )

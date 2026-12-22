@@ -2,6 +2,8 @@ import type { OpenSaasConfig, ListConfig } from '../config/types.js'
 import type { AccessContext, OrmClient, OrmRow, TransactionOpener } from '../access/types.js'
 import { checkCreateAccess, filterWritableFields } from '../access/index.js'
 import { refuseUnwritableCallerKeys } from '../access/field-access.js'
+import { blockedDeleteError } from '../lib/blocked-delete.js'
+import { ForeignKeyViolation } from '../lib/database-errors.js'
 import { FieldWriteRefusedError } from '../lib/validation-error.js'
 import { resolveListMembers } from '../members/list-members.js'
 import {
@@ -29,6 +31,8 @@ import { readWrittenRow, writeReturnReadsRelations } from '../secured/read.js'
 import { visibleWrittenRow, type VisibleRow } from '../secured/field-visibility.js'
 import { assertNonNullColumns } from './non-null-columns.js'
 import { bindSessionReadOnly } from '../access/actor.js'
+import type { HookContextValues } from '../hooks/hook-context.js'
+import { withHookContext } from './derived-context.js'
 import { hookPipeline } from './hook-pipeline.js'
 import {
   createRuleInput,
@@ -127,6 +131,8 @@ function warnNoTransactionCapability(listName: string, operation: WriteOperation
 }
 
 export interface WritePipelineBase {
+  /** What the caller tells this write's hooks, already checked against the list's declaration. */
+  hookContext: HookContextValues
   listName: string
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- ListConfig must accept any TypeInfo
   listConfig: ListConfig<any>
@@ -167,7 +173,12 @@ export type WritePipelineArgs = InputWritePipelineArgs | DeleteWritePipelineArgs
  *   - `afterOperation` receives `originalItem` for update/delete (undefined for
  *     create).
  */
-export async function runWritePipeline(args: WritePipelineArgs): Promise<VisibleRow | null> {
+export async function runWritePipeline(called: WritePipelineArgs): Promise<VisibleRow | null> {
+  const applicationConfig = called.context._config ?? called.config
+  const args = {
+    ...called,
+    context: withHookContext(called.context, applicationConfig, called.hookContext),
+  }
   const { ormHandle, listName, listConfig, context, config, inputData, strategy } = args
   const ops = await whereCombinators()
 
@@ -204,7 +215,7 @@ export async function runWritePipeline(args: WritePipelineArgs): Promise<Visible
     config,
     involvedLists,
     context,
-    afterTransactionContext: resolveAfterTransactionContext(context, config),
+    afterTransactionContext: resolveAfterTransactionContext(context, applicationConfig),
     joinedOwner: existingOwner,
     ownedRegistry,
     runTransaction: async () => {
@@ -277,7 +288,8 @@ function bindContextToTransaction(
   transactionOwner: TransactionRegistry | undefined,
   openedLock: RowLockLane | undefined,
 ): AccessContext {
-  const { context, config } = args
+  const { context } = args
+  const config = context._config ?? args.config
   const txContext: AccessContext = {
     ...context,
     ormHandle: tx,
@@ -578,7 +590,12 @@ async function runDeletePath(args: {
 
   const read = lockedRead ?? (await readWrittenRow(binding, item.id))
 
-  const deleted = await strategy.persist(collection, ops, scope, {})
+  const deleted = await strategy
+    .persist(collection, ops, scope, {})
+    .catch(async (error: unknown) => {
+      if (!(error instanceof ForeignKeyViolation)) throw error
+      throw await blockedDeleteError(error, listName, config, context)
+    })
   if (deleted === null) throw new WriteAbandonedSignal()
   context._invalidateSessionVocabulary?.()
 

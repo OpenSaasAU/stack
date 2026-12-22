@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../primitives/card.js'
 import { PageHeader } from './PageHeader.js'
 import { EmptyState } from './EmptyState.js'
 import { resolveListUi } from '../lib/resolveListUi.js'
+import { QUICK_ACTION_LINK } from '../lib/quickAction.js'
 import { operationAvailable } from '../lib/operationAvailable.js'
 
 export interface DashboardProps {
@@ -176,7 +177,7 @@ export async function Dashboard({ context, config, basePath = '/admin' }: Dashbo
                   <Link
                     key={listKey}
                     href={`${basePath}/${urlKey}/create`}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-primary/20 bg-primary/10 px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
+                    className={QUICK_ACTION_LINK}
                   >
                     <Plus className="h-4 w-4" aria-hidden="true" />
                     Create {formatListName(listKey)}

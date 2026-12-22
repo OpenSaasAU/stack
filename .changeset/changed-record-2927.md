@@ -1,7 +1,6 @@
 ---
 '@opensaas/stack-core': minor
 '@opensaas/stack-ui': minor
-'opensaas-stack-docs': patch
 ---
 
 The admin form no longer overwrites a change someone else saved while you had the record open. It shows your value beside the saved one for each field you both changed, and you pick which to keep.
