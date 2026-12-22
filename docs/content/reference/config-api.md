@@ -544,6 +544,7 @@ list({
     operation?: OperationAccess
   },
   hooks?: Hooks,
+  hookContext?: Record<string, 'boolean' | 'string' | 'number'>,
   mcp?: ListMcpConfig,
   isSingleton?: boolean,
   db?: {
@@ -598,6 +599,13 @@ List-level hooks for data transformation and side effects.
 **Type:** [`Hooks`](#hooks-1)
 
 **See:** [Hooks guide](/docs/concepts/hooks)
+
+##### `hookContext`
+
+The values a write on this list may pass its own hooks, such as
+`{ dispatchedByCaller: 'boolean' }`. Each is optional, none is stored, and only
+server code can send one. See
+[Telling a write's hooks something](/docs/concepts/hooks#telling-a-writes-hooks-something).
 
 ##### `mcp`
 

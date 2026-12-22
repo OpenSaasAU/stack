@@ -30,6 +30,7 @@ export type FieldResolveInputHookArgs<
       item: undefined
       resolvedData: TTypeInfo['inputs']['create']
       context: import('../access/types.js').AccessContext<HookDb<TTypeInfo>>
+      hookContext: HookContextOf<TTypeInfo>
     }
   | {
       listKey: string
@@ -39,6 +40,7 @@ export type FieldResolveInputHookArgs<
       item: TTypeInfo['item']
       resolvedData: TTypeInfo['inputs']['update']
       context: import('../access/types.js').AccessContext<HookDb<TTypeInfo>>
+      hookContext: HookContextOf<TTypeInfo>
     }
 
 /** Arguments for {@link FieldHooks.validate} (and its deprecated `validateInput` alias). */
@@ -54,6 +56,7 @@ export type FieldValidateHookArgs<
       item: undefined
       resolvedData: TTypeInfo['inputs']['create']
       context: import('../access/types.js').AccessContext<HookDb<TTypeInfo>>
+      hookContext: HookContextOf<TTypeInfo>
       addValidationError: (msg: string) => void
     }
   | {
@@ -64,6 +67,7 @@ export type FieldValidateHookArgs<
       item: TTypeInfo['item']
       resolvedData: TTypeInfo['inputs']['update']
       context: import('../access/types.js').AccessContext<HookDb<TTypeInfo>>
+      hookContext: HookContextOf<TTypeInfo>
       addValidationError: (msg: string) => void
     }
   | {
@@ -72,6 +76,7 @@ export type FieldValidateHookArgs<
       operation: 'delete'
       item: TTypeInfo['item']
       context: import('../access/types.js').AccessContext<HookDb<TTypeInfo>>
+      hookContext: HookContextOf<TTypeInfo>
       addValidationError: (msg: string) => void
     }
 
@@ -87,6 +92,7 @@ export type FieldBeforeOperationHookArgs<
       inputData: TTypeInfo['inputs']['create']
       resolvedData: TTypeInfo['inputs']['create']
       context: import('../access/types.js').AccessContext<HookDb<TTypeInfo>>
+      hookContext: HookContextOf<TTypeInfo>
     }
   | {
       listKey: string
@@ -96,6 +102,7 @@ export type FieldBeforeOperationHookArgs<
       item: TTypeInfo['item']
       resolvedData: TTypeInfo['inputs']['update']
       context: import('../access/types.js').AccessContext<HookDb<TTypeInfo>>
+      hookContext: HookContextOf<TTypeInfo>
     }
   | {
       listKey: string
@@ -103,6 +110,7 @@ export type FieldBeforeOperationHookArgs<
       operation: 'delete'
       item: TTypeInfo['item']
       context: import('../access/types.js').AccessContext<HookDb<TTypeInfo>>
+      hookContext: HookContextOf<TTypeInfo>
     }
 
 /** Arguments for {@link FieldHooks.afterOperation}. */
@@ -118,6 +126,7 @@ export type FieldAfterOperationHookArgs<
       item: TTypeInfo['item']
       resolvedData: TTypeInfo['inputs']['create']
       context: import('../access/types.js').AccessContext<HookDb<TTypeInfo>>
+      hookContext: HookContextOf<TTypeInfo>
     }
   | {
       listKey: string
@@ -128,6 +137,7 @@ export type FieldAfterOperationHookArgs<
       item: TTypeInfo['item']
       resolvedData: TTypeInfo['inputs']['update']
       context: import('../access/types.js').AccessContext<HookDb<TTypeInfo>>
+      hookContext: HookContextOf<TTypeInfo>
     }
   | {
       listKey: string
@@ -135,6 +145,7 @@ export type FieldAfterOperationHookArgs<
       operation: 'delete'
       originalItem: TTypeInfo['item']
       context: import('../access/types.js').AccessContext<HookDb<TTypeInfo>>
+      hookContext: HookContextOf<TTypeInfo>
     }
 
 /**
@@ -159,6 +170,7 @@ export type FieldBeforeTransactionHookArgs<
       operation: 'create'
       inputData: TTypeInfo['inputs']['create']
       context: import('../access/types.js').AccessContext<HookDb<TTypeInfo>>
+      hookContext: HookContextOf<TTypeInfo>
     }
   | {
       listKey: string
@@ -167,6 +179,7 @@ export type FieldBeforeTransactionHookArgs<
       inputData: TTypeInfo['inputs']['update']
       item: TTypeInfo['item'] | undefined
       context: import('../access/types.js').AccessContext<HookDb<TTypeInfo>>
+      hookContext: HookContextOf<TTypeInfo>
     }
   | {
       listKey: string
@@ -174,6 +187,7 @@ export type FieldBeforeTransactionHookArgs<
       operation: 'delete'
       item: TTypeInfo['item'] | undefined
       context: import('../access/types.js').AccessContext<HookDb<TTypeInfo>>
+      hookContext: HookContextOf<TTypeInfo>
     }
 
 /**
@@ -210,6 +224,7 @@ export type FieldAfterTransactionHookArgs<
       /** Persisted row — populated for the top-level list only; `undefined` for nested lists. */
       item: TTypeInfo['item'] | undefined
       context: import('../access/types.js').AccessContext<HookDb<TTypeInfo>>
+      hookContext: HookContextOf<TTypeInfo>
     }
   | {
       listKey: string
@@ -219,6 +234,7 @@ export type FieldAfterTransactionHookArgs<
       inputData: TTypeInfo['inputs']['create']
       error: unknown
       context: import('../access/types.js').AccessContext<HookDb<TTypeInfo>>
+      hookContext: HookContextOf<TTypeInfo>
     }
   | {
       listKey: string
@@ -231,6 +247,7 @@ export type FieldAfterTransactionHookArgs<
       /** Persisted row — populated for the top-level list only; `undefined` for nested lists. */
       item: TTypeInfo['item'] | undefined
       context: import('../access/types.js').AccessContext<HookDb<TTypeInfo>>
+      hookContext: HookContextOf<TTypeInfo>
     }
   | {
       listKey: string
@@ -241,6 +258,7 @@ export type FieldAfterTransactionHookArgs<
       originalItem: TTypeInfo['item'] | undefined
       error: unknown
       context: import('../access/types.js').AccessContext<HookDb<TTypeInfo>>
+      hookContext: HookContextOf<TTypeInfo>
     }
   | {
       listKey: string
@@ -250,6 +268,7 @@ export type FieldAfterTransactionHookArgs<
       /** Pre-write row — populated for the top-level list only; `undefined` for nested lists. */
       originalItem: TTypeInfo['item'] | undefined
       context: import('../access/types.js').AccessContext<HookDb<TTypeInfo>>
+      hookContext: HookContextOf<TTypeInfo>
     }
   | {
       listKey: string
@@ -259,6 +278,7 @@ export type FieldAfterTransactionHookArgs<
       originalItem: TTypeInfo['item'] | undefined
       error: unknown
       context: import('../access/types.js').AccessContext<HookDb<TTypeInfo>>
+      hookContext: HookContextOf<TTypeInfo>
     }
 
 /** Arguments for {@link FieldHooks.resolveOutput}. */
@@ -1744,7 +1764,24 @@ export interface TypeInfo<
    * `TypeInfo`, where {@link HookDb} falls back to {@link AccessControlledDB}.
    */
   db?: TDb
+  /**
+   * The values {@link ListConfig.hookContext} declares. Written by
+   * `pnpm generate`; absent on a hand-authored `TypeInfo`, where a hook reads
+   * each as `unknown`.
+   */
+  hookContext?: unknown
 }
+
+/** The type of one value a list's {@link ListConfig.hookContext} declares. */
+export type HookContextKind = 'boolean' | 'string' | 'number'
+
+/** What a hook of this list receives as `hookContext`. */
+export type HookContextOf<TTypeInfo extends TypeInfo> =
+  IsAny<TTypeInfo> extends true
+    ? Readonly<Record<string, unknown>>
+    : unknown extends TTypeInfo['hookContext']
+      ? Readonly<Record<string, unknown>>
+      : Readonly<NonNullable<TTypeInfo['hookContext']>>
 
 /**
  * The `db` surface a hook's `context` is keyed to: {@link TypeInfo.db} when
@@ -1875,6 +1912,7 @@ export type ResolveInputHookArgs<
   TCreateInput = Record<string, unknown>,
   TUpdateInput = Record<string, unknown>,
   TDb = AccessControlledDB,
+  THookContext = Readonly<Record<string, unknown>>,
 > =
   | {
       listKey: string
@@ -1883,6 +1921,7 @@ export type ResolveInputHookArgs<
       resolvedData: TCreateInput
       item: undefined
       context: import('../access/types.js').AccessContext<TDb>
+      hookContext: THookContext
     }
   | {
       listKey: string
@@ -1891,6 +1930,7 @@ export type ResolveInputHookArgs<
       resolvedData: TUpdateInput
       item: TOutput
       context: import('../access/types.js').AccessContext<TDb>
+      hookContext: THookContext
     }
 
 /**
@@ -1904,6 +1944,7 @@ export type ValidateHookArgs<
   TCreateInput = Record<string, unknown>,
   TUpdateInput = Record<string, unknown>,
   TDb = AccessControlledDB,
+  THookContext = Readonly<Record<string, unknown>>,
 > =
   | {
       listKey: string
@@ -1912,6 +1953,7 @@ export type ValidateHookArgs<
       resolvedData: TCreateInput
       item: undefined
       context: import('../access/types.js').AccessContext<TDb>
+      hookContext: THookContext
       addValidationError: (msg: string) => void
     }
   | {
@@ -1921,6 +1963,7 @@ export type ValidateHookArgs<
       resolvedData: TUpdateInput
       item: TOutput
       context: import('../access/types.js').AccessContext<TDb>
+      hookContext: THookContext
       addValidationError: (msg: string) => void
     }
   | {
@@ -1928,6 +1971,7 @@ export type ValidateHookArgs<
       operation: 'delete'
       item: TOutput
       context: import('../access/types.js').AccessContext<TDb>
+      hookContext: THookContext
       addValidationError: (msg: string) => void
     }
 
@@ -1942,6 +1986,7 @@ export type BeforeOperationHookArgs<
   TCreateInput = Record<string, unknown>,
   TUpdateInput = Record<string, unknown>,
   TDb = AccessControlledDB,
+  THookContext = Readonly<Record<string, unknown>>,
 > =
   | {
       listKey: string
@@ -1949,6 +1994,7 @@ export type BeforeOperationHookArgs<
       inputData: TCreateInput
       resolvedData: TCreateInput
       context: import('../access/types.js').AccessContext<TDb>
+      hookContext: THookContext
     }
   | {
       listKey: string
@@ -1957,12 +2003,14 @@ export type BeforeOperationHookArgs<
       item: TOutput
       resolvedData: TUpdateInput
       context: import('../access/types.js').AccessContext<TDb>
+      hookContext: THookContext
     }
   | {
       listKey: string
       operation: 'delete'
       item: TOutput
       context: import('../access/types.js').AccessContext<TDb>
+      hookContext: THookContext
     }
 
 /**
@@ -1980,6 +2028,7 @@ export type AfterOperationHookArgs<
   TCreateInput = Record<string, unknown>,
   TUpdateInput = Record<string, unknown>,
   TDb = AccessControlledDB,
+  THookContext = Readonly<Record<string, unknown>>,
 > =
   | {
       listKey: string
@@ -1988,6 +2037,7 @@ export type AfterOperationHookArgs<
       item: TOutput
       resolvedData: TCreateInput
       context: import('../access/types.js').AccessContext<TDb>
+      hookContext: THookContext
     }
   | {
       listKey: string
@@ -1997,12 +2047,14 @@ export type AfterOperationHookArgs<
       item: TOutput
       resolvedData: TUpdateInput
       context: import('../access/types.js').AccessContext<TDb>
+      hookContext: THookContext
     }
   | {
       listKey: string
       operation: 'delete'
       originalItem: TOutput
       context: import('../access/types.js').AccessContext<TDb>
+      hookContext: THookContext
     }
 
 /**
@@ -2019,12 +2071,14 @@ export type BeforeTransactionHookArgs<
   TCreateInput = Record<string, unknown>,
   TUpdateInput = Record<string, unknown>,
   TDb = AccessControlledDB,
+  THookContext = Readonly<Record<string, unknown>>,
 > =
   | {
       listKey: string
       operation: 'create'
       inputData: TCreateInput
       context: import('../access/types.js').AccessContext<TDb>
+      hookContext: THookContext
     }
   | {
       listKey: string
@@ -2032,12 +2086,14 @@ export type BeforeTransactionHookArgs<
       inputData: TUpdateInput
       item: TOutput | undefined
       context: import('../access/types.js').AccessContext<TDb>
+      hookContext: THookContext
     }
   | {
       listKey: string
       operation: 'delete'
       item: TOutput | undefined
       context: import('../access/types.js').AccessContext<TDb>
+      hookContext: THookContext
     }
 
 /**
@@ -2066,6 +2122,7 @@ export type AfterTransactionHookArgs<
   TCreateInput = Record<string, unknown>,
   TUpdateInput = Record<string, unknown>,
   TDb = AccessControlledDB,
+  THookContext = Readonly<Record<string, unknown>>,
 > =
   | {
       listKey: string
@@ -2075,6 +2132,7 @@ export type AfterTransactionHookArgs<
       /** Persisted row — populated for the top-level list only; `undefined` for nested lists. */
       item: TOutput | undefined
       context: import('../access/types.js').AccessContext<TDb>
+      hookContext: THookContext
     }
   | {
       listKey: string
@@ -2083,6 +2141,7 @@ export type AfterTransactionHookArgs<
       inputData: TCreateInput
       error: unknown
       context: import('../access/types.js').AccessContext<TDb>
+      hookContext: THookContext
     }
   | {
       listKey: string
@@ -2094,6 +2153,7 @@ export type AfterTransactionHookArgs<
       /** Persisted row — populated for the top-level list only; `undefined` for nested lists. */
       item: TOutput | undefined
       context: import('../access/types.js').AccessContext<TDb>
+      hookContext: THookContext
     }
   | {
       listKey: string
@@ -2103,6 +2163,7 @@ export type AfterTransactionHookArgs<
       originalItem: TOutput | undefined
       error: unknown
       context: import('../access/types.js').AccessContext<TDb>
+      hookContext: THookContext
     }
   | {
       listKey: string
@@ -2111,6 +2172,7 @@ export type AfterTransactionHookArgs<
       /** Pre-write row — populated for the top-level list only; `undefined` for nested lists. */
       originalItem: TOutput | undefined
       context: import('../access/types.js').AccessContext<TDb>
+      hookContext: THookContext
     }
   | {
       listKey: string
@@ -2119,6 +2181,7 @@ export type AfterTransactionHookArgs<
       originalItem: TOutput | undefined
       error: unknown
       context: import('../access/types.js').AccessContext<TDb>
+      hookContext: THookContext
     }
 
 export type Hooks<
@@ -2126,16 +2189,19 @@ export type Hooks<
   TCreateInput = Record<string, unknown>,
   TUpdateInput = Record<string, unknown>,
   TDb = AccessControlledDB,
+  THookContext = Readonly<Record<string, unknown>>,
 > = {
   resolveInput?: (
-    args: ResolveInputHookArgs<TOutput, TCreateInput, TUpdateInput, TDb>,
+    args: ResolveInputHookArgs<TOutput, TCreateInput, TUpdateInput, TDb, THookContext>,
   ) => Promise<TCreateInput | TUpdateInput>
-  validate?: (args: ValidateHookArgs<TOutput, TCreateInput, TUpdateInput, TDb>) => Promise<void>
+  validate?: (
+    args: ValidateHookArgs<TOutput, TCreateInput, TUpdateInput, TDb, THookContext>,
+  ) => Promise<void>
   beforeOperation?: (
-    args: BeforeOperationHookArgs<TOutput, TCreateInput, TUpdateInput, TDb>,
+    args: BeforeOperationHookArgs<TOutput, TCreateInput, TUpdateInput, TDb, THookContext>,
   ) => Promise<void>
   afterOperation?: (
-    args: AfterOperationHookArgs<TOutput, TCreateInput, TUpdateInput, TDb>,
+    args: AfterOperationHookArgs<TOutput, TCreateInput, TUpdateInput, TDb, THookContext>,
   ) => Promise<void>
   /**
    * Side effect BEFORE the write's transaction opens (#590 / ADR-0028).
@@ -2144,7 +2210,7 @@ export type Hooks<
    * with `status: 'rolled-back'`. See {@link BeforeTransactionHookArgs}.
    */
   beforeTransaction?: (
-    args: BeforeTransactionHookArgs<TOutput, TCreateInput, TUpdateInput, TDb>,
+    args: BeforeTransactionHookArgs<TOutput, TCreateInput, TUpdateInput, TDb, THookContext>,
   ) => Promise<void> | void
   /**
    * Side effect AFTER the write's transaction settles (#590 / ADR-0028).
@@ -2158,13 +2224,13 @@ export type Hooks<
    * write's result is unchanged and every other compensator still runs.
    */
   afterTransaction?: (
-    args: AfterTransactionHookArgs<TOutput, TCreateInput, TUpdateInput, TDb>,
+    args: AfterTransactionHookArgs<TOutput, TCreateInput, TUpdateInput, TDb, THookContext>,
   ) => Promise<void> | void
   /**
    * @deprecated Use 'validate' instead. This alias is provided for backwards compatibility.
    */
   validateInput?: (
-    args: ValidateHookArgs<TOutput, TCreateInput, TUpdateInput, TDb>,
+    args: ValidateHookArgs<TOutput, TCreateInput, TUpdateInput, TDb, THookContext>,
   ) => Promise<void>
 }
 
@@ -2290,8 +2356,39 @@ export type ListConfig<TTypeInfo extends TypeInfo> = {
     TTypeInfo['item'],
     TTypeInfo['inputs']['create'],
     TTypeInfo['inputs']['update'],
-    HookDb<TTypeInfo>
+    HookDb<TTypeInfo>,
+    HookContextOf<TTypeInfo>
   >
+  /**
+   * What a write may tell its own hooks: the keys it can pass as
+   * `hookContext`, each a `'boolean'`, `'string'` or `'number'` and each
+   * optional. Every list and field hook of that write reads them from
+   * `args.hookContext`, which is `{}` when the write sent none.
+   *
+   * It is never stored, a write made inside a hook does not inherit it, and
+   * only server code can send it: no MCP tool, admin form or procedure input
+   * reaches it.
+   *
+   * @example Skip a dispatch the caller already made
+   * ```typescript
+   * Enrolment: list({
+   *   hookContext: { dispatchedByCaller: 'boolean' },
+   *   fields: { status: text() },
+   *   hooks: {
+   *     afterTransaction: async ({ status, hookContext }) => {
+   *       if (status === 'committed' && !hookContext.dispatchedByCaller) await dispatch()
+   *     },
+   *   },
+   * })
+   *
+   * await context.db.Enrolment.update({
+   *   where: { id },
+   *   data: { status: 'enrolled' },
+   *   hookContext: { dispatchedByCaller: true },
+   * })
+   * ```
+   */
+  hookContext?: Record<string, HookContextKind>
   /**
    * Database configuration for this list (model level)
    */

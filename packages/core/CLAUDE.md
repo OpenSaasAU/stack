@@ -34,7 +34,7 @@ The config DSL, the access control engine, hooks, field builders, contract deriv
 - **Do not merge an access filter into a caller's `where`.** It travels as a second predicate, and into every include. `checkAccess` and `mergeFilters` are exported so no other package copies them.
 - **Every query carries an origin.** A client built by hand installs `originTripwire`, or its statements throw `UnmarkedQueryError`.
 - **`ormHandle` and `unsafe` are different things.** `ormHandle` is the engine's own client on `AccessContext` and enforces nothing. `unsafe` is the application's bypass on `StackContext`.
-- **`AccessContext` has no `sudo()`.** A self-referential method there broke type checking downstream, so a plugin's `runtime(context, sudo)` receives it as a second argument.
+- **`AccessContext` has no `sudo()`.** A self-referential method there broke type checking downstream, so a hook or a rule calls `elevate(context)` and a plugin's `runtime(context, sudo)` receives it as a second argument.
 - **A hook's `context.db` runs on the write's own transaction**; `beforeTransaction` and `afterTransaction` run on the base client.
 - **Only a host mints an actor.** `sealSession` drops any other. Never export the constructors.
 

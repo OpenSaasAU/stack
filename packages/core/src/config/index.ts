@@ -157,6 +157,8 @@ export type {
   FieldHooks,
   FieldKeys,
   FieldsWithTypeInfo,
+  HookContextKind,
+  HookContextOf,
   DatabaseConfig,
   DatabaseClientConfig,
   ExtensionDescriptor,

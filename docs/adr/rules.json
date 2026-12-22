@@ -4729,5 +4729,68 @@
         "file": "packages/core/src/validation/access-rules.test.ts"
       }
     ]
+  },
+  {
+    "adr": "ADR-0106",
+    "rule": "`elevate(context)` in a hook reads and writes in that hook's own transaction, with its session and row lock lane",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/elevate.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0106",
+    "rule": "`elevate` refuses the context an application holds",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/elevate.test.ts"
+      },
+      {
+        "file": "packages/cli/src/generator/types-hook-context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0107",
+    "rule": "Every list and field hook of a write receives the `hookContext` the write sent, frozen, and `{}` when it sent none",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/hook-context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0107",
+    "rule": "A write made inside a hook does not inherit `hookContext`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/hook-context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0107",
+    "rule": "A `hookContext` key the list does not declare, or a value of another type, is refused before any hook runs",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/hook-context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0107",
+    "rule": "An MCP write tool refuses a call that sends `hookContext`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/hook-context.test.ts"
+      }
+    ]
   }
 ]
