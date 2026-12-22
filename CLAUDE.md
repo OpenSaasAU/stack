@@ -66,6 +66,7 @@ Rules on `context.db`:
 - **Writes sit on the list**: `create({ data })`, `update({ where: { id }, data })`, `delete({ where: { id } })`. `data` takes the row's own columns, plus `connect` on the field that owns the foreign key; `null` clears that edge. A write takes no `select` or `include`, so read the row back.
 - **Denial is silent.** A denied operation returns `null`, `[]` or `0`. Check every `first()`, `create`, `update` and `delete` result for `null`.
 - **Every included to-one can be `null`**, whatever the column says, because access may scope it away.
+- **A list whose rows belong to a user** says `ownedBy: 'author'`. Write `access` only for the slots that differ, and widen with `ownRows('author')`.
 - **Several writes that must succeed together** go in `context.transaction`. There is no isolation level to choose. Guard a concurrent invariant with `.forUpdate()` on the parent row, taken first, then read everything you compare in separate statements after the lock.
 - **`id` and automatic `createdAt`/`updatedAt` are system fields**: always readable, never writable. Timestamps are off unless `db.timestamps` is set. The id's type varies by list (`db.idField`), so read it from the contract.
 

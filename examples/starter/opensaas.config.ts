@@ -7,13 +7,6 @@ const isSignedIn = ({ session }: Parameters<AccessControl>[0]): boolean => {
   return !!session
 }
 
-const isAuthor: AccessControl = ({ session }) => {
-  if (!session) return false
-  return {
-    authorId: { equals: session.userId },
-  }
-}
-
 const isAuthorOfItem = ({ session, item }: FieldAccessRuleArgs<'read' | 'update'>): boolean => {
   return !!session && session.userId === item.authorId
 }
@@ -57,6 +50,7 @@ export default config({
     }),
 
     Post: list<Lists.Post.TypeInfo>({
+      ownedBy: 'author',
       fields: {
         title: text({
           validation: { isRequired: true },
@@ -95,9 +89,7 @@ export default config({
           ui: { displayMode: 'segmented-control' },
         }),
         publishedAt: timestamp(),
-        author: relationship({
-          ref: 'User.posts',
-        }),
+        author: relationship({ ref: 'User.posts' }),
       },
       access: {
         operation: {
@@ -107,17 +99,11 @@ export default config({
             }
             return true
           },
-          create: isSignedIn,
-          update: isAuthor,
-          delete: isAuthor,
         },
       },
       hooks: {
-        resolveInput: async ({ operation, resolvedData, item, context }) => {
+        resolveInput: async ({ resolvedData, item }) => {
           const data = { ...resolvedData }
-          if (operation === 'create' && !data.author && !data.authorId && context.session?.userId) {
-            data.author = { connect: { id: context.session.userId } }
-          }
           if (data.status === 'published' && !item?.publishedAt) {
             data.publishedAt = new Date().toISOString()
           }

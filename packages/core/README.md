@@ -26,14 +26,7 @@ Create `opensaas.config.ts`:
 ```typescript
 import { config, list } from '@opensaas/stack-core'
 import { text, integer, select, relationship } from '@opensaas/stack-core/fields'
-import type { AccessControl, FieldAccess } from '@opensaas/stack-core'
-
-const isSignedIn: AccessControl = ({ session }) => !!session
-
-const isAuthor: AccessControl = ({ session }) => {
-  if (!session) return false
-  return { authorId: { equals: session.userId } }
-}
+import type { FieldAccess } from '@opensaas/stack-core'
 
 const authorOnlyField: FieldAccess = {
   read: ({ session, item }) => !!session && item?.authorId === session.userId,
@@ -52,6 +45,7 @@ export default config({
       },
     }),
     Post: list({
+      ownedBy: 'author',
       fields: {
         title: text({ validation: { isRequired: true } }),
         slug: text({ isIndexed: 'unique' }),
@@ -72,9 +66,6 @@ export default config({
             if (!session) return { status: { equals: 'published' } }
             return true
           },
-          create: isSignedIn,
-          update: isAuthor,
-          delete: isAuthor,
         },
       },
     }),
@@ -82,12 +73,13 @@ export default config({
 })
 ```
 
-`isAuthor` and `authorOnlyField` are not interchangeable, and the compiler
-enforces it. An **operation** rule may return a filter, which is how `update` and
-`delete` scope themselves to rows the caller owns. A **field** rule decides per
-fetched item and must return a boolean — a filter is meaningless there, so
-`FieldAccess` types the three slots as boolean-returning and reusing `isAuthor`
-on a field is a type error rather than a silent "allow".
+`ownedBy` gives each new post to the signed-in user, refuses naming anyone else as
+its author, and lets only the author update or delete it. The `query` rule here
+replaces the one it would have added.
+
+An **operation** rule may return a filter. A **field** rule, such as
+`authorOnlyField`, decides per fetched item and must return a boolean, so
+returning a filter from one is a type error rather than a silent "allow".
 
 ### 2. Generate Schema and Types
 
@@ -225,8 +217,8 @@ access: {
   operation: {
     query: () => true,  // Everyone can read
     create: isSignedIn,  // Must be signed in
-    update: isAuthor,  // Only author
-    delete: isAuthor,  // Only author
+    update: ownRows('author'),  // Only author
+    delete: ownRows('author'),  // Only author
   }
 }
 ```

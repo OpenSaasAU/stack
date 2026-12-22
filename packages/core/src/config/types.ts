@@ -2241,6 +2241,28 @@ export type ListForeignKey = {
 export type ListConfig<TTypeInfo extends TypeInfo> = {
   fields: FieldsWithTypeInfo<TTypeInfo>
   /**
+   * The to-one relationship that says whose row this is. Each user then sees
+   * and changes only their own rows, compared with `session.userId`, and a new
+   * row belongs to the signed-in user.
+   *
+   * It fills in what the list does not say itself: `query`, `update` and
+   * `delete` scoped to the owner, `create` for anyone signed in, and `create`
+   * and `update` rules on the owner field that refuse naming someone else. An
+   * access rule you write for one of those slots replaces that slot only.
+   *
+   * Takes effect through `list()`.
+   *
+   * @example Anyone can read a published post; only its author can change it
+   * ```typescript
+   * Post: list({
+   *   ownedBy: 'author',
+   *   fields: { title: text(), author: relationship({ ref: 'User.posts' }) },
+   *   access: { operation: { query: isPublishedOrOwn } },
+   * })
+   * ```
+   */
+  ownedBy?: FieldKeys<TTypeInfo['fields']>
+  /**
    * Access control configuration for this list (normalized object form).
    * The list() function normalizes function shorthand to this object form.
    */

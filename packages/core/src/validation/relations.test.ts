@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { validateRelations } from './relations.js'
+import { list } from '../config/index.js'
 import { relationship, text } from '../fields/index.js'
 import type { ListConfig, OpenSaasConfig, TypeInfo } from '../config/types.js'
 
@@ -490,6 +491,41 @@ describe('validateRelations', () => {
     expect(refusals[0].message).toContain('List "LineItem": fields.order')
     expect(refusals[0].message).toContain('list "Order"')
     expect(refusals[0].message).toContain('composite primary key')
+  })
+})
+
+describe('ownedBy on the side without the foreign key', () => {
+  it('is refused, naming the side that has it', () => {
+    const refusals = validateRelations(
+      configWith({
+        User: list({
+          fields: { profile: relationship({ ref: 'Profile.user', db: { foreignKey: true } }) },
+        }),
+        Profile: list({
+          ownedBy: 'user',
+          fields: { user: relationship({ ref: 'User.profile' }) },
+        }),
+      }),
+    )
+
+    expect(refusals).toMatchObject([
+      { listKey: 'Profile', entry: 'ownedBy', reason: 'owned-by-without-foreign-key' },
+    ])
+    expect(refusals[0].message).toContain('"User.profile"')
+  })
+
+  it('is accepted on the side that has it', () => {
+    expect(
+      validateRelations(
+        configWith({
+          User: list({ fields: { profile: relationship({ ref: 'Profile.user' }) } }),
+          Profile: list({
+            ownedBy: 'user',
+            fields: { user: relationship({ ref: 'User.profile', db: { foreignKey: true } }) },
+          }),
+        }),
+      ),
+    ).toEqual([])
   })
 })
 

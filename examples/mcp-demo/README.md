@@ -201,15 +201,16 @@ const isPublishedOrOwn: AccessControl = ({ session }) => {
   return { OR: [published, { authorId: { equals: session.userId } }] }
 }
 
+ownedBy: 'author',
 access: {
   operation: {
     query: isPublishedOrOwn,
-    create: isSignedIn,
-    update: isAuthor,
-    delete: isAuthor
   }
 }
 ```
+
+`ownedBy` makes the token's user the author of each new post and lets only the
+author update or delete it, whatever `author` the agent sends.
 
 ### Field-Level Access
 
@@ -219,7 +220,7 @@ title: text({
     read: () => true,
     create: isSignedIn,
     // Field-level access is boolean-only, so this checks the row directly
-    // rather than reusing the operation-level `isAuthor` filter.
+    // rather than returning a filter as an operation-level rule can.
     update: ({ session, item }) => !!session && session.userId === item.authorId,
   },
 })

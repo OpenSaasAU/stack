@@ -23,6 +23,8 @@ import type {
  *   column and relation keys it reads (ADR-0051).
  * - `singleton` — `true` on a list declared `isSingleton`. The contract sees an
  *   integer primary key with a default; singleton-ness is a config fact.
+ * - `ownedBy` — the relation the list's `ownedBy` names, which a create may
+ *   leave out because the signed-in user fills it.
  */
 export type ListRemainder = {
   computed: Record<string, unknown>
@@ -31,6 +33,7 @@ export type ListRemainder = {
   columns: Record<string, string>
   needs: Record<string, string>
   singleton?: boolean
+  ownedBy?: string
 }
 
 /**

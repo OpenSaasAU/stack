@@ -4601,5 +4601,55 @@
     "rule": "The merge covers exactly the keys `ListMcpConfig` declares, typed so a new key fails to compile until given a rule",
     "class": "uncovered",
     "checks": []
+  },
+  {
+    "adr": "ADR-0104",
+    "rule": "A list with `ownedBy` scopes `query`, `update` and `delete` to the signed-in user and fills the owner in on create",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/config/owned-by.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0104",
+    "rule": "Naming another owner, by relationship or foreign key, is refused on create and update",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/config/owned-by.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0104",
+    "rule": "A rule the application writes on an owned list replaces that slot only",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/config/owned-by.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0104",
+    "rule": "An `ownedBy` on the side of a one-to-one without the foreign key is refused at generate",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/validation/relations.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0104",
+    "rule": "A generated create type lets a caller leave out a required owner",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types-owned-by.test.ts"
+      }
+    ]
   }
 ]

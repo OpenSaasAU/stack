@@ -764,32 +764,30 @@ Post: list({
 ### Access Control Helpers
 
 Extract the rules you repeat. `AccessControl` is the type for an operation-level
-rule, so `isAuthor` below can return a filter while `isSignedIn` and `isAdmin`
-return booleans:
+rule. `ownRows('author')` is the filter for the signed-in user's own rows, and
+[`ownedBy`](/docs/concepts/access-control#rows-that-belong-to-a-user) applies it
+for you, so write a rule only where the list differs:
 
 ```typescript
 // opensaas.config.ts
-import { config, list } from '@opensaas/stack-core'
-import { text } from '@opensaas/stack-core/fields'
+import { config, list, ownRows } from '@opensaas/stack-core'
+import { relationship, text } from '@opensaas/stack-core/fields'
 import type { AccessControl } from '@opensaas/stack-core'
 
-const isSignedIn: AccessControl = ({ session }) => !!session
-
-const isAuthor: AccessControl = ({ session }) =>
-  session ? { authorId: { equals: session.userId } } : false
-
 const isAdmin: AccessControl = ({ session }) => session?.role === 'admin'
+
+const isAuthorOrAdmin: AccessControl = (args) => isAdmin(args) || ownRows('author')(args)
 
 export default config({
   db: { provider: 'postgresql' },
   lists: {
     Post: list({
-      fields: { title: text() },
+      ownedBy: 'author',
+      fields: { title: text(), author: relationship({ ref: 'User' }) },
       access: {
         operation: {
-          create: isSignedIn,
-          update: isAuthor,
-          delete: isAuthor,
+          query: () => true,
+          delete: isAuthorOrAdmin,
         },
       },
     }),
@@ -797,8 +795,8 @@ export default config({
 })
 ```
 
-`isSignedIn` and `isAdmin` are safe on `create`; `isAuthor` is not, because it
-returns a filter. Reach for the boolean form wherever a rule may land on
+`isAdmin` is safe on `create`; `isAuthorOrAdmin` is not, because it can
+return a filter. Reach for the boolean form wherever a rule may land on
 `create`.
 
 ## User List Customization
@@ -1866,7 +1864,7 @@ Here's a complete working example of an authenticated blog application:
 
 The `User` list ships closed by default (ADR-0013), so the config grants it
 explicitly. `Post.query` scopes reads by returning a filter rather than declaring
-one in a separate block:
+one in a separate block, and `ownedBy` covers creating, updating and deleting:
 
 ```typescript
 // opensaas.config.ts
@@ -1876,9 +1874,6 @@ import { authPlugin } from '@opensaas/stack-auth'
 import type { AccessControl } from '@opensaas/stack-core'
 
 const isSignedIn: AccessControl = ({ session }) => !!session
-
-const isAuthor: AccessControl = ({ session }) =>
-  session ? { authorId: { equals: session.userId } } : false
 
 export default config({
   plugins: [
@@ -1914,6 +1909,7 @@ export default config({
 
   lists: {
     Post: list({
+      ownedBy: 'author',
       fields: {
         title: text({
           validation: { isRequired: true },
@@ -1943,9 +1939,6 @@ export default config({
                   ],
                 }
               : { status: { equals: 'published' } },
-          create: isSignedIn,
-          update: isAuthor,
-          delete: isAuthor,
         },
       },
     }),

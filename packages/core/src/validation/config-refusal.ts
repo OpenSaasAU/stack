@@ -26,6 +26,7 @@ export type ConfigRefusalReason =
   | 'invalid-list-key'
   | 'unknown-relationship-target'
   | 'unknown-relationship-field'
+  | 'owned-by-without-foreign-key'
 
 /**
  * A config declaration the Prisma 8 contract cannot carry, found before

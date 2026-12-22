@@ -66,21 +66,18 @@ Claude will rewrite the helper functions and access blocks, then run `pnpm gener
 
 ### Checkpoint 1 — the access rules
 
-The helpers should now use the session for real. `isAuthor` and `isOwner` are operation rules, so they return a row _filter_ rather than `false` for a signed-in caller: a non-author gets no error, they simply match nothing. Each returns `false` for an anonymous caller, because the Where vocabulary refuses `undefined` rather than dropping it; `{ authorId: { equals: undefined } }` would be an error, not an open read.
+The helpers should now use the session for real. `isOwner` is an operation rule, so it returns a row _filter_ rather than `false` for a signed-in caller: someone else gets no error, they simply match nothing. It returns `false` for an anonymous caller, because the Where vocabulary refuses `undefined` rather than dropping it; `{ id: { equals: undefined } }` would be an error, not an open read.
 
 ```typescript
 import type { AccessControl, FieldAccess } from '@opensaas/stack-core'
 
 const isSignedIn: AccessControl = ({ session }) => !!session?.userId
 
-const isAuthor: AccessControl = ({ session }) =>
-  session?.userId ? { authorId: { equals: session.userId } } : false
-
 const isOwner: AccessControl = ({ session }) =>
   session?.userId ? { id: { equals: session.userId } } : false
 ```
 
-`internalNotes` needs a different shape. Field rules are boolean-only — they decide per fetched item and cannot scope rows — so they carry their own type, and **an `AccessControl` rule is not assignable to one**: its return type includes a filter, which is `TS2322` here and an `InvalidFieldAccessResultError` at runtime. That is why the checkpoint has a separate `FieldAccess` object rather than reusing `isAuthor`:
+`internalNotes` needs a different shape. Field rules are boolean-only — they decide per fetched item and cannot scope rows — so they carry their own type, and **an `AccessControl` rule is not assignable to one**: its return type includes a filter, which is `TS2322` here and an `InvalidFieldAccessResultError` at runtime. That is why the checkpoint has a separate `FieldAccess` object rather than reusing an operation rule:
 
 ```typescript
 const authorOnlyField: FieldAccess = {
@@ -100,12 +97,13 @@ internalNotes: text({
 ```
 
 {% callout type="warning" %}
-**Operation rules may return filters; field rules must return booleans.** It's the one sharp edge in the access API, and the reason the checkpoint declares `authorOnlyField` separately instead of reusing `isAuthor`. Reusing it is a `TS2322` at compile time, and if the types are bypassed, `checkFieldAccess` throws `InvalidFieldAccessResultError` — it does **not** default to allow.
+**Operation rules may return filters; field rules must return booleans.** It's the one sharp edge in the access API, and the reason the checkpoint declares `authorOnlyField` separately instead of reusing an operation rule. Reusing one is a `TS2322` at compile time, and if the types are bypassed, `checkFieldAccess` throws `InvalidFieldAccessResultError` — it does **not** default to allow.
 {% /callout %}
 
 And the `Post` list's operation access should be equivalent to the following, where `query` scopes an anonymous caller to published posts and widens a signed-in one to published posts plus their own:
 
 ```typescript
+ownedBy: 'author',
 access: {
   operation: {
     query: ({ session }) =>
@@ -117,12 +115,11 @@ access: {
             ],
           }
         : { status: { equals: 'published' } },
-    create: isSignedIn,
-    update: isAuthor,
-    delete: isAuthor,
   },
 },
 ```
+
+[`ownedBy`](/docs/concepts/access-control#rows-that-belong-to-a-user) covers the rest: signed-in users create, the new post belongs to them, and only they update or delete it.
 
 Notice what these rules are: **not** middleware, **not** per-route checks — data rules, declared once, that the engine merges into every operation. A rule returns a boolean (allow/deny the operation) or a filter written in the Where vocabulary (scope which rows it can touch).
 
@@ -220,6 +217,7 @@ Claude adds the list and regenerates; the running `pnpm dev` loop reconciles the
 
 ```typescript
 Comment: list<Lists.Comment.TypeInfo>({
+  ownedBy: 'author',
   fields: {
     body: text({ validation: { isRequired: true } }),
     author: relationship({ ref: 'User' }),
@@ -228,9 +226,6 @@ Comment: list<Lists.Comment.TypeInfo>({
   access: {
     operation: {
       query: () => true,
-      create: isSignedIn,
-      update: isAuthor,
-      delete: isAuthor,
     },
   },
 }),
@@ -238,7 +233,7 @@ Comment: list<Lists.Comment.TypeInfo>({
 
 (Your `Post` list gains `comments: relationship({ ref: 'Comment.post', many: true })`.)
 
-Note what the agent had to do to ship this: declare access rules, because **every list needs them** — a `Comment` list without an access block would be inaccessible, not open. The framework turned "add comments" into a decision about who may do what, and the config records the answer.
+Note what the agent had to do to ship this: declare access rules, because **every list needs them** — a `Comment` list with neither `ownedBy` nor an access block would be inaccessible, not open. The framework turned "add comments" into a decision about who may do what, and the config records the answer.
 
 Refresh `/admin`: Comments appear in the navigation with list, create, and edit views. Nobody wrote admin UI code.
 

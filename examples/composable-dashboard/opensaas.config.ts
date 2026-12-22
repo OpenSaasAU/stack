@@ -6,13 +6,6 @@ const isSignedIn = ({ session }: Parameters<AccessControl>[0]): boolean => {
   return !!session
 }
 
-const isAuthor: AccessControl = ({ session }) => {
-  if (!session) return false
-  return {
-    authorId: { equals: session.userId },
-  }
-}
-
 const isOwner: AccessControl = ({ session, item }) => {
   if (!session) return false
   return session.userId === item?.id
@@ -53,6 +46,7 @@ export default config({
     }),
 
     Post: list({
+      ownedBy: 'author',
       fields: {
         title: text({
           validation: { isRequired: true },
@@ -103,9 +97,6 @@ export default config({
             }
             return true
           },
-          create: isSignedIn,
-          update: isAuthor,
-          delete: isAuthor,
         },
       },
       hooks: {

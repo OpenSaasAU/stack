@@ -54,7 +54,7 @@ Post: list({
     operation: {
       query: () => true,
       create: ({ session }) => !!session?.userId,
-      update: isAuthor,
+      update: ownRows('author'),
       delete: isAdmin,
     },
   },
@@ -93,6 +93,54 @@ query: ({ session }) => {
 
 The returned filter is ANDed into whatever `where` the caller composed, so a
 session never widens its own scope by asking for more.
+
+### Rows that belong to a user
+
+When each row belongs to a user, name the relationship that says so:
+
+```typescript
+Post: list({
+  ownedBy: 'author',
+  fields: {
+    title: text(),
+    author: relationship({ ref: 'User.posts' }),
+  },
+  access: {
+    operation: { query: () => true },
+  },
+})
+```
+
+`ownedBy` compares the owner with `session.userId` and fills in what the list does
+not say itself:
+
+| Slot                                    | What it adds                                        |
+| --------------------------------------- | --------------------------------------------------- |
+| `query`, `update`, `delete`             | Only the owner's rows; none when signed out         |
+| `create`                                | Anyone signed in                                    |
+| A new row's owner                       | The signed-in user, unless the write names an owner |
+| The owner field's `create` and `update` | Refuses naming anyone but the signed-in user        |
+
+A rule you write replaces that slot and no other, so the list above is readable by
+everyone while still only its author can change it. That includes the owner field:
+write `access: { update: isAdmin }` on `author` and admins can reassign a post.
+
+- `sudo()` skips the rules, as it does everywhere, so trusted code can create a row
+  for someone else by naming them.
+- Assigning `null` leaves a row with no owner, which nobody can then change. Set
+  `db: { isNullable: false }` on the relationship to refuse that. The generated
+  create type still lets a caller leave the owner out.
+- The relationship must be a to-one that holds the foreign key.
+
+To widen a slot, build on `ownRows`, the filter `ownedBy` uses:
+
+```typescript
+import { ownRows } from '@opensaas/stack-core'
+import type { AccessControl } from '@opensaas/stack-core'
+
+const isAuthorOrAdmin: AccessControl = (args) =>
+  args.session?.role === 'admin' || ownRows('author')(args)
+```
 
 ### The filter vocabulary is a closed set
 
@@ -675,14 +723,9 @@ access: {
 Extract access functions for reusability:
 
 ```typescript
-const isAuthor: AccessControl = ({ session, item }) => {
-  return session?.userId === item?.authorId
-}
+const isAdmin: AccessControl = ({ session }) => session?.role === 'admin'
 
-const isAdminOrAuthor: AccessControl = (args) => {
-  if (args.session?.role === 'admin') return true
-  return isAuthor(args)
-}
+const isAdminOrAuthor: AccessControl = (args) => isAdmin(args) || ownRows('author')(args)
 ```
 
 Forward the whole argument object rather than picking fields out of it: a rule

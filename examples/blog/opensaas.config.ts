@@ -17,13 +17,6 @@ const isSignedIn = ({ session }: Parameters<AccessControl>[0]): boolean => {
   return !!session
 }
 
-const isAuthor: AccessControl = ({ session }) => {
-  if (!session) return false
-  return {
-    authorId: { equals: session.userId },
-  }
-}
-
 const isAuthorOfItem = ({ session, item }: FieldAccessRuleArgs<'read' | 'update'>): boolean => {
   return !!session && session.userId === item.authorId
 }
@@ -100,6 +93,7 @@ export default config({
     }),
 
     Post: list<Lists.Post.TypeInfo>({
+      ownedBy: 'author',
       fields: {
         title: text({
           validation: { isRequired: true },
@@ -160,9 +154,6 @@ export default config({
             }
             return true
           },
-          create: isSignedIn,
-          update: isAuthor,
-          delete: isAuthor,
         },
       },
       hooks: {

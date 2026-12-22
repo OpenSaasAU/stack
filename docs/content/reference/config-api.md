@@ -539,6 +539,7 @@ Configuration for a single list (data model).
 ```typescript
 list({
   fields: Record<string, FieldConfig>,
+  ownedBy?: string,
   access?: {
     operation?: OperationAccess
   },
@@ -576,6 +577,15 @@ Access control rules for this list.
 **Type:** `{ operation?: OperationAccess }`
 
 **See:** [Access Control guide](/docs/concepts/access-control)
+
+##### `ownedBy`
+
+The name of the to-one relationship that says whose row this is, such as
+`'author'`. It scopes `query`, `update` and `delete` to the signed-in user's rows,
+lets anyone signed in create, fills in the owner on a new row, and refuses naming
+someone else. A rule you write in `access`, or on the owner field, replaces that
+slot only. `ownRows(field)` is the same filter, for a wider rule. See
+[Rows that belong to a user](/docs/concepts/access-control#rows-that-belong-to-a-user).
 
 ##### `ui.labelField`
 

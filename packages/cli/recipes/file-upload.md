@@ -36,9 +36,9 @@ Local disk suits development and a single server. For serverless hosting use `@o
  import { authPlugin } from '@opensaas/stack-auth'
 +import { localStorage } from '@opensaas/stack-storage'
 +import { image } from '@opensaas/stack-storage/fields'
- import type { AccessControl, Session } from '@opensaas/stack-core'
+ import type { AccessControl } from '@opensaas/stack-core'
  import type { Lists } from './.opensaas/lists'
-@@ -145,4 +147,11 @@
+@@ -116,4 +118,11 @@
    },
 
 +  storage: {
@@ -50,7 +50,7 @@ Local disk suits development and a single server. For serverless hosting use `@o
 +
    lists: {
      Post: list<Lists.Post.TypeInfo>({
-@@ -186,4 +195,12 @@
+@@ -158,4 +167,12 @@
          publishedAt: timestamp(),
          viewCount: integer({ defaultValue: 0 }),
 +        cover: image({
@@ -61,6 +61,6 @@ Local disk suits development and a single server. For serverless hosting use `@o
 +          },
 +          ui: { helpText: 'JPG, PNG or WebP, up to 5 MB' },
 +        }),
-         author: relationship({
-           ref: 'User.posts',
+         author: relationship({ ref: 'User.posts' }),
+       },
 ```

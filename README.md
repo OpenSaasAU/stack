@@ -43,16 +43,13 @@ npm create opensaas-app@latest my-app --with-auth
 ```typescript
 import { config, list } from '@opensaas/stack-core'
 import { text, select, relationship } from '@opensaas/stack-core/fields'
-import type { AccessControl } from '@opensaas/stack-core'
-
-// Access control returns a boolean, or a Where filter that scopes the rows.
-const isAuthor: AccessControl = ({ session }) =>
-  session ? { authorId: { equals: session.userId } } : false
 
 export default config({
   db: { provider: 'postgresql' },
   lists: {
     Post: list({
+      // New posts belong to whoever is signed in, and only they can change them.
+      ownedBy: 'author',
       fields: {
         title: text({ validation: { isRequired: true } }),
         content: text(),
@@ -67,10 +64,8 @@ export default config({
       },
       access: {
         operation: {
-          // Anonymous users only see published posts; authors see their own drafts too.
+          // A rule returns a boolean, or a filter that scopes the rows.
           query: ({ session }) => (session ? true : { status: { equals: 'published' } }),
-          update: isAuthor,
-          delete: isAuthor,
         },
       },
     }),

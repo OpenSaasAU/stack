@@ -10,6 +10,7 @@ import { assertUniqueMcpToolNames } from './mcp-tool-names.js'
 import { assertNoDefaultWriteTools } from './mcp-default-tools.js'
 import { assertValidHookOnlyFields } from './hook-only-fields.js'
 import { assertUniquePresetKeys, assertUniqueRowActionKeys } from './list-view-keys.js'
+import { applyOwnedBy, ownRows } from './owned-by.js'
 
 function normalizeListAccess<T, TRelation extends PropertyKey>(
   access: ListAccessControl<T, TRelation> | undefined,
@@ -53,7 +54,7 @@ export function config(userConfig: OpenSaasConfig): OpenSaasConfig | Promise<Ope
     .then(assertUniquePresetKeys)
 }
 
-export { getPluginData }
+export { getPluginData, ownRows }
 
 /**
  * Define a list with type safety.
@@ -114,10 +115,10 @@ export { getPluginData }
 export function list<TTypeInfo extends import('./types.js').TypeInfo>(
   config: ListConfigInput<TTypeInfo>,
 ): ListConfig<TTypeInfo> {
-  return {
+  return applyOwnedBy({
     ...config,
     access: normalizeListAccess(config.access),
-  }
+  })
 }
 
 export type {

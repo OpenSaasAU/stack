@@ -51,9 +51,9 @@ Set `OPENAI_API_KEY` in `.env`. Saving a post sends its content to OpenAI and st
  import { authPlugin } from '@opensaas/stack-auth'
 +import { openaiEmbeddings, ragPlugin } from '@opensaas/stack-rag'
 +import { embedding } from '@opensaas/stack-rag/fields'
- import type { AccessControl, Session } from '@opensaas/stack-core'
+ import type { AccessControl } from '@opensaas/stack-core'
  import type { Lists } from './.opensaas/lists'
-@@ -51,4 +53,10 @@
+@@ -22,4 +24,10 @@
  export default config({
    plugins: [
 +    ragPlugin({
@@ -64,7 +64,7 @@ Set `OPENAI_API_KEY` in `.env`. Saving a post sends its content to OpenAI and st
 +    }),
      authPlugin({
        emailAndPassword: {
-@@ -168,4 +176,10 @@
+@@ -140,4 +148,10 @@
            },
          }),
 +        contentEmbedding: embedding({
