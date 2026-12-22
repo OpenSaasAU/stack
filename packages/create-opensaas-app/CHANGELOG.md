@@ -1,5 +1,37 @@
 # create-opensaas-app
 
+## 0.4.0-alpha.23
+
+### Patch Changes
+
+- [#2931](https://github.com/OpenSaasAU/stack/pull/2931) [`48b5674`](https://github.com/OpenSaasAU/stack/commit/48b5674d6fe21987a810f56d7cf3866af90d6fd2) Thanks [@borisno2](https://github.com/borisno2)! - Scaffolded apps ship an `AGENTS.md` with the rules for building on the stack, so any coding agent reads them. `CLAUDE.md` imports it.
+
+- [#2957](https://github.com/OpenSaasAU/stack/pull/2957) [`f79a850`](https://github.com/OpenSaasAU/stack/commit/f79a8505462edba58cfafbe24097e4c9bb62d083) Thanks [@borisno2](https://github.com/borisno2)! - The starters set a title on every admin page, and the auth starter shows a post's author read-only instead of offering a choice.
+
+- [#2930](https://github.com/OpenSaasAU/stack/pull/2930) [`cb35ddb`](https://github.com/OpenSaasAU/stack/commit/cb35ddb7273e467b19453e447d8c92448e49be3b) Thanks [@borisno2](https://github.com/borisno2)! - Scaffolded apps' admin forms warn before overwriting someone else's change
+
+- [#2950](https://github.com/OpenSaasAU/stack/pull/2950) [`b2843c6`](https://github.com/OpenSaasAU/stack/commit/b2843c6f93f1dc482e49bd3e3405c8ce92d683c2) Thanks [@borisno2](https://github.com/borisno2)! - Scaffolded apps give rows created in one transaction increasing `createdAt` times
+
+- [#2951](https://github.com/OpenSaasAU/stack/pull/2951) [`62d20ac`](https://github.com/OpenSaasAU/stack/commit/62d20ac6a270a19dd6ff397cef34086ba6889827) Thanks [@borisno2](https://github.com/borisno2)! - Scaffold against the stack release that adds `elevate` and `hookContext`
+
+- [#2952](https://github.com/OpenSaasAU/stack/pull/2952) [`59aee91`](https://github.com/OpenSaasAU/stack/commit/59aee91962d009bda1e997a62722589ca0047115) Thanks [@borisno2](https://github.com/borisno2)! - Ship the stack release that keeps embeddings out of default MCP results
+
+- [#2928](https://github.com/OpenSaasAU/stack/pull/2928) [`623ddbc`](https://github.com/OpenSaasAU/stack/commit/623ddbccbb0bf6207386b1c09483fa1a5593536b) Thanks [@borisno2](https://github.com/borisno2)! - Scaffolded apps say `ownedBy` instead of hand-written ownership rules
+
+- [#2954](https://github.com/OpenSaasAU/stack/pull/2954) [`76ab8c1`](https://github.com/OpenSaasAU/stack/commit/76ab8c1a4d7dfef5456245a665ade83b01ac0baa) Thanks [@borisno2](https://github.com/borisno2)! - Stop the auth starter printing sign-in and sign-up passwords in the dev terminal
+
+- [#2961](https://github.com/OpenSaasAU/stack/pull/2961) [`b084c54`](https://github.com/OpenSaasAU/stack/commit/b084c543215556f4a30ff148bd17bad939ff2c3a) Thanks [@borisno2](https://github.com/borisno2)! - Scaffold new apps on Prisma ORM 8.0.0-rc.30
+
+- [#2955](https://github.com/OpenSaasAU/stack/pull/2955) [`c6cc0f4`](https://github.com/OpenSaasAU/stack/commit/c6cc0f4da7e09eaaac5275762120af343db03a8e) Thanks [@borisno2](https://github.com/borisno2)! - Pick up the stack release whose module graph records type-only imports
+
+- [#2938](https://github.com/OpenSaasAU/stack/pull/2938) [`1d5c5d2`](https://github.com/OpenSaasAU/stack/commit/1d5c5d275ebb0324a9e3c11970e5b9b0fcd5ef00) Thanks [@borisno2](https://github.com/borisno2)! - A new project commits its `AGENTS.md`. The scaffold's `.gitignore` left it out, so a clone lost the stack's rules.
+
+- [#2953](https://github.com/OpenSaasAU/stack/pull/2953) [`e2dad4e`](https://github.com/OpenSaasAU/stack/commit/e2dad4e4c1420a680cfae097b47f8bb46db25539) Thanks [@borisno2](https://github.com/borisno2)! - Ship the stack release that encodes stored filenames in URLs
+
+- [#2959](https://github.com/OpenSaasAU/stack/pull/2959) [`6c82858`](https://github.com/OpenSaasAU/stack/commit/6c8285811c0accdbc3102c23dc53cfbe902ce480) Thanks [@borisno2](https://github.com/borisno2)! - Use the updated OpenSaaS packages
+
+- [#2929](https://github.com/OpenSaasAU/stack/pull/2929) [`5f9cf79`](https://github.com/OpenSaasAU/stack/commit/5f9cf7978bdc63464762c91948ecda427ee70c04) Thanks [@borisno2](https://github.com/borisno2)! - Generating a scaffolded app now stops on a field whose access rule was left out where one was needed
+
 ## 0.4.0-alpha.22
 
 ### Patch Changes
