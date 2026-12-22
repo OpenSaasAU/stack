@@ -235,6 +235,34 @@ describe('deriveContract + buildPrismaContract — the fixtures yield a valid co
     assertRelationGraphAgrees(data, emitted)
   })
 
+  test('a pack that needs a Postgres extension declares it in the public schema', () => {
+    const contract = buildPrismaContract(deriveContract(ragConfig), { packs: { pgvector } })
+    expect(contract.storage.namespaces.public?.entries.extension).toMatchObject({
+      vector: { name: 'vector' },
+    })
+  })
+
+  test('a pack can name its Postgres extension and the schema that holds it', () => {
+    const data = deriveContract({
+      ...ragConfig,
+      db: {
+        ...ragConfig.db,
+        extensions: [
+          {
+            name: 'pgvector',
+            from: '@prisma/orm-extension-pgvector',
+            postgresExtension: { name: 'vector', schema: 'extensions' },
+          },
+        ],
+      },
+    })
+    const contract = buildPrismaContract(data, { packs: { pgvector } })
+    expect(contract.storage.namespaces.extensions?.entries.extension).toMatchObject({
+      vector: { name: 'vector' },
+    })
+    expect(contract.storage.namespaces.public?.entries.extension).toBeUndefined()
+  })
+
   test('RAG: a declared pack that is not passed to the builder is an error naming it', () => {
     expect(() => buildPrismaContract(deriveContract(ragConfig))).toThrow(
       /Extension pack "pgvector" \(from "@prisma\/orm-extension-pgvector"\)/,

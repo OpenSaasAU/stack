@@ -1,6 +1,6 @@
 # A to-one's foreign-key column defaults to its own name, not the relation's
 
-Status: accepted
+Status: accepted, amended (Prisma 8.0.0-rc.30)
 
 ## Context
 
@@ -33,6 +33,17 @@ The comment thread on issue #1236 traced a second, worse consequence of the same
 
 - **Keep the default, and make the read-boundary workaround handle the nested case too** (recurse `restoreForeignKeys` the way `applyForeignKeys` already does, per the issue's own comment thread). Rejected: it treats the emitted contract's own collision as permanent and pays for it on every include-plus-select forever — a companion query per page, already measured as a cost taken knowingly — rather than removing the defect the workaround exists to route around. It also does nothing for the fail-open: the corrupted value a row-dependent rule reads is a property of the collision itself, not of how deep the include nests, so a nested-recursing restore pass would still need to run before every such rule evaluates, at every level, forever.
 - **Refuse the nested shape permanently** (keep `NestedToOneIncludeError`) rather than fixing the column. Rejected: it is the workaround already shipped, stated in the issue that opened this record as the treatment of the symptom rather than the defect, and it does not touch the fail-open either.
+
+## Amendment (Prisma 8.0.0-rc.30): a column may carry the relation's name again
+
+[prisma/orm#31556](https://github.com/prisma/orm/issues/31556) reported the alias collision upstream, and rc.30 fixes it: an include returns the foreign key and the related row apart, and a nested to-one include no longer fails as ambiguous. The reason for the refusal is gone, so:
+
+- **`db.foreignKey.map` equal to the field's own name, and any scalar mapped onto a relation's name, are accepted.**
+- **`db.foreignKeyNaming: 'prisma7'` names every foreign-key column after its relationship field**, so a Prisma 7 database is adopted with no column rename. It pairs with `db.indexNaming: 'prisma7'`. A field's own `map` still wins.
+- **The default stays `<field>Id`.** Databases created on 0.44 already carry it, and changing it back would force the rename on them instead.
+- **`opensaas migrate fk-renames` stays** for an app that prefers the default names. It plans nothing under the option.
+
+The read-boundary workaround does not come back. Tests hold the behaviour the workaround once gave: the key survives an include at every depth, and a field rule reads the same value with and without one.
 
 ## Checked by
 

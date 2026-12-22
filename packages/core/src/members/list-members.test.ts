@@ -759,19 +759,6 @@ describe('a config generate refuses', () => {
       }),
       'Post',
     ],
-    [
-      'a column stored under the name of a relation on the same list',
-      withLists({
-        Post: {
-          fields: {
-            author: relationship({ ref: 'User.posts' }),
-            slug: text({ db: { map: 'author' } }),
-          },
-        },
-        User: { fields: { posts: relationship({ ref: 'Post.author', many: true }) } },
-      }),
-      'Post',
-    ],
   ]
 
   it.each(rows)('%s throws the message generate gives', (_description, refused, listKey) => {

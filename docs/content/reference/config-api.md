@@ -289,11 +289,28 @@ Separately, `new Date(row.at)` parses a zoneless string as process-local time, e
 
 Adopting a database whose `updatedAt` columns carry a `now()` default drops that default, because `updatedAt` is application-side ([ADR-0048](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0048-the-deleted-psl-constructs-become-config-defaults-not-ddl.md)). A raw `INSERT` that omits the `NOT NULL` column then fails instead of taking `now()`. On a `Timestamp` column the ORM writes `updatedAt` in UTC while `createdAt`'s `clock_timestamp()` default uses the session's timezone, so the two differ on a non-UTC session.
 
+##### `foreignKeyNaming` and `indexNaming`
+
+Both take `'prisma7'`, and both exist so an existing Prisma 7 database is adopted without renaming anything in it.
+
+- `foreignKeyNaming: 'prisma7'` stores each foreign key in a column named after its relationship field (`author`). By default the column is `authorId`. Your code uses `authorId` either way, and `db.foreignKey.map` on a field still wins.
+- `indexNaming: 'prisma7'` derives index, unique and foreign-key constraint names the way Prisma 7 did.
+
+```typescript
+db: {
+  provider: 'postgresql',
+  foreignKeyNaming: 'prisma7',
+  indexNaming: 'prisma7',
+}
+```
+
+Set them once, before the first migration. Changing either on a live database plans a rename or a rebuild.
+
 ##### `extensions`
 
-Extension packs the contract declares. Each descriptor names a package; one declaration drives the contract module, `prisma.config.ts`, the runtime client, and the pack's own extension contract space under `migrations/`.
+Extension packs the contract declares. Each descriptor names a package; one declaration drives the contract module, `prisma.config.ts` and the runtime client.
 
-**Type:** `{ name: string; from: string }[]`
+**Type:** `{ name: string; from: string; postgresExtension?: string | { name: string; schema?: string } }[]`
 
 ```typescript
 db: {
@@ -303,6 +320,21 @@ db: {
 ```
 
 `name` is the binding that spells the pack's types on a field (`type.pgvector.Vector(n)`) and the identity two declarations merge on: the same `name` declared twice with a different `from` is a config error. A plugin adds its own through `PluginContext.addExtension`.
+
+`postgresExtension` is the Postgres extension the pack's types need. The contract declares it, so Prisma creates it before your tables. It is known for the pgvector and PostGIS packs, so name it only for another pack, or to install the extension in a schema other than `public`:
+
+```typescript
+db: {
+  provider: 'postgresql',
+  extensions: [
+    {
+      name: 'pgvector',
+      from: '@prisma/orm-extension-pgvector',
+      postgresExtension: { name: 'vector', schema: 'extensions' },
+    },
+  ],
+}
+```
 
 A declared pack must publish `/pack`, `/control` and `/runtime` subpaths, or `ExtensionSubpathError` names the one that is missing. Installing the extension in the database is part of [deployment](/docs/how-to/deploy).
 

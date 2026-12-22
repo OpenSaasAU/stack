@@ -105,6 +105,26 @@ describe('junction id backfill against Postgres', { timeout: 60_000 }, () => {
     })
   }
 
+  it('keeps an insert that names only the pair working when the id has a database default', async () => {
+    const db = new PGlite()
+    await db.exec(`
+      CREATE TABLE "_Lesson_teachers" ("A" text NOT NULL, "B" text NOT NULL);
+      INSERT INTO "_Lesson_teachers" VALUES ('a1','b1');
+    `)
+    const model = junction({
+      strategy: 'cuid',
+      type: { pack: 'pg', type: 'text' },
+      databaseDefault: '(gen_random_uuid())::text',
+    })
+    await db.exec(renderJunctionIdSql(planJunctionIds([model], await columns(db))))
+    await db.exec(`INSERT INTO "_Lesson_teachers" ("A","B") VALUES ('a2','b2')`)
+
+    const rows = await db.query<{ id: string }>(`SELECT id FROM "_Lesson_teachers" ORDER BY "A"`)
+    expect(rows.rows[0]?.id).toMatch(/^c[0-9a-f]{24}$/)
+    expect(rows.rows[1]?.id).toMatch(/^[0-9a-f-]{36}$/)
+    await db.close()
+  })
+
   it('refuses a table with any other primary key, naming it', async () => {
     const db = new PGlite()
     await db.exec(

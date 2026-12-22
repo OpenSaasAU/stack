@@ -312,10 +312,9 @@ only datasource RAG runs on — `pnpm generate` refuses any other one.
 #### Provisioning pgvector
 
 `ragPlugin` declares the pgvector extension pack, so nothing in your config
-names it and no SQL is yours to run. The declaration is a generator emission
-(ADR-0065): `pnpm generate` writes the extension's own migration under
-`migrations/pgvector/`, and applying the contract enables the extension ahead of
-your tables. Locally that is `pnpm db:update` with `pnpm dev` up in another
+names it and no SQL is yours to run. `pnpm generate` declares the Postgres
+extension in `prisma/contract.ts` (ADR-0065), and applying the contract creates
+it ahead of your tables. Locally that is `pnpm db:update` with `pnpm dev` up in another
 terminal; [Migrations and the dev loop](/docs/how-to/migrate) covers why the
 command needs that loop and what `--plan` asks for. In a deployment there is
 no loop, so it is `opensaas db plan` once, committed, then

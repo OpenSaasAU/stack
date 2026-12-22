@@ -20,6 +20,8 @@ export type ContractIdStrategy = IdFieldStrategy | 'singleton'
 export type ContractIdColumn = {
   strategy: ContractIdStrategy
   type: ColumnTypeDescriptor
+  /** The SQL default `db.idDatabaseDefault` adds, spelled as Postgres reports it. */
+  databaseDefault?: string
 }
 
 /**

@@ -52,7 +52,7 @@ export async function emitTypeFixture(name: string, config: OpenSaasConfig): Pro
     contractModule: './prisma/contract.ts',
     outputDir: './prisma',
   })
-  await emitContract(projectDir, path.join(projectDir, 'prisma'))
+  await emitContract(projectDir)
 
   const opensaasDir = path.join(projectDir, '.opensaas')
   const dependencies = deriveDependencyTable(config)

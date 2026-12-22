@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "targetFamily": "sql",
   "target": "postgres",
-  "profileHash": "acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310",
+  "profileHash": "920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7",
   "roots": {
     "AuditEntry": {
       "model": "AuditEntry",
@@ -700,6 +700,12 @@
       },
       "public": {
         "entries": {
+          "extension": {
+            "vector": {
+              "kind": "extension",
+              "name": "vector"
+            }
+          },
           "native_enum": {
             "PostStatus": {
               "kind": "postgres-enum",
@@ -1102,7 +1108,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "c84173d1d6031f5f37bbeda9353ad09f6b07271b0ca4c6e9798be04a3bec778e"
+    "storageHash": "53e105e08e4eca307a8da1470f7c13bcb864829b37efb082e589c387ca9c2f3e"
   },
   "execution": {
     "executionHash": "6f1d4df36ecdf42e949e2ed971561a9ef9d483b8cc33756ecc97c162a1250605",
@@ -1250,6 +1256,8 @@
     "db.forNoKeyUpdate",
     "db.forShare",
     "db.forUpdate",
+    "db.fullJoin",
+    "db.indexNullsOrder",
     "db.insertOnConflictSkip",
     "db.insertOnConflictTarget",
     "db.insertOnConflictWithoutTarget",
@@ -1261,6 +1269,7 @@
     "db.lockSkipLocked",
     "db.outerReferencesInDerivedTables",
     "db.returning",
+    "db.rightJoin",
     "db.scalarList"
   ],
   "extensions": {
@@ -1269,6 +1278,32 @@
       "id": "pgvector",
       "kind": "extension",
       "targetId": "postgres",
+      "types": {
+        "aggregateDescriptors": [
+          {
+            "input": {
+              "codecId": "pg/vector@1",
+              "kind": "codec"
+            },
+            "nullable": true,
+            "operation": "avg",
+            "output": {
+              "kind": "self"
+            }
+          },
+          {
+            "input": {
+              "codecId": "pg/vector@1",
+              "kind": "codec"
+            },
+            "nullable": true,
+            "operation": "sum",
+            "output": {
+              "kind": "self"
+            }
+          }
+        ]
+      },
       "version": "0.0.1"
     }
   },
