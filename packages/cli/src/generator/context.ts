@@ -200,7 +200,7 @@ export function generateContext(
 import { getContext as getOpensaasContext, requireOrmHandle } from '@opensaas/stack-core'
 import { resolveRuntimeConnection } from '@opensaas/stack-core/db-client'
 import { originTripwire } from '@opensaas/stack-core/origin'
-import { ${framework.next ? 'controlFlowFromRethrow, eitherControlFlow, ' : ''}processGlobal, processLifetimeContext } from '@opensaas/stack-core/internal'
+import { assertNoHeldChange, ${framework.next ? 'controlFlowFromRethrow, eitherControlFlow, ' : ''}processGlobal, processLifetimeContext } from '@opensaas/stack-core/internal'
 import type { Session as OpensaasSession, OpenSaasConfig } from '@opensaas/stack-core'
 import postgres from '@prisma/orm-postgres/runtime'
 import { contractFromJson } from '@prisma/orm-postgres/static'
@@ -304,12 +304,14 @@ ${storageUtilities(config)}
  * \`\`\`
  */
 export async function getContext<TSession extends OpensaasSession = OpensaasSession>(session?: TSession): Promise<Context<TSession>> {
+  assertNoHeldChange()
   const config = await getConfig()
   const db = await getClient()
   return getOpensaasContext(config, ormHandleFor(config, db), session ?? null, storage, false, undefined, undefined, db) as unknown as Context<TSession>
 }
 
 async function buildRawContext(): Promise<Context> {
+  assertNoHeldChange()
   const config = await getConfig()
   const db = await getClient()
   return processLifetimeContext(getOpensaasContext(config, ormHandleFor(config, db), null, storage, false, undefined, undefined, db)) as unknown as Context

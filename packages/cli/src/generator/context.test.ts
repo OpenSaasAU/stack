@@ -97,7 +97,7 @@ describe('generateContext', () => {
     const context = generateContext(config, data)
 
     expect(context).toMatch(
-      /import \{ processGlobal\b[^}]*\} from '@opensaas\/stack-core\/internal'/,
+      /import \{ [^}]*\bprocessGlobal\b[^}]*\} from '@opensaas\/stack-core\/internal'/,
     )
     expect(context).toContain("processGlobal('client', isPublishedClient, () => ({")
     expect(context).toContain('contractJson.storage.storageHash')
@@ -134,7 +134,7 @@ describe('generateContext', () => {
     const context = generateContext(config, data)
 
     expect(context).toContain(
-      "import { processGlobal, processLifetimeContext } from '@opensaas/stack-core/internal'",
+      "import { assertNoHeldChange, processGlobal, processLifetimeContext } from '@opensaas/stack-core/internal'",
     )
     expect(context).toMatch(
       /async function buildRawContext\(\)[^]*?return processLifetimeContext\(\s*getOpensaasContext\(/,
@@ -197,7 +197,7 @@ describe('generateContext', () => {
     const context = generateContext(config, data, {}, { next: true })
 
     expect(context).toContain(
-      "import { controlFlowFromRethrow, eitherControlFlow, processGlobal, processLifetimeContext } from '@opensaas/stack-core/internal'",
+      "import { assertNoHeldChange, controlFlowFromRethrow, eitherControlFlow, processGlobal, processLifetimeContext } from '@opensaas/stack-core/internal'",
     )
     expect(context).toContain("const { unstable_rethrow } = await import('next/navigation')")
     expect(context).toContain('return controlFlowFromRethrow(unstable_rethrow)')

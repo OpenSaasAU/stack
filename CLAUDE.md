@@ -43,7 +43,7 @@ pnpm lint && pnpm manypkg fix && pnpm format   # before every commit
 In an example, `pnpm dev` is the whole loop: it starts the Dev database, generates, reconciles the schema and runs the app.
 
 - While `pnpm dev` runs, it owns generation. Save the config to regenerate; `pnpm generate` is refused.
-- `pnpm db:update --plan <id>` applies a destructive change the running loop staged. It needs the loop running.
+- `pnpm db:update --plan <id>` applies a destructive change the running loop staged; add the printed `--rename` for a renamed field. It needs the loop running, and until you apply or undo the change the app answers with an error naming the commands.
 - `pnpm dev -- tsx some-script.ts` runs a script against the loop's database.
 - Setting `DATABASE_URL` uses that Postgres instead of the Dev database. Deleting `.opensaas/dev-db/` resets the Dev database.
 - Dev reconciles, production migrates: `opensaas db plan` writes the migration package, and production applies the committed `migrations/`.

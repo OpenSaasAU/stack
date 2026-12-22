@@ -212,10 +212,16 @@ The `db` block carries no connection string and no client constructor. The conne
 pnpm opensaas dev
 ```
 
-Editing `opensaas.config.ts` while the loop is running regenerates and reconciles again. A **non-destructive** change applies on its own. A **destructive** one — a dropped column, a narrowed type — stops: the loop leaves both the generated bundle and the database at the previous schema, prints the plan, and keeps serving. Apply it deliberately from a second terminal:
+Editing `opensaas.config.ts` while the loop is running regenerates and reconciles again. A **non-destructive** change applies on its own. A **destructive** one — a dropped column, a narrowed type — stops: the loop leaves both the generated bundle and the database at the previous schema, and prints the plan. The app has already loaded the edited config, so it answers with an error naming your options until you undo the edit or apply the plan from a second terminal:
 
 ```bash
 pnpm db:update --plan <id>
+```
+
+A renamed field plans as a drop and an add, which would lose its data. The loop prints the command that renames it instead:
+
+```bash
+pnpm db:update --plan <id> --rename Product.stock:Product.quantity
 ```
 
 The plan id is the one the loop printed with the plan; if the plan has changed since, the loop prints the new plan and id instead of applying.
