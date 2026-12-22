@@ -2,13 +2,13 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import fs from 'fs-extra'
 import os from 'os'
 import path from 'path'
-import { aiBundlePaths, removeAiTooling } from '../src/lib/ai-tooling.js'
+import { fileURLToPath } from 'url'
+import { addMcpServerCommand, aiBundlePaths, removeAiTooling } from '../src/lib/ai-tooling.js'
 
 async function scaffoldProjectWithAiBundle(): Promise<string> {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'create-opensaas-app-'))
   await fs.writeFile(path.join(dir, 'CLAUDE.md'), '# project rules\n')
-  await fs.ensureDir(path.join(dir, '.claude'))
-  await fs.writeJSON(path.join(dir, '.claude', 'settings.json'), { mcpServers: {} })
+  await fs.writeJSON(path.join(dir, '.mcp.json'), { mcpServers: {} })
   await fs.writeFile(path.join(dir, 'opensaas.config.ts'), 'export default {}\n')
   return dir
 }
@@ -29,8 +29,7 @@ describe('removeAiTooling', () => {
 
     expect(removed).toEqual([])
     expect(await fs.pathExists(path.join(projectDir, 'CLAUDE.md'))).toBe(true)
-    expect(await fs.pathExists(path.join(projectDir, '.claude'))).toBe(true)
-    expect(await fs.pathExists(path.join(projectDir, '.claude', 'settings.json'))).toBe(true)
+    expect(await fs.pathExists(path.join(projectDir, '.mcp.json'))).toBe(true)
   })
 
   it('removes the AI bundle when AI tooling is disabled (enableMCP = false)', async () => {
@@ -38,7 +37,7 @@ describe('removeAiTooling', () => {
 
     expect(removed).toEqual([...aiBundlePaths])
     expect(await fs.pathExists(path.join(projectDir, 'CLAUDE.md'))).toBe(false)
-    expect(await fs.pathExists(path.join(projectDir, '.claude'))).toBe(false)
+    expect(await fs.pathExists(path.join(projectDir, '.mcp.json'))).toBe(false)
   })
 
   it('leaves unrelated project files untouched when opting out', async () => {
@@ -48,11 +47,27 @@ describe('removeAiTooling', () => {
   })
 
   it('only reports paths that actually existed', async () => {
-    await fs.remove(path.join(projectDir, '.claude'))
+    await fs.remove(path.join(projectDir, '.mcp.json'))
 
     const removed = await removeAiTooling(projectDir, false)
 
     expect(removed).toEqual(['CLAUDE.md'])
     expect(await fs.pathExists(path.join(projectDir, 'CLAUDE.md'))).toBe(false)
+  })
+})
+
+describe('the AI bundle the templates ship', () => {
+  const examples = fileURLToPath(new URL('../../../examples', import.meta.url))
+
+  it.each(['starter', 'starter-auth'])('has every file %s would be opted out of', (template) => {
+    for (const bundled of aiBundlePaths) {
+      expect(fs.existsSync(path.join(examples, template, bundled)), bundled).toBe(true)
+    }
+  })
+
+  it('is what the command for adding the server later registers', async () => {
+    const { mcpServers } = await fs.readJSON(path.join(examples, 'starter', '.mcp.json'))
+    const { command, args } = mcpServers['opensaas-stack']
+    expect(addMcpServerCommand).toContain(`opensaas-stack -- ${[command, ...args].join(' ')}`)
   })
 })

@@ -131,7 +131,7 @@ npm create opensaas-app@latest
 # Prompts for:
 # - Project name
 # - Include authentication? (y/n)
-# - Enable AI development tools? (MCP server + Claude Code plugin)
+# - Enable AI development tools? (project MCP server + CLAUDE.md)
 ```
 
 ### With Flags
@@ -140,8 +140,8 @@ npm create opensaas-app@latest
 npm create opensaas-app@latest my-app                # Basic template
 npm create opensaas-app@latest my-app --with-auth    # Auth template
 npm create opensaas-app@latest my-app --no-auth      # Basic template, skip the auth prompt
-npm create opensaas-app@latest my-app --with-ai      # Install AI dev tools (MCP)
-npm create opensaas-app@latest my-app --no-ai        # Skip the AI-tooling prompt (and its MCP install)
+npm create opensaas-app@latest my-app --with-ai      # Keep .mcp.json and CLAUDE.md
+npm create opensaas-app@latest my-app --no-ai        # Leave both out
 npm create opensaas-app@latest my-app --no-install   # Skip auto install/generate
 ```
 
