@@ -1466,9 +1466,13 @@ export function buildDbDelegate(
   return db as AccessControlledDB
 }
 
-/** The read binding's `rebindDb`: a hook's `context.db`, built against the hook's own context. */
+/**
+ * The read binding's `rebindDb`: a hook's `context.db`, built against the
+ * hook's own context and its config, so a procedure's access overrides stop at
+ * the procedure's own calls (ADR-0086).
+ */
 export function rebindDb(config: OpenSaasConfig): (derived: AccessContext) => AccessControlledDB {
-  return (derived) => buildDbDelegate(config, derived.ormHandle, derived)
+  return (derived) => buildDbDelegate(derived._config ?? config, derived.ormHandle, derived)
 }
 
 const WRITE_ARG_KEYS = {

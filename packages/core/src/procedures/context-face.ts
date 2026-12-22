@@ -1,3 +1,4 @@
+import { overriddenDb, type DefinedAccessOverrides } from './access-overrides.js'
 import { throwReturnedFailure } from './failures.js'
 import type {
   ProcedureContext,
@@ -8,9 +9,10 @@ import type {
 
 function transactionContextOf<Tx extends ProcedureHostTransactionContext>(
   transaction: Tx,
+  overrides: DefinedAccessOverrides | undefined,
 ): ProcedureTransactionContext<Tx> {
   const face: ProcedureTransactionContext<Tx> = Object.freeze({
-    db: transaction.db,
+    db: overriddenDb(transaction, overrides),
     session: transaction.session,
     storage: transaction.storage,
     plugins: transaction.plugins,
@@ -25,19 +27,22 @@ function transactionContextOf<Tx extends ProcedureHostTransactionContext>(
   return face
 }
 
-/** The runtime-narrowed context a procedure is handed. See ADR-0086. */
+/**
+ * The runtime-narrowed context a procedure is handed, its `db` under the
+ * procedure's access overrides when it declares any. See ADR-0086.
+ */
 export function procedureContextOf<
   C extends ProcedureHostContext<Tx>,
   Tx extends ProcedureHostTransactionContext,
->(context: C): ProcedureContext<C, Tx> {
+>(context: C, overrides?: DefinedAccessOverrides): ProcedureContext<C, Tx> {
   return Object.freeze({
-    db: context.db,
+    db: overriddenDb(context, overrides),
     session: context.session,
     storage: context.storage,
     plugins: context.plugins,
     transaction: <T>(fn: (txContext: ProcedureTransactionContext<Tx>) => Promise<T>) =>
       context.transaction(async (transaction) => {
-        const result = await fn(transactionContextOf(transaction))
+        const result = await fn(transactionContextOf(transaction, overrides))
         throwReturnedFailure(result)
         return result
       }),
