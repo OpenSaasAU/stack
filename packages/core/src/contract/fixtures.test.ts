@@ -428,6 +428,26 @@ describe('db.idField cuid — a text id column minted as cuid2', () => {
   })
 })
 
+describe('two members stored in one column', () => {
+  test('a scalar mapped onto a foreign key stored under its relation name is refused', () => {
+    const config: OpenSaasConfig = {
+      db: { provider: 'postgresql', foreignKeyNaming: 'prisma7' },
+      lists: {
+        User: { fields: { name: text() } },
+        Post: {
+          fields: {
+            author: relationship({ ref: 'User' }),
+            byline: text({ db: { map: 'author' } }),
+          },
+        },
+      },
+    }
+    expect(() => buildPrismaContract(deriveContract(config))).toThrow(
+      'maps both "authorId" and "byline" to column "author"',
+    )
+  })
+})
+
 describe('one-to-one — a named unique db.indexes entry on the owning column names the implicit constraint', () => {
   const config: OpenSaasConfig = {
     db: { provider: 'postgresql' },
