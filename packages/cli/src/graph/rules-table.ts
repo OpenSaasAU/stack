@@ -12,7 +12,7 @@ const TOTALS_HEADER = ['Class', 'Rules']
 const CLASS_ORDER: readonly RuleClass[] = ['pattern', 'lint-test', 'uncovered', 'not code']
 const TOTAL_LABEL = '**total**'
 
-const ADR_CELL = /^\[(\d{4})\]\((\d{4})-[^)\s]*\.md\)$/
+const ADR_CELL = /^\[(\d{4})\]\((?:https:\/\/[^)\s]+\/)?(\d{4})-[^)\s/]*\.md\)$/
 const PATTERN_CELL = /^`([A-Za-z0-9][\w.-]*)`$/
 const ALLOW_LIST_CHECK = /^ESLint allow-list `([^`]+)`(?: except (`[^`]+`(?: and `[^`]+`)*))?/
 const ESLINT_CHECK = /^ESLint `([^`]+)`/
@@ -167,7 +167,7 @@ function rowFromCells(cells: readonly string[]): ParsedRow {
   const adr = ADR_CELL.exec(adrCell)
   if (adr === null || adr[1] !== adr[2]) {
     throw new TableError(
-      `the ADR cell "${adrCell}" must be a link [NNNN](NNNN-<slug>.md) to the ADR it numbers`,
+      `the ADR cell "${adrCell}" must be a link [NNNN](NNNN-<slug>.md) to the ADR it numbers, or an https URL ending in that file name`,
     )
   }
   if (rule === '') throw new TableError('the rule is empty')

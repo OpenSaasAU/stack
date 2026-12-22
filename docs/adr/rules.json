@@ -245,7 +245,7 @@
   },
   {
     "adr": "ADR-0009",
-    "rule": "`createStorageProvider` resolves a provider through a registry the host populates, never a hardcoded switch",
+    "rule": "`createStorageProvider` resolves a provider through a registry the host populates, never a hardcoded switch. Why: A switch would make every storage user install the AWS and Vercel SDKs, so do not simplify the registry into one.",
     "class": "lint-test",
     "checks": [
       {
@@ -255,13 +255,13 @@
   },
   {
     "adr": "ADR-0009",
-    "rule": "`@opensaas/stack-storage` never imports `@opensaas/stack-storage-s3` or `@opensaas/stack-storage-vercel`",
+    "rule": "`@opensaas/stack-storage` never imports `@opensaas/stack-storage-s3` or `@opensaas/stack-storage-vercel`. Why: The same dependency cost: a host installs only the provider it registers.",
     "class": "pattern",
     "checks": []
   },
   {
     "adr": "ADR-0009",
-    "rule": "The image/file read path stamps only the provider name and never constructs a provider",
+    "rule": "The image/file read path stamps only the provider name and never constructs a provider. Why: An existing asset must render even when no host registered its provider.",
     "class": "lint-test",
     "checks": [
       {
@@ -375,7 +375,7 @@
   },
   {
     "adr": "ADR-0015",
-    "rule": "`ui.theme` compiles to the UI package's CSS custom properties verbatim and accepts any valid CSS colour string",
+    "rule": "`ui.theme` compiles to the UI package's CSS custom properties verbatim and accepts any valid CSS colour string. Why: A second theming system beside the CSS variables drifted from them and emitted invalid CSS. Dark mode uses `light-dark()` with `data-theme`, so each token is defined once.",
     "class": "lint-test",
     "checks": [
       {
@@ -385,7 +385,7 @@
   },
   {
     "adr": "ADR-0015",
-    "rule": "A bare HSL triplet in `ui.theme` produces a dev-mode warning suggesting `hsl()`",
+    "rule": "A bare HSL triplet in `ui.theme` produces a dev-mode warning suggesting `hsl()`. Why: A bare triplet was the old format and is now invalid CSS, which fails without an error.",
     "class": "lint-test",
     "checks": [
       {
@@ -568,7 +568,7 @@
   },
   {
     "adr": "ADR-0023",
-    "rule": "A `resolveOutput` hook already on the current resolve chain (same list and field) is refused with an error naming the chain",
+    "rule": "A `resolveOutput` hook already on the current resolve chain (same list and field) is refused with an error naming the chain. Why: Two lists whose hooks read each other recursed until the server ran out of memory. The guard sits on hook execution because the cycle needs no relationship field.",
     "class": "lint-test",
     "checks": [
       {
@@ -578,7 +578,7 @@
   },
   {
     "adr": "ADR-0023",
-    "rule": "Exceeding the resolve chain's cost cap omits the field and warns instead of throwing",
+    "rule": "Exceeding the resolve chain's cost cap omits the field and warns instead of throwing. Why: A long chain that ends is valid but can be expensive, so it degrades where a true cycle throws.",
     "class": "lint-test",
     "checks": [
       {
@@ -588,7 +588,7 @@
   },
   {
     "adr": "ADR-0023",
-    "rule": "Resolve-chain state is carried per hook invocation, so a concurrent unrelated read never sees itself as inside a hook",
+    "rule": "Resolve-chain state is carried per hook invocation, so a concurrent unrelated read never sees itself as inside a hook. Why: A counter shared by the request made concurrent reads drop nested relations.",
     "class": "lint-test",
     "checks": [
       {
@@ -742,7 +742,7 @@
   },
   {
     "adr": "ADR-0032",
-    "rule": "The generated Context, BaseContext and CustomDB types are interfaces, with one named interface per list, never self-referential type aliases",
+    "rule": "The generated Context, BaseContext and CustomDB types are interfaces, with one named interface per list, never self-referential type aliases. Why: TypeScript expands a self-referential alias at every use and failed with TS2589 at about eight lists; an interface resolves lazily.",
     "class": "lint-test",
     "checks": [
       {
@@ -820,7 +820,7 @@
   },
   {
     "adr": "ADR-0035",
-    "rule": "On a derived auth list, an application `db.indexes` entry covering a derived index's column suppresses that derived `isIndexed` for that column only",
+    "rule": "On a derived auth list, an application `db.indexes` entry covering a derived index's column suppresses that derived `isIndexed` for that column only. Why: The application knows what its live database holds and a derived index is a guess. Without this an app could not adopt an existing constraint name.",
     "class": "lint-test",
     "checks": [
       {
@@ -830,7 +830,7 @@
   },
   {
     "adr": "ADR-0035",
-    "rule": "On a list the application declares, a `db.indexes` entry duplicating a field-level `isIndexed` column is a generate-time error",
+    "rule": "On a list the application declares, a `db.indexes` entry duplicating a field-level `isIndexed` column is a generate-time error. Why: Both declarations are the author's, so one is redundant and picking a winner would hide the mistake.",
     "class": "lint-test",
     "checks": [
       {
@@ -918,7 +918,7 @@
   },
   {
     "adr": "ADR-0039",
-    "rule": "`context.db` is an immutable query value run by engine-owned terminals, and a denied terminal returns its type's empty value rather than throwing",
+    "rule": "`context.db` is an immutable query value run by engine-owned terminals, and a denied terminal returns its type's empty value rather than throwing. Why: A thrown denial tells the caller the row exists. Prisma's own terminals cannot express that, so every new terminal must keep it.",
     "class": "lint-test",
     "checks": [
       {
@@ -1828,7 +1828,7 @@
   },
   {
     "adr": "ADR-0061",
-    "rule": "No key reaches the ORM that the Access Filter has not scoped, and none that key validation has not resolved against the list config",
+    "rule": "No key reaches the ORM that the Access Filter has not scoped, and none that key validation has not resolved against the list config. Why: Four separate leaks were one mistake: a key took a path that skipped the filter. Check any new way to name a key against this.",
     "class": "lint-test",
     "checks": [
       {
@@ -1838,7 +1838,7 @@
   },
   {
     "adr": "ADR-0061",
-    "rule": "A key nested in an `include` entry's `where`/`orderBy`, or a synthetic back-relation key, is validated and scoped like a root key",
+    "rule": "A key nested in an `include` entry's `where`/`orderBy`, or a synthetic back-relation key, is validated and scoped like a root key. Why: A nested `where` on a hidden field answers questions about its value, as a root one would.",
     "class": "lint-test",
     "checks": [
       {
@@ -1848,7 +1848,7 @@
   },
   {
     "adr": "ADR-0062",
-    "rule": "The row-lock statement is composed through Prisma's raw lane with the target's quoting helpers and each key bound with its identity codec as `IN (...) LIMIT n FOR UPDATE`",
+    "rule": "The row-lock statement is composed through Prisma's raw lane as `IN (...) ORDER BY <key> LIMIT n FOR UPDATE`, with every identifier quoted and each key cast by its identity codec. Why: Prisma emits no locking clause. The cast is written in the statement, so the key binds as a plain value.",
     "class": "lint-test",
     "checks": [
       {
@@ -1858,7 +1858,7 @@
   },
   {
     "adr": "ADR-0062",
-    "rule": "When the scoped read returns no keys, `forUpdate()` issues no lock statement",
+    "rule": "When the scoped read returns no keys, `forUpdate()` issues no lock statement. Why: `IN ()` is a syntax error in Postgres, and there is nothing to lock.",
     "class": "lint-test",
     "checks": [
       {
@@ -1868,7 +1868,7 @@
   },
   {
     "adr": "ADR-0062",
-    "rule": "`forUpdate().all()` refuses a key set over a named bound with a stack-owned error",
+    "rule": "`forUpdate().all()` refuses a key set over a named bound with a stack-owned error. Why: Postgres counts bind parameters in 16 bits, so a larger set arrives corrupted. Do not split the set into chunks: two sessions could then lock in different orders and deadlock.",
     "class": "lint-test",
     "checks": [
       {
@@ -1878,7 +1878,7 @@
   },
   {
     "adr": "ADR-0062",
-    "rule": "`advisoryLock(key)` runs `pg_advisory_xact_lock(hashtext($1))` through the raw tag",
+    "rule": "`advisoryLock(key)` runs `pg_advisory_xact_lock(hashtext($1))` through the raw tag. Why: The transaction-scoped lock is released with the transaction, so nothing has to unlock it.",
     "class": "lint-test",
     "checks": [
       {
@@ -1973,7 +1973,7 @@
   },
   {
     "adr": "ADR-0064",
-    "rule": "A one-to-one's owning side carries the foreign key column, a unique constraint on it and `belongsTo`; the other side is `hasOne` with no column",
+    "rule": "A one-to-one's owning side carries the foreign key column, a unique constraint on it and `belongsTo`; the other side is `hasOne` with no column. Why: Prisma does not check that the column is unique, and would return the first of many rows.",
     "class": "lint-test",
     "checks": [
       {
@@ -1983,7 +1983,7 @@
   },
   {
     "adr": "ADR-0064",
-    "rule": "Foreign-key ownership in a one-to-one is `db.foreignKey`, else the alphabetically smaller list, else the smaller field name; `true` on both sides is a config error",
+    "rule": "Foreign-key ownership in a one-to-one is `db.foreignKey`, else the alphabetically smaller list, else the smaller field name; `true` on both sides is a config error. Why: The config needs no new option, and one rule decides the same way for every pair.",
     "class": "lint-test",
     "checks": [
       {
@@ -1996,7 +1996,7 @@
   },
   {
     "adr": "ADR-0064",
-    "rule": "On the non-owning side of a one-to-one, `db.isNullable: false` and a `db.indexes` entry are refused",
+    "rule": "On the non-owning side of a one-to-one, `db.isNullable: false` and a `db.indexes` entry are refused. Why: That side has no column to constrain or index.",
     "class": "lint-test",
     "checks": [
       {
@@ -2064,7 +2064,7 @@
   },
   {
     "adr": "ADR-0068",
-    "rule": "A plugin writes a column it owns through writePluginOwnedField, which runs no hook, never through sudo().db",
+    "rule": "A plugin writes a column it owns through writePluginOwnedField, which runs no hook, never through sudo().db. Why: An update through `sudo().db` reruns the list's hooks over a payload of one field, which overwrote application data without an error.",
     "class": "lint-test",
     "checks": [
       {
@@ -2074,7 +2074,7 @@
   },
   {
     "adr": "ADR-0068",
-    "rule": "`writePluginOwnedField` refuses an undeclared list or field, a virtual field, `undefined`, and a context with no ORM handle, each by name",
+    "rule": "`writePluginOwnedField` refuses an undeclared list or field, a virtual field, `undefined`, and a context with no ORM handle, each by name. Why: Each of these fails the same way on every row, so it must name the wiring mistake and not read as a passing failure.",
     "class": "lint-test",
     "checks": [
       {
@@ -2084,7 +2084,7 @@
   },
   {
     "adr": "ADR-0069",
-    "rule": "A to-one's foreign-key column defaults to `<field>Id`; `db.foreignKeyNaming: 'prisma7'` stores it under the field's own name, and a field's own `map` wins over both",
+    "rule": "A to-one's foreign-key column defaults to `<field>Id`; `db.foreignKeyNaming: 'prisma7'` stores it under the field's own name, and a field's own `map` wins over both. Why: databases made on 0.44 carry the default, and a Prisma 7 database is adopted with no column rename. Prisma 8.0.0-rc.30 fixed the include that mixed up a column and a relation sharing a name.",
     "class": "lint-test",
     "checks": [
       {
@@ -2133,7 +2133,7 @@
   },
   {
     "adr": "ADR-0071",
-    "rule": "`authPlugin` resolves the auth lists' `idField` from its own `idField`, else the app's `db.idField`, else `uuid7`, and refuses `int autoincrement`",
+    "rule": "`authPlugin` resolves the auth lists' `idField` from its own `idField`, else the app's `db.idField`, else `uuid7`, and refuses `int autoincrement`. Why: An app adopting a live better-auth database may hold ids that are not UUIDs. The adapter treats every id as a string, so integers are refused.",
     "class": "lint-test",
     "checks": [
       {
@@ -2143,7 +2143,7 @@
   },
   {
     "adr": "ADR-0071",
-    "rule": "An app-declared list under a derived auth key must resolve the same `idField` as the plugin, or `init` throws naming both",
+    "rule": "An app-declared list under a derived auth key must resolve the same `idField` as the plugin, or `init` throws naming both. Why: A plugin must not rewrite a list the application declared, and two id strategies would fail later without a clear cause.",
     "class": "lint-test",
     "checks": [
       {
@@ -2153,7 +2153,7 @@
   },
   {
     "adr": "ADR-0071",
-    "rule": "The Auth adapter derives `supportsUUIDs` from the resolved id strategy and never supports numeric ids",
+    "rule": "The Auth adapter derives `supportsUUIDs` from the resolved id strategy and never supports numeric ids. Why: A fixed claim would contradict the column type of an app on another strategy.",
     "class": "lint-test",
     "checks": [
       {
@@ -2163,7 +2163,7 @@
   },
   {
     "adr": "ADR-0072",
-    "rule": "A staged promotion moves the three contract artifacts first, then .opensaas/tables.ts, then the rest of the bundle, and prisma.config.ts always last",
+    "rule": "A staged promotion moves the three contract artifacts first, then .opensaas/tables.ts, then the rest of the bundle, and prisma.config.ts always last. Why: The filesystem cannot swap several files at once. The order keeps the mixed state short, and the last file shows that the set is complete. Symlinks would solve it but would replace files that are committed to git.",
     "class": "lint-test",
     "checks": [
       {
@@ -2173,7 +2173,7 @@
   },
   {
     "adr": "ADR-0073",
-    "rule": "A derived auth field better-auth marks `input: false` ships with a `create`/`update` deny that composes with any credential read deny",
+    "rule": "A derived auth field better-auth marks `input: false` ships with a `create`/`update` deny that composes with any credential read deny. Why: An owner rule on the user row let a signed-in user set their own `role`. Reading better-auth's flag also covers plugins the stack has never seen.",
     "class": "lint-test",
     "checks": [
       {
@@ -2183,7 +2183,7 @@
   },
   {
     "adr": "ADR-0073",
-    "rule": "`authPlugin({ fieldAccess })` reopens a seeded write deny per operation but can never open `read` on a credential field",
+    "rule": "`authPlugin({ fieldAccess })` reopens a seeded write deny per operation but can never open `read` on a credential field. Why: An admin screen needs to set `role`, but nothing needs to read a credential through `context.db`.",
     "class": "lint-test",
     "checks": [
       {
@@ -2193,7 +2193,7 @@
   },
   {
     "adr": "ADR-0073",
-    "rule": "A field's own default is not gated by its `create` rule when the caller and every hook left it omitted",
+    "rule": "A field's own default is not gated by its `create` rule when the caller and every hook left it omitted. Why: `emailVerified` has a default and a deny, so otherwise every create would fail.",
     "class": "lint-test",
     "checks": [
       {
@@ -2203,7 +2203,7 @@
   },
   {
     "adr": "ADR-0073",
-    "rule": "`email`, `phoneNumber` and `username` on a derived auth user ship update-denied, and a drift test fails if better-auth stops refusing them upstream",
+    "rule": "`email`, `phoneNumber` and `username` on a derived auth user ship update-denied, and a drift test fails if better-auth stops refusing them upstream. Why: better-auth refuses these in a hook and sets no flag, so the list is kept by hand. A changed email or phone can route its real owner to another account.",
     "class": "lint-test",
     "checks": [
       {
@@ -2213,7 +2213,7 @@
   },
   {
     "adr": "ADR-0073",
-    "rule": "Credential fields and the `session.userId`/`account.userId` foreign keys ship create- and update-denied",
+    "rule": "Credential fields and the `session.userId`/`account.userId` foreign keys ship create- and update-denied. Why: Repointing a session or account at another user is full impersonation.",
     "class": "lint-test",
     "checks": [
       {
@@ -2233,7 +2233,7 @@
   },
   {
     "adr": "ADR-0075",
-    "rule": "Field write access is checked over the keys the caller supplied, and keys a `resolveInput` hook introduced are trusted",
+    "rule": "Field write access is checked over the keys the caller supplied, and keys a `resolveInput` hook introduced are trusted. Why: Gating hook output made a hook-set `createdBy` or `status` impossible. A hook that copies a caller's value cannot launder it, because the caller's own key is still checked.",
     "class": "lint-test",
     "checks": [
       {
@@ -2243,7 +2243,7 @@
   },
   {
     "adr": "ADR-0075",
-    "rule": "Relationship reachability runs over caller-supplied edges only; a hook-introduced edge is lowered to the foreign key with no reachability query",
+    "rule": "Relationship reachability runs over caller-supplied edges only; a hook-introduced edge is lowered to the foreign key with no reachability query. Why: Hook code belongs to the application, and the caller's own edge is still checked even if a hook overwrites it.",
     "class": "lint-test",
     "checks": [
       {
@@ -2253,7 +2253,7 @@
   },
   {
     "adr": "ADR-0075",
-    "rule": "A caller's `null` on an owning foreign key whose stored target it cannot query is dropped and the write proceeds",
+    "rule": "A caller's `null` on an owning foreign key whose stored target it cannot query is dropped and the write proceeds; a clear a hook introduced is kept. Why: Refusing would tell the session that a hidden edge exists.",
     "class": "lint-test",
     "checks": [
       {
@@ -2263,7 +2263,7 @@
   },
   {
     "adr": "ADR-0075",
-    "rule": "A list's `create` rule receives a frozen copy of the caller's input, before defaults and hooks, with each owning edge under its foreign-key column",
+    "rule": "A list's `create` rule receives a frozen copy of the caller's input, before defaults and hooks, with each owning edge under its foreign-key column. Why: A rule that saw only one spelling could be bypassed with the other. A denied caller must also learn no field names.",
     "class": "lint-test",
     "checks": [
       {
@@ -2295,7 +2295,7 @@
   },
   {
     "adr": "ADR-0077",
-    "rule": "A plugin's `extendList` that redeclares a field another plugin introduced throws, naming both plugins, the list and the field",
+    "rule": "A plugin's `extendList` that redeclares a field another plugin introduced throws, naming both plugins, the list and the field. Why: The later plugin silently discarded the first one's access rules and hooks. Redeclaring its own field or the application's is allowed, because plugins refine fields that way.",
     "class": "lint-test",
     "checks": [
       {
@@ -2305,7 +2305,7 @@
   },
   {
     "adr": "ADR-0078",
-    "rule": "A root `update` locks its target `FOR NO KEY UPDATE` and a root `delete` `FOR UPDATE` before any hook runs, then re-resolves it under the lock",
+    "rule": "A root `update` locks its target `FOR NO KEY UPDATE` and a root `delete` `FOR UPDATE` before any hook runs, then re-resolves it under the lock. Why: Prisma's update writes by id alone, so a row could leave the session's scope while hooks ran. An update takes the weaker lock because `FOR UPDATE` deadlocked with concurrent child inserts.",
     "class": "lint-test",
     "checks": [
       {
@@ -2321,7 +2321,7 @@
   },
   {
     "adr": "ADR-0078",
-    "rule": "A root write whose target moved out of scope or vanished before the lock resolves to `null` and runs no hook",
+    "rule": "A root write whose target moved out of scope or vanished before the lock resolves to `null` and runs no hook. Why: The row belongs to someone else by then, so nothing about it may run or be reported.",
     "class": "lint-test",
     "checks": [
       {
@@ -2331,7 +2331,7 @@
   },
   {
     "adr": "ADR-0078",
-    "rule": "A deadlock victim reaches the caller as `SerializationFailure`",
+    "rule": "A deadlock victim reaches the caller as `SerializationFailure`. Why: The loser rolled back whole, so the caller can retry it like a serialization failure.",
     "class": "lint-test",
     "checks": [
       {
@@ -2341,7 +2341,7 @@
   },
   {
     "adr": "ADR-0079",
-    "rule": "A `richText()` field's feature set is plain data in the package's vocabulary, and a write outside it is refused, never normalised",
+    "rule": "A `richText()` field's feature set is plain data in the package's vocabulary, and a write outside it is refused, never normalised. Why: Tiptap extensions carry functions and cannot reach the client, so a second declaration there would drift from the server's.",
     "class": "lint-test",
     "checks": [
       {
@@ -2351,7 +2351,7 @@
   },
   {
     "adr": "ADR-0079",
-    "rule": "Rich text attribute values are checked (link protocol, heading level, link `target`/`rel`)",
+    "rule": "Rich text attribute values are checked (link protocol, heading level, link `target`/`rel`). Why: ProseMirror's schema checks node and mark types only.",
     "class": "lint-test",
     "checks": [
       {
@@ -2361,7 +2361,7 @@
   },
   {
     "adr": "ADR-0080",
-    "rule": "`pnpm release` blocks only when a published manifest declares a range that excludes every patched version of an advisory",
+    "rule": "`pnpm release` blocks only when a published manifest declares a range that excludes every patched version of an advisory. Why: Users resolve their own dependencies from our ranges, so a flaw in our lockfile never reaches them, but a range that rules out the fix does. An advisory with no patch only warns.",
     "class": "lint-test",
     "checks": [
       {
@@ -2371,7 +2371,7 @@
   },
   {
     "adr": "ADR-0080",
-    "rule": "An unavailable advisory audit blocks the release",
+    "rule": "An unavailable advisory audit blocks the release. Why: Without the advisory data the range check proves nothing.",
     "class": "lint-test",
     "checks": [
       {
@@ -2381,7 +2381,7 @@
   },
   {
     "adr": "ADR-0081",
-    "rule": "On a list whose computed field declares a relation, a write returns the row read through the same plan `first()` uses",
+    "rule": "On a list whose computed field declares a relation, a write returns the row read through the same plan `first()` uses. Why: A write's own row carries no relations, so a computed field threw or disagreed with a read of the same row. The cost is one more read per write, held under the row lock.",
     "class": "lint-test",
     "checks": [
       {
@@ -2391,7 +2391,7 @@
   },
   {
     "adr": "ADR-0081",
-    "rule": "A `delete` on such a list returns the row as `first()` read it at the lock, before any hook ran",
+    "rule": "A `delete` on such a list returns the row as `first()` read it at the lock, before any hook ran. Why: A `beforeOperation` often clears the children first, so a later read would compute over nothing.",
     "class": "lint-test",
     "checks": [
       {

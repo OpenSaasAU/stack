@@ -347,6 +347,10 @@ describe('forUpdate()', () => {
       )
     })
 
+    test('the key bound stays under the 65,535 parameters Postgres can bind', () => {
+      expect(ROW_LOCK_MAX_KEYS).toBeLessThan(65_535)
+    })
+
     test('no keys, no statement — the lane composes nothing at arity zero', async () => {
       const locked = await database.client.transaction(async (tx) => {
         const lane = createRowLockLane(database.client.raw, database.client.contract, tx)
@@ -565,5 +569,22 @@ describe('lock statement across bundle module instances', () => {
     expect(locked).toEqual([String(slot?.id)])
     expect(bound).toEqual([String(slot?.id), 1])
     expect(text).toMatch(/IN \(\?(::\w+)?\) ORDER BY/)
+  })
+
+  test('doubles a quote inside an identifier', async () => {
+    let text = ''
+    const capturingRaw = {
+      sql: (strings: TemplateStringsArray): never => {
+        text = strings.join('?')
+        throw new Error('captured')
+      },
+    }
+    await database.client.transaction(async (tx) => {
+      const lane = createRowLockLane(capturingRaw, database.client.contract, tx)
+      if (lane === undefined) throw new Error('lane unavailable')
+      const identity = { ...lane.identity('Slot'), table: 'we"ird' }
+      await expect(lane.lock('Slot', identity, ['a'], 'forUpdate')).rejects.toThrow('captured')
+    })
+    expect(text).toContain('"we""ird"')
   })
 })

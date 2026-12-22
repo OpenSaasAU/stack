@@ -103,6 +103,7 @@ const blogConfig: OpenSaasConfig = {
         body: text({ validation: { isRequired: true } }),
         pinned: checkbox({ defaultValue: false }),
         owner: relationship({ ref: 'User.notes' }),
+        category: relationship({ ref: 'Category' }),
       },
       access: { operation: { query: () => ({ pinned: { equals: true } }) } },
     },
@@ -183,10 +184,11 @@ async function seedBlog(): Promise<void> {
 
   await seed('Badge', { label: "ada's badge", userId: adaRow.id })
   await seed('Secret', { code: 'nobody may read this', ownerId: adaRow.id })
-  await seed('Note', { body: 'pinned note', pinned: true, ownerId: adaRow.id })
-  await seed('Note', { body: 'loose note', pinned: false, ownerId: adaRow.id })
-
   const category = await seed('Category', { name: 'essays' })
+  const note = { ownerId: adaRow.id, categoryId: category.id }
+  await seed('Note', { body: 'pinned note', pinned: true, ...note })
+  await seed('Note', { body: 'loose note', pinned: false, ...note })
+
   await seed('Post', {
     title: "ada's published",
     published: true,
@@ -634,6 +636,17 @@ describe('key validation inside a refinement', () => {
           .db.Category.include('from_Post_category', (posts) => posts.where({ nope: 'x' }))
           .all(),
       ).rejects.toThrow(/nope/)
+    },
+    BOOT,
+  )
+
+  test(
+    'a synthetic back-relation returns only the rows its source list lets the session query',
+    async () => {
+      const rows = await database.context(ada).db.Category.include('from_Note_category').all()
+
+      expect(rows).toHaveLength(1)
+      expect(rows[0].from_Note_category).toEqual([expect.objectContaining({ body: 'pinned note' })])
     },
     BOOT,
   )
