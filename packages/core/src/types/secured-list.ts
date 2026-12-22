@@ -9,7 +9,7 @@ import type {
   RelationTarget,
   RemainderBase,
 } from './contract.js'
-import type { CreateInput, UpdateInput } from './inputs.js'
+import type { ColumnInput, CreateInput, UpdateInput } from './inputs.js'
 import type { RelationValue, Row, StoredRow, SystemFieldKey } from './rows.js'
 
 /**
@@ -174,9 +174,16 @@ type RelationPredicate<C, R extends RemainderBase, K extends keyof R & string, R
       : never
     : never
 
-/** What `.where()` takes: the Where vocabulary over this list. */
+type ComparableValue<C, R extends RemainderBase, K extends keyof R & string, F> =
+  (F extends keyof StoredRow<C, R, K> ? StoredRow<C, R, K>[F] : never) | ColumnInput<C, R, K, F>
+
+/**
+ * What `.where()` takes: the Where vocabulary over this list. A column compares
+ * against the value a read returns or the value a write accepts, so a timestamp
+ * takes a plain ISO string.
+ */
 export type ListPredicate<C, R extends RemainderBase, K extends keyof R & string> = {
-  [F in keyof StoredRow<C, R, K>]?: ColumnCondition<StoredRow<C, R, K>[F]>
+  [F in keyof StoredRow<C, R, K>]?: ColumnCondition<ComparableValue<C, R, K, F>>
 } & {
   [Rel in RelationKey<C, K>]?: RelationPredicate<C, R, K, Rel>
 } & {
@@ -235,10 +242,11 @@ type IncludedRelation<
   K extends keyof R & string,
   Rel,
   Sel extends string = never,
+  Included = unknown,
 > = {
   [P in Rel & string]: IsToOne<C, K, Rel> extends true
-    ? ComposedRow<C, R, IncludeTargetOf<C, R, K, Rel>, Sel> | null
-    : ComposedRow<C, R, IncludeTargetOf<C, R, K, Rel>, Sel>[]
+    ? IncludedRow<ComposedRow<C, R, IncludeTargetOf<C, R, K, Rel>, Sel>, Included> | null
+    : IncludedRow<ComposedRow<C, R, IncludeTargetOf<C, R, K, Rel>, Sel>, Included>[]
 }
 
 /**
@@ -314,6 +322,10 @@ type ReducedRelation<Rel, Red> = {
  * `where` turns it off, because a count honours `where()` alone
  * (`UnreducibleRefinementError`). Both refusals are therefore compile errors
  * rather than throws.
+ *
+ * `Included` accumulates this refinement's own includes, so a relation reached
+ * two hops down is present on the related row's type exactly as it is on the
+ * result, `select()` or not.
  */
 export type ListRefinement<
   C,
@@ -321,7 +333,8 @@ export type ListRefinement<
   K extends keyof R & string,
   Selected extends string = never,
   Reducible extends boolean = true,
-> = ComposableRefinement<C, R, K, Selected, Reducible> &
+  Included = unknown,
+> = ComposableRefinement<C, R, K, Selected, Reducible, Included> &
   (Reducible extends true ? Reducers : Record<never, never>)
 
 export type ComposableRefinement<
@@ -330,34 +343,49 @@ export type ComposableRefinement<
   K extends keyof R & string,
   Selected extends string,
   Reducible extends boolean,
+  Included,
 > = {
-  where: (predicate: ListPredicate<C, R, K>) => ListRefinement<C, R, K, Selected, Reducible>
+  where: (
+    predicate: ListPredicate<C, R, K>,
+  ) => ListRefinement<C, R, K, Selected, Reducible, Included>
   orderBy: (
     order: ListSort<C, R, K> | readonly ListSort<C, R, K>[],
-  ) => ListRefinement<C, R, K, Selected, false>
-  limit: (count: number) => ListRefinement<C, R, K, Selected, false>
-  offset: (count: number) => ListRefinement<C, R, K, Selected, false>
+  ) => ListRefinement<C, R, K, Selected, false, Included>
+  limit: (count: number) => ListRefinement<C, R, K, Selected, false, Included>
+  offset: (count: number) => ListRefinement<C, R, K, Selected, false, Included>
   /**
    * Return exactly these of the related list's own fields. Replaces any
    * previous call rather than accumulating, and leaves relations this
    * refinement includes on the row.
    */
-  select: <F extends SelectableKey<C, R, K>>(...fields: F[]) => ListRefinement<C, R, K, F, false>
-  include: <Rel extends RelationKey<C, K>, Sel extends string = never>(
-    name: Rel,
-    refine?: (
-      refinement: ListRefinement<
-        C,
-        R,
-        IncludeTargetOf<C, R, K, Rel>,
-        never,
-        IsToOne<C, K, Rel> extends true ? false : true
-      >,
-    ) =>
-      | ListRefinement<C, R, IncludeTargetOf<C, R, K, Rel>, Sel, boolean>
-      | ListReduction<number>
-      | ListReduction<Record<string, number>>,
-  ) => ListRefinement<C, R, K, Selected, false>
+  select: <F extends SelectableKey<C, R, K>>(
+    ...fields: F[]
+  ) => ListRefinement<C, R, K, F, false, Included>
+  include: {
+    <Rel extends ToManyKey<C, K>, Red extends ListReduction<unknown>>(
+      name: Rel,
+      refine: (refinement: ListRefinement<C, R, IncludeTargetOf<C, R, K, Rel>>) => Red,
+    ): ListRefinement<C, R, K, Selected, false, Included & ReducedRelation<Rel, Red>>
+    <Rel extends RelationKey<C, K>, Sel extends string = never, Inner = unknown>(
+      name: Rel,
+      refine?: (
+        refinement: ListRefinement<
+          C,
+          R,
+          IncludeTargetOf<C, R, K, Rel>,
+          never,
+          IsToOne<C, K, Rel> extends true ? false : true
+        >,
+      ) => ListRefinement<C, R, IncludeTargetOf<C, R, K, Rel>, Sel, boolean, Inner>,
+    ): ListRefinement<
+      C,
+      R,
+      K,
+      Selected,
+      false,
+      Included & IncludedRelation<C, R, K, Rel, Sel, Inner>
+    >
+  }
 }
 
 /** What a refinement that has composed nothing but `where()` can still be reduced to. */
@@ -452,7 +480,7 @@ export type ComposedRead<
       name: Rel,
       refine: (refinement: ListRefinement<C, R, IncludeTargetOf<C, R, K, Rel>>) => Red,
     ): ListQuery<C, R, K, Included & ReducedRelation<Rel, Red>, Selected, Tx>
-    <Rel extends RelationKey<C, K>, Sel extends string = never>(
+    <Rel extends RelationKey<C, K>, Sel extends string = never, Inner = unknown>(
       name: Rel,
       refine?: (
         refinement: ListRefinement<
@@ -462,8 +490,8 @@ export type ComposedRead<
           never,
           IsToOne<C, K, Rel> extends true ? false : true
         >,
-      ) => ListRefinement<C, R, IncludeTargetOf<C, R, K, Rel>, Sel, boolean>,
-    ): ListQuery<C, R, K, Included & IncludedRelation<C, R, K, Rel, Sel>, Selected, Tx>
+      ) => ListRefinement<C, R, IncludeTargetOf<C, R, K, Rel>, Sel, boolean, Inner>,
+    ): ListQuery<C, R, K, Included & IncludedRelation<C, R, K, Rel, Sel, Inner>, Selected, Tx>
   }
   /**
    * Return exactly these of the list's own fields — including a computed one,

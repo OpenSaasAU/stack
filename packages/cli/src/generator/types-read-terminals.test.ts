@@ -1,7 +1,16 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { OpenSaasConfig } from '@opensaas/stack-core'
 import type { BaseFieldConfig, TypeInfo, VectorDistanceFunction } from '@opensaas/stack-core/extend'
-import { checkbox, integer, relationship, text, virtual } from '@opensaas/stack-core/fields'
+import {
+  checkbox,
+  decimal,
+  integer,
+  relationship,
+  select,
+  text,
+  timestamp,
+  virtual,
+} from '@opensaas/stack-core/fields'
 import {
   CONSUMER_PRELUDE,
   emitTypeFixture,
@@ -43,6 +52,15 @@ const config: OpenSaasConfig = {
         excerpt: text(),
         body: text(),
         views: integer(),
+        price: decimal(),
+        state: select({
+          options: [
+            { label: 'Draft', value: 'draft' },
+            { label: 'Live', value: 'live' },
+          ],
+          defaultValue: 'draft',
+        }),
+        reviewedAt: timestamp(),
         published: checkbox({ defaultValue: false }),
         author: relationship({ ref: 'User.posts' }),
         wordCount: virtual({
@@ -99,6 +117,33 @@ async function run() {
 
   // @ts-expect-error count() is the only reducer the surface carries
   await context.db.Post.aggregate((aggregate) => ({ total: aggregate.sum('views') }))
+}
+
+void run
+`)
+
+    expect(output).toBe('')
+  })
+
+  it('compares a column against the value a write accepts', { timeout: 300_000 }, () => {
+    const output = fixture.check(`${CONSUMER_PRELUDE}
+import type { Context } from './.opensaas/types.ts'
+
+declare const context: Context
+declare const since: Date
+
+async function run() {
+  const iso: string = since.toISOString()
+  await context.db.Post.where({ createdAt: { gte: iso }, reviewedAt: { lt: iso } }).all()
+  await context.db.Post.where({ OR: [{ reviewedAt: null }, { reviewedAt: { gt: iso } }] }).all()
+  await context.db.Post.where({ price: { gte: '10.50' } }).all()
+  const [row] = await context.db.Post.where({ state: { equals: 'draft' } }).all()
+  if (row) await context.db.Post.where({ createdAt: row.createdAt, price: row.price }).all()
+
+  // @ts-expect-error an enum column still takes its own values only
+  await context.db.Post.where({ state: { equals: iso } }).all()
+  // @ts-expect-error a required column still refuses null
+  await context.db.Post.where({ title: { equals: null } }).all()
 }
 
 void run
