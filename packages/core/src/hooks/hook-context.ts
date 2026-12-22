@@ -1,6 +1,7 @@
 import type { AccessContext } from '../access/types.js'
 import type { HookContextKind } from '../config/types.js'
 import { ValidationError } from '../lib/validation-error.js'
+import { isPlainObject } from './index.js'
 
 export type HookContextValues = Readonly<Record<string, unknown>>
 
@@ -18,7 +19,7 @@ export function readHookContext(
   write: string,
 ): HookContextValues {
   if (sent === undefined) return NO_HOOK_CONTEXT
-  if (typeof sent !== 'object' || sent === null || Array.isArray(sent)) {
+  if (!isPlainObject(sent)) {
     throw new ValidationError([`${write} takes \`hookContext\` as an object.`], {})
   }
 

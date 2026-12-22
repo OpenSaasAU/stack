@@ -196,6 +196,7 @@ describe('a write’s hook context', () => {
     ['a key the list does not declare', { dispatchedByCaler: true }, 'dispatchedByCaler'],
     ['a value of another type', { dispatchedByCaller: 'yes' }, 'dispatchedByCaller'],
     ['something other than an object', 'dispatchedByCaller', 'hookContext'],
+    ['a Map', new Map([['dispatchedByCaller', true]]), 'hookContext'],
   ])('%s is refused before any hook runs', async (_name, hookContext, named) => {
     await expect(db().Enrolment.create({ data: { status: 'new' }, hookContext })).rejects.toThrow(
       named,

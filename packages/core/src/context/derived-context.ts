@@ -30,5 +30,5 @@ export function withHookContext(
   values: HookContextValues,
 ): AccessContext {
   if (hookContextOf(context) === values) return context
-  return deriveContext(context, config, { _hookContext: values })
+  return deriveContext(context, context._config ?? config, { _hookContext: values })
 }
