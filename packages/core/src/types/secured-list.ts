@@ -9,7 +9,7 @@ import type {
   RelationTarget,
   RemainderBase,
 } from './contract.js'
-import type { CreateInput, UpdateInput } from './inputs.js'
+import type { ColumnInput, CreateInput, UpdateInput } from './inputs.js'
 import type { RelationValue, Row, StoredRow, SystemFieldKey } from './rows.js'
 
 /**
@@ -174,9 +174,16 @@ type RelationPredicate<C, R extends RemainderBase, K extends keyof R & string, R
       : never
     : never
 
-/** What `.where()` takes: the Where vocabulary over this list. */
+type ComparableValue<C, R extends RemainderBase, K extends keyof R & string, F> =
+  (F extends keyof StoredRow<C, R, K> ? StoredRow<C, R, K>[F] : never) | ColumnInput<C, R, K, F>
+
+/**
+ * What `.where()` takes: the Where vocabulary over this list. A column compares
+ * against the value a read returns or the value a write accepts, so a timestamp
+ * takes a plain ISO string.
+ */
 export type ListPredicate<C, R extends RemainderBase, K extends keyof R & string> = {
-  [F in keyof StoredRow<C, R, K>]?: ColumnCondition<StoredRow<C, R, K>[F]>
+  [F in keyof StoredRow<C, R, K>]?: ColumnCondition<ComparableValue<C, R, K, F>>
 } & {
   [Rel in RelationKey<C, K>]?: RelationPredicate<C, R, K, Rel>
 } & {

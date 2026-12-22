@@ -26,7 +26,8 @@ export type WritableColumn<C, R extends RemainderBase, K extends keyof R & strin
   SystemFilledColumn<C, K> | MultiColumnPhysicalColumn<R, K>
 >
 
-type ColumnInput<
+/** The value a write accepts for one column. */
+export type ColumnInput<
   C,
   R extends RemainderBase,
   K extends keyof R & string,
