@@ -9,6 +9,7 @@ A retired record has no file and no row. Each number links to its last full text
 - [0024](https://github.com/OpenSaasAU/stack/blob/230f68e/docs/adr/0024-a-read-with-no-include-fetches-scalars-not-relations.md), replaced by ADR-0043
 - [0026](https://github.com/OpenSaasAU/stack/blob/230f68e/docs/adr/0026-naming-a-relation-fetches-its-columns-not-its-subtree.md), replaced by ADR-0043
 - [0066](https://github.com/OpenSaasAU/stack/blob/230f68e/docs/adr/0066-the-hook-bound-context-is-the-same-secured-context-as-a-transactions.md), replaced by ADR-0050 and ADR-0052
+- [0088](https://github.com/OpenSaasAU/stack/blob/48b5674/docs/adr/0088-comments-are-banned-by-lint-and-ratcheted-down.md), replaced by the Comments section of `CLAUDE.md`
 
 This table is a snapshot. An ADR that changes, or a check that is added or deleted, makes it stale until it is regenerated.
 
@@ -26,10 +27,10 @@ This table is a snapshot. An ADR that changes, or a check that is added or delet
 | Class     | Rules |
 | --------- | ----- |
 | pattern   | 8     |
-| lint-test | 354   |
+| lint-test | 353   |
 | uncovered | 141   |
-| not code  | 24    |
-| **total** | 527   |
+| not code  | 22    |
+| **total** | 524   |
 
 ## Every rule and its check
 
@@ -372,9 +373,6 @@ This table is a snapshot. An ADR that changes, or a check that is added or delet
 | [0087](0087-a-presets-plain-days-are-the-viewers-local-days.md)                                                      | A plain day typed in a URL, or a preset opened before the cookie exists, is the UTC day                                                                                                | lint-test | `packages/ui/tests/components/ListViewPresetTimeZone.test.tsx`                                                                                                                                             |
 | [0087](0087-a-presets-plain-days-are-the-viewers-local-days.md)                                                      | A plain day resolved as the UTC day shows "(UTC)" on its chip                                                                                                                          | uncovered | No check found                                                                                                                                                                                             |
 | [0087](0087-a-presets-plain-days-are-the-viewers-local-days.md)                                                      | The zone changes which rows a filter names, never which rows the session may see                                                                                                       | uncovered | No check found                                                                                                                                                                                             |
-| [0088](0088-comments-are-banned-by-lint-and-ratcheted-down.md)                                                       | Every comment is a lint error except directives and TSDoc on an exported declaration in `packages/*/src` outside tests                                                                 | lint-test | ESLint `local/no-comments`                                                                                                                                                                                 |
-| [0088](0088-comments-are-banned-by-lint-and-ratcheted-down.md)                                                       | Comments are never suppressed: there is no suppressions file and no `eslint-disable` for a comment                                                                                     | not code  | Process rule; the suppressions file is deleted                                                                                                                                                             |
-| [0088](0088-comments-are-banned-by-lint-and-ratcheted-down.md)                                                       | A decision or outside constraint goes in an ADR, a workaround in an issue, and an explanation in a better name                                                                         | not code  | Process rule                                                                                                                                                                                               |
 | [0089](0089-storage-trusts-bytes-and-stored-metadata-not-declarations.md)                                            | Every reader of a declared MIME type goes through the one strict essence parser in `utils/upload.ts`                                                                                   | uncovered | No check found                                                                                                                                                                                             |
 | [0089](0089-storage-trusts-bytes-and-stored-metadata-not-declarations.md)                                            | The MIME essence regex stays anchored at `^`                                                                                                                                           | uncovered | No check found                                                                                                                                                                                             |
 | [0089](0089-storage-trusts-bytes-and-stored-metadata-not-declarations.md)                                            | `unknown/unknown`, `application/unknown` and `*/*` normalise to `application/octet-stream`, and `acceptedMimeTypes` cannot opt in to them                                              | lint-test | `packages/storage/tests/mime-essence.test.ts`                                                                                                                                                              |

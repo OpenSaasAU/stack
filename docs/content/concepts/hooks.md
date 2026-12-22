@@ -201,7 +201,8 @@ hooks split into two families by where they run relative to that transaction:
       handed to the top-level `onAfterTransactionError` callback (with `error`,
       `status`, `listKey` and `operation`), or to `console.error` when none is
       configured or the callback throws. A transaction error still reaches the
-      caller as before.
+      caller as before. Reporting does not recover the work: when a person must act
+      on the failure, record it on the row with a way to try again.
     - **`beforeTransaction` can now run with the transaction already open.**
       Under `context.transaction()` it runs on the write's way in, so it holds
       that transaction open for its duration. Keep it fast, or hoist slow
