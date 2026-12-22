@@ -1,5 +1,11 @@
 # @opensaas/stack-storage
 
+## 0.44.0-alpha.24
+
+### Patch Changes
+
+- [#2917](https://github.com/OpenSaasAU/stack/pull/2917) [`d644aab`](https://github.com/OpenSaasAU/stack/commit/d644aab9343074b4249a61511a23866561184c1c) Thanks [@borisno2](https://github.com/borisno2)! - Deleting or replacing a file, or uploading under a stable name, no longer loads every row of the list to check whether another row still uses it.
+
 ## 0.44.0-alpha.23
 
 ### Patch Changes

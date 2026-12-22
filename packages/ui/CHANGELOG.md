@@ -1,5 +1,28 @@
 # @opensaas/stack-ui
 
+## 0.44.0-alpha.24
+
+### Minor Changes
+
+- [#2916](https://github.com/OpenSaasAU/stack/pull/2916) [`fb16506`](https://github.com/OpenSaasAU/stack/commit/fb165061643859a69b8a623f12609e9c4f944ece) Thanks [@borisno2](https://github.com/borisno2)! - The admin no longer shows a value the session may not read as if it were empty ([#2887](https://github.com/OpenSaasAU/stack/issues/2887)).
+
+  In an edit form the field says "You can't view this value". When the session may write it, a **Replace** button opens the control, and a save that leaves it alone keeps the stored value. In list views and relationship tables a denied cell reads "Hidden" instead of "-".
+
+  `serializeItemForForm` now sends `{ hiddenFromSession: true }` for such a value on an `'update'`, where it used to leave the key out. `ItemEditForm` handles it. If you read the result yourself, check with `isHiddenValue`:
+
+  ```typescript
+  import { isHiddenValue, serializeItemForForm } from '@opensaas/stack-ui/server'
+
+  const values = await serializeItemForForm(context, 'Post', id)
+  const canSeeNotes = values !== null && !isHiddenValue(values.notes)
+  ```
+
+### Patch Changes
+
+- [#2863](https://github.com/OpenSaasAU/stack/pull/2863) [`b122540`](https://github.com/OpenSaasAU/stack/commit/b12254052117ba51c5519643d44dc829849904a1) Thanks [@borisno2](https://github.com/borisno2)! - Keyboard focus no longer drops to the page after an and/or switch, a filter removal, clearing the selection, or an inline cell edit closed with Enter or Escape.
+
+- [#2913](https://github.com/OpenSaasAU/stack/pull/2913) [`1d6964b`](https://github.com/OpenSaasAU/stack/commit/1d6964bc64f7d48b93407fd9bed334091cfa7589) Thanks [@borisno2](https://github.com/borisno2)! - Point package guidance and TSDoc at the docs that now hold each subject instead of the root CLAUDE.md
+
 ## 0.44.0-alpha.23
 
 ### Minor Changes

@@ -1,5 +1,39 @@
 # @opensaas/stack-core
 
+## 0.44.0-alpha.24
+
+### Patch Changes
+
+- [#2915](https://github.com/OpenSaasAU/stack/pull/2915) [`994c6c6`](https://github.com/OpenSaasAU/stack/commit/994c6c6a5d91af5e5089a7557b40869da3f15f11) Thanks [@borisno2](https://github.com/borisno2)! - A list with `db.idField: 'cuid'` now reads, updates and deletes rows whose existing text id is not cuid-shaped, such as better-auth's 32-character ids. They were treated as missing.
+
+- [#2911](https://github.com/OpenSaasAU/stack/pull/2911) [`9d1c8f6`](https://github.com/OpenSaasAU/stack/commit/9d1c8f6637e8708e6130038bce749daff275a52f) Thanks [@borisno2](https://github.com/borisno2)! - `opensaas dev` offers a rename when a change is held back, and the app says why it stopped ([#2879](https://github.com/OpenSaasAU/stack/issues/2879), [#2880](https://github.com/OpenSaasAU/stack/issues/2880))
+
+  Renaming a field used to plan as a drop and an add, and accepting it lost the data. The loop now prints a command that keeps it:
+
+  ```bash
+  pnpm db:update --plan <id> --rename Product.stock:Product.quantity
+  ```
+
+  While a change is held back, the app answers with those commands in place of unrelated ORM errors.
+
+- [#2878](https://github.com/OpenSaasAU/stack/pull/2878) [`3f6c69b`](https://github.com/OpenSaasAU/stack/commit/3f6c69bd081734bb907eb992d312a317d2b0327f) Thanks [@borisno2](https://github.com/borisno2)! - A relation included inside an `include()` refinement is now present on the related row's type, including beneath a `select()` and when it is reduced to a count.
+
+- [#2878](https://github.com/OpenSaasAU/stack/pull/2878) [`3f6c69b`](https://github.com/OpenSaasAU/stack/commit/3f6c69bd081734bb907eb992d312a317d2b0327f) Thanks [@borisno2](https://github.com/borisno2)! - Generated types keep `null` on nullable `calendarDay()`, `select()` and other overridden fields ([#2874](https://github.com/OpenSaasAU/stack/issues/2874)), and accept writes to columns whose default is an expression, such as `decimal()` ([#2877](https://github.com/OpenSaasAU/stack/issues/2877)).
+
+- [#2906](https://github.com/OpenSaasAU/stack/pull/2906) [`0c5ab54`](https://github.com/OpenSaasAU/stack/commit/0c5ab54dd79d5c4717a98d1242a258106386c3af) Thanks [@borisno2](https://github.com/borisno2)! - An empty optional `integer()`, `decimal()` or `bigInt()` field no longer blocks saving in the admin with "is required", and clearing one stores `null`.
+
+- [#2920](https://github.com/OpenSaasAU/stack/pull/2920) [`8ef8de1`](https://github.com/OpenSaasAU/stack/commit/8ef8de1b202d4e45369c5e35f3dcaed916749415) Thanks [@borisno2](https://github.com/borisno2)! - Logging, spreading or cloning a row with a `password()` field no longer exposes the hash. Converting the value to a string still returns it.
+
+- [#2914](https://github.com/OpenSaasAU/stack/pull/2914) [`1df9c8b`](https://github.com/OpenSaasAU/stack/commit/1df9c8b03a9990b65c7fdc344808b1a818a2fc15) Thanks [@borisno2](https://github.com/borisno2)! - Documentation comments point to the decision records that apply today instead of five that were replaced.
+
+- [#2913](https://github.com/OpenSaasAU/stack/pull/2913) [`1d6964b`](https://github.com/OpenSaasAU/stack/commit/1d6964bc64f7d48b93407fd9bed334091cfa7589) Thanks [@borisno2](https://github.com/borisno2)! - Point package guidance and TSDoc at the docs that now hold each subject instead of the root CLAUDE.md
+
+- [#2921](https://github.com/OpenSaasAU/stack/pull/2921) [`3dc1d5c`](https://github.com/OpenSaasAU/stack/commit/3dc1d5c0c2da61c1a9939233b629cd6cebb99dda) Thanks [@borisno2](https://github.com/borisno2)! - An access rule written inline on a typed list can return `AND`, `OR` and `NOT` filters, and filters on its relationships. Misspelt names are still compile errors.
+
+- [#2878](https://github.com/OpenSaasAU/stack/pull/2878) [`3f6c69b`](https://github.com/OpenSaasAU/stack/commit/3f6c69bd081734bb907eb992d312a317d2b0327f) Thanks [@borisno2](https://github.com/borisno2)! - `.where()` accepts the value a write accepts, so `{ createdAt: { gte: since.toISOString() } }` type-checks.
+
+- [#2862](https://github.com/OpenSaasAU/stack/pull/2862) [`29117cd`](https://github.com/OpenSaasAU/stack/commit/29117cd17812a208d5e8dbfad344098d5061cfb7) Thanks [@borisno2](https://github.com/borisno2)! - A write that fails validation, including in an app's own `validate` hook, now refuses a key the session may not write exactly as it refuses an unknown key. The refusal runs once in the write pipeline.
+
 ## 0.44.0-alpha.23
 
 ### Minor Changes
