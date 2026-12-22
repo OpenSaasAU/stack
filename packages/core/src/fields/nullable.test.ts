@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import type { FieldConfig, OpenSaasConfig } from '../config/types.js'
 import { createTestContext, type TestContext } from '../testing/context.js'
-import { json, select, text } from './index.js'
+import { bigInt, decimal, integer, json, select, text } from './index.js'
 
 const BOOT = 120_000
 const OPEN = { query: () => true, create: () => true, update: () => true, delete: () => true }
@@ -39,6 +39,30 @@ describe('a field reports the nullability its column declares', () => {
     ['optional json', json(), true],
     ['required json', json({ validation: { isRequired: true } }), false],
     ['optional json on a NOT NULL column', json({ db: { isNullable: false } }), false],
+    ['optional integer', integer(), true],
+    ['required integer', integer({ validation: { isRequired: true } }), false],
+    [
+      'required integer on a nullable column',
+      integer({ validation: { isRequired: true }, db: { isNullable: true } }),
+      true,
+    ],
+    ['optional integer on a NOT NULL column', integer({ db: { isNullable: false } }), false],
+    ['optional decimal', decimal(), true],
+    ['required decimal', decimal({ validation: { isRequired: true } }), false],
+    [
+      'required decimal on a nullable column',
+      decimal({ validation: { isRequired: true }, db: { isNullable: true } }),
+      true,
+    ],
+    ['optional decimal on a NOT NULL column', decimal({ db: { isNullable: false } }), false],
+    ['optional bigInt', bigInt(), true],
+    ['required bigInt', bigInt({ validation: { isRequired: true } }), false],
+    [
+      'required bigInt on a nullable column',
+      bigInt({ validation: { isRequired: true }, db: { isNullable: true } }),
+      true,
+    ],
+    ['optional bigInt on a NOT NULL column', bigInt({ db: { isNullable: false } }), false],
   ])('%s', (_, field, expected) => {
     expect(field.nullable).toBe(expected)
     expect(columnNullable(field)).toBe(expected)
