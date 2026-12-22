@@ -63,6 +63,26 @@ describe('parseRuleCoverage', () => {
     ])
   })
 
+  test('a retired ADR links to its last text by URL and still becomes ADR-NNNN', () => {
+    const { entries } = parse([
+      '| [0009](https://github.com/acme/app/blob/abc123/docs/adr/0009-x.md) | Rule. Why: a reason | lint-test | `a.test.ts` |',
+    ])
+    expect(entries).toEqual([
+      {
+        adr: 'ADR-0009',
+        rule: 'Rule. Why: a reason',
+        class: 'lint-test',
+        checks: [{ file: 'a.test.ts' }],
+      },
+    ])
+  })
+
+  test('a URL to another ADR number is refused', () => {
+    expect(() =>
+      parse(['| [0009](https://github.com/acme/app/blob/a/0010-x.md) | Rule | not code | |']),
+    ).toThrow(/must be a link/)
+  })
+
   test('several comma-separated paths, a script among them, are one file check each', () => {
     const { entries } = parse([
       '| [0001](0001-x.md) | Rule | lint-test | `a/b.test.ts`, `scripts/check-thing.mjs` |',

@@ -11,7 +11,7 @@ Comments are banned by `local/no-comments` (`scripts/eslint-rules/no-comments.js
 - directives: `eslint-*`, `@ts-*`, `prettier-ignore`, triple-slash, shebang, bundler magic comments
 - `/** */` TSDoc directly on an exported declaration in `packages/*/src` (not tests), because consumers read it in their editor
 
-The codebase has no suppressions. If a large import of commented code needs landing in stages, suppress it with `npx eslint <path> --suppress-rule local/no-comments`, which writes `eslint-suppressions.json`: a suppressed file can then never gain comments, and a removed comment fails lint until `npx eslint . --prune-suppressions` runs. Delete the file once it is empty (ADR-0088).
+The codebase has no suppressions, so never add one. Clear the comments from imported code before it lands.
 
 ## 1. Pick the slice
 
@@ -68,6 +68,6 @@ pnpm build
 
 Run the tests of every package you touched. A deletion that changes a test or build outcome was not a comment-only change: put the code back and look again.
 
-Report to the user: comments removed per class, lines removed (`git diff --shortstat`), ADRs written or extended, issues filed, and anything still suppressed.
+Report to the user: comments removed per class, lines removed (`git diff --shortstat`), ADRs written or extended, and issues filed.
 
 Changesets: comment-only deletions in `packages/*` change no behaviour, but the release pipeline still needs a changeset; use the `pr-changeset` skill with a patch bump.
