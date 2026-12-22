@@ -129,6 +129,49 @@ void run
     expect(output).toBe('')
   })
 
+  it('compiles searchable() on a typed list', { timeout: 300_000 }, () => {
+    const output = fixture.check(`${CONSUMER_PRELUDE}
+import type { Lists } from './.opensaas/lists.ts'
+import { list } from '@opensaas/stack-core'
+import { text } from '@opensaas/stack-core/fields'
+import { searchable } from '@opensaas/stack-rag/fields'
+
+export const Article = list<Lists.Article.TypeInfo>({
+  fields: {
+    title: text(),
+    content: searchable(text(), { provider: 'openai' }),
+    summary: searchable(
+      text({
+        validation: { isRequired: true },
+        access: { read: ({ item }) => item.title !== '' },
+        hooks: {
+          resolveInput: ({ resolvedData }) => resolvedData.summary,
+          resolveOutput: ({ value }) => {
+            assertType<Exact<typeof value, string | null>>()
+            return value
+          },
+        },
+      }),
+      { dimensions: 1536 },
+    ),
+  },
+})
+
+export const Unannotated = list({
+  fields: { content: searchable(text({ validation: { isRequired: true } })) },
+})
+
+export const Misspelt = list<Lists.Article.TypeInfo>({
+  fields: {
+    // @ts-expect-error the list has no such field
+    contnet: searchable(text()),
+  },
+})
+`)
+
+    expect(output).toBe('')
+  })
+
   it('compiles the search helpers against a generated list', { timeout: 300_000 }, () => {
     const output = fixture.check(`${CONSUMER_PRELUDE}
 import type { Context } from './.opensaas/types.ts'

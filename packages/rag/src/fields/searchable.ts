@@ -1,4 +1,5 @@
-import type { BaseFieldConfig } from '@opensaas/stack-core/extend'
+import type { BaseFieldConfig, FieldKeys, TypeInfo } from '@opensaas/stack-core/extend'
+import type { TextField } from '@opensaas/stack-core/fields'
 import type { SearchableOptions, SearchableMetadata } from '../config/types.js'
 
 /**
@@ -37,8 +38,19 @@ import type { SearchableOptions, SearchableMetadata } from '../config/types.js'
  * @param options - Embedding provider and dimensions for the companion embedding field
  * @returns The same field with searchable metadata attached
  */
+export function searchable<
+  TTypeInfo extends TypeInfo = TypeInfo,
+  TKey extends FieldKeys<TTypeInfo['fields']> = FieldKeys<TTypeInfo['fields']>,
+>(
+  field: TextField<TTypeInfo, TKey>,
+  options?: SearchableOptions,
+): TextField<TTypeInfo, TKey> & { _searchable: SearchableMetadata }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Searchable must accept any field config
 export function searchable<T extends BaseFieldConfig<any>>(
+  field: T,
+  options?: SearchableOptions,
+): T & { _searchable: SearchableMetadata }
+export function searchable<T extends object>(
   field: T,
   options: SearchableOptions = {},
 ): T & { _searchable: SearchableMetadata } {

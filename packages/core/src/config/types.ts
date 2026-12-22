@@ -1787,8 +1787,13 @@ export type FieldNeedsItem<TTypeInfo extends TypeInfo, TFieldKey extends Propert
       : TTypeInfo['item']
     : TTypeInfo['item']
 
-export type OperationAccess<T = Record<string, unknown>> = {
-  query?: AccessControl<T>
+/** The relationship fields a list declares, which an access filter may name. */
+export type RelationFieldKey<TFields> = {
+  [K in keyof TFields]-?: TFields[K] extends { type: 'relationship' } ? K : never
+}[keyof TFields]
+
+export type OperationAccess<T = Record<string, unknown>, TRelation extends PropertyKey = never> = {
+  query?: AccessControl<T, TRelation>
   /**
    * Shares `AccessControl`'s signature (so a filter still type-checks here),
    * but at runtime `create` accepts a `boolean` result only. There is no
@@ -1801,9 +1806,9 @@ export type OperationAccess<T = Record<string, unknown>> = {
    * ownership, evaluate the condition in a `resolveInput`/`validate` hook,
    * where the input data is in scope.
    */
-  create?: AccessControl<T>
-  update?: AccessControl<T>
-  delete?: AccessControl<T>
+  create?: AccessControl<T, TRelation>
+  update?: AccessControl<T, TRelation>
+  delete?: AccessControl<T, TRelation>
 }
 
 /**
@@ -1842,10 +1847,10 @@ export type OperationAccess<T = Record<string, unknown>> = {
  * ```
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type ListAccessControl<T = any> =
-  | AccessControl<T>
+export type ListAccessControl<T = any, TRelation extends PropertyKey = never> =
+  | AccessControl<T, TRelation>
   | {
-      operation?: OperationAccess<T>
+      operation?: OperationAccess<T, TRelation>
     }
 
 /**
@@ -2240,7 +2245,7 @@ export type ListConfig<TTypeInfo extends TypeInfo> = {
    * The list() function normalizes function shorthand to this object form.
    */
   access?: {
-    operation?: OperationAccess<TTypeInfo['item']>
+    operation?: OperationAccess<TTypeInfo['item'], RelationFieldKey<TTypeInfo['fields']>>
   }
   hooks?: Hooks<
     TTypeInfo['item'],
@@ -3088,7 +3093,7 @@ export type ListConfigInput<TTypeInfo extends TypeInfo> = Omit<ListConfig<TTypeI
    * access: { operation: { query: () => true, create: isAdmin } }
    * ```
    */
-  access?: ListAccessControl<TTypeInfo['item']>
+  access?: ListAccessControl<TTypeInfo['item'], RelationFieldKey<TTypeInfo['fields']>>
 }
 
 /**
