@@ -1,4 +1,4 @@
-import type { Where } from '@opensaas/stack-core'
+import type { NearestVector, Where } from '@opensaas/stack-core'
 import type { SearchResult } from '../config/types.js'
 import type { EmbeddingProvider } from '../providers/types.js'
 
@@ -25,7 +25,7 @@ export interface SearchableList<TRow extends Row = Row> {
   where(predicate: Where): SearchableList<TRow>
   nearest(
     field: string,
-    vector: readonly number[],
+    vector: NearestVector,
     options?: { limit?: number; minScore?: number },
   ): Promise<SearchResult<TRow>[]>
   first(): Promise<TRow | null>
@@ -76,7 +76,8 @@ export interface SemanticSearchOptions<L extends SearchableList = SearchableList
 
 /**
  * Search a list by natural language: embed the query, then rank through
- * `nearest()`.
+ * `nearest()`. A session that may not search the list gets `[]` and the query is
+ * never sent to the provider.
  *
  * @example
  * ```typescript
@@ -97,12 +98,13 @@ export async function semanticSearch<L extends SearchableList>(
 ): Promise<SearchResult<ListRow<L>>[]> {
   const { list, fieldName, query, provider, limit, minScore, where } = options
 
-  const queryVector = await provider.embed(query)
   const scoped = where === undefined ? list : list.where(where)
 
-  return (await scoped.nearest(fieldName, queryVector, bounds(limit, minScore))) as SearchResult<
-    ListRow<L>
-  >[]
+  return (await scoped.nearest(
+    fieldName,
+    () => provider.embed(query),
+    bounds(limit, minScore),
+  )) as SearchResult<ListRow<L>>[]
 }
 
 export interface FindSimilarOptions<L extends SearchableList = SearchableList> {

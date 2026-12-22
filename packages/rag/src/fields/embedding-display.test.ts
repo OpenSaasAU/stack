@@ -135,6 +135,11 @@ describe('embedding() client serialization', () => {
     expect(field.ui?.listView?.defaultColumn).toBe(true)
   })
 
+  it('keeps itself out of the fields an MCP query returns by default', () => {
+    expect(embedding().mcp?.defaultField).toBe(false)
+    expect(embedding({ mcp: { defaultField: true } }).mcp?.defaultField).toBe(true)
+  })
+
   it('carries allowManualWrites to the field component', () => {
     expect(embedding().ui?.allowManualWrites).toBe(false)
     expect(embedding({ allowManualWrites: true }).ui?.allowManualWrites).toBe(true)

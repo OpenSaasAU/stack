@@ -410,14 +410,15 @@ The MCP handler creates a query tool for each list, and a create, update or dele
 **Input Schema:** `where` takes the secured read's own closed vocabulary, not a
 Prisma filter — the same operators [Access Control](/docs/concepts/access-control)
 lists. `fields` is a projection, covered under "Selecting Related Data" below.
-`take` is capped at 100.
+`take` and `skip` are whole numbers from 0. At most 100 rows are returned, however
+large the `take`.
 
 ```typescript
 {
   where?: Record<string, unknown>,
   orderBy?: Record<string, 'asc' | 'desc'>,
-  take?: number,
-  skip?: number,
+  take?: number, // a whole number, 0 or more; 10 when omitted
+  skip?: number, // a whole number, 0 or more
   fields?: Record<string, unknown>,
 }
 ```
@@ -435,6 +436,8 @@ lists. `fields` is a projection, covered under "Selecting Related Data" below.
 #### Selecting Related Data with `fields`
 
 By default `query` returns a record's own scalar and virtual fields — never its relations, matching how `context.db` reads behave. Reaching a relation without `fields` means following its foreign key with a second `query` call.
+
+A field can stay out of that default. An [`embedding()`](/docs/reference/rag) does, because a vector is thousands of numbers no assistant reads. The query tool's description names the fields it leaves out, and naming one in `fields` returns it. Set `mcp: { defaultField: false }` on any other field that is too large to send every time. The record a create or update returns leaves the same fields out. It is a default, not an access rule: use `access.read` to keep a value from a caller.
 
 The optional `fields` argument lets the assistant select relation data in the same call, without paying for a full `include` (every column of every touched relation) when it only needed a couple of fields:
 

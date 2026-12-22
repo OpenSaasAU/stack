@@ -20,6 +20,7 @@ import {
   type ColumnPlan,
   type NearestOptions,
   type NearestPlan,
+  type NearestVector,
   type OrderBy,
   type OrderPlan,
   type ResolveContext,
@@ -96,6 +97,7 @@ export type { RowLockIdentity, RowLockKey, RowLockLane } from './lock.js'
 export type { AggregateBuild, AggregateSpec, Aggregations, CountReduction } from './aggregate.js'
 export type {
   NearestOptions,
+  NearestVector,
   OrderBy,
   OrderDirection,
   OrderNulls,
@@ -211,7 +213,7 @@ export interface SecuredQuery<TRow = OrmRow> {
    */
   nearest(
     field: string,
-    vector: readonly number[],
+    vector: NearestVector,
     options?: NearestOptions,
   ): Promise<NearestMatch<TRow>[]>
   /**
@@ -835,7 +837,7 @@ async function runNearest(
   binding: ReadBinding,
   state: QueryState,
   field: string,
-  vector: readonly number[],
+  vector: NearestVector,
   options: NearestOptions,
 ): Promise<NearestMatch<VisibleRow>[]> {
   const plan = await resolvePlan(binding, state)
@@ -909,7 +911,7 @@ function query(binding: ReadBinding, state: QueryState): SecuredQuery<VisibleRow
     forUpdate: () => query(binding, { ...state, lock: true }),
     all: () => runAll(binding, state).catch((error: unknown) => raise(binding, error)),
     first: () => runFirst(binding, state).catch((error: unknown) => raise(binding, error)),
-    nearest: (field: string, vector: readonly number[], options: NearestOptions = {}) =>
+    nearest: (field: string, vector: NearestVector, options: NearestOptions = {}) =>
       runNearest(binding, state, field, vector, options),
     aggregate: (build: AggregateBuild) => runAggregate(binding, state, build),
   }

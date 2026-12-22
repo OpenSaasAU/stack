@@ -8,6 +8,7 @@ import type { Refinement, SecuredRefinement } from '../secured/include.js'
 import type { SecuredQuery } from '../secured/read.js'
 import { RELATION_QUANTIFIERS, SCALAR_OPERATORS } from '../secured/operators.js'
 import { orderByArgument, whereArgument } from './arguments.js'
+import { pageBound, pageBoundSchema } from './page-bounds.js'
 import { MCP_NESTED_TAKE_DEFAULT, MCP_NESTED_TAKE_MAX } from './constants.js'
 import {
   assertOrderByReachable,
@@ -149,7 +150,7 @@ export async function generateFieldsProjectionSchema(
   config: OpenSaasConfig,
   session: Session | null,
   context: AccessContext,
-): Promise<Record<string, unknown>> {
+): Promise<Record<string, unknown> & { properties: Record<string, unknown> }> {
   const properties: Record<string, unknown> = systemFieldProperties(
     getListDependencies(config, listKey).systemFields,
   )
@@ -207,11 +208,10 @@ export async function generateFieldsProjectionSchema(
                 type: 'object',
                 description: `Sort order: ${relation.listName} column names against "asc" or "desc"`,
               },
-              take: {
-                type: 'number',
-                description: `Max rows to return (default ${MCP_NESTED_TAKE_DEFAULT}, hard cap ${MCP_NESTED_TAKE_MAX})`,
-              },
-              skip: { type: 'number', description: 'Rows to skip' },
+              take: pageBoundSchema(
+                `Max rows to return (default ${MCP_NESTED_TAKE_DEFAULT}, hard cap ${MCP_NESTED_TAKE_MAX})`,
+              ),
+              skip: pageBoundSchema('Rows to skip'),
               count: {
                 type: 'boolean',
                 description:
@@ -228,7 +228,7 @@ export async function generateFieldsProjectionSchema(
   return {
     type: 'object',
     description:
-      'Select which fields (and, for relations, which nested fields) to return. Omit to get scalars and virtuals only, unchanged from today.',
+      'Select which fields (and, for relations, which nested fields) to return. Omit to get the default scalar and virtual fields.',
     properties,
     additionalProperties: false,
   }
@@ -437,24 +437,11 @@ export async function resolveFieldsProjection(
         `"${listKey}.${fieldName}.orderBy" must be an object or an array of objects.`,
       )
     }
-    if (entry.take !== undefined && typeof entry.take !== 'number') {
-      throw new McpProjectionRefusedError(`"${listKey}.${fieldName}.take" must be a number.`)
-    }
-    if (entry.skip !== undefined && typeof entry.skip !== 'number') {
-      throw new McpProjectionRefusedError(`"${listKey}.${fieldName}.skip" must be a number.`)
-    }
+    pageBound(entry.take, `${listKey}.${fieldName}.take`)
+    pageBound(entry.skip, `${listKey}.${fieldName}.skip`)
     if (entry.count !== undefined && typeof entry.count !== 'boolean') {
       throw new McpProjectionRefusedError(`"${listKey}.${fieldName}.count" must be a boolean.`)
     }
-    if (entry.take !== undefined && entry.take < 0) {
-      throw new McpProjectionRefusedError(
-        `"${listKey}.${fieldName}.take" must not be negative (nested reverse pagination isn't supported).`,
-      )
-    }
-    if (entry.skip !== undefined && entry.skip < 0) {
-      throw new McpProjectionRefusedError(`"${listKey}.${fieldName}.skip" must not be negative.`)
-    }
-
     const nestedFieldsArg = entry.fields
     const wantsCount = many && entry.count === true
     if (nestedFieldsArg === undefined && !wantsCount) {

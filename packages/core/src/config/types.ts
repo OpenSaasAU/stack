@@ -496,6 +496,19 @@ export type BaseFieldConfig<
    */
   nullable?: boolean
   hooks?: FieldHooks<TTypeInfo, TKey>
+  mcp?: {
+    /**
+     * Whether an MCP tool returns this field when the caller names no `fields`.
+     * Turn it off for a value too large to be useful to an agent; asking for
+     * the field by name still returns it.
+     *
+     * It is a default, not an access control: use `access.read` to keep a value
+     * from a caller.
+     *
+     * @default true
+     */
+    defaultField?: boolean
+  }
   /**
    * Marks this field as virtual — not stored in database, computed via
    * `resolveInput`/`resolveOutput` hooks, and excluded from the contract

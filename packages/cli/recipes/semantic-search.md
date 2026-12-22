@@ -32,7 +32,7 @@ Set `OPENAI_API_KEY` in `.env`. Saving a post sends its content to OpenAI and st
 +    })
 +    const matches = await context.db.Post.nearest(
 +      'contentEmbedding',
-+      await provider.embed(input.query),
++      () => provider.embed(input.query),
 +      { limit: 10 },
 +    )
 +    return matches.map(({ item, score }) => ({ slug: item.slug, title: item.title, score }))

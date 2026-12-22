@@ -297,6 +297,7 @@ export function embedding<
     distanceFunction,
     autoGenerate,
     allowManualWrites,
+    mcp: { defaultField: false, ...options?.mcp },
     ui: {
       ...options?.ui,
       showVector,
