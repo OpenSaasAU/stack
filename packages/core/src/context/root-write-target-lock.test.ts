@@ -91,6 +91,19 @@ describe('a root update or delete resolves its target under the row lock', () =>
     expect(await admin.db.Post.where({ id: { equals: id } }).first()).not.toBeNull()
   })
 
+  test('an update whose row was deleted after the gate returns null and runs no hook', async () => {
+    const id = await seed()
+    const admin = database.context(null).sudo()
+    moveOwner = () => admin.db.Post.delete({ where: { id } })
+
+    const result = await database
+      .context({ userId: 'alice' })
+      .db.Post.update({ where: { id }, data: { title: 'late' } })
+
+    expect(result).toBeNull()
+    expect(seenOriginal).toEqual([])
+  })
+
   test('an update still lands when the row stays in scope', async () => {
     const id = await seed()
     const result = await database

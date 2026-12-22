@@ -142,4 +142,28 @@ describe('clearing an edge the session cannot see', () => {
     },
     BOOT,
   )
+
+  test(
+    'a clear a hook introduced is trusted even when the session cannot see the target',
+    async () => {
+      const secret = await harness.context.db.Secret.create({ data: { name: 's' } })
+      const post = await harness.context.db.Post.create({
+        data: { title: 'p', secret: { connect: { id: String(secret?.id) } } },
+      })
+      const config = schemaConfig(() => false)
+      config.lists.Post.hooks = {
+        resolveInput: ({ resolvedData }) => ({ ...resolvedData, secret: null }),
+      }
+      const user = contextAt(config, { userId: 'u1' })
+
+      const updated = await user.db.Post.update({
+        where: { id: String(post?.id) },
+        data: { title: 'q' },
+      })
+
+      expect(updated).toMatchObject({ title: 'q' })
+      expect(await storedSecret(harness.url, String(post?.id))).toBeNull()
+    },
+    BOOT,
+  )
 })

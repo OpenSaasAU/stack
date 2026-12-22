@@ -8,7 +8,7 @@ The `richText()` field. It is also the worked example of a third-party field pac
 | ----------------------------------------------------- | -------------------------------------- |
 | Options, features, custom extensions, troubleshooting | `docs/content/reference/tiptap.md`     |
 | Writing a field package like this one                 | `docs/content/how-to/custom-fields.md` |
-| What a stored document may contain                    | ADR-0079                               |
+| What a stored document may contain                    | `docs/content/reference/tiptap.md`     |
 | Runtime constraints                                   | ADR-0090                               |
 
 ## Map of `src/`
