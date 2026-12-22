@@ -21,8 +21,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const CUID2 = /^[a-z][a-z0-9]{23}$/i
 
-const CUID = /^(?:c[a-z0-9]{24}|[a-z][a-z0-9]{23})$/i
-
 const INTEGER = /^-?\d+$/
 
 const INT4_MIN = -2_147_483_648
@@ -79,6 +77,9 @@ const idColumnMemo = new WeakMap<OpenSaasConfig, Map<string, ContractIdColumn | 
  * A value already at the list's id type passes through, so a caller that
  * received a parsed id (a `number` from a JSON body) need not re-encode it.
  *
+ * A `cuid` list keeps an adopted `text` column whose existing ids may have any
+ * shape, so every non-empty string Postgres can store in it is accepted.
+ *
  * Known limits: shape is all this can check. A well-formed id naming no row is
  * `ok`, and the read that follows answers `null` — which is also the answer for
  * a row the session may not see, and must stay so.
@@ -97,6 +98,9 @@ export function parseListId(config: OpenSaasConfig, listKey: string, raw: unknow
   }
 
   if (typeof raw !== 'string') return { ok: false }
-  const pattern = column.strategy === 'uuid7' ? UUID : column.strategy === 'cuid' ? CUID : CUID2
+  if (column.strategy === 'cuid') {
+    return raw !== '' && !raw.includes('\0') ? { ok: true, value: raw } : { ok: false }
+  }
+  const pattern = column.strategy === 'uuid7' ? UUID : CUID2
   return pattern.test(raw) ? { ok: true, value: raw } : { ok: false }
 }

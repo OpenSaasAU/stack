@@ -3098,7 +3098,7 @@ export type ListConfigInput<TTypeInfo extends TypeInfo> = Omit<ListConfig<TTypeI
  * - `'uuid7'` — time-sortable UUID, minted by the ORM. The default.
  * - `'cuid2'` — CUID, minted by the ORM.
  * - `'cuid'` — a `text` column minted as cuid2. Use it to adopt a database whose
- *   ids are `text` holding cuid v1 values; existing values are left alone.
+ *   ids are `text`; existing values of any shape are left alone and stay readable.
  * - `'int autoincrement'` — a serial integer key.
  *
  * A singleton list derives its id from `isSingleton` and refuses this option.
