@@ -101,17 +101,26 @@ export type QueryResult<C, R extends RemainderBase, K extends keyof R & string, 
     : Row<C, R, K> & IncludeMembers<C, R, K, I>
   : SelectResult<C, R, K, S>
 
+type HookContextArg<R extends RemainderBase, K extends keyof R & string> = R[K] extends {
+  hookContext: infer Declared
+}
+  ? Readonly<Declared>
+  : never
+
 export type CreateArgs<C, R extends RemainderBase, K extends keyof R & string> = {
   data: CreateInput<C, R, K>
+  hookContext?: HookContextArg<R, K>
 }
 
 export type UpdateArgs<C, R extends RemainderBase, K extends keyof R & string> = {
   where: ListIdentityWhere<C, K>
   data: UpdateInput<C, R, K>
+  hookContext?: HookContextArg<R, K>
 }
 
 export type DeleteArgs<C, R extends RemainderBase, K extends keyof R & string> = {
   where: ListIdentityWhere<C, K>
+  hookContext?: HookContextArg<R, K>
 }
 
 export type GetArgs<C, R extends RemainderBase, K extends keyof R & string> = {

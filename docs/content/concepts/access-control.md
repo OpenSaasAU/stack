@@ -187,6 +187,44 @@ ordinary signed-in user. A rule that reads the database, or needs anything else 
 not there yet, is skipped. A clean run is not proof that your rules are right, so
 [test them](#4-test-access-control) too.
 
+### Two lists scoped through each other
+
+A relation named in a returned filter also gets the related list's own `query` rule.
+So these two rules never finish expanding, and every read of either list throws
+`AccessFilterRecursionError`:
+
+```typescript
+// Booking: the ones I attended
+query: ({ session }) =>
+  session?.userId ? { attendances: { some: { staffId: { equals: session.userId } } } } : false
+
+// Attendance: the ones on a booking I can see
+query: () => ({ booking: { some: { status: { equals: 'open' } } } })
+```
+
+Resolve the ids on one side first, with an elevated read, and return them:
+
+<!-- doc-check: excuses="TS2339 'Attendance'" reason="`Attendance` is not a list the prelude models" -->
+
+```typescript
+import { elevate, type AccessControl } from '@opensaas/stack-core'
+
+const attendedByMe: AccessControl = async ({ session, context }) => {
+  if (!session?.userId) return false
+  const mine = await elevate(context)
+    .db.Attendance.where({ staffId: { equals: session.userId } })
+    .all()
+  return { id: { in: mine.map((attendance) => attendance.bookingId) } }
+}
+```
+
+`elevate(context)` skips every access rule, so ask it only for what decides this one
+rule. It reads the ids on each request, so it suits a list where one user reaches
+hundreds of rows, not hundreds of thousands.
+
+Nothing says so before the first read, and only a session whose rule returns a filter
+sees it. [`refusedReads`](#4-test-access-control) finds these in a test.
+
 ### The filter vocabulary is a closed set
 
 A returned filter is written in the same grammar as `.where()`, and that grammar
@@ -799,6 +837,22 @@ Always test your access rules with different user scenarios:
 - Authenticated users
 - Authors vs non-authors
 - Admin vs regular users
+
+`refusedReads(context)` reads every list and every relation as one session and returns
+the reads whose rules throw. Run it once per role:
+
+```typescript
+import { createTestDatabase, refusedReads } from '@opensaas/stack-core/testing'
+
+const database = await createTestDatabase(config)
+
+test.each(['admin', 'teacher', 'parent'])('a %s can read every list', async (role) => {
+  expect(await refusedReads(database.context({ userId: 'u1', role }))).toEqual([])
+})
+```
+
+It finds rules that throw, not rules that hide too much, and a field rule runs only on
+the rows the test has written.
 
 ## Advanced Patterns
 

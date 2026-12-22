@@ -1091,6 +1091,7 @@ Every operation runs through the secured terminals, so access control is enforce
 - `createdAt` and `timestamp({ defaultValue: { kind: 'now' } })` default to `clock_timestamp()`, so rows created in one transaction keep increasing times, as Prisma 7's did. The adoption plan sets that default on each such column and changes no stored value.
 - Many-to-many is no longer implicit. Declare a junction list with its own id and a unique pair index.
 - A `select()` stored as a native enum must list its options in the enum's own order, and a required `text()` refuses `defaultValue: ''`. Relax the field's validation, or give it a real default.
+- A relation named in an access rule's filter now also gets the related list's own rule. See [Access rules that reach through a relation](#access-rules-that-reach-through-a-relation).
 - An array-form `needs` now reaches one hop. See [Chained `needs` from 0.43](#chained-needs-from-043).
 
 ### 2. Update application code
@@ -1103,6 +1104,7 @@ Every operation runs through the secured terminals, so access control is enforce
 | `context.db.post.update({ where, data })`       | `context.db.Post.update({ where: { id }, data })`                                                                      |
 | Nested `create` / `set` / `disconnect`          | `connect` on the field that owns the foreign key, `null` to clear it, and separate writes inside `context.transaction` |
 | `context.prisma`                                | `context.unsafe`                                                                                                       |
+| `context.sudo()` in a hook or an access rule    | `elevate(context)` from `@opensaas/stack-core`                                                                         |
 
 List properties use the config's PascalCase key. A write takes no `select` or `include`, so read the row back afterwards. See [Queries & projections](/docs/concepts/queries) and the [Context API](/docs/reference/context-api).
 
@@ -1124,6 +1126,19 @@ These tools shrink the plan to the changes you meant:
 - `opensaas migrate junction-ids` adds and backfills the surrogate id a junction list needs. See [Adopting an existing many-to-many table](#adopting-an-existing-many-to-many-table).
 - `db.indexNaming: 'prisma7'` keeps Prisma 7's index, unique and foreign-key names.
 - Per-list `db.foreignKeys` keeps composite foreign keys, and a `db.indexes` entry with `where` and `name` keeps a partial index.
+
+### Access rules that reach through a relation
+
+In 0.43 a rule's filter was handed to the database as written. In 0.44 a relation inside it also gets the related list's own `query` rule. Two things follow:
+
+- **A rule can throw.** Two lists scoped through each other, or a junction list whose rule is "visible if the parent is" while the parent is scoped through the junction, raise `AccessFilterRecursionError`. This happens on the first read by a session whose rule returns a filter, so an admin sees nothing wrong.
+- **A rule can get narrower.** `{ author: { some: { … } } }` now matches only authors the session may read, so rows can go missing without an error.
+
+[Two lists scoped through each other](/docs/concepts/access-control#two-lists-scoped-through-each-other) shows the replacement. To find the rules that throw, call `refusedReads(context)` from `@opensaas/stack-core/testing` once per role. For the ones that got narrower, compare row counts per role before and after.
+
+### Hooks that called `context.sudo()`
+
+A hook's context has no `sudo()` or `withSession()` in 0.44. Replace `context.sudo()` with `elevate(context)`: it stays in the write's transaction, as the old call did. Do not use `(await getContext()).sudo()` there, which opens a second connection. See [Reading past the caller's access](/docs/concepts/hooks#reading-past-the-callers-access).
 
 ### Access rules generate now asks for
 

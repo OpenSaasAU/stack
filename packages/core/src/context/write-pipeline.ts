@@ -31,6 +31,8 @@ import { readWrittenRow, writeReturnReadsRelations } from '../secured/read.js'
 import { visibleWrittenRow, type VisibleRow } from '../secured/field-visibility.js'
 import { assertNonNullColumns } from './non-null-columns.js'
 import { bindSessionReadOnly } from '../access/actor.js'
+import type { HookContextValues } from '../hooks/hook-context.js'
+import { withHookContext } from './derived-context.js'
 import { hookPipeline } from './hook-pipeline.js'
 import {
   createRuleInput,
@@ -129,6 +131,8 @@ function warnNoTransactionCapability(listName: string, operation: WriteOperation
 }
 
 export interface WritePipelineBase {
+  /** What the caller tells this write's hooks, already checked against the list's declaration. */
+  hookContext: HookContextValues
   listName: string
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- ListConfig must accept any TypeInfo
   listConfig: ListConfig<any>
@@ -169,7 +173,12 @@ export type WritePipelineArgs = InputWritePipelineArgs | DeleteWritePipelineArgs
  *   - `afterOperation` receives `originalItem` for update/delete (undefined for
  *     create).
  */
-export async function runWritePipeline(args: WritePipelineArgs): Promise<VisibleRow | null> {
+export async function runWritePipeline(called: WritePipelineArgs): Promise<VisibleRow | null> {
+  const applicationConfig = called.context._config ?? called.config
+  const args = {
+    ...called,
+    context: withHookContext(called.context, applicationConfig, called.hookContext),
+  }
   const { ormHandle, listName, listConfig, context, config, inputData, strategy } = args
   const ops = await whereCombinators()
 
@@ -206,7 +215,7 @@ export async function runWritePipeline(args: WritePipelineArgs): Promise<Visible
     config,
     involvedLists,
     context,
-    afterTransactionContext: resolveAfterTransactionContext(context, context._config ?? config),
+    afterTransactionContext: resolveAfterTransactionContext(context, applicationConfig),
     joinedOwner: existingOwner,
     ownedRegistry,
     runTransaction: async () => {

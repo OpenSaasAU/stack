@@ -1062,6 +1062,12 @@ async function handleCrudTool(
     let result: any
     const mayReadBack =
       enabledToolsFor(config, listConfig).query && holdsListScope(config, listKey, context, 'read')
+    if (operation !== 'query' && Object.hasOwn(args, 'hookContext')) {
+      return createErrorResultResponse(
+        '`hookContext` is not an argument of this tool. Only server code may send it.',
+        id,
+      )
+    }
     const writeResult = (row: { id: unknown }) =>
       mayReadBack
         ? { success: true, item: defaultItem(config, listKey, row) }

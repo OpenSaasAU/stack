@@ -268,6 +268,12 @@ export interface AccessContext<DB = AccessControlledDB> {
    */
   _resolveOutputChain: readonly { listKey: string; fieldKey: string }[]
   /**
+   * What the write this context belongs to told its own hooks. Every write
+   * sets its own, so a write made inside a hook starts with none.
+   * @internal
+   */
+  _hookContext?: Readonly<Record<string, unknown>>
+  /**
    * Present when this context is JOINED into an enclosing transaction it did
    * not open (ADR-0028, #899) — set by `context.transaction()`, or by the
    * Write Pipeline when it opens the transaction the current write's hooks

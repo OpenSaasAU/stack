@@ -122,6 +122,13 @@ _Avoid_: nested connect, link, attach
 The single module that runs the canonical, secured write sequence (operation-level access → hooks → validation → writable-field filtering → relationship resolution → persistence → after-hooks → Field Visibility) for one create/update/delete. Operation-level access is resolved first, outside the transaction (#590) — a denied write short-circuits to `null` before any hook fires. Owns the phase order in one place; per-operation differences (target resolution, which input phases run, the database verb and returned row) are supplied by a per-operation strategy.
 _Avoid_: operation handler, mutation service
 
+**Elevated context**:
+What `elevate(context)` returns: the context a hook or an access rule was handed, with access decisions bypassed and the transaction, session and row lock lane kept. The application's own context elevates with `sudo()` instead.
+
+**Hook context values** (`hookContext`):
+What one write tells its own hooks, limited to the keys its list declares. Never stored, never inherited by a write made inside a hook, and never accepted from MCP.
+_Avoid_: hook metadata, write options
+
 **Plugin-owned field write**:
 The write a plugin makes to a field it computes and application code is denied — an embedding, say. It is not an application update: it carries that field's columns alone and completes a write the application already made, whose hooks have already run against the caller's real input, so it runs **no** hook. `writePluginOwnedField` on `@opensaas/stack-core/extend` is the whole of it: resolve the field against the config the context carries, split the value through that field's own `splitColumns`, issue one id-scoped `UPDATE` marked with the engine origin. It reaches no field but the one named — enforced, since the caller supplies no column layout — and a list, a field or a value (`undefined`) it cannot make sense of is refused by name. Driving it through `sudo().db` instead re-runs the list's pipeline over a payload naming one field, which recomputes a derived field from input that is not there and destroys it (ADR-0068).
 _Avoid_: sudo write, plugin update, escalated update

@@ -1,4 +1,4 @@
-import type { FieldKeys, Hooks, HookDb, TypeInfo } from '../config/types.js'
+import type { FieldKeys, HookContextOf, Hooks, HookDb, TypeInfo } from '../config/types.js'
 
 type StateOf<
   TTypeInfo extends TypeInfo,
@@ -12,7 +12,8 @@ type ListValidate<TTypeInfo extends TypeInfo> = NonNullable<
     TTypeInfo['item'],
     TTypeInfo['inputs']['create'],
     TTypeInfo['inputs']['update'],
-    HookDb<TTypeInfo>
+    HookDb<TTypeInfo>,
+    HookContextOf<TTypeInfo>
   >['validate']
 >
 

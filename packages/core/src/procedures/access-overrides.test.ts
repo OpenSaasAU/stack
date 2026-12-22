@@ -17,6 +17,7 @@ const adminOnly = { query: isAdmin, create: isAdmin, update: isAdmin, delete: is
 const open = { query: () => true, create: () => true, update: () => true, delete: () => true }
 
 let onInvoiceWrite: (context: AccessContext) => Promise<void> = async () => undefined
+let onInvoiceOpening: (context: AccessContext) => Promise<void> = async () => undefined
 let onInvoiceSettled: (context: AccessContext) => Promise<void> = async () => undefined
 let onInvoiceRead: (context: AccessContext) => Promise<string> = async () => ''
 
@@ -38,7 +39,9 @@ const config: OpenSaasConfig = {
         }),
       },
       access: { operation: adminOnly },
+      hookContext: { reason: 'string' },
       hooks: {
+        beforeTransaction: ({ context }) => onInvoiceOpening(context),
         afterOperation: ({ context }) => onInvoiceWrite(context),
         afterTransaction: ({ context }) => onInvoiceSettled(context),
       },
@@ -81,6 +84,7 @@ describe('a procedure that overrides list access', () => {
   beforeEach(async () => {
     onInvoiceWrite = async () => undefined
     onInvoiceRead = async () => ''
+    onInvoiceOpening = async () => undefined
     onInvoiceSettled = async () => undefined
     await database.truncate()
     const { db } = database.context().sudo()
@@ -241,6 +245,26 @@ describe('a procedure that overrides list access', () => {
         await context.transaction((tx) => tx.db.Invoice.create({ data: ownInvoice() }))
       })
       expect(seen).toEqual([0, 0])
+    })
+
+    test('every hook of a write that sends hookContext', async () => {
+      await database.context().sudo().db.Invoice.create({ data: ownInvoice() })
+      const seen: [string, number][] = []
+      const recordAs = (phase: string) => async (context: AccessContext) => {
+        seen.push([phase, await reachable(context)])
+      }
+      onInvoiceOpening = recordAs('beforeTransaction')
+      onInvoiceWrite = recordAs('afterOperation')
+      onInvoiceSettled = recordAs('afterTransaction')
+      await runAs(raisesInvoices, async ({ db }) => {
+        await db.Invoice.create({ data: ownInvoice(), hookContext: { reason: 'import' } })
+        expect(await db.Invoice.all()).toHaveLength(2)
+      })
+      expect(seen).toEqual([
+        ['beforeTransaction', 0],
+        ['afterOperation', 0],
+        ['afterTransaction', 0],
+      ])
     })
 
     test('a resolveOutput hook, on a read and on a write', async () => {

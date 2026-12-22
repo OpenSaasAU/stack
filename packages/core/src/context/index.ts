@@ -1,3 +1,4 @@
+import { readHookContext } from '../hooks/hook-context.js'
 import type { OpenSaasConfig, ListConfig } from '../config/types.js'
 import type { Session, AccessContext, AccessControlledDB, StorageUtils } from '../access/index.js'
 import { checkAccess, SingletonRowUnavailableError } from '../access/index.js'
@@ -1496,9 +1497,9 @@ export function rebindDb(config: OpenSaasConfig): (derived: AccessContext) => Ac
 }
 
 const WRITE_ARG_KEYS = {
-  create: ['data'],
-  update: ['where', 'data'],
-  delete: ['where'],
+  create: ['data', 'hookContext'],
+  update: ['where', 'data', 'hookContext'],
+  delete: ['where', 'hookContext'],
 } as const
 
 function assertWriteArgs(
@@ -1543,7 +1544,7 @@ function createCreate(
   context: AccessContext,
   config: OpenSaasConfig,
 ) {
-  return async (args: { data: Record<string, unknown> }) => {
+  return async (args: { data: Record<string, unknown>; hookContext?: unknown }) => {
     assertWriteArgs(args, listName, 'create', resolveListMembers(config, listName).singleton)
     return runWritePipeline({
       listName,
@@ -1552,6 +1553,11 @@ function createCreate(
       context,
       config,
       inputData: args.data,
+      hookContext: readHookContext(
+        args.hookContext,
+        listConfig.hookContext,
+        `create() on "${listName}"`,
+      ),
       strategy: createWriteStrategy(listName, listConfig, config, args.data),
     })
   }
@@ -1565,7 +1571,11 @@ function createUpdate(
   context: AccessContext,
   config: OpenSaasConfig,
 ) {
-  return async (args: { where: Record<string, unknown>; data: Record<string, unknown> }) => {
+  return async (args: {
+    where: Record<string, unknown>
+    data: Record<string, unknown>
+    hookContext?: unknown
+  }) => {
     assertWriteArgs(args, listName, 'update', resolveListMembers(config, listName).singleton)
     assertIdentityWhere(args.where, listName, 'update')
 
@@ -1576,6 +1586,11 @@ function createUpdate(
       context,
       config,
       inputData: args.data,
+      hookContext: readHookContext(
+        args.hookContext,
+        listConfig.hookContext,
+        `update() on "${listName}"`,
+      ),
       strategy: updateWriteStrategy(listName, listConfig, config, args.where),
     })
   }
@@ -1589,7 +1604,7 @@ function createDelete(
   context: AccessContext,
   config: OpenSaasConfig,
 ) {
-  return async (args: { where: Record<string, unknown> }) => {
+  return async (args: { where: Record<string, unknown>; hookContext?: unknown }) => {
     assertWriteArgs(args, listName, 'delete', resolveListMembers(config, listName).singleton)
     assertIdentityWhere(args.where, listName, 'delete')
 
@@ -1600,6 +1615,11 @@ function createDelete(
       context,
       config,
       inputData: undefined,
+      hookContext: readHookContext(
+        args.hookContext,
+        listConfig.hookContext,
+        `delete() on "${listName}"`,
+      ),
       strategy: deleteWriteStrategy(listName, listConfig, config, args.where),
     })
   }

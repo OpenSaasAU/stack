@@ -419,6 +419,8 @@ const removed = await context.db.Post.delete({ where: { id } })
 
 Each returns `Row | null`, and `null` is denial-or-absence. The composed read's `where()` never feeds a write: there is no `.where({ id }).update(data)` form.
 
+Each also takes `hookContext`, the values the list's own [`hookContext`](/docs/reference/config-api#hookcontext) declares, which only that write's hooks see. See [Telling a write's hooks something](/docs/concepts/hooks#telling-a-writes-hooks-something).
+
 ### `where` is identity-only
 
 A write's `where` must be **exactly one key, `id`, holding a `string` or a `number`**. Anything else is a `ValidationError` raised _before_ the access gate, and on the generated types a secondary unique column — `where: { email }` — is a compile error.
@@ -785,6 +787,8 @@ export async function purgeExpiredSessions(context: Context) {
   return expired.length
 }
 ```
+
+The context a hook or an access rule receives has no `sudo()`. There, call [`elevate(context)`](/docs/concepts/hooks#reading-past-the-callers-access), which stays in the write's transaction.
 
 Sudo is not an authorisation — it is you taking the decision instead of the engine. Check the caller's right to elevate _before_ you elevate, in code the caller cannot reach.
 

@@ -44,6 +44,21 @@ function renderMembers(members: string[], indent: string): string {
   return `{\n${members.map((m) => `${indent}  ${m}`).join('\n')}\n${indent}}`
 }
 
+const HOOK_CONTEXT_KINDS = ['boolean', 'string', 'number']
+
+/** One optional member per value the list's `hookContext` declares. */
+export function hookContextMembers(listName: string, config: OpenSaasConfig): string[] {
+  return Object.entries(config.lists[listName].hookContext ?? {}).map(([key, kind]) => {
+    if (!HOOK_CONTEXT_KINDS.includes(kind)) {
+      throw new Error(
+        `List "${listName}": \`hookContext.${key}\` must be 'boolean', 'string' or 'number', ` +
+          `not ${JSON.stringify(kind)}.`,
+      )
+    }
+    return `${quote(key)}?: ${kind}`
+  })
+}
+
 function generateRemainderEntry(
   listName: string,
   fields: Record<string, FieldConfig>,
@@ -94,6 +109,8 @@ function generateRemainderEntry(
   if (isSingleton) lines.push('    singleton: true')
   const { ownedBy } = config.lists[listName]
   if (ownedBy !== undefined) lines.push(`    ownedBy: ${quote(ownedBy)}`)
+  const hookContext = hookContextMembers(listName, config)
+  if (hookContext.length > 0) lines.push(`    hookContext: ${renderMembers(hookContext, '    ')}`)
   const synthetic = [...resolveListMembers(config, listName).members.values()]
     .filter((member) => member.kind === 'syntheticBackRelation')
     .map((member) => member.name)
