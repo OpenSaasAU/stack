@@ -53,8 +53,9 @@ export function graphIndexCommand(repoPath: string, options: GraphIndexOptions =
   const output = serialiseGraph(graph)
   if (options.out) {
     writeFileSync(options.out, output)
+    const typeOnly = graph.edges.filter((edge) => edge.typeOnly).length
     process.stderr.write(
-      `${graph.nodes.length} files, ${graph.edges.length} imports -> ${options.out}\n`,
+      `${graph.nodes.length} files, ${graph.edges.length - typeOnly} imports, ${typeOnly} type-only -> ${options.out}\n`,
     )
   } else {
     process.stdout.write(output)
