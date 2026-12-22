@@ -265,6 +265,13 @@ function parkedPlanId(loop: Loop): string {
   return id
 }
 
+function offeredRename(loop: Loop): string {
+  const offer = /pnpm db:update --plan [0-9a-f]+ --rename (\S+\.)title:\1heading/
+  const command = offer.exec(loop.output())?.[0]
+  if (command === undefined) throw new Error(`No rename offered:\n\n${loop.output()}`)
+  return command
+}
+
 function writeConfig(projectDir: string, extraField: string): void {
   const configPath = path.join(projectDir, 'opensaas.config.ts')
   const source = fs.readFileSync(fixtureConfig, 'utf-8')
@@ -407,8 +414,7 @@ describe('staged reconcile under opensaas dev', () => {
     fs.writeFileSync(configPath, renamed, 'utf-8')
     await waitForOutput(loop, 'Plan id:')
 
-    const command = `pnpm db:update --plan ${parkedPlanId(loop)} --rename Note.title:Note.heading`
-    expect(loop.output()).toContain(command)
+    const command = offeredRename(loop)
     const held = await askContextApp(projectDir)
     expect(held.error).toContain(command)
 

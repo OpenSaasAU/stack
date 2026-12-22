@@ -26,6 +26,7 @@ import {
 } from '../dev/control.js'
 import { renameCandidates } from '../dev/rename-candidates.js'
 import {
+  DATABASE_UPDATE,
   changedSince,
   describePlan,
   filesystemNow,
@@ -124,7 +125,7 @@ async function reconcile(cwd: string): Promise<boolean> {
   console.log(chalk.gray('\nReconciling the database with the emitted contract...\n'))
 
   const refs = snapshotMigrationRefs(cwd)
-  const run = await runPrismaCli(cwd, ['db', 'update'], 'interactive')
+  const run = await runPrismaCli(cwd, DATABASE_UPDATE, 'interactive')
   restoreRefsAfterReconcile(cwd, refs)
   if (run.exitCode === 0) {
     console.log(

@@ -93,6 +93,13 @@ export function readPlan(stdout: string): ReconcilePlan | undefined {
 }
 
 /**
+ * Prisma's `db update`, naming the ref it advances. Without the name Prisma
+ * stores no snapshot of the applied contract when `CI` is set, and a later
+ * `--rename` is refused because the contract it starts from is unknown.
+ */
+export const DATABASE_UPDATE = ['db', 'update', '--advance-ref', 'db'] as const
+
+/**
  * Run `prisma db update` against a staged generation and report what it
  * planned.
  *
@@ -112,7 +119,7 @@ export async function planDatabaseUpdate(
   configPath: string,
   options: { dryRun?: boolean; consent?: ReconcilePlan; renames?: readonly string[] } = {},
 ): Promise<ReconcileOutcome> {
-  const args = ['db', 'update', '--config', configPath, '--json', '--no-interactive']
+  const args = [...DATABASE_UPDATE, '--config', configPath, '--json', '--no-interactive']
   if (options.dryRun === true) args.push('--dry-run')
   for (const subject of options.renames ?? []) args.push('--rename', subject)
   for (const subject of options.consent?.dataLoss ?? []) args.push('--delete', subject)
