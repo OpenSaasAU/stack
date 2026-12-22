@@ -233,7 +233,7 @@ Stack includes a Claude Code plugin for feature-driven development. Instead of m
 
 **Features:**
 
-- Interactive feature wizards that generate complete code
+- Tested recipes for common features
 - Documentation search via `/opensaas-docs`
 - Specialized agent that understands OpenSaaS patterns
 

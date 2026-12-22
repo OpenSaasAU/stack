@@ -1,6 +1,6 @@
 # Claude Code Plugin
 
-Use AI-assisted development with Stack. Describe what you want to build and let Claude guide you through systematic feature implementation.
+Use AI-assisted development with Stack. Describe what you want to build, and Claude works from tested recipes and the current docs.
 
 ## Overview
 
@@ -14,13 +14,13 @@ The Stack Claude Code plugin enables **feature-driven development**:
 **With the plugin:**
 
 > "I want to build a recipe sharing app"
-> → Claude asks clarifying questions, identifies needed features, runs interactive wizards, generates complete code
+> → Claude asks clarifying questions, identifies needed features, and builds each from a tested recipe or the docs
 
 ## What You Get
 
 ### Commands
 
-- `/opensaas-features` - List all available feature wizards
+- `/opensaas-features` - List the recipes for common features
 - `/opensaas-docs` - Search Stack documentation
 
 ### Agent
@@ -35,18 +35,14 @@ The Stack Claude Code plugin enables **feature-driven development**:
 
 When the MCP server is installed, Claude has access to:
 
-**Feature wizards:**
+**Recipes and checks:**
 
-- `opensaas_implement_feature` - Start feature implementation wizards
-- `opensaas_answer_feature` / `opensaas_answer_followup` - Progress through wizard questions
-- `opensaas_list_features` - Browse available features
-- `opensaas_suggest_features` - Get personalized recommendations
+- `opensaas_list_recipes` / `opensaas_get_recipe` - Small, tested changes for common features: roles, comments, tags, file upload, semantic search
 - `opensaas_validate_config` - Validate opensaas.config.ts with the checks `opensaas generate` runs
 
 **Documentation:**
 
 - `opensaas_feature_docs` - Search live documentation
-- `opensaas_get_example` - Example code for common patterns
 
 **Migration:**
 
@@ -94,7 +90,7 @@ The plugin is automatically available when you trust the repository folder in Cl
 
 ## MCP Server Setup
 
-The MCP server provides Claude with tools to implement features interactively.
+The MCP server gives Claude the recipes, the docs and a config check.
 
 ### Automatic Installation
 
@@ -144,8 +140,8 @@ You: "I want to create a task management app with projects and team collaboratio
 Claude will:
 1. Ask clarifying questions about requirements
 2. Identify needed features (authentication, custom lists, relationships)
-3. Run interactive wizards for each feature
-4. Generate complete, production-ready code
+3. Start from the matching recipe, or write the lists and access rules it has none for
+4. Validate the config
 ```
 
 ### Adding a Feature
@@ -154,10 +150,10 @@ Claude will:
 You: "I need user authentication with Google login"
 
 Claude will:
-1. Use opensaas_implement_feature with authentication wizard
+1. Read the current authentication docs
 2. Ask about auth methods, roles, profile fields
-3. Generate config, UI components, access control
-4. Provide migration steps
+3. Change your config, and add the roles recipe if you need an admin
+4. Validate the config
 ```
 
 ### Searching Documentation
@@ -170,13 +166,27 @@ You: "How do relationship fields work?"
 Claude will fetch current documentation with code examples.
 ```
 
+## Recipes
+
+A recipe is a small change to the auth starter: diffs to existing files, any new files, and why the access rules are written as they are. Every recipe is applied to the starter in CI, then linted, type-checked and run as two different users.
+
+| Recipe            | What it adds                                                |
+| ----------------- | ----------------------------------------------------------- |
+| `roles`           | An admin role that only an admin can grant                  |
+| `comments`        | Comments on posts, visible wherever the post is             |
+| `tags`            | Tags through a junction list, set only by the post's author |
+| `file-upload`     | A cover image, checked for type and size                    |
+| `semantic-search` | Search by meaning, limited to posts the session can read    |
+
+You can read them without an agent in [packages/cli/recipes](https://github.com/OpenSaasAU/stack/tree/main/packages/cli/recipes).
+
 ## Best Practices
 
 1. **Describe goals, not infrastructure** - Say "I want users to save recipes" not "I need a Recipe model with a userId foreign key"
 
 2. **Answer clarifying questions fully** - The more context you provide, the better the generated code
 
-3. **Let wizards generate complete code** - Wizards produce config, UI, access control, and documentation together
+3. **Keep a recipe's access rules** - Rename lists and fields to suit your app, but change a rule only when you mean to change who can do what
 
 4. **Validate after implementation** - Use `opensaas_validate_config` to check the config
 

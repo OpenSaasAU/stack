@@ -21,8 +21,8 @@ This skill transforms application requirements into concrete OpenSaaS feature im
 
 1. **Understanding the use case** through targeted clarifying questions
 2. **Mapping requirements to features** (both built-in and custom)
-3. **Implementing features systematically** using MCP wizards
-4. **Generating production-ready code** with proper access control and best practices
+3. **Implementing features ** from tested recipes, one at a time
+4. **Checking the result** with `opensaas_validate_config`
 
 ## Process Flow
 
@@ -42,20 +42,17 @@ Ask clarifying questions to understand:
 
 Map their needs to OpenSaaS features:
 
-**Built-in Features** (use `opensaas_implement_feature`):
+**Already in the auth starter**: accounts, posts with drafts, private notes.
 
-- User accounts → `authentication`
-- Content with authors → `blog` (adaptable to many content types)
+**Recipes** (`opensaas_list_recipes`, then `opensaas_get_recipe`):
+
+- Admins → `roles`
 - Discussions → `comments`
-- Files/images → `file-upload`
-- Finding content → `semantic-search`
+- Many-to-many labels → `tags`
+- Images and files → `file-upload`
+- Finding content by meaning → `semantic-search`
 
-**Custom Features** (use `opensaas_implement_feature` with `feature: "custom"`):
-
-- Domain-specific data models
-- Business logic and workflows
-- Specialized relationships
-- Custom access patterns
+**Everything else**: write the lists yourself. Copy the ownership rules from the starter's `Post` and `Note`, and look up the rest with `opensaas_feature_docs`.
 
 ### Step 3: Implementation Order
 
@@ -68,10 +65,8 @@ Implement features in dependency order:
 
 For each feature:
 
-- Call `opensaas_implement_feature` with the feature ID
-- Guide user through wizard questions naturally
-- Call `opensaas_answer_feature` with their responses
-- Handle follow-up questions via `opensaas_answer_followup`
+- Get the recipe, if there is one. Its diffs are against the auth starter: adapt list and field names, and keep the access rules
+- Run `opensaas_validate_config`
 - Explain the generated code and next steps
 
 ### Step 4: Integration & Validation
@@ -90,43 +85,27 @@ After implementing all features:
 **Clarifying Questions**:
 
 1. "Will users need individual accounts to track their own food?"
-   - → Yes = `authentication` feature needed
+   - → Yes = start from the auth starter
 2. "How do users log food - select from database or enter freely?"
    - → Database = need `Food` list
    - → Free entry = simpler `FoodLog` list
 3. "Do you want to track nutritional information?"
    - → Yes = add nutrition fields to Food/FoodLog
 4. "Any social features like sharing meals or following friends?"
-   - → Yes = could use `comments` or custom social features
+   - → Yes = the `comments` recipe
 
 **Feature Mapping**:
 
-- User accounts with roles → `authentication` feature
+- User accounts → the auth starter; an admin who edits foods → `roles` recipe
 - Food database → Custom `Food` list with nutrition data
 - Food logging → Custom `FoodLog` list with relationships
 - Optional: Meal planning → Custom `MealPlan` list
 
 **Implementation**:
 
-```typescript
-// 1. Implement authentication
-opensaas_implement_feature({ feature: 'authentication' })
-// Guide through: email/password, no special roles, basic profile
-
-// 2. Implement custom food database
-opensaas_implement_feature({
-  feature: 'custom',
-  description:
-    'Food database with nutritional information (calories, protein, carbs, fats, serving size)',
-})
-
-// 3. Implement food logging
-opensaas_implement_feature({
-  feature: 'custom',
-  description:
-    'Food log entries where users can record meals with foods, quantities, and timestamps',
-})
-```
+1. Start from the auth starter
+2. Apply the `roles` recipe, and let only an admin write `Food`
+3. Add `FoodLog`, owned by the signed-in user with the same rules as the starter's `Note`
 
 ## Guidelines for Success
 
@@ -142,9 +121,8 @@ opensaas_implement_feature({
 - Identify relationships between features
 - Ensure access control makes sense across all features
 
-### Generate Complete Solutions
+### Finish Each Feature
 
-- Use wizards for complete implementations
 - Provide all necessary code (config, UI, access control)
 - Include testing and validation steps
 
@@ -153,6 +131,7 @@ opensaas_implement_feature({
 - PascalCase for list names in config
 - Always use `context.db`, never direct Prisma
 - Define access control for every operation
+- Give a field an access rule reads (`role`, `plan`, an owner) its own write rule
 - Write an action as a procedure in `lib/procedures.ts`, called from a server action through `callProcedure` or from a client component through `createProcedureClient`; read in server components through `getServerContext()`. Only `lib/server.ts` imports `getContext`
 - Check the actor positively (`session?.actor?.kind === 'human'`), never `!== 'agent'`
 - Put a rule that must always hold in list access or a `validate` hook: a rule written only in a procedure is not an invariant, because the Admin UI and MCP write tools change the same list
@@ -179,7 +158,7 @@ opensaas_implement_feature({
 
 ### Blog/Content Platform
 
-Authentication + Blog feature (customize for their content type)
+The auth starter, adapted to their content type
 
 ### E-commerce
 
@@ -196,8 +175,6 @@ Authentication + Custom Topic/Post lists + Comments
 ### Dashboard/Analytics
 
 Authentication + Custom metrics/data lists + potentially Search
-
-For each scenario, adapt the wizard questions to their specific needs!
 
 ## Reporting Issues
 

@@ -293,6 +293,10 @@ from the underlying session lookup propagate rather than becoming `null`.
 Add custom fields, access control, or hooks to the auto-generated User list:
 
 ```typescript
+import type { Session } from '@opensaas/stack-core'
+
+const isAdmin = ({ session }: { session: Session | null }) => session?.role === 'admin'
+
 authPlugin({
   extendUserList: {
     fields: {
@@ -302,6 +306,7 @@ authPlugin({
           { label: 'User', value: 'user' },
         ],
         defaultValue: 'user',
+        access: { create: isAdmin, update: isAdmin },
       }),
       posts: relationship({
         ref: 'Post.author',
@@ -310,7 +315,7 @@ authPlugin({
     },
     access: {
       operation: {
-        delete: ({ session }) => session?.role === 'admin',
+        delete: isAdmin,
       },
     },
     hooks: {
@@ -322,6 +327,12 @@ authPlugin({
   },
 })
 ```
+
+**Any field an access rule reads needs its own write rule.** The rule that lets
+people update their own row covers every column in it, so without
+`access: { create, update }` on `role`, a signed-in user can make themselves an
+admin. The same goes for a `plan`, `organisationId` or `isVerified` field.
+Sign-up still sets the default: better-auth writes past these rules.
 
 `afterOperation`'s arguments are a union over the operation: `create` and
 `update` carry `item`, `delete` carries `originalItem` instead. Narrow on

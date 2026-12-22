@@ -6,7 +6,7 @@ Feature-driven development assistant for building OpenSaaS Stack applications.
 
 ### Commands
 
-- `/opensaas-features` - List all available features that can be implemented
+- `/opensaas-features` - List the recipes for common features
 - `/opensaas-docs` - Search OpenSaaS Stack documentation
 
 ### Agent
@@ -15,24 +15,20 @@ Feature-driven development assistant for building OpenSaaS Stack applications.
 
 ### Skill
 
-- **opensaas-builder** - Proactively detects when you're describing an app idea and helps implement it systematically using feature wizards
+- **opensaas-builder** - Proactively detects when you're describing an app idea and helps implement it from tested recipes
 
 ### MCP Server Integration
 
 This plugin works with the MCP server built into `@opensaas/stack-cli` which provides:
 
-**Feature wizards:**
+**Recipes and checks:**
 
-- `opensaas_implement_feature` - Interactive feature implementation wizards
-- `opensaas_answer_feature` / `opensaas_answer_followup` - Progress through wizard questions
-- `opensaas_list_features` - Browse available features
-- `opensaas_suggest_features` - Get personalized recommendations
+- `opensaas_list_recipes` / `opensaas_get_recipe` - Small, tested changes for common features: roles, comments, tags, file upload, semantic search
 - `opensaas_validate_config` - Validate opensaas.config.ts with the checks `opensaas generate` runs
 
 **Documentation:**
 
 - `opensaas_feature_docs` - Live documentation search
-- `opensaas_get_example` - Example code for common patterns
 
 **Migration (shared with the opensaas-migration plugin):**
 
@@ -113,8 +109,8 @@ You: "I want to create a task management app"
 Agent will:
 1. Ask clarifying questions about requirements
 2. Identify needed features (auth, custom Task/Project lists)
-3. Run interactive wizards for each feature
-4. Generate complete, production-ready code
+3. Start from the matching recipe, or write the lists and access rules it has none for
+4. Validate the config
 ```
 
 ### Adding a Feature
@@ -125,10 +121,10 @@ Ask for what you need:
 You: "I need user authentication with Google login"
 
 Agent will:
-1. Use opensaas_implement_feature with authentication wizard
+1. Read the current authentication docs with opensaas_feature_docs
 2. Ask about auth methods, roles, profile fields
-3. Generate config, UI components, access control
-4. Provide migration steps
+3. Change your config, and add the roles recipe if you need an admin
+4. Validate the config
 ```
 
 ### Searching Documentation
@@ -150,10 +146,8 @@ Agent will:
 
 1. **App-level thinking** - Describe goals, not infrastructure
 2. **Complete solutions** - Config + UI + access control + docs
-3. **Conversational wizards** - Natural Q&A, not configuration files
-4. **Smart suggestions** - Recommends next features based on context
-5. **Live documentation** - Always current with production docs
-6. **Best practices baked in** - Generated code follows OpenSaaS patterns
+3. **Tested recipes** - Every recipe is applied to the auth starter in CI, then linted, type-checked and run as two different users
+4. **Live documentation** - Always current with production docs
 
 ## Components
 
@@ -163,7 +157,7 @@ Expert assistant that:
 
 - Understands OpenSaaS Stack patterns from CLAUDE.md
 - Maps application requirements to features
-- Implements features systematically using MCP wizards
+- Implements features from recipes and the docs
 - Enforces best practices (proper access control, strong typing, etc.)
 - Validates implementations
 
@@ -177,25 +171,15 @@ Proactively invoked when you describe app ideas:
 - Guides through implementation step-by-step
 - Ensures features integrate correctly
 
-### Feature Wizards (via MCP)
+### Recipes (via MCP)
 
-Interactive flows for:
+- **Roles** - An admin role only an admin can grant
+- **Comments** - Visible wherever the post is, changeable by their author
+- **Tags** - Many-to-many through a junction list
+- **File upload** - An image field checked for type and size
+- **Semantic search** - Embeddings, with results limited to what the session can read
 
-- **Authentication** - Users, OAuth, roles, verification
-- **Blog** - Content management, rich text, SEO, drafts
-- **Comments** - Threading, moderation, reactions
-- **File Upload** - Cloud storage, image optimization
-- **Semantic Search** - RAG-powered search with embeddings
-- **Custom Features** - Domain-specific implementations
-
-Each wizard generates:
-
-- OpenSaaS config updates
-- UI components (React/Next.js)
-- Access control patterns
-- Development documentation
-- Environment variables
-- Migration steps
+Accounts, posts and drafts are already in the auth starter (`npm create opensaas-app@latest my-app -- --with-auth`).
 
 ## Links
 

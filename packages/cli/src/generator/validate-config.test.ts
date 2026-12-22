@@ -68,7 +68,6 @@ describe('validateProjectConfig', () => {
 
     const response = await server.validateConfig({
       configPath: path.join(dir, 'custom.config.ts'),
-      feature: 'authentication',
     })
 
     const text = response.content[0].text

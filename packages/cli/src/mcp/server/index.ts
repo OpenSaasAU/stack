@@ -4,65 +4,21 @@ import { StackMCPServer } from './stack-mcp-server.js'
 
 const TOOLS: Tool[] = [
   {
-    name: 'opensaas_implement_feature',
+    name: 'opensaas_list_recipes',
     description:
-      'Start an interactive wizard to implement a complete feature (authentication, blog, comments, file-upload, semantic-search, or custom). Returns step-by-step guidance.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        feature: {
-          type: 'string',
-          description:
-            'Feature to implement: "authentication", "blog", "comments", "file-upload", "semantic-search", or "custom"',
-          enum: ['authentication', 'blog', 'comments', 'file-upload', 'semantic-search', 'custom'],
-        },
-        description: {
-          type: 'string',
-          description: 'Required if feature is "custom" - describe what you want to build',
-        },
-      },
-      required: ['feature'],
-    },
+      'List the recipes for common features (roles, comments, tags, file upload, semantic search). Each is a small, tested change to the auth starter.',
+    inputSchema: { type: 'object', properties: {} },
   },
   {
-    name: 'opensaas_answer_feature',
+    name: 'opensaas_get_recipe',
     description:
-      'Answer a question in the feature implementation wizard. Use this after opensaas_implement_feature to progress through the wizard.',
+      'Get one recipe: the diffs to existing files, the new files, and why the access rules are written the way they are. Adapt list and field names to the project, and keep the access rules.',
     inputSchema: {
       type: 'object',
       properties: {
-        sessionId: {
-          type: 'string',
-          description: 'Session ID from the wizard',
-        },
-        answer: {
-          description: 'Your answer to the current question',
-          oneOf: [
-            { type: 'string' },
-            { type: 'boolean' },
-            { type: 'array', items: { type: 'string' } },
-          ],
-        },
+        id: { type: 'string', description: 'Recipe id from opensaas_list_recipes' },
       },
-      required: ['sessionId', 'answer'],
-    },
-  },
-  {
-    name: 'opensaas_answer_followup',
-    description: 'Answer a follow-up question in the wizard flow',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        sessionId: {
-          type: 'string',
-          description: 'Session ID from the wizard',
-        },
-        answer: {
-          type: 'string',
-          description: 'Your answer to the follow-up question',
-        },
-      },
-      required: ['sessionId', 'answer'],
+      required: ['id'],
     },
   },
   {
@@ -82,39 +38,12 @@ const TOOLS: Tool[] = [
     },
   },
   {
-    name: 'opensaas_list_features',
-    description: 'List all available features that can be implemented with the wizard',
-    inputSchema: {
-      type: 'object',
-      properties: {},
-    },
-  },
-  {
-    name: 'opensaas_suggest_features',
-    description: 'Get feature suggestions based on what features are already implemented',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        currentFeatures: {
-          type: 'array',
-          items: { type: 'string' },
-          description: 'List of features already implemented (e.g., ["authentication", "blog"])',
-        },
-      },
-    },
-  },
-  {
     name: 'opensaas_validate_config',
     description:
-      "Validate the project's opensaas.config.ts with the same checks `opensaas generate` runs before emitting (field members, relations, indexes, extension packs, contract derivation). Writes no files. Returns every refusal or a pass. The optional feature argument appends that feature's manual checklist after the result.",
+      "Validate the project's opensaas.config.ts with the same checks `opensaas generate` runs before emitting (field members, relations, indexes, extension packs, contract derivation). Writes no files. Returns every refusal or a pass.",
     inputSchema: {
       type: 'object',
       properties: {
-        feature: {
-          type: 'string',
-          description:
-            'Optional feature whose manual checklist is appended (e.g., "authentication")',
-        },
         configPath: {
           type: 'string',
           description: 'Path to opensaas.config.ts (optional)',
@@ -205,22 +134,6 @@ const TOOLS: Tool[] = [
       required: ['query'],
     },
   },
-  {
-    name: 'opensaas_get_example',
-    description:
-      'Get example code for a specific feature or pattern. Returns code snippets from the examples directory.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        feature: {
-          type: 'string',
-          description:
-            'Feature to get example for (e.g., "blog-with-auth", "access-control", "relationships", "hooks", "custom-fields")',
-        },
-      },
-      required: ['feature'],
-    },
-  },
 ]
 
 export async function startMCPServer() {
@@ -285,30 +198,17 @@ async function callTool(
 ) {
   try {
     switch (name) {
-      case 'opensaas_implement_feature':
-        return await stackServer.implementFeature(args as { feature: string; description?: string })
+      case 'opensaas_list_recipes':
+        return await stackServer.listRecipes()
 
-      case 'opensaas_answer_feature':
-        return await stackServer.answerFeatureQuestion(
-          args as { sessionId: string; answer: string | boolean | string[] },
-        )
-
-      case 'opensaas_answer_followup':
-        return await stackServer.answerFollowUpQuestion(
-          args as { sessionId: string; answer: string },
-        )
+      case 'opensaas_get_recipe':
+        return await stackServer.getRecipe(args as { id: string })
 
       case 'opensaas_feature_docs':
         return await stackServer.searchFeatureDocs(args as { topic: string })
 
-      case 'opensaas_list_features':
-        return await stackServer.listFeatures()
-
-      case 'opensaas_suggest_features':
-        return await stackServer.suggestFeatures(args as { currentFeatures?: string[] })
-
       case 'opensaas_validate_config':
-        return await stackServer.validateConfig(args as { feature?: string; configPath?: string })
+        return await stackServer.validateConfig(args as { configPath?: string })
 
       case 'opensaas_start_migration':
         return await stackServer.startMigration(
@@ -328,9 +228,6 @@ async function callTool(
 
       case 'opensaas_search_migration_docs':
         return await stackServer.searchMigrationDocs(args as { query: string })
-
-      case 'opensaas_get_example':
-        return await stackServer.getExample(args as { feature: string })
 
       default:
         return {
