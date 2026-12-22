@@ -96,7 +96,6 @@ const DENY_READ: Exclude<FieldAccess, { write: 'hooks' }> = { read: () => false 
 const DENY_WRITE: Exclude<FieldAccess, { write: 'hooks' }> = {
   create: () => false,
   update: () => false,
-  allowCreateDefault: true,
 }
 
 const DENY_UPDATE: Exclude<FieldAccess, { write: 'hooks' }> = { update: () => false }

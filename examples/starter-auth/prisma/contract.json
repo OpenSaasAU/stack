@@ -718,7 +718,7 @@
                   "codecId": "pg/timestamptz-string@1",
                   "dataType": "pg/timestamptz",
                   "default": {
-                    "expression": "now()",
+                    "expression": "clock_timestamp()",
                     "kind": "function"
                   },
                   "nullable": false
@@ -961,7 +961,7 @@
                   "codecId": "pg/timestamptz-string@1",
                   "dataType": "pg/timestamptz",
                   "default": {
-                    "expression": "now()",
+                    "expression": "clock_timestamp()",
                     "kind": "function"
                   },
                   "nullable": false
@@ -1050,7 +1050,7 @@
                   "codecId": "pg/timestamptz-string@1",
                   "dataType": "pg/timestamptz",
                   "default": {
-                    "expression": "now()",
+                    "expression": "clock_timestamp()",
                     "kind": "function"
                   },
                   "nullable": false
@@ -1111,7 +1111,7 @@
                   "codecId": "pg/timestamptz-string@1",
                   "dataType": "pg/timestamptz",
                   "default": {
-                    "expression": "now()",
+                    "expression": "clock_timestamp()",
                     "kind": "function"
                   },
                   "nullable": false
@@ -1166,7 +1166,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "e24e513b57cb2c06c56c23dc4016ae56be7e73196136d108c6280c5d1844dc27"
+    "storageHash": "27fd073297f63a40a1a388d640680483da00b3a76cb93c2294477c7506ea4078"
   },
   "execution": {
     "executionHash": "a3240f26eb6e6cf6a2d50ff9d166727e69db17237eb6ae7dc411027350282a56",

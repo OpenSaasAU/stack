@@ -2,6 +2,7 @@ import type { Aggregations, CountReduction } from '../secured/aggregate.js'
 import type { NearestMatch } from '../secured/read.js'
 import type { NearestOptions } from '../secured/vocabulary.js'
 import type {
+  FilterableRelationKey,
   IsToOne,
   IsVectorColumn,
   ListId,
@@ -185,7 +186,7 @@ type ComparableValue<C, R extends RemainderBase, K extends keyof R & string, F> 
 export type ListPredicate<C, R extends RemainderBase, K extends keyof R & string> = {
   [F in keyof StoredRow<C, R, K>]?: ColumnCondition<ComparableValue<C, R, K, F>>
 } & {
-  [Rel in RelationKey<C, K>]?: RelationPredicate<C, R, K, Rel>
+  [Rel in FilterableRelationKey<C, R, K>]?: RelationPredicate<C, R, K, Rel>
 } & {
   AND?: ListPredicate<C, R, K> | readonly ListPredicate<C, R, K>[]
   OR?: readonly ListPredicate<C, R, K>[]

@@ -156,7 +156,9 @@ describe('renderContractModule — the lowering table', () => {
   })
 
   test('createdAt keeps a database now() default; updatedAt is a string column the now generator fills', () => {
-    expect(blog).toContain("createdAt: field.column(timestamptzStringColumn).defaultSql('now()')")
+    expect(blog).toContain(
+      "createdAt: field.column(timestamptzStringColumn).defaultSql('clock_timestamp()')",
+    )
     expect(blog).toContain(
       'updatedAt: field.column(type.TimestamptzString()).onCreate(gen.now()).onUpdate(gen.now())',
     )

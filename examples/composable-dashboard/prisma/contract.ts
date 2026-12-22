@@ -23,7 +23,7 @@ export const contract = defineContract(
         name: field.column(type.String()),
         email: field.column(type.String()).unique(),
         password: field.column(type.String()),
-        createdAt: field.column(timestamptzStringColumn).defaultSql('now()'),
+        createdAt: field.column(timestamptzStringColumn).defaultSql('clock_timestamp()'),
         updatedAt: field.column(type.TimestamptzString()).onCreate(gen.now()).onUpdate(gen.now()),
       },
       relations: {
@@ -41,7 +41,7 @@ export const contract = defineContract(
         status: field.column(type.String()).default('draft'),
         publishedAt: field.column(timestamptzStringColumn).optional(),
         authorId: field.column(type.Uuid()).optional(),
-        createdAt: field.column(timestamptzStringColumn).defaultSql('now()'),
+        createdAt: field.column(timestamptzStringColumn).defaultSql('clock_timestamp()'),
         updatedAt: field.column(type.TimestamptzString()).onCreate(gen.now()).onUpdate(gen.now()),
       },
       relations: {

@@ -226,7 +226,7 @@ Reads and writes exchange an **ISO 8601 string**, not a `Date` — the column's 
 
 #### Automatic `createdAt` / `updatedAt`
 
-There is no per-field auto-update option. A list gets both timestamps together, from `db.timestamps` in the [Config API](/docs/reference/config-api) — set at config level for every list, or per list to override it. It is off by default. `createdAt` takes a database `now()` default; `updatedAt` is maintained by the stack on write. Declaring your own `createdAt` or `updatedAt` field replaces the automatic column of that name.
+There is no per-field auto-update option. A list gets both timestamps together, from `db.timestamps` in the [Config API](/docs/reference/config-api) — set at config level for every list, or per list to override it. It is off by default. `createdAt` takes a database `clock_timestamp()` default, so rows created one after another in a transaction get increasing times; `updatedAt` is maintained by the stack on write. Declaring your own `createdAt` or `updatedAt` field replaces the automatic column of that name.
 
 ### Calendar Day Field
 

@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'0c11dba3577b6c4aad3d40e1c602c7982e8c08df07ef977932dcb7aa8c84164d'>;
+  StorageHashBase<'c84173d1d6031f5f37bbeda9353ad09f6b07271b0ca4c6e9798be04a3bec778e'>;
 export type ExecutionHash =
   ExecutionHashBase<'6f1d4df36ecdf42e949e2ed971561a9ef9d483b8cc33756ecc97c162a1250605'>;
 export type ProfileHash =
@@ -465,7 +465,10 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-string@1';
                   readonly nullable: false;
-                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'clock_timestamp()';
+                  };
                   readonly many: false;
                 };
                 readonly id: {
@@ -546,7 +549,10 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-string@1';
                   readonly nullable: false;
-                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'clock_timestamp()';
+                  };
                   readonly many: false;
                 };
                 readonly id: {
@@ -592,7 +598,10 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-string@1';
                   readonly nullable: false;
-                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'clock_timestamp()';
+                  };
                   readonly many: false;
                 };
                 readonly id: {
@@ -653,7 +662,10 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-string@1';
                   readonly nullable: false;
-                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'clock_timestamp()';
+                  };
                   readonly many: false;
                 };
                 readonly email: {
@@ -742,7 +754,10 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-string@1';
                   readonly nullable: false;
-                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'clock_timestamp()';
+                  };
                   readonly many: false;
                 };
                 readonly hero: {

@@ -529,7 +529,6 @@ type FieldAccessBase<
       { operation: 'update' }
     >,
   ) => boolean | Promise<boolean>
-  allowCreateDefault?: boolean
   evaluateCreateWhenOmitted?: boolean
 }
 
@@ -541,9 +540,9 @@ type FieldAccessBase<
  * combined with `create`/`update` rules; `read` is unaffected.
  *
  * `evaluateCreateWhenOmitted: true` also runs `create` on a non-sudo create
- * that writes the row without this field at all — not from the caller, a
- * default or a hook — with `inputData[field]` undefined, so the rule can
- * require the field as well as constrain its value.
+ * where neither the caller nor a hook gave this field a value, with
+ * `inputData[field]` undefined, so the rule can require the field as well as
+ * constrain its value. A `defaultValue` does not count as giving it one.
  *
  * @example
  * state: select({ options, access: { write: 'hooks' } })
@@ -558,6 +557,5 @@ export type FieldAccess<
       write: 'hooks'
       create?: never
       update?: never
-      allowCreateDefault?: never
       evaluateCreateWhenOmitted?: never
     })

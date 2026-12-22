@@ -238,10 +238,13 @@ defaulting to allow, so filter-returning helpers cannot be reused here.
 
 ### Requiring a field on create
 
+A `defaultValue` the stack fills in is not a caller write, so a session that may
+not set a field can still create a row that takes its default.
+
 A field's `create` rule runs only when the caller writes that field, so a create
 that leaves it out never reaches the rule. Set `evaluateCreateWhenOmitted: true`
-to run it also when the row would be written without the field at all: not from
-the caller, a `defaultValue` or a hook. The rule then sees `inputData[field]` as
+to run it also when neither the caller nor a hook gave the field a value, even if
+a `defaultValue` fills it. The rule then sees `inputData[field]` as
 `undefined`, and a denial refuses the create with a `ValidationError`. `sudo()`
 skips it, and updates are unaffected.
 

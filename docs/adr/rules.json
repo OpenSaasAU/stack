@@ -2190,7 +2190,7 @@
   },
   {
     "adr": "ADR-0073",
-    "rule": "`FieldAccess.allowCreateDefault` exempts a field's own default from its `create` deny when the caller and every hook left it omitted",
+    "rule": "A field's own default is not gated by its `create` rule when the caller and every hook left it omitted",
     "class": "lint-test",
     "checks": [
       {
@@ -3829,7 +3829,7 @@
   },
   {
     "adr": "ADR-0096",
-    "rule": "The create tool is dropped when a row-independent rule denies create or a required field is unwritable",
+    "rule": "The create tool is dropped when a row-independent rule denies create or a required field with no default is unwritable",
     "class": "lint-test",
     "checks": [
       {
@@ -4001,11 +4001,14 @@
   },
   {
     "adr": "ADR-0098",
-    "rule": "`createdAt` keeps a database `now()` default",
+    "rule": "`createdAt` keeps a database default, `clock_timestamp()`, so rows created in one transaction do not share it",
     "class": "lint-test",
     "checks": [
       {
         "file": "packages/cli/tests/contract-equivalence.test.ts"
+      },
+      {
+        "file": "packages/core/src/context/created-at-order.test.ts"
       }
     ]
   },

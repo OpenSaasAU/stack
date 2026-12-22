@@ -3303,7 +3303,7 @@ export type DatabaseConfig = {
    * Keystone 6, which never adds timestamps automatically, and keeps Keystone → stack
    * migrations non-destructive (Schema parity). See ADR-0004.
    *
-   * When `true`, every list receives a `createdAt` column (a database `now()`
+   * When `true`, every list receives a `createdAt` column (a database `clock_timestamp()`
    * default) and an `updatedAt` column, maintained application-side with no
    * database backstop (ADR-0048).
    *
