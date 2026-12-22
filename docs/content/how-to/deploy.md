@@ -440,6 +440,11 @@ With pgvector, whether through `ragPlugin` or `db.extensions`, the pack no longe
 
 If the extension is installed in a schema other than `public`, name that schema with `postgresExtension` before you generate. See Prisma's [rc.29 → rc.30 upgrade guide](https://github.com/prisma/orm/blob/v8.0.0-rc.30/skills/prisma-8/upgrading/app/upgrades/8.0.0-rc.29-to-8.0.0-rc.30/instructions.md).
 
+Two changes reach code that calls Prisma's ORM client through `context.unsafe`. `context.db` is unaffected.
+
+- `updateAll`, `deleteAll` and the other bulk writes throw `ORM.WHERE_MISSING` when the filter has no condition, such as after `where({})`. To change every row on purpose, write `.where(all())`, with `all` from `@prisma/orm-postgres/orm-client`. Test cleanup code is the usual place to find this.
+- `upsert`'s `conflictOn` is a list of field names, `conflictOn: ['email']`, not an object of values. The names must be exactly the fields of one primary key, unique constraint or unique index.
+
 **Alternative — apply migrations manually before deploying:**
 
 ```bash
