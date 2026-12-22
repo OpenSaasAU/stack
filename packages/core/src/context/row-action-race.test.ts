@@ -89,7 +89,16 @@ function racer(database: TestDatabase): Racer {
   })
   const orm = ormClientFor(database.data, client.orm)
   return {
-    context: getContext(config, orm, null, undefined, false, undefined, undefined, client),
+    context: getContext(
+      config,
+      orm,
+      { userId: 'u1' },
+      undefined,
+      false,
+      undefined,
+      undefined,
+      client,
+    ),
     close: () => client.close(),
   }
 }
