@@ -15,6 +15,7 @@ import { ProcedureHostError } from '../procedures/validate.js'
 import { createTestDatabase, type TestDatabase } from '../testing/context.js'
 import type { StackContext } from '../types/context.js'
 import { createMcpHandlers } from './handler.js'
+import { mcpProcedureTools } from './procedure-tools.js'
 import type { McpSessionProvider } from './types.js'
 
 const BOOT = 120_000
@@ -447,6 +448,40 @@ describe('procedures as MCP tools', () => {
           error: expect.any(Object),
         },
       })
+    })
+
+    test('an outputSchema lets a later release add a key to a plain object, at any depth, but not to a strict one', async () => {
+      const nested = z.object({ id: z.string() })
+      const tools = mcpProcedureTools(
+        {
+          growing: procedure({
+            description: 'Return a result that may grow',
+            input: z.object({}),
+            output: z.object({
+              rows: z.array(nested),
+              shared: nested.meta({ id: 'GrowingShared' }),
+              sealed: z.strictObject({ id: z.string() }),
+              counts: z.record(z.string(), z.number()),
+            }),
+            access: () => true,
+            expose: ['mcp'],
+            run: async () => ({ rows: [], shared: { id: '1' }, sealed: { id: '1' }, counts: {} }),
+          }),
+        },
+        schemaConfig(),
+      )
+      const advertised = tools.get('growing')?.outputSchema
+      const data = advertised?.properties.data
+      expect(data).toMatchObject({
+        properties: {
+          sealed: { additionalProperties: false },
+          counts: { additionalProperties: { type: 'number' } },
+        },
+      })
+      expect(data).not.toHaveProperty('additionalProperties')
+      expect(data).not.toHaveProperty('properties.rows.items.additionalProperties')
+      expect(advertised?.$defs).toHaveProperty('GrowingShared')
+      expect(advertised?.$defs).not.toHaveProperty('GrowingShared.additionalProperties')
     })
 
     test('leaves out a procedure not exposed to MCP', async () => {
