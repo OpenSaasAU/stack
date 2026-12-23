@@ -3149,7 +3149,7 @@
   },
   {
     "adr": "ADR-0086",
-    "rule": "The MCP handler advertises an `outputSchema` describing the result envelope for a procedure tool",
+    "rule": "The MCP handler advertises an `outputSchema` describing the result envelope for a procedure tool, which forbids unnamed keys only on a `z.strictObject`",
     "class": "lint-test",
     "checks": [
       {
