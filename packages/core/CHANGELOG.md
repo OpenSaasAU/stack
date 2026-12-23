@@ -1,5 +1,11 @@
 # @opensaas/stack-core
 
+## 0.44.0-rc.28
+
+### Patch Changes
+
+- [#2468](https://github.com/OpenSaasAU/stack/pull/2468) [`94e8358`](https://github.com/OpenSaasAU/stack/commit/94e8358c069e34b96ee2f75e9581029572abbe59) Thanks [@borisno2](https://github.com/borisno2)! - First release candidate of 0.44
+
 ## 0.44.0-alpha.27
 
 ### Minor Changes
