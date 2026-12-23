@@ -69,27 +69,27 @@ describe('applyPeerOverrides', () => {
   it("resolves better-auth's prisma peer to the installed prisma version", () => {
     const pkg = {
       dependencies: { 'better-auth': '^1.7.10' },
-      devDependencies: { prisma: '8.0.0-rc.30' },
+      devDependencies: { prisma: '^8.0.1' },
     }
     expect(applyPeerOverrides(pkg).overrides).toEqual({
-      'better-auth': { prisma: '8.0.0-rc.30' },
+      'better-auth': { prisma: '^8.0.1' },
     })
   })
 
   it('leaves a template without better-auth untouched', () => {
-    const pkg = { devDependencies: { prisma: '8.0.0-rc.30' } }
+    const pkg = { devDependencies: { prisma: '^8.0.1' } }
     expect(applyPeerOverrides(pkg)).toEqual(pkg)
   })
 
   it('preserves existing overrides', () => {
     const pkg = {
       dependencies: { 'better-auth': '^1.7.10' },
-      devDependencies: { prisma: '8.0.0-rc.30' },
+      devDependencies: { prisma: '^8.0.1' },
       overrides: { foo: '1.0.0' },
     }
     expect(applyPeerOverrides(pkg).overrides).toEqual({
       foo: '1.0.0',
-      'better-auth': { prisma: '8.0.0-rc.30' },
+      'better-auth': { prisma: '^8.0.1' },
     })
   })
 })

@@ -414,7 +414,15 @@ To apply migrations automatically on every Vercel deploy, add `prisma db migrate
 
 Ensure **`DIRECT_DATABASE_URL`** is set in your Vercel environment variables so the build-time migration uses the direct connection.
 
-### Upgrading to Prisma 8.0.0-rc.30
+### Upgrading to Prisma 8.0.1
+
+Prisma 8.0.1 is the first stable release. Give `prisma` and every `@prisma/orm-*` entry in your `package.json` the range `^8.0.1`, and remove any override that held them on a release candidate. An ordinary update does not do this, because the old entries name one exact version. Then install, and check that `pnpm why @prisma/orm-toolchain` shows a single version. If it shows two, commands can stop with `CLI.SECOND_PACKAGE_COPY`.
+
+Replace any command that names a release candidate, such as `npx prisma@8.0.0-rc.46 db migrate`, with the installed `prisma`.
+
+From `8.0.0-rc.30` that is the whole upgrade: 8.0.1 is the same code, so there is nothing to generate, migrate or sign. From an earlier release candidate, follow the next section too, and deploy once, with 8.0.1 installed.
+
+### Upgrading from a release candidate before 8.0.0-rc.30
 
 Before you upgrade, deploy every pending migration with the release you are on, to every database. A database that skipped a release can hold a hash no migration names any more, and `prisma db migrate` then refuses it with `MIGRATION.SIGNATURE_NOT_IN_GRAPH`.
 
