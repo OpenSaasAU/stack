@@ -1105,6 +1105,21 @@ Every operation runs through the secured terminals, so access control is enforce
 - A `select()` stored as a native enum must list its options in the enum's own order, and a required `text()` refuses `defaultValue: ''`. Relax the field's validation, or give it a real default.
 - A relation named in an access rule's filter now also gets the related list's own rule. See [Access rules that reach through a relation](#access-rules-that-reach-through-a-relation).
 - An array-form `needs` now reaches one hop. See [Chained `needs` from 0.43](#chained-needs-from-043).
+- MCP write tools are off until a list turns them on in its own `mcp.tools`, and `mcp.defaultTools` takes `read` only.
+
+Delete the keys 0.44 no longer has:
+
+| Removed in 0.44                                           | Use instead                                                                                                                                      |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `db.prismaClientConstructor`                              | `db.client`, for pool options or your own `pg` client                                                                                            |
+| `db.extendPrismaSchema`                                   | The field and list `db` options, `db.indexes`, `db.foreignKeys` and `db.extensions`                                                              |
+| `db.joinTableNaming`                                      | A junction list with `db.map` set to the join table's name                                                                                       |
+| `output.prismaSchema`                                     | `output.contractModule`                                                                                                                          |
+| `session`                                                 | Nothing. It was never read                                                                                                                       |
+| `mcp.auth`, `mcp.resource`                                | The `mcp()` plugin in `authPlugin({ betterAuthPlugins })`                                                                                        |
+| `ragPlugin({ storage })`                                  | Nothing. An `embedding()` is a pgvector column                                                                                                   |
+| `ragPlugin({ chunking })`, `ragPlugin({ buildTime })`     | [One row per chunk](/docs/how-to/rag-advanced#chunking-long-documents). `buildTime` never did anything                                           |
+| `getPrismaType()`, `getTypeScriptType()` on custom fields | `getContractField()` and `outputType`. See [Creating third-party field packages](/docs/how-to/custom-fields#creating-third-party-field-packages) |
 
 ### 2. Update application code
 
@@ -1117,8 +1132,24 @@ Every operation runs through the secured terminals, so access control is enforce
 | Nested `create` / `set` / `disconnect`          | `connect` on the field that owns the foreign key, `null` to clear it, and separate writes inside `context.transaction` |
 | `context.prisma`                                | `context.unsafe`                                                                                                       |
 | `context.sudo()` in a hook or an access rule    | `elevate(context)` from `@opensaas/stack-core`                                                                         |
+| `defineFragment`, `runQuery`, `runQueryOne`     | A function that returns a composed read, whose result type is inferred                                                 |
+| `uniqueConstraintOf(error)`                     | `isUniqueConstraintViolation(error)`                                                                                   |
+| `transaction(fn, { isolationLevel })`           | `.forUpdate()` on the parent row, taken first inside `context.transaction`                                             |
+| `queryToState`, `stateToQuery`                  | `parseFilterQuery`, `serializeFilterQuery` from `@opensaas/stack-core/client-safe`                                     |
 
 List properties use the config's PascalCase key. A write takes no `select` or `include`, so read the row back afterwards. See [Queries & projections](/docs/concepts/queries) and the [Context API](/docs/reference/context-api).
+
+A page that renders `ItemCreateForm` or `ItemEditForm` itself now passes them values prepared on the server by `serializeFieldConfigs` and `serializeItemForForm`. See [ItemEditForm](/docs/reference/ui#itemeditform).
+
+A custom MCP `getSession` now receives the `Request`, not its headers, and must return the `clientId` the credential was issued to.
+
+These changes compile and still behave differently, so check them by hand:
+
+- With `authPlugin`, `context.db` refuses to write `User.email`, `User.phoneNumber`, `User.username` and the credential fields. Use better-auth's own flows, or reopen one with `authPlugin({ fieldAccess })`.
+- A password reset signs the user out everywhere else. Set `revokeSessionsOnPasswordReset: false` to keep the old behaviour.
+- `acceptedExtensions` is checked against the type a file is stored as, not its filename, and a `file()` with no accepted types stores executables as inert `.bin` files.
+- An optional text field emptied in the admin reaches your hooks as `null`, not `''`.
+- **Save** in the admin stays on the item. **Save and close** returns to the list.
 
 ### 3. Adopt the existing database
 
