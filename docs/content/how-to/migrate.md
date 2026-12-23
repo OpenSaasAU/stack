@@ -1146,7 +1146,7 @@ A custom MCP `getSession` now receives the `Request`, not its headers, and must 
 These changes compile and still behave differently, so check them by hand:
 
 - With `authPlugin`, `context.db` refuses to write `User.email`, `User.phoneNumber`, `User.username` and the credential fields. Use better-auth's own flows, or reopen one with `authPlugin({ fieldAccess })`.
-- A password reset signs the user out everywhere else. Set `revokeSessionsOnPasswordReset: false` to keep the old behaviour.
+- A password reset signs the user out everywhere else. Set `betterAuthOptions.emailAndPassword.revokeSessionsOnPasswordReset: false` in `authPlugin` to keep the old behaviour.
 - `acceptedExtensions` is checked against the type a file is stored as, not its filename, and a `file()` with no accepted types stores executables as inert `.bin` files.
 - An optional text field emptied in the admin reaches your hooks as `null`, not `''`.
 - **Save** in the admin stays on the item. **Save and close** returns to the list.

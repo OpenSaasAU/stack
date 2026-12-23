@@ -10,7 +10,7 @@ Auth runs on 0.44's contract and Unsafe surface. See [Upgrading from 0.43](https
 - The Auth lists are derived from better-auth's own table definitions, and the `better-auth` peer floor is `^1.7.0`.
 - MCP OAuth uses the `mcp()` plugin from the optional `@better-auth/mcp` peer alongside `jwt()`.
 - `context.db` can no longer write the credential fields, the user of a session or account, or `User.email`, `User.phoneNumber` and `User.username`. Change them through better-auth's own flows, or reopen one with `authPlugin({ fieldAccess })`.
-- A password reset revokes the user's other sessions. Set `revokeSessionsOnPasswordReset: false` to keep them.
+- A password reset revokes the user's other sessions. Set `betterAuthOptions.emailAndPassword.revokeSessionsOnPasswordReset: false` in `authPlugin` to keep them.
 - `extendUserList.fields` refuses to redeclare `email`, `name`, `image` or `emailVerified`.
 
 **New**
