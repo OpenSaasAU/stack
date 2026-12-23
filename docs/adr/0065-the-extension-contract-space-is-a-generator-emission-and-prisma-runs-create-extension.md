@@ -1,6 +1,6 @@
 # The extension contract space is a generator emission, and Prisma runs `CREATE EXTENSION`
 
-Status: accepted
+Status: accepted, amended (Prisma 8.0.0-rc.30)
 
 [ADR-0049](0049-extension-packs-are-declared-the-tripwire-is-stack-owned.md) decided that declaring an extension pack drives three emissions and that `CREATE EXTENSION vector` "is the deployment's job", because running it from `db:update` would need privileges the stack should not assume and "cannot work on `prisma dev` at all". [#1070](https://github.com/OpenSaasAU/stack/issues/1070) measured both halves false at `prisma@8.0.0-rc.12`: an extension pack is a **contract space** with a migration of its own, Prisma plans `CREATE EXTENSION IF NOT EXISTS vector` ahead of the app's DDL on every path, and it did so on PGlite. This record decides that the **extension contract space is the fourth generator emission**, that **Prisma runs `CREATE EXTENSION`** everywhere, and that the deployment's job narrows to provisioning.
 
@@ -47,6 +47,14 @@ Everything below was read from the `8.0.0-rc.8` packages and run against the `rc
 ## Amendment (#1832): the dev loop does not move committed refs
 
 "`db update` advances `migrations/app/refs/db.json` by Prisma's design" stands for a project with no migration package, where `migration plan --name init` derives its baseline from that ref. Once `migrations/app` holds a migration package, every dev-loop reconcile (initial, staged promotion, `opensaas db update`) snapshots the refs beforehand and restores them afterwards, because a `db` ref outside the migration graph makes the next `pnpm migrate` fail with `MIGRATION.HASH_NOT_IN_GRAPH`.
+
+## Amendment (Prisma 8.0.0-rc.30): the app's contract declares the extension
+
+From rc.30 the pgvector and PostGIS packs ship no migration of their own. Prisma creates an extension because the app's contract declares it, so the fourth emission becomes part of the first:
+
+- **The contract module declares each pack's Postgres extension** as an entity of the contract. Prisma still runs `CREATE EXTENSION` on every path, and still skips one that is installed.
+- **The stack knows the extension for the packs it is used with** (`pgvector` needs `vector`, `postgis` needs `postgis`), in `public`. `postgresExtension` on the `db.extensions` entry names it for another pack or puts it in another schema.
+- **`pnpm generate` still seeds a contract space for a pack that ships one**, and removes the folder of a pack that no longer does.
 
 ## Checked by
 

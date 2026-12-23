@@ -1,5 +1,88 @@
 # @opensaas/stack-ui
 
+## 0.44.0-alpha.25
+
+### Minor Changes
+
+- [#2957](https://github.com/OpenSaasAU/stack/pull/2957) [`f79a850`](https://github.com/OpenSaasAU/stack/commit/f79a8505462edba58cfafbe24097e4c9bb62d083) Thanks [@borisno2](https://github.com/borisno2)! - Render `select({ ui: { displayMode: 'segmented-control' } })` as a segmented control
+
+  It rendered the dropdown before. `relationship`'s `ui.displayMode` no longer accepts `'cards'`, which never did anything: delete it.
+
+- [#2957](https://github.com/OpenSaasAU/stack/pull/2957) [`f79a850`](https://github.com/OpenSaasAU/stack/commit/f79a8505462edba58cfafbe24097e4c9bb62d083) Thanks [@borisno2](https://github.com/borisno2)! - Tell a user whose session ended that they were signed out, instead of "Access denied"
+
+  A form save refused because the session ended now says "You've been signed out. Sign in again to save.", with a link that opens sign-in in a new tab, and keeps what was typed. `AdminUI` links to `basePath`; set `signInHref` when sign-in lives elsewhere:
+
+  ```tsx
+  <AdminUI signInHref="/sign-in" {...props} />
+  ```
+
+  `context.serverAction` marks such a refusal with `noSession: true`.
+
+- [#2930](https://github.com/OpenSaasAU/stack/pull/2930) [`cb35ddb`](https://github.com/OpenSaasAU/stack/commit/cb35ddb7273e467b19453e447d8c92448e49be3b) Thanks [@borisno2](https://github.com/borisno2)! - The admin form no longer overwrites a change someone else saved while you had the record open. It shows your value beside the saved one for each field you both changed, and you pick which to keep.
+
+  `context.serverAction`'s `update` takes an optional `opened`, the values the form held when it opened, and answers with `changed` instead of writing when one of them is stored differently now. `context.db` and MCP writes are unchanged.
+
+- [#2957](https://github.com/OpenSaasAU/stack/pull/2957) [`f79a850`](https://github.com/OpenSaasAU/stack/commit/f79a8505462edba58cfafbe24097e4c9bb62d083) Thanks [@borisno2](https://github.com/borisno2)! - Say when a bulk or row action changed fewer records than asked
+
+  A bulk delete that removes nothing, or only some rows, now says so and shows as a warning. A `bulkActions` or `rowActions` handler can return `changed` to get the same:
+
+  ```typescript
+  handler: async ({ ids, context }) => {
+    let changed = 0
+    for (const id of ids) {
+      if (await context.db.Post.update({ where: { id }, data: { status: 'published' } })) changed++
+    }
+    return { message: `Published ${changed} of ${ids.length}`, changed }
+  }
+  ```
+
+- [#2950](https://github.com/OpenSaasAU/stack/pull/2950) [`b2843c6`](https://github.com/OpenSaasAU/stack/commit/b2843c6f93f1dc482e49bd3e3405c8ce92d683c2) Thanks [@borisno2](https://github.com/borisno2)! - Defaults no longer surprise a create, and `where` refuses what the engine refuses
+
+  - **A `defaultValue` is not a caller write.** A session that may not set a field can now create a row that takes the field's default. Sending the field is still refused. `FieldAccess.allowCreateDefault` did this per field and is removed, so delete it where you set it. To run the rule on an omitted field too, keep `evaluateCreateWhenOmitted: true`. MCP create tools follow the same rule.
+  - **A nullable `checkbox()` with no `defaultValue` has no default.** `checkbox({ db: { isNullable: true } })` stores `null` when a create leaves it out, not `false`, and the admin shows it as empty. Pass `defaultValue: false` to keep the old behaviour.
+  - **`{ kind: 'now' }` and automatic `createdAt` default to `clock_timestamp()`.** Rows created in one transaction get increasing times. With `now()` they all shared the transaction's start time. The next `opensaas db plan` sets the new default on each of these columns and changes no stored value.
+  - **`where` no longer accepts a `from_<List>_<field>` back-relation in its type.** The engine always refused it. `include` still takes it. Run `opensaas generate` to pick up the change.
+
+- [#2957](https://github.com/OpenSaasAU/stack/pull/2957) [`f79a850`](https://github.com/OpenSaasAU/stack/commit/f79a8505462edba58cfafbe24097e4c9bb62d083) Thanks [@borisno2](https://github.com/borisno2)! - Add `adminMetadata`, which gives each admin page its own document title
+
+  ```tsx
+  export async function generateMetadata({ params }: AdminPageProps) {
+    const { admin } = await params
+    return adminMetadata({ config: await config, params: admin })
+  }
+  ```
+
+  Titles read "Posts - Acme Console", "New Post - Acme Console" and "Edit Post - Acme Console", with the app's name from `ui.brand.name`.
+
+- [#2961](https://github.com/OpenSaasAU/stack/pull/2961) [`b084c54`](https://github.com/OpenSaasAU/stack/commit/b084c543215556f4a30ff148bd17bad939ff2c3a) Thanks [@borisno2](https://github.com/borisno2)! - Move to Prisma ORM 8.0.0-rc.30 and Prisma CLI 8.0.0-rc.46
+
+  Install the matching versions, run `pnpm generate`, and commit the result. Deploy every pending migration with your current release first, then sign each existing database once after `prisma db migrate`:
+
+      prisma db migrate
+      prisma db sign --no-advance-ref
+
+  With pgvector, the generated contract now declares the Postgres extension and `migrations/pgvector/` goes away. An app that has migrations adds one line to its first vector migration. The deploy guide has the steps.
+
+  `postgresExtension` on a `db.extensions` entry names the Postgres extension a pack needs, or the schema to install it in.
+
+  A `db.extensions` name may no longer be `autoincrement`, `extension`, `now`, `postgres15`, `postgresDriver` or `sql`, because the generated contract imports those names.
+
+- [#2957](https://github.com/OpenSaasAU/stack/pull/2957) [`f79a850`](https://github.com/OpenSaasAU/stack/commit/f79a8505462edba58cfafbe24097e4c9bb62d083) Thanks [@borisno2](https://github.com/borisno2)! - Add `ui.itemView.fieldMode: 'read'`, and leave out related tables a session can never query
+
+  Use it for a field a hook, a default or `ownedBy` fills in. The item page shows its value with no control, and the create form leaves it out:
+
+  ```typescript
+  author: relationship({ ref: 'User.posts', ui: { itemView: { fieldMode: 'read' } } })
+  ```
+
+  An item page no longer shows a table for a related list whose `query` rule always refuses the session.
+
+### Patch Changes
+
+- [#2957](https://github.com/OpenSaasAU/stack/pull/2957) [`f79a850`](https://github.com/OpenSaasAU/stack/commit/f79a8505462edba58cfafbe24097e4c9bb62d083) Thanks [@borisno2](https://github.com/borisno2)! - Keep a list's title readable and its Actions column in view at 1280px, make row checkboxes 24px targets, and give tinted text enough contrast.
+
+- [#2957](https://github.com/OpenSaasAU/stack/pull/2957) [`f79a850`](https://github.com/OpenSaasAU/stack/commit/f79a8505462edba58cfafbe24097e4c9bb62d083) Thanks [@borisno2](https://github.com/borisno2)! - Stop marking a related record as "Hidden" when it is empty or was not asked for.
+
 ## 0.44.0-alpha.24
 
 ### Minor Changes

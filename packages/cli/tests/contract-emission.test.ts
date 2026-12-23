@@ -32,7 +32,7 @@ async function emit(name: string, config: OpenSaasConfig): Promise<EmittedContra
     outputDir: './prisma',
   })
 
-  await emitContract(cwd, path.join(cwd, 'prisma'))
+  await emitContract(cwd)
 
   expect(fs.existsSync(path.join(cwd, 'prisma', 'contract.d.ts'))).toBe(true)
   return JSON.parse(fs.readFileSync(path.join(cwd, 'prisma', 'contract.json'), 'utf-8'))
@@ -93,6 +93,23 @@ describe('prisma contract emit — the blog fixture', () => {
     const extensions = (emitted as unknown as { extensions: Record<string, unknown> }).extensions
     expect(Object.keys(extensions)).toEqual([])
   })
+})
+
+describe('prisma contract emit — a folder an older pgvector pack left behind', () => {
+  test('is removed, and the snapshots beside it are kept', async () => {
+    const migrations = path.join(scratchRoot, 'retired-pack', 'migrations')
+    const hash = 'c'.repeat(64)
+    const headRef = path.join(migrations, 'pgvector', 'refs', 'head.json')
+    const snapshot = path.join(migrations, 'snapshots', hash, 'contract.d.ts')
+    for (const file of [headRef, snapshot]) fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(headRef, JSON.stringify({ formatVersion: 1, hash, invariants: [] }))
+    fs.writeFileSync(snapshot, 'export {}\n')
+
+    await emit('retired-pack', ragConfig)
+
+    expect(fs.existsSync(path.join(migrations, 'pgvector'))).toBe(false)
+    expect(fs.existsSync(snapshot)).toBe(true)
+  }, 180_000)
 })
 
 describe('prisma contract emit — every list cuid, no timestamps', () => {

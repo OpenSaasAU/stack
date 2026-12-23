@@ -107,7 +107,7 @@ This gives you a summary of your project without setting up AI tools.
 
 ```bash
 pnpm add @opensaas/stack-core @opensaas/stack-cli
-pnpm add -D prisma@8.0.0-rc.45 typescript tsx
+pnpm add -D prisma@8.0.0-rc.46 typescript tsx
 ```
 
 Add authentication if needed:
@@ -315,6 +315,18 @@ opensaas migrate junction-ids --apply    # run it in one transaction
 ```
 
 It backfills `uuid7`, `cuid2`/`cuid` and `int autoincrement` ids with database expressions, sets the column `NOT NULL` and makes it the primary key. No rows are lost, and a table that already has an `id` is left alone. Composite primary keys stay refused (ADR-0048).
+
+An app still on Prisma 7 inserts only `A` and `B`, which the new `NOT NULL` id refuses. If both releases share the database for a while, or you want to be able to roll back, set `idDatabaseDefault: true` in the junction list's `db`. The command then gives the id a database default as well, and the contract declares it:
+
+<!-- doc-check: whole="the `db:` property of the junction list above, on its own" -->
+
+```typescript
+db: {
+  map: '_Lesson_teachers',
+  idDatabaseDefault: true,
+  indexes: [{ fields: ['lesson', 'teacher'], unique: true }, { fields: ['teacher'] }],
+}
+```
 
 ### 5. Update Application Code
 
@@ -1122,9 +1134,10 @@ A database created under 0.43 carries Prisma 7's migration history, which Prisma
 
 These tools shrink the plan to the changes you meant:
 
-- `opensaas migrate fk-renames` renames each foreign-key column from `<field>` to `<field>Id` (print, `--out <file>` or `--apply`).
+- `db.foreignKeyNaming: 'prisma7'` keeps each foreign-key column named after its relationship field, so no column is renamed and the old release can keep running against the database.
 - `opensaas migrate junction-ids` adds and backfills the surrogate id a junction list needs. See [Adopting an existing many-to-many table](#adopting-an-existing-many-to-many-table).
 - `db.indexNaming: 'prisma7'` keeps Prisma 7's index, unique and foreign-key names.
+- `opensaas migrate fk-renames` is the alternative to `foreignKeyNaming`: it renames each foreign-key column from `<field>` to `<field>Id` (print, `--out <file>` or `--apply`). The old release stops working the moment it runs.
 - Per-list `db.foreignKeys` keeps composite foreign keys, and a `db.indexes` entry with `where` and `name` keeps a partial index.
 
 ### Access rules that reach through a relation
@@ -1366,7 +1379,7 @@ hooks: {
 
 The config does not change between environments — the connection does. Set `DATABASE_URL` (and `DIRECT_DATABASE_URL` where a pooler sits in front, so schema commands reach a connection that can run DDL), and deploy by running `prisma db migrate` from the committed `migrations/` directory.
 
-Two `db` keys matter beyond the provider on a real deployment: `extensions`, which declares the extension packs the generator emits contract spaces for, and `client`, which carries pool options and a `pg` factory for serverless Postgres.
+Two `db` keys matter beyond the provider on a real deployment: `extensions`, which declares the extension packs your column types come from, and `client`, which carries pool options and a `pg` factory for serverless Postgres.
 
 ```typescript
 export default config({

@@ -153,6 +153,29 @@ describe('parseRuleCoverage', () => {
     ])
   })
 
+  test('a rule with no ADR links to the document that owns its area, and is named by that path', () => {
+    const { entries } = parse([
+      '| [packages/core/CLAUDE.md](../../packages/core/CLAUDE.md) | One rule. Why: a reason | uncovered | No check found |',
+      '| [docs/topics/billing.md](../topics/billing.md) | Another rule | not code | |',
+    ])
+    expect(entries.map((entry) => entry.adr)).toEqual([
+      'packages/core/CLAUDE.md',
+      'docs/topics/billing.md',
+    ])
+  })
+
+  test.each([
+    ['another file', '[docs/topics/billing.md](../topics/refunds.md)'],
+    [
+      'a file whose name only ends the same way',
+      '[docs/topics/rebilling.md](../topics/billing.md)',
+    ],
+    ['an ADR by its path', '[docs/adr/0009-x.md](0009-x.md)'],
+    ['a title instead of a path', '[Billing](../topics/billing.md)'],
+  ])('a document link whose text names %s is refused', (_case, cell) => {
+    expect(() => parse([`| ${cell} | Rule | not code | |`])).toThrow(/the ADR cell/)
+  })
+
   describe('a malformed row is refused naming the file and its line', () => {
     const LINE = 'rule-coverage.md: line 19'
     test.each([

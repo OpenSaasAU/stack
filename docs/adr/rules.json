@@ -2006,7 +2006,7 @@
   },
   {
     "adr": "ADR-0065",
-    "rule": "`pnpm generate` writes each declared pack's extension contract space under `migrations/`, byte-identically on a rerun",
+    "rule": "`pnpm generate` declares each pack's Postgres extension in the contract, and writes the contract space of a pack that ships one, byte-identically on a rerun",
     "class": "lint-test",
     "checks": [
       {
@@ -2084,14 +2084,14 @@
   },
   {
     "adr": "ADR-0069",
-    "rule": "A to-one's foreign-key column defaults to `<field>Id`, and `db.foreignKey.map` equal to the field's own name fails generation. Why: Prisma names an included relation and a column alike in the query, so a shared name returned the wrong value to access rules.",
+    "rule": "A to-one's foreign-key column defaults to `<field>Id`; `db.foreignKeyNaming: 'prisma7'` stores it under the field's own name, and a field's own `map` wins over both. Why: databases made on 0.44 carry the default, and a Prisma 7 database is adopted with no column rename. Prisma 8.0.0-rc.30 fixed the include that mixed up a column and a relation sharing a name.",
     "class": "lint-test",
     "checks": [
       {
         "file": "packages/core/src/contract/derive.test.ts"
       },
       {
-        "file": "packages/core/src/fields/contract-descriptors.test.ts"
+        "file": "packages/core/src/secured/foreign-key-named-after-relation.test.ts"
       }
     ]
   },

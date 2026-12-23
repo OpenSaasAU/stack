@@ -69,11 +69,13 @@ Setting either variable **is** the escape: the lookup takes the environment bran
 
 ### Provisioning an extension your config declares
 
-A declared extension pack (pgvector, for instance) is a committed **Extension contract space** in `migrations/`, and Prisma runs `CREATE EXTENSION IF NOT EXISTS` from it on every path — the Dev database, CI, and `prisma db migrate` in production. Your job is provisioning, not DDL: make the extension available on the server, and either let the migrating role create it or pre-create it. An extension that is already installed is detected and skipped, so a DBA who runs `CREATE EXTENSION vector` once is not in conflict with the migration.
+A declared extension pack (pgvector, for instance) is part of your contract: `pnpm generate` declares its Postgres extension in `prisma/contract.ts`, and Prisma runs `CREATE EXTENSION` for it on every path — the Dev database, CI, and `prisma db migrate` in production. Your job is provisioning, not DDL: make the extension available on the server, and either let the migrating role create it or pre-create it. An extension that is already installed is detected and skipped, so a DBA who runs `CREATE EXTENSION vector` once is not in conflict with the migration.
+
+The extension is declared in the `public` schema. To install it elsewhere, name the schema on the pack: `postgresExtension: { name: 'vector', schema: 'extensions' }` in [`db.extensions`](/docs/reference/config-api#extensions).
 
 #### Cost: pgvector needs a privilege you may not have
 
-pgvector is not a trusted extension, so `CREATE EXTENSION` requires **superuser, or a provider grant on the migrating role — otherwise a DBA has to pre-create it**. Neon, Supabase and RDS grant it to the app role; a locked-down, self-hosted Postgres does not, and on that server your deploy needs a human with rights the migration does not have. Plan for that before the first release, not during it. Where the server does not have the extension available at all, the migration fails with Prisma's own error naming the failing space, the missing control file and SQL state `58P01`, and the app's own migration is untouched — every apply runs in one transaction. See [ADR-0065](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0065-the-extension-contract-space-is-a-generator-emission-and-prisma-runs-create-extension.md).
+pgvector is not a trusted extension, so `CREATE EXTENSION` requires **superuser, or a provider grant on the migrating role — otherwise a DBA has to pre-create it**. Neon, Supabase and RDS grant it to the app role; a locked-down, self-hosted Postgres does not, and on that server your deploy needs a human with rights the migration does not have. Plan for that before the first release, not during it. Where the server does not have the extension available at all, the migration fails with Prisma's own error naming the missing control file and SQL state `58P01`, and the database is untouched — every apply runs in one transaction. See [ADR-0065](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0065-the-extension-contract-space-is-a-generator-emission-and-prisma-runs-create-extension.md).
 
 ## Step 1: Create Production Database
 
@@ -286,7 +288,7 @@ pnpm generate
 pnpm migrate
 ```
 
-`pnpm migrate` runs `opensaas db plan`, which wraps `prisma migration plan` and writes a migration package into the `migrations/` directory at your project root. Commit that whole directory to Git. It is your schema history, and it holds more than your app's own space: `pnpm generate` seeds an **Extension contract space** into it for every extension pack your config declares, and the production release step replays all of them together.
+`pnpm migrate` runs `opensaas db plan`, which wraps `prisma migration plan` and writes a migration package into the `migrations/` directory at your project root. Commit that whole directory to Git. It is your schema history. An extension pack that ships a migration history of its own keeps it there too, and the production release step replays all of them together.
 
 > **Local dev vs production.** `pnpm dev` reconciles the Dev database with your config directly, and `opensaas db update` hands that loop your consent for a change it is waiting on. That path has **no migration history** and can drop data on a schema change, so it is **not** a route to production — there is no `opensaas db migrate`, and `opensaas migrate` is an unrelated project-analysis assistant. Production always migrates from the committed `migrations/` directory with the Prisma CLI.
 
@@ -412,22 +414,36 @@ To apply migrations automatically on every Vercel deploy, add `prisma db migrate
 
 Ensure **`DIRECT_DATABASE_URL`** is set in your Vercel environment variables so the build-time migration uses the direct connection.
 
-### Upgrading to Prisma 8.0.0-rc.29
+### Upgrading to Prisma 8.0.0-rc.30
 
-Before upgrading, deploy every pending migration with the release you are on. A database last deployed with Prisma 8.0.0-rc.25 or earlier needs one deploy with a stack release on Prisma 8.0.0-rc.26 to rc.28 first, because the guard those releases documented for it matches nothing under rc.29. If your deploy script still has that guard (it matches `"situation":"releaseCandidateSchema"`), delete it once every database has had that deploy.
+Before you upgrade, deploy every pending migration with the release you are on, to every database. A database that skipped a release can hold a hash no migration names any more, and `prisma db migrate` then refuses it with `MIGRATION.SIGNATURE_NOT_IN_GRAPH`.
 
-A project with no extension pack, which means no `ragPlugin` and no `db.extensions`, deploys as usual. With pgvector, the pack's contract space has a new hash in rc.29, so the first deploy on the new release signs each database that existed before, once:
+The contract records more database capabilities in this release, so each database that existed before is signed again, once. Run both commands in the deploy that upgrades, in this order:
 
 ```bash
-verify=$(prisma db verify --signature-only --json || true)
-case "$verify" in
-  *'"code":"CONTRACT.SIGNATURE_MISSING"'*) ;;
-  *) prisma db sign --no-advance-ref ;;
-esac
 prisma db migrate
+prisma db sign --no-advance-ref
 ```
 
-`db sign` changes no table: it checks the schema against the contract and writes the new hash. The guard skips a database that was never signed, such as one the deploy creates. A database whose change policy permits only migrations needs `prisma db sign --no-advance-ref --force`. Once every database has been deployed, `prisma db verify --signature-only` passes and the guard can go. See Prisma's [rc.28 → rc.29 upgrade guide](https://github.com/prisma/orm/blob/v8.0.0-rc.29/skills/prisma-8/upgrading/app/upgrades/8.0.0-rc.28-to-8.0.0-rc.29/instructions.md).
+`db sign` changes no table: it checks the schema against the contract and writes the new hash. A database whose change policy permits only migrations needs `--force` on it. Once every database has been deployed, `prisma db verify` passes and the `db sign` line can go. Remove any guard an earlier release's upgrade asked for.
+
+With pgvector, whether through `ragPlugin` or `db.extensions`, the pack no longer creates the extension. Your contract declares it instead, which takes three more steps before the deploy:
+
+1. Run `pnpm generate`. It removes `migrations/pgvector/`. Commit the deletion, and keep `migrations/snapshots/`.
+2. Add the extension to the first migration that creates a vector column, before that operation. Then run `node migrations/app/<migration>/migration.ts` and commit the files it rewrites. Without this, a new database stops with `type "vector" does not exist`.
+
+   ```text
+   this.createExtension({ schema: 'public', extension: 'vector' }),
+   ```
+
+3. Run `pnpm migrate` to plan the migration that declares the extension. A database that already has it skips the operation.
+
+If the extension is installed in a schema other than `public`, name that schema with `postgresExtension` before you generate. See Prisma's [rc.29 → rc.30 upgrade guide](https://github.com/prisma/orm/blob/v8.0.0-rc.30/skills/prisma-8/upgrading/app/upgrades/8.0.0-rc.29-to-8.0.0-rc.30/instructions.md).
+
+Two changes reach code that calls Prisma's ORM client through `context.unsafe`. `context.db` is unaffected.
+
+- `updateAll`, `deleteAll` and the other bulk writes throw `ORM.WHERE_MISSING` when the filter has no condition, such as after `where({})`. To change every row on purpose, write `.where(all())`, with `all` from `@prisma/orm-postgres/orm-client`. Test cleanup code is the usual place to find this.
+- `upsert`'s `conflictOn` is a list of field names, `conflictOn: ['email']`, not an object of values. The names must be exactly the fields of one primary key, unique constraint or unique index.
 
 **Alternative — apply migrations manually before deploying:**
 
@@ -689,9 +705,9 @@ Before going live:
 **Solutions:**
 
 - Ensure `DIRECT_DATABASE_URL` is set to the **direct** (non-pooled) connection — migrations must not run over the pooler
-- Check that the migration packages under `migrations/` at your project root are committed and correct — the refs and every extension contract space, not only the app space
+- Check that the migration packages under `migrations/` at your project root are committed and correct — the refs included
 - There is no failed-migration state to clear by hand, and no `migrate resolve` to run: an apply runs in one transaction, so a failed `prisma db migrate` leaves the database where it started. Fix the cause, re-plan with `pnpm migrate` if the packages themselves need to change, commit, and run `pnpm migrate:deploy` again
-- If the error names an extension contract space and SQL state `58P01`, the extension is not available on the server — see [The Database escape](#the-database-escape) for provisioning and the privilege the migrating role needs
+- If the error names an extension control file and SQL state `58P01`, the extension is not available on the server — see [The Database escape](#the-database-escape) for provisioning and the privilege the migrating role needs
 - For destructive changes, back up data first
 
 ### "Authentication not working"

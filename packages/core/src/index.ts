@@ -224,6 +224,8 @@ export type {
 } from './db/url.js'
 
 export { deriveContract, resolveListTimestamps } from './contract/derive.js'
+export { postgresExtensionsOf } from './contract/postgres-extensions.js'
+export type { PostgresExtension } from './contract/postgres-extensions.js'
 export {
   listIdColumn,
   parseListId,

@@ -75,6 +75,12 @@ function refuseUnknownIdField(entry: string, value: unknown, listKey?: string): 
 const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/
 
 const RESERVED_IMPORT_NAMES = [
+  'autoincrement',
+  'extension',
+  'now',
+  'postgres15',
+  'postgresDriver',
+  'sql',
   'defineContract',
   'nativeEnum',
   'pg',

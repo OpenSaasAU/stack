@@ -256,9 +256,10 @@ export async function executePlugins(config: OpenSaasConfig): Promise<OpenSaasCo
         mcpToolsRegistry.push(tool)
       },
 
-      addExtension: ({ name, from }) => {
+      addExtension: (descriptor) => {
+        const { name, from } = descriptor
         const declared = currentConfig.db?.extensions ?? []
-        const existing = declared.find((descriptor) => descriptor.name === name)
+        const existing = declared.find((candidate) => candidate.name === name)
         if (existing) {
           if (existing.from !== from) {
             throw new Error(
@@ -268,7 +269,7 @@ export async function executePlugins(config: OpenSaasConfig): Promise<OpenSaasCo
           }
           return
         }
-        currentConfig.db = { ...currentConfig.db, extensions: [...declared, { name, from }] }
+        currentConfig.db = { ...currentConfig.db, extensions: [...declared, { ...descriptor }] }
       },
 
       setPluginData: <T>(pluginName: string, data: T) => {

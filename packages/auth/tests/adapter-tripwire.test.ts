@@ -112,6 +112,17 @@ describe('every adapter method runs under the unsafe origin', () => {
     expect(origins()).toEqual(recorder.plans.map(() => 'unsafe'))
   })
 
+  test('updateMany with an empty where updates every row', async () => {
+    await seedUser()
+    await seedUser()
+    expect(await adapter.updateMany({ model: 'user', where: [], update: { name: 'Grace' } })).toBe(
+      2,
+    )
+    expect(await adapter.count({ model: 'user', where: [{ field: 'name', value: 'Grace' }] })).toBe(
+      2,
+    )
+  })
+
   test('delete covers every statement', async () => {
     const user = await seedUser()
     await adapter.delete({ model: 'user', where: [{ field: 'id', value: user.id }] })

@@ -194,7 +194,7 @@ describe('engine: the one-to-one derivation applies SERIAL ids and the owning un
       expect(profile).toMatchObject({ bio: 'hi', userId: 1 })
       expect(profile.id).toMatch(/^[a-z0-9]{24}$/)
 
-      const found = await orm.orm.public.User.where({ id: user.id })
+      const found = await orm.orm.public.User.where({ id: 1 })
         // @ts-expect-error a contract built from data types every relation name as `never` (rc.8)
         .include('profile')
         .first()

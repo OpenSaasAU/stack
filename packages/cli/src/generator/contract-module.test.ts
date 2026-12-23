@@ -15,6 +15,33 @@ describe('renderContractModule', () => {
   })
 })
 
+describe('renderContractModule Postgres extensions', () => {
+  const render = (extension: ContractData['extensions'][number], namespaces: string[] = []) =>
+    renderContractModule({ models: [], namespaces, enums: [], extensions: [extension] })
+
+  it('declares the extension a known pack needs', () => {
+    const out = render({ name: 'pgvector', from: '@prisma/orm-extension-pgvector' })
+    expect(out).toContain("entities: [extension('vector')]")
+    expect(out).toMatch(/import \{ defineContract, .*\bextension\b.* \} from/)
+  })
+
+  it('declares it in the schema the config names', () => {
+    const out = render(
+      {
+        name: 'pgvector',
+        from: '@prisma/orm-extension-pgvector',
+        postgresExtension: { name: 'vector', schema: 'extensions' },
+      },
+      ['extensions'],
+    )
+    expect(out).toContain("entities: [extension('vector', { namespace: 'extensions' })]")
+  })
+
+  it('declares nothing for a pack that needs none', () => {
+    expect(render({ name: 'pack', from: '@acme/pack' })).not.toContain('entities')
+  })
+})
+
 describe('renderContractModule partial indexes', () => {
   const model = (where: string): ContractData => ({
     models: [
@@ -45,7 +72,7 @@ describe('renderContractModule partial indexes', () => {
   it('emits a unique where as a sql index, not a unique constraint', () => {
     const out = renderContractModule(model(`"name" <> ''`))
     expect(out).toContain('unique: true')
-    expect(out).toContain('where: sql(')
+    expect(out).toContain(`where: sql\`"name" <> ''\``)
     expect(out).toContain('import { defineContract, postgres15, postgresDriver, sql } from')
     expect(out).toContain('requiredCapabilities: [...postgres15, ...postgresDriver]')
     expect(out).toMatch(/uniques: \[\],/)
@@ -118,7 +145,7 @@ describe('renderContractModule updatedAt', () => {
     const line = out.split('\n').find((l) => l.includes('updatedAt:'))
     expect(line).toContain('timestampStringColumn')
     expect(line).toContain('.onCreate(gen.now()).onUpdate(gen.now())')
-    expect(line).not.toContain('defaultSql')
+    expect(line).not.toContain('.default(')
     expect(line).not.toContain('TimestamptzString')
   })
 })

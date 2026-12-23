@@ -471,8 +471,9 @@ export async function generateCommand(
     try {
       await emitContract(
         cwd,
-        paths.contractDir,
-        staging === undefined ? undefined : paths.prismaConfig,
+        staging === undefined
+          ? undefined
+          : { configPath: paths.prismaConfig, outputPath: paths.contractDir },
       )
       emitSpinner.succeed(chalk.green('Contract artifacts emitted'))
       report.say(chalk.green(`✅ ${path.relative(cwd, paths.contractJson)} emitted`))

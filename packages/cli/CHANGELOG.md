@@ -1,5 +1,149 @@
 # @opensaas/stack-cli
 
+## 0.44.0-alpha.25
+
+### Minor Changes
+
+- [#2950](https://github.com/OpenSaasAU/stack/pull/2950) [`b2843c6`](https://github.com/OpenSaasAU/stack/commit/b2843c6f93f1dc482e49bd3e3405c8ce92d683c2) Thanks [@borisno2](https://github.com/borisno2)! - Defaults no longer surprise a create, and `where` refuses what the engine refuses
+
+  - **A `defaultValue` is not a caller write.** A session that may not set a field can now create a row that takes the field's default. Sending the field is still refused. `FieldAccess.allowCreateDefault` did this per field and is removed, so delete it where you set it. To run the rule on an omitted field too, keep `evaluateCreateWhenOmitted: true`. MCP create tools follow the same rule.
+  - **A nullable `checkbox()` with no `defaultValue` has no default.** `checkbox({ db: { isNullable: true } })` stores `null` when a create leaves it out, not `false`, and the admin shows it as empty. Pass `defaultValue: false` to keep the old behaviour.
+  - **`{ kind: 'now' }` and automatic `createdAt` default to `clock_timestamp()`.** Rows created in one transaction get increasing times. With `now()` they all shared the transaction's start time. The next `opensaas db plan` sets the new default on each of these columns and changes no stored value.
+  - **`where` no longer accepts a `from_<List>_<field>` back-relation in its type.** The engine always refused it. `include` still takes it. Run `opensaas generate` to pick up the change.
+
+- [#2954](https://github.com/OpenSaasAU/stack/pull/2954) [`76ab8c1`](https://github.com/OpenSaasAU/stack/commit/76ab8c1a4d7dfef5456245a665ade83b01ac0baa) Thanks [@borisno2](https://github.com/borisno2)! - `opensaas dev` prints one line for a config save that applied
+
+  ```text
+  Config changed: applying it...
+  Schema applied: Add column "colour" to "Product".
+  ```
+
+  A held-back plan or a failure still prints in full, and the first run prints the generator's steps once. Start the loop with `opensaas dev --verbose` to see every generation step and the SQL on each save.
+
+- [#2961](https://github.com/OpenSaasAU/stack/pull/2961) [`b084c54`](https://github.com/OpenSaasAU/stack/commit/b084c543215556f4a30ff148bd17bad939ff2c3a) Thanks [@borisno2](https://github.com/borisno2)! - Adopt a Prisma 7 database without renaming its columns
+
+  `db.foreignKeyNaming: 'prisma7'` stores each foreign key in a column named after its relationship field, as Prisma 7 did. The default is still `<field>Id`, and your code uses `<field>Id` either way. Use it with `indexNaming`, and skip `opensaas migrate fk-renames`:
+
+      db: {
+        provider: 'postgresql',
+        foreignKeyNaming: 'prisma7',
+        indexNaming: 'prisma7',
+      }
+
+  `db.foreignKey.map` may now equal the field's own name, and a scalar column may share a relationship's name. Prisma 8.0.0-rc.30 fixed the include that mixed the two up.
+
+  `idDatabaseDefault: true` in a list's `db` gives its id a database default too. Set it on a junction list over a Prisma 7 many-to-many table, and `opensaas migrate junction-ids` adds the default, so an app still on Prisma 7 can keep linking rows.
+
+- [#2951](https://github.com/OpenSaasAU/stack/pull/2951) [`62d20ac`](https://github.com/OpenSaasAU/stack/commit/62d20ac6a270a19dd6ff397cef34086ba6889827) Thanks [@borisno2](https://github.com/borisno2)! - Elevate inside a hook, tell a write's hooks something, and find access rules that throw
+
+  `elevate(context)` bypasses access for the context a hook or an access rule was handed. It stays in the write's transaction, so it sees uncommitted rows and rolls back with the caller. It replaces `context.sudo()`, which hooks no longer have:
+
+  ```typescript
+  import { elevate } from '@opensaas/stack-core'
+
+  validate: async (args) => {
+    if (args.operation !== 'delete') return
+    const task = await elevate(args.context)
+      .db.Task.where({ project: { some: { id: { equals: args.item.id } } } })
+      .first()
+    if (task !== null) args.addValidationError('This project still has tasks')
+  }
+  ```
+
+  A list can declare what a write may tell its own hooks. Every hook of that write reads it from `args.hookContext`; it is never stored, and MCP tools refuse it:
+
+  ```typescript
+  Enrolment: list({
+    hookContext: { dispatchedByCaller: 'boolean' },
+    // …
+  })
+
+  await context.db.Enrolment.update({ where, data, hookContext: { dispatchedByCaller: true } })
+  ```
+
+  A test that calls a hook directly now passes `hookContext: {}`.
+
+  `refusedReads(context)` from `@opensaas/stack-core/testing` reads every list and relation as one session and returns the reads whose access rules throw.
+
+- [#2928](https://github.com/OpenSaasAU/stack/pull/2928) [`623ddbc`](https://github.com/OpenSaasAU/stack/commit/623ddbccbb0bf6207386b1c09483fa1a5593536b) Thanks [@borisno2](https://github.com/borisno2)! - Add `ownedBy` to `list()`: name the relationship that says whose row it is, and each user sees and changes only their own.
+
+  ```typescript
+  Post: list({
+    ownedBy: 'author',
+    fields: { title: text(), author: relationship({ ref: 'User.posts' }) },
+    access: { operation: { query: () => true } },
+  })
+  ```
+
+  New rows belong to the signed-in user, and naming someone else is refused. A rule you write replaces that slot only. `ownRows('author')` is the same filter, for a wider rule such as "the author or an admin".
+
+- [#2961](https://github.com/OpenSaasAU/stack/pull/2961) [`b084c54`](https://github.com/OpenSaasAU/stack/commit/b084c543215556f4a30ff148bd17bad939ff2c3a) Thanks [@borisno2](https://github.com/borisno2)! - Move to Prisma ORM 8.0.0-rc.30 and Prisma CLI 8.0.0-rc.46
+
+  Install the matching versions, run `pnpm generate`, and commit the result. Deploy every pending migration with your current release first, then sign each existing database once after `prisma db migrate`:
+
+      prisma db migrate
+      prisma db sign --no-advance-ref
+
+  With pgvector, the generated contract now declares the Postgres extension and `migrations/pgvector/` goes away. An app that has migrations adds one line to its first vector migration. The deploy guide has the steps.
+
+  `postgresExtension` on a `db.extensions` entry names the Postgres extension a pack needs, or the schema to install it in.
+
+  A `db.extensions` name may no longer be `autoincrement`, `extension`, `now`, `postgres15`, `postgresDriver` or `sql`, because the generated contract imports those names.
+
+- [#2955](https://github.com/OpenSaasAU/stack/pull/2955) [`c6cc0f4`](https://github.com/OpenSaasAU/stack/commit/c6cc0f4da7e09eaaac5275762120af343db03a8e) Thanks [@borisno2](https://github.com/borisno2)! - `opensaas graph index` records type-only imports, and every edge says whether it is `typeOnly`
+
+  `import type`, inline `type` specifiers, `export type` and `import type x = require()` are now edges with `typeOnly: true`. A statement that mixes both gives a runtime edge and a type-only edge.
+
+  A pattern's `graph.edges` and `graph.edgesFrom(file)` still hold runtime imports only, so existing patterns report the same results. Read `graph.allEdges` or `graph.allEdgesFrom(file)` to see type-only imports too:
+
+  ```ts
+  const importers = graph.allEdges.filter((edge) => edge.names.includes('getContext'))
+  const atRuntime = importers.filter((edge) => !edge.typeOnly)
+  ```
+
+  `graph publish` leaves type-only edges out for now.
+
+- [#2963](https://github.com/OpenSaasAU/stack/pull/2963) [`71a6eec`](https://github.com/OpenSaasAU/stack/commit/71a6eec5576e9b4ccfe6a99a800a1455f7ee50d6) Thanks [@borisno2](https://github.com/borisno2)! - `opensaas graph rules` accepts a rule that has no ADR
+
+  In the ADR cell, link the document that owns the rule's area and name it by its path from the repository root:
+
+  ```md
+  | [docs/topics/billing.md](../topics/billing.md) | One rule. Why: a reason | uncovered | No check found |
+  ```
+
+  The rule is published with that path as its `adr`. The command fails when the document does not exist.
+
+- [#2953](https://github.com/OpenSaasAU/stack/pull/2953) [`e2dad4e`](https://github.com/OpenSaasAU/stack/commit/e2dad4e4c1420a680cfae097b47f8bb46db25539) Thanks [@borisno2](https://github.com/borisno2)! - Let a file or image field index its filename
+
+  Before removing a file, a field checks that no other row still uses it, which scans the table. On a large list, give the check an index:
+
+  ```ts
+  attachment: file({ storage: 'documents', db: { indexFilename: true } })
+  ```
+
+  It works for the JSON column and the Keystone columns, and adds a migration. A custom field can also ask for a GIN index on its own column with `index: 'gin'` in `getContractField`.
+
+- [#2929](https://github.com/OpenSaasAU/stack/pull/2929) [`5f9cf79`](https://github.com/OpenSaasAU/stack/commit/5f9cf7978bdc63464762c91948ecda427ee70c04) Thanks [@borisno2](https://github.com/borisno2)! - `opensaas generate` stops on three access mistakes it can see in the config, and names the list, the field and the fix:
+
+  - a relationship that says whose row it is, which any user could set to someone else
+  - a field in `sessionFields` that users can change on their own row
+  - a field made from one with a `read` rule, with no `read` rule itself
+
+  A config that generated before can stop here. Add the rule it asks for, or `() => true` where the field is open on purpose.
+
+### Patch Changes
+
+- [#2931](https://github.com/OpenSaasAU/stack/pull/2931) [`48b5674`](https://github.com/OpenSaasAU/stack/commit/48b5674d6fe21987a810f56d7cf3866af90d6fd2) Thanks [@borisno2](https://github.com/borisno2)! - The migration docs search also reads a project's `AGENTS.md`.
+
+- [#2954](https://github.com/OpenSaasAU/stack/pull/2954) [`76ab8c1`](https://github.com/OpenSaasAU/stack/commit/76ab8c1a4d7dfef5456245a665ade83b01ac0baa) Thanks [@borisno2](https://github.com/borisno2)! - Keep the app stopped with a message when an edit made after a held-back change fails to generate or plan
+
+- [#2958](https://github.com/OpenSaasAU/stack/pull/2958) [`8f791dd`](https://github.com/OpenSaasAU/stack/commit/8f791ddd5cef5d0904f8816e8cf9adb69826a5cb) Thanks [@borisno2](https://github.com/borisno2)! - `opensaas graph rules` accepts a rule whose ADR cell links to an `https` URL, so a retired ADR's rules can stay in the table
+
+- [#2959](https://github.com/OpenSaasAU/stack/pull/2959) [`6c82858`](https://github.com/OpenSaasAU/stack/commit/6c8285811c0accdbc3102c23dc53cfbe902ce480) Thanks [@borisno2](https://github.com/borisno2)! - `db.indexFilename` is refused at generate on a column that is not `jsonb`, and `opensaas dev` prints config warnings when it holds a change back at start.
+  A duplicate value names its fields in the log when the database gives no constraint name, and a blocked delete no longer derives the contract each time.
+- Updated dependencies [[`f79a850`](https://github.com/OpenSaasAU/stack/commit/f79a8505462edba58cfafbe24097e4c9bb62d083), [`f79a850`](https://github.com/OpenSaasAU/stack/commit/f79a8505462edba58cfafbe24097e4c9bb62d083), [`cb35ddb`](https://github.com/OpenSaasAU/stack/commit/cb35ddb7273e467b19453e447d8c92448e49be3b), [`f79a850`](https://github.com/OpenSaasAU/stack/commit/f79a8505462edba58cfafbe24097e4c9bb62d083), [`b2843c6`](https://github.com/OpenSaasAU/stack/commit/b2843c6f93f1dc482e49bd3e3405c8ce92d683c2), [`b68838d`](https://github.com/OpenSaasAU/stack/commit/b68838dfd9131659461150314ab1210ef40a909f), [`76ab8c1`](https://github.com/OpenSaasAU/stack/commit/76ab8c1a4d7dfef5456245a665ade83b01ac0baa), [`b084c54`](https://github.com/OpenSaasAU/stack/commit/b084c543215556f4a30ff148bd17bad939ff2c3a), [`62d20ac`](https://github.com/OpenSaasAU/stack/commit/62d20ac6a270a19dd6ff397cef34086ba6889827), [`59aee91`](https://github.com/OpenSaasAU/stack/commit/59aee91962d009bda1e997a62722589ca0047115), [`623ddbc`](https://github.com/OpenSaasAU/stack/commit/623ddbccbb0bf6207386b1c09483fa1a5593536b), [`b084c54`](https://github.com/OpenSaasAU/stack/commit/b084c543215556f4a30ff148bd17bad939ff2c3a), [`c635384`](https://github.com/OpenSaasAU/stack/commit/c63538483f54a0f1a507008973219ed70c267292), [`f79a850`](https://github.com/OpenSaasAU/stack/commit/f79a8505462edba58cfafbe24097e4c9bb62d083), [`f79a850`](https://github.com/OpenSaasAU/stack/commit/f79a8505462edba58cfafbe24097e4c9bb62d083), [`e2dad4e`](https://github.com/OpenSaasAU/stack/commit/e2dad4e4c1420a680cfae097b47f8bb46db25539), [`6c82858`](https://github.com/OpenSaasAU/stack/commit/6c8285811c0accdbc3102c23dc53cfbe902ce480), [`5f9cf79`](https://github.com/OpenSaasAU/stack/commit/5f9cf7978bdc63464762c91948ecda427ee70c04)]:
+  - @opensaas/stack-core@0.44.0-alpha.25
+
 ## 0.44.0-alpha.24
 
 ### Minor Changes

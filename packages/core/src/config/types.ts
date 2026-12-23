@@ -2484,6 +2484,16 @@ export type ListConfig<TTypeInfo extends TypeInfo> = {
      */
     idField?: IdFieldStrategy
     /**
+     * Also give the `id` column a database default, so an insert that names no
+     * id succeeds. The stack still mints the id of every row it creates.
+     *
+     * Set it on a junction list over a Prisma 7 implicit many-to-many table
+     * while an older app that writes only the pair shares the database.
+     * `opensaas migrate junction-ids` then sets the default as it adds the
+     * column. An `'int autoincrement'` id already has one.
+     */
+    idDatabaseDefault?: boolean
+    /**
      * Model-level unique constraints and indexes spanning one or more of
      * this list's own fields (#864, #918). See the [reference
      * docs](https://stack.opensaas.au/docs/reference/config-api#dbindexes)
@@ -3296,6 +3306,23 @@ export type ExtensionDescriptor = {
    * emission.
    */
   from: string
+  /**
+   * The Postgres extension the pack's column types need, which the contract
+   * then declares so that a migration creates it. Known for
+   * `@prisma/orm-extension-pgvector` and `@prisma/orm-extension-postgis`; set
+   * it for any other pack that needs one, or to name a schema other than
+   * `public`, which must be on the connection's search path.
+   *
+   * @example Supabase keeps extensions in their own schema
+   * ```typescript
+   * {
+   *   name: 'pgvector',
+   *   from: '@prisma/orm-extension-pgvector',
+   *   postgresExtension: { name: 'vector', schema: 'extensions' },
+   * }
+   * ```
+   */
+  postgresExtension?: string | { name: string; schema?: string }
 }
 
 type PostgresBindingOptions = PostgresOptions<never>
@@ -3462,6 +3489,20 @@ export type DatabaseConfig = {
    * ```
    */
   indexNaming?: 'prisma7'
+  /**
+   * Name every to-one relationship's foreign-key column after the relationship
+   * field, as stack releases on Prisma 7 did, so `author` is stored in a column
+   * `author` rather than `authorId`. Set it, with `indexNaming`, when moving an
+   * app from one of those releases, and its columns need no rename. The key is
+   * still read as `authorId`. A field's own `db.foreignKey.map` wins. Turning
+   * this on for a database already on the default names renames those columns.
+   *
+   * @example Move a database from a Prisma 7 release with nothing renamed
+   * ```typescript
+   * db: { provider: 'postgresql', foreignKeyNaming: 'prisma7', indexNaming: 'prisma7' }
+   * ```
+   */
+  foreignKeyNaming?: 'prisma7'
   /**
    * Opt into Keystone-compat mode for generated schema defaults.
    *

@@ -78,10 +78,9 @@ sudo systemctl restart postgresql
 
 ### Enabling it
 
-You do not run any SQL for this, and there is no install script. `ragPlugin`'s
-declaration is a generator emission: `pnpm generate` seeds the pack's contract
-space under `migrations/pgvector/` — it writes no app migration of its own — and
-that space enables the extension ahead of your tables.
+You do not run any SQL for this, and there is no install script. `ragPlugin`
+declares the pack, `pnpm generate` declares its Postgres extension in
+`prisma/contract.ts`, and Prisma creates the extension ahead of your tables.
 
 Start the dev loop in one terminal:
 

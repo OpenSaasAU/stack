@@ -7,6 +7,7 @@ export interface JunctionIdAddition {
   strategy: ContractModel['id']['strategy']
   type: string
   args?: ContractLiteral[]
+  databaseDefault?: string
   replacesKey?: { name: string; columns: string[] }
   pairUnique?: { name: string; columns: string[]; asIndex: boolean }
 }
@@ -58,6 +59,7 @@ export function planJunctionIds(
       strategy: model.id.strategy,
       type: model.id.type.type,
       args: model.id.type.args,
+      databaseDefault: model.id.databaseDefault,
     }
     if (key === undefined) {
       additions.push(base)
@@ -108,15 +110,20 @@ function backfillId(addition: JunctionIdAddition): string[] {
   const fill = (expression: string) => `UPDATE ${qualified} SET "id" = ${expression};`
   const notNull = `ALTER TABLE ${qualified} ALTER COLUMN "id" SET NOT NULL;`
   const primaryKey = `ALTER TABLE ${qualified} ADD PRIMARY KEY ("id");`
+  const setDefault =
+    addition.databaseDefault === undefined
+      ? []
+      : [`ALTER TABLE ${qualified} ALTER COLUMN "id" SET DEFAULT ${addition.databaseDefault};`]
   const columnType = addition.args ? `${addition.type}(${addition.args.join(', ')})` : addition.type
 
   switch (addition.strategy) {
     case 'uuid7':
-      return [add(columnType), fill(UUID7_EXPRESSION), notNull, primaryKey]
+      return [add(columnType), fill(UUID7_EXPRESSION), ...setDefault, notNull, primaryKey]
     case 'cuid2':
       return [
         add(columnType),
         fill(`'c' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 23)`),
+        ...setDefault,
         notNull,
         primaryKey,
       ]
@@ -124,6 +131,7 @@ function backfillId(addition: JunctionIdAddition): string[] {
       return [
         add(columnType),
         fill(`'c' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 24)`),
+        ...setDefault,
         notNull,
         primaryKey,
       ]
