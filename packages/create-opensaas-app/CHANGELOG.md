@@ -1,5 +1,11 @@
 # create-opensaas-app
 
+## 0.4.0-alpha.25
+
+### Patch Changes
+
+- [#2968](https://github.com/OpenSaasAU/stack/pull/2968) [`c9aa1cb`](https://github.com/OpenSaasAU/stack/commit/c9aa1cb32c04d433b18c9ca74d5de96433cd0fde) Thanks [@borisno2](https://github.com/borisno2)! - Scaffold new apps on Prisma 8.0.1
+
 ## 0.4.0-alpha.24
 
 ### Patch Changes

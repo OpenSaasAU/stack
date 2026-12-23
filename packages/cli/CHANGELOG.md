@@ -1,5 +1,23 @@
 # @opensaas/stack-cli
 
+## 0.44.0-alpha.27
+
+### Minor Changes
+
+- [#2968](https://github.com/OpenSaasAU/stack/pull/2968) [`c9aa1cb`](https://github.com/OpenSaasAU/stack/commit/c9aa1cb32c04d433b18c9ca74d5de96433cd0fde) Thanks [@borisno2](https://github.com/borisno2)! - Move to Prisma 8.0.1, the first stable Prisma 8
+
+  The stack now accepts any Prisma 8 release from 8.0.1 instead of one exact release candidate. Give `prisma` and every `@prisma/orm-*` entry in your `package.json` the same range, then install:
+
+      "@prisma/orm-postgres": "^8.0.1",
+      "prisma": "^8.0.1"
+
+  From 8.0.0-rc.30 there is nothing to generate, migrate or sign. From an earlier release candidate, follow the deploy guide.
+
+### Patch Changes
+
+- Updated dependencies [[`c9aa1cb`](https://github.com/OpenSaasAU/stack/commit/c9aa1cb32c04d433b18c9ca74d5de96433cd0fde)]:
+  - @opensaas/stack-core@0.44.0-alpha.27
+
 ## 0.44.0-alpha.26
 
 ### Minor Changes
