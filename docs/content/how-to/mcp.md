@@ -11,7 +11,7 @@ The handler serves both eras of MCP on one endpoint:
 
 The handler never mints an `Mcp-Session-Id`, and `GET` and `DELETE` are `405`.
 
-A procedure tool advertises an `outputSchema` describing its result envelope (`success`, `data` typed from the procedure's `output` schema, and `error`), and each result carries the envelope as `structuredContent` as well as JSON text in `content`. The schema doesn't forbid keys it doesn't name, so adding one in a later release doesn't break a client that validates against the tool list it already holds. Only an object written with `z.strictObject` is advertised as closed. Generated and custom tools have no output schema and advertise none.
+A procedure tool advertises an `outputSchema` describing its result envelope (`success`, `data` typed from the procedure's `output` schema, and `error`), and each result carries the envelope as `structuredContent` as well as JSON text in `content`. The schema doesn't forbid keys it doesn't name, so adding one in a later release doesn't break a client that validates against the tool list it already holds. Only an object written with `z.strictObject` is advertised as closed. Generated tools have no output schema and advertise none, and a custom tool advertises one only when it declares it.
 
 ## Overview
 
