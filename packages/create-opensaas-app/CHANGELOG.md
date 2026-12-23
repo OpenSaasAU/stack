@@ -1,5 +1,13 @@
 # create-opensaas-app
 
+## 0.4.0-alpha.24
+
+### Patch Changes
+
+- [#2956](https://github.com/OpenSaasAU/stack/pull/2956) [`9aa1ebf`](https://github.com/OpenSaasAU/stack/commit/9aa1ebfdb5c75a3e2f84cb9a1024db143312eebb) Thanks [@borisno2](https://github.com/borisno2)! - Pick up the stack release that publishes type-only imports
+
+- [#2967](https://github.com/OpenSaasAU/stack/pull/2967) [`c3d393e`](https://github.com/OpenSaasAU/stack/commit/c3d393ef8a6dfe71ac48626ad782d9aebc193879) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
 ## 0.4.0-alpha.23
 
 ### Patch Changes

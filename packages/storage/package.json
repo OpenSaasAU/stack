@@ -1,6 +1,6 @@
 {
   "name": "@opensaas/stack-storage",
-  "version": "0.44.0-alpha.25",
+  "version": "0.44.0-alpha.26",
   "description": "File and image upload field types with pluggable storage providers for OpenSaas Stack",
   "license": "MIT",
   "type": "module",
