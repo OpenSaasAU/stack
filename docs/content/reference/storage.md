@@ -69,57 +69,11 @@ export default config({
 })
 ```
 
-### 2. Create Upload API Route
-
-```typescript
-// app/api/upload/route.ts
-import { NextRequest, NextResponse } from 'next/server.js'
-import config from '@/opensaas.config'
-import { uploadFile, uploadImage, parseFileFromFormData } from '@opensaas/stack-storage/runtime'
-
-export async function POST(request: NextRequest) {
-  try {
-    const formData = await request.formData()
-    const storageProvider = String(formData.get('storage') ?? '')
-    const fieldType = formData.get('fieldType') === 'image' ? 'image' : 'file'
-
-    const fileData = await parseFileFromFormData(formData, 'file')
-    if (!fileData) {
-      return NextResponse.json({ error: 'No file provided' }, { status: 400 })
-    }
-
-    if (fieldType === 'image') {
-      const metadata = await uploadImage(config, storageProvider, fileData, {
-        validation: {
-          maxFileSize: 5 * 1024 * 1024,
-          acceptedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
-        },
-        transformations: {
-          thumbnail: { width: 100, height: 100, fit: 'cover' },
-        },
-      })
-      return NextResponse.json(metadata)
-    } else {
-      const metadata = await uploadFile(config, storageProvider, fileData, {
-        validation: {
-          maxFileSize: 10 * 1024 * 1024,
-        },
-      })
-      return NextResponse.json(metadata)
-    }
-  } catch (error) {
-    console.error('Upload error:', error)
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Upload failed' },
-      { status: 500 },
-    )
-  }
-}
-```
-
-### 3. Use in Admin UI
+### 2. Use in Admin UI
 
 File and image fields work automatically in the admin UI. The fields appear in forms with drag-and-drop upload interfaces.
+
+There is no upload route to write. Saving the form uploads the file through the field, under the list's own `create` and `update` access.
 
 ## Field Types
 
@@ -265,13 +219,19 @@ storage: {
 }
 ```
 
+The filename is kept exactly as uploaded, and `url` is the encoded form: `My Photo #1.jpg` is
+stored under that name and served at `/uploads/My%20Photo%20%231.jpg`. Next.js decodes a route's
+`params` once, so a file route passes `filename` straight to the provider.
+
 With `generateUniqueFilenames: false` on any provider, stable names are per-key, not per-row. A
 `file()`/`image()` upload whose key another row of the same list already stores is refused with a
 `ValidationError` ("a file with this name already belongs to another item"), and cleanup (rollback,
 `cleanupOnReplace`, `cleanupOnDelete`) skips a file another row still references. A row replacing
-its own file is unaffected. The database answers the check with a scan of the list's table, so it
-costs more on a very large list, but no rows are loaded. `db.indexes` cannot declare an index that
-speeds it up yet. The check covers one field of one list, and is not atomic against two concurrent
+its own file is unaffected. The database answers the check without
+loading rows, by scanning the list's table. On a list of many thousands of rows, set
+`db: { indexFilename: true }` on the field to give the check an index. It works for both column
+layouts, and costs a migration and slightly slower writes. A single-column field must keep the
+default `jsonb` type, and generate refuses any other `db.nativeType` with it. The check covers one field of one list, and is not atomic against two concurrent
 uploads of the same new name. It does not cross access boundaries or fields: an
 anonymous upload to one list's field can overwrite a same-named file another list's
 admin-only row points at, and deleting the public row removes the file the private row
@@ -505,6 +465,42 @@ if (fileData) {
 }
 ```
 
+### Uploads outside a field
+
+Most apps never need this: a file that belongs to a row goes through the field. Write a route only for a file no field holds, such as an import that a job reads later. A metadata value the route returns cannot be saved into a `file()` or `image()` field, because a write may only carry metadata the row already owns.
+
+A route is a public endpoint, so it checks the session itself, and it names the storage provider and any transformations on the server. `getServerContext()` is the context for the signed-in person, from [`lib/server.ts`](/docs/reference/context-api).
+
+```typescript
+// app/api/imports/route.ts
+import { NextRequest, NextResponse } from 'next/server.js'
+import { parseFileFromFormData, uploadFile } from '@opensaas/stack-storage/runtime'
+import config from '@/opensaas.config'
+import { getServerContext } from '@/lib/server'
+
+export async function POST(request: NextRequest) {
+  const context = await getServerContext()
+  if (!context.session) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  const fileData = await parseFileFromFormData(await request.formData(), 'file')
+  if (!fileData) {
+    return NextResponse.json({ error: 'No file provided' }, { status: 400 })
+  }
+
+  try {
+    const metadata = await uploadFile(config, 'documents', fileData, {
+      validation: { maxFileSize: 10 * 1024 * 1024, acceptedMimeTypes: ['text/csv'] },
+    })
+    return NextResponse.json({ filename: metadata.filename })
+  } catch (error) {
+    console.error('Upload error:', error)
+    return NextResponse.json({ error: 'Upload failed' }, { status: 400 })
+  }
+}
+```
+
 ## Custom Storage Providers
 
 Implement the `StorageProvider` interface to create custom storage backends:
@@ -521,7 +517,7 @@ export class CustomStorageProvider implements StorageProvider {
     // Your upload logic
     return {
       filename: 'generated-filename.jpg',
-      url: 'https://your-cdn.com/file.jpg',
+      url: `https://your-cdn.com/${encodeURIComponent(filename)}`,
       size: file.length,
       contentType: options?.contentType || 'application/octet-stream',
     }
@@ -536,7 +532,7 @@ export class CustomStorageProvider implements StorageProvider {
   }
 
   getUrl(filename: string): string {
-    return `https://your-cdn.com/${filename}`
+    return `https://your-cdn.com/${encodeURIComponent(filename)}`
   }
 
   async getSignedUrl(filename: string, expiresIn?: number): Promise<string> {

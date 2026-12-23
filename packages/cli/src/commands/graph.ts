@@ -53,8 +53,9 @@ export function graphIndexCommand(repoPath: string, options: GraphIndexOptions =
   const output = serialiseGraph(graph)
   if (options.out) {
     writeFileSync(options.out, output)
+    const typeOnly = graph.edges.filter((edge) => edge.typeOnly).length
     process.stderr.write(
-      `${graph.nodes.length} files, ${graph.edges.length} imports -> ${options.out}\n`,
+      `${graph.nodes.length} files, ${graph.edges.length - typeOnly} imports, ${typeOnly} type-only -> ${options.out}\n`,
     )
   } else {
     process.stdout.write(output)
@@ -258,7 +259,8 @@ function readTextFile(file: string): string | null {
  * `opensaas graph rules <table>`: build a rules file from a rule-coverage table. Prints it,
  * or with `write` writes it and rewrites the table's totals, or with `check` resolves `false`
  * when the rules file or the totals differ from what the rows make. Every `{ file }` check
- * must name a file under `root`, and every pattern row a module `patterns/<name>.ts` under it.
+ * and every document a rule names must exist under `root`, and every pattern row must have a
+ * module `patterns/<name>.ts` under it.
  */
 export function graphRulesCommand(tableFile: string, options: GraphRulesOptions = {}): boolean {
   if (options.write !== undefined && options.check !== undefined) {
@@ -266,7 +268,7 @@ export function graphRulesCommand(tableFile: string, options: GraphRulesOptions 
   }
   const markdown = readTextFile(tableFile)
   if (markdown === null) throw new GraphCommandError(`No such table file: ${tableFile}`)
-  const { entries, patterns, totals } = parseRuleCoverage(markdown, tableFile)
+  const { entries, patterns, documents, totals } = parseRuleCoverage(markdown, tableFile)
   const root = options.root ?? process.cwd()
   const missing = [
     ...new Set(
@@ -282,6 +284,12 @@ export function graphRulesCommand(tableFile: string, options: GraphRulesOptions 
   if (missing.length > 0) {
     throw new GraphCommandError(
       `${tableFile}: checks name files that do not exist under ${root}:\n${missing.map((line) => `  ${line}`).join('\n')}`,
+    )
+  }
+  const missingDocuments = documents.filter((document) => !existsSync(path.join(root, document)))
+  if (missingDocuments.length > 0) {
+    throw new GraphCommandError(
+      `${tableFile}: rules name documents that do not exist under ${root}:\n${missingDocuments.map((document) => `  ${document}`).join('\n')}`,
     )
   }
   const unbuilt = patterns.filter(

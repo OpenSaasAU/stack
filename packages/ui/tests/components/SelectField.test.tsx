@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { SelectField } from '../../src/components/fields/SelectField.js'
 
 describe('SelectField', () => {
@@ -8,6 +9,51 @@ describe('SelectField', () => {
     { label: 'Published', value: 'published' },
     { label: 'Archived', value: 'archived' },
   ]
+
+  describe('display modes', () => {
+    const shown = (displayMode: 'select' | 'segmented-control' | 'radio') => {
+      const onChange = vi.fn()
+      render(
+        <SelectField
+          name="status"
+          value="draft"
+          onChange={onChange}
+          label="Status"
+          options={mockOptions}
+          displayMode={displayMode}
+        />,
+      )
+      return onChange
+    }
+
+    it('select renders a dropdown', () => {
+      shown('select')
+
+      expect(screen.getByRole('combobox')).toBeInTheDocument()
+      expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+    })
+
+    it.each(['segmented-control', 'radio'] as const)(
+      '%s shows every option as a radio, with the current one checked',
+      async (displayMode) => {
+        const onChange = shown(displayMode)
+
+        expect(screen.getByRole('radiogroup', { name: 'Status' })).toBeInTheDocument()
+        expect(screen.getByRole('radio', { name: 'Draft' })).toBeChecked()
+        await userEvent.click(screen.getByRole('radio', { name: 'Published' }))
+        expect(onChange).toHaveBeenCalledWith('published')
+      },
+    )
+
+    it('segmented-control joins the options into one bar, and radio lists them', () => {
+      shown('segmented-control')
+      expect(screen.getByRole('radiogroup')).toHaveAttribute('data-slot', 'segmented-control')
+      cleanup()
+
+      shown('radio')
+      expect(screen.getByRole('radiogroup')).not.toHaveAttribute('data-slot')
+    })
+  })
 
   describe('edit mode', () => {
     it('should render select with label', () => {

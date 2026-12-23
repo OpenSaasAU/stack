@@ -1,5 +1,34 @@
 # @opensaas/stack-storage
 
+## 0.44.0-alpha.27
+
+No changes in this release.
+
+## 0.44.0-alpha.26
+
+No changes in this release.
+
+## 0.44.0-alpha.25
+
+### Minor Changes
+
+- [#2953](https://github.com/OpenSaasAU/stack/pull/2953) [`e2dad4e`](https://github.com/OpenSaasAU/stack/commit/e2dad4e4c1420a680cfae097b47f8bb46db25539) Thanks [@borisno2](https://github.com/borisno2)! - Let a file or image field index its filename
+
+  Before removing a file, a field checks that no other row still uses it, which scans the table. On a large list, give the check an index:
+
+  ```ts
+  attachment: file({ storage: 'documents', db: { indexFilename: true } })
+  ```
+
+  It works for the JSON column and the Keystone columns, and adds a migration. A custom field can also ask for a GIN index on its own column with `index: 'gin'` in `getContractField`.
+
+### Patch Changes
+
+- [#2953](https://github.com/OpenSaasAU/stack/pull/2953) [`e2dad4e`](https://github.com/OpenSaasAU/stack/commit/e2dad4e4c1420a680cfae097b47f8bb46db25539) Thanks [@borisno2](https://github.com/borisno2)! - Encode stored filenames in URLs, so stable names with spaces, `#`, `?` or `%` upload and load. A custom `StorageProvider` should encode the name in `getUrl` too
+
+- [#2959](https://github.com/OpenSaasAU/stack/pull/2959) [`6c82858`](https://github.com/OpenSaasAU/stack/commit/6c8285811c0accdbc3102c23dc53cfbe902ce480) Thanks [@borisno2](https://github.com/borisno2)! - `db.indexFilename` is refused at generate on a column that is not `jsonb`, and `opensaas dev` prints config warnings when it holds a change back at start.
+  A duplicate value names its fields in the log when the database gives no constraint name, and a blocked delete no longer derives the contract each time.
+
 ## 0.44.0-alpha.24
 
 ### Patch Changes

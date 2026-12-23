@@ -86,25 +86,6 @@ export function claimListMember(
   claims.set(name, origin)
 }
 
-export function refuseColumnsAliasingRelations(
-  listKey: string,
-  columns: Iterable<{ name: string; map?: string }>,
-  relationNames: Iterable<string>,
-): void {
-  const relations = new Set(relationNames)
-  for (const column of columns) {
-    const physical = column.map ?? column.name
-    if (relations.has(physical)) {
-      throw new MemberClaimRefusal(
-        `List "${listKey}": column "${column.name}" is stored as "${physical}", which is also the ` +
-          `name of the relation "${physical}" on the same list. An include is aliased by relation ` +
-          `name and a scalar by physical column name, so the two would collide (#1236, ADR-0069). ` +
-          `Pick a different db.map or db.foreignKey.map.`,
-      )
-    }
-  }
-}
-
 export type SyntheticBackRelationClaim = {
   name: string
   sourceList: string
@@ -156,9 +137,7 @@ export type FieldMemberClaim = {
   name: string
   origin: string
   owner: DerivedMemberOwner | undefined
-  column: { name: string; map?: string } | undefined
   part: ContractColumnDescriptor | undefined
-  relation: boolean
 }
 
 export function fieldMemberClaims(
@@ -169,13 +148,11 @@ export function fieldMemberClaims(
     name,
     origin: claimOrigin.field(fieldKey),
     owner: undefined,
-    column: undefined,
     part: undefined,
-    relation: false,
   })
   switch (descriptor.kind) {
     case 'column':
-      return [{ ...declared(descriptor.name), column: descriptor }]
+      return [declared(descriptor.name)]
     case 'columns': {
       let ownPart = false
       const claims = descriptor.columns.map((part): FieldMemberClaim => {
@@ -183,18 +160,17 @@ export function fieldMemberClaims(
           return {
             ...declared(part.name),
             owner: { kind: 'partColumn', field: fieldKey },
-            column: part,
             part,
           }
         }
         ownPart = true
-        return { ...declared(part.name), column: part, part }
+        return { ...declared(part.name), part }
       })
       return ownPart ? claims : [...claims, declared(fieldKey)]
     }
     case 'relation':
       return [
-        { ...declared(fieldKey), relation: true },
+        declared(fieldKey),
         ...(descriptor.foreignKey === undefined
           ? []
           : [
@@ -202,7 +178,6 @@ export function fieldMemberClaims(
                 ...declared(descriptor.foreignKey.name),
                 origin: claimOrigin.foreignKey(fieldKey),
                 owner: { kind: 'foreignKey' as const, field: fieldKey },
-                column: descriptor.foreignKey,
               },
             ]),
       ]
@@ -248,8 +223,6 @@ export class DerivedMemberLedger {
 type ListWalk = {
   claims: ListMemberClaims
   ledger: DerivedMemberLedger
-  columns: Array<{ name: string; map?: string }>
-  relations: string[]
 }
 
 function walkField(
@@ -276,8 +249,6 @@ function walkField(
       )
     }
     claimListMember(listKey, list.claims, claim.name, claim.origin)
-    if (claim.relation) list.relations.push(claim.name)
-    if (claim.column !== undefined) list.columns.push(claim.column)
     if (claim.part !== undefined) walk.afterPartClaim?.(listKey, fieldKey, field, claim.part)
   }
   walk.afterClaim?.(listKey, fieldKey, field, descriptor)
@@ -292,8 +263,6 @@ export function walkContractMembers(config: OpenSaasConfig, walk: ContractMember
     const list: ListWalk = {
       claims: startListMemberClaims(timestamps),
       ledger: new DerivedMemberLedger(),
-      columns: [],
-      relations: [],
     }
     lists.set(listKey, list)
     walk.startList?.(listKey, listConfig, timestamps)
@@ -334,12 +303,7 @@ export function walkContractMembers(config: OpenSaasConfig, walk: ContractMember
         entry.name,
         claimOrigin.syntheticBackRelation(entry.sourceList, entry.sourceField),
       )
-      list.relations.push(entry.name)
       walk.afterSyntheticClaim?.(target, entry)
     }
-  }
-
-  for (const [listKey, list] of lists) {
-    refuseColumnsAliasingRelations(listKey, list.columns, list.relations)
   }
 }

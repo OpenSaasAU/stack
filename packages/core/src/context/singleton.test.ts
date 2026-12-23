@@ -307,7 +307,7 @@ describe('a singleton list', () => {
             siteName: text(),
             denied: integer({
               defaultValue: 3,
-              access: { create: deny, allowCreateDefault: true },
+              access: { create: deny },
             }),
             hooked: integer({ defaultValue: 4, access: { write: 'hooks' } }),
           },

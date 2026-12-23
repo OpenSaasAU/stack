@@ -6,7 +6,9 @@ import type {
   ContractIdColumn,
   ContractModel,
   ExtensionDescriptor,
+  PostgresExtension,
 } from '@opensaas/stack-core'
+import { postgresExtensionsOf } from '@opensaas/stack-core'
 import { IDENTIFIER, key, quote } from './source-text.js'
 
 const COLUMN_TYPE_HELPERS = [
@@ -21,6 +23,12 @@ const COLUMN_TYPE_HELPERS = [
   'timestamptzStringColumn',
   'varcharColumn',
 ] as const
+
+const CREATION_TIME = 'sql`clock_timestamp()`'
+
+const SQL_HELPERS = ['now', 'autoincrement', 'sql'] as const
+
+type SqlHelper = (typeof SQL_HELPERS)[number]
 
 type ColumnTypeHelper = (typeof COLUMN_TYPE_HELPERS)[number]
 
@@ -175,10 +183,44 @@ function columnExpression(model: string, column: ContractColumn): Rendered {
   if (column.unique) expression += '.unique()'
   if (column.default?.kind === 'literal')
     expression += `.default(${codecLiteral(column, column.default.value)})`
-  if (column.default?.kind === 'now') expression += `.defaultSql('now()')`
+  if (column.default?.kind === 'now') expression += `.default(${CREATION_TIME})`
   if (column.default?.kind === 'sql')
-    expression += `.defaultSql(${literal(column.default.expression)})`
+    expression += `.default(${sqlDefault(column.default.expression)})`
   return { expression, helpers: base.helpers }
+}
+
+function sqlDefault(expression: string): string {
+  const helper = sqlDefaultHelper(expression)
+  return helper === 'sql' ? sqlTag(expression) : `${helper}()`
+}
+
+function sqlDefaultHelper(expression: string): SqlHelper {
+  switch (expression.trim()) {
+    case 'now()':
+      return 'now'
+    case 'autoincrement()':
+      return 'autoincrement'
+    default:
+      return 'sql'
+  }
+}
+
+function sqlHelpersOf(model: ContractModel): SqlHelper[] {
+  const helpers = model.columns.flatMap((column): SqlHelper[] => {
+    if (column.default?.kind === 'now') return ['sql']
+    return column.default?.kind === 'sql' ? [sqlDefaultHelper(column.default.expression)] : []
+  })
+  if (model.timestamps.createdAt) helpers.push('sql')
+  if (model.id.databaseDefault !== undefined) helpers.push('sql')
+  if (model.id.strategy === 'int autoincrement') helpers.push('autoincrement')
+  if (model.indexes.some((index) => index.where !== undefined)) helpers.push('sql')
+  return helpers
+}
+
+function sqlTag(expression: string): string {
+  return /[\\`$\r\n]/.test(expression)
+    ? `sql(Object.assign([${literal(expression)}], { raw: [${literal(expression)}] }))`
+    : `sql\`${expression}\``
 }
 
 function codecLiteral(column: ContractColumn, value: unknown): string {
@@ -188,30 +230,38 @@ function codecLiteral(column: ContractColumn, value: unknown): string {
 }
 
 function idExpression(id: ContractIdColumn): { expression: string; usesGen: boolean } {
+  const databaseDefault =
+    id.databaseDefault === undefined ? '' : `.default(${sqlTag(id.databaseDefault)})`
   switch (id.strategy) {
     case 'uuid7':
       return {
-        expression: 'field.column(type.Uuid()).id().onCreate(gen.uuid(7))',
+        expression: `field.column(type.Uuid())${databaseDefault}.id().onCreate(gen.uuid(7))`,
         usesGen: true,
       }
     case 'cuid2':
       return {
-        expression: 'field.column(type.Cuid2()).id().onCreate(gen.cuid(2))',
+        expression: `field.column(type.Cuid2())${databaseDefault}.id().onCreate(gen.cuid(2))`,
         usesGen: true,
       }
     case 'cuid':
       return {
-        expression: 'field.column(type.String()).id().onCreate(gen.cuid(2))',
+        expression: `field.column(type.String())${databaseDefault}.id().onCreate(gen.cuid(2))`,
         usesGen: true,
       }
     case 'int autoincrement':
       return {
-        expression: `field.column(type.Int()).defaultSql('autoincrement()').id()`,
+        expression: 'field.column(type.Int()).default(autoincrement()).id()',
         usesGen: false,
       }
     case 'singleton':
       return { expression: 'field.column(type.Int()).default(1).id()', usesGen: false }
   }
+}
+
+function extensionEntity({ name, schema }: PostgresExtension): string {
+  return schema === undefined
+    ? `extension(${literal(name)})`
+    : `extension(${literal(name)}, { namespace: ${literal(schema)} })`
 }
 
 function relationExpression(relation: ContractModel['relations'][number]): string {
@@ -239,7 +289,7 @@ function renderModelDeclaration(
       type: model.timestampType ?? { pack: 'pg', type: 'timestamptz' },
     })
     for (const helper of created.helpers) helpers.add(helper)
-    fields.push(`        createdAt: ${created.expression}.defaultSql('now()'),`)
+    fields.push(`        createdAt: ${created.expression}.default(${CREATION_TIME}),`)
   }
   if (model.timestamps.updatedAt) {
     if (model.timestampType === undefined) {
@@ -295,16 +345,18 @@ function renderModelAttributes(model: ContractModel): string {
   })
 
   const indexEntries = [
-    ...indexedColumns.map((column) => `constraints.index([${member('cols', column.name)}]),`),
+    ...indexedColumns.map((column) => {
+      const options =
+        column.index === 'gin' ? `, { type: ${literal(column.index)}, options: {} }` : ''
+      return `constraints.index([${member('cols', column.name)}]${options}),`
+    }),
     ...plainIndexes.map((index) => {
       const columns = index.columns.map((column) => member('cols', column)).join(', ')
       const options: string[] = []
       if (index.name !== undefined) options.push(`map: ${literal(index.name)}`)
       if (index.unique) options.push('unique: true')
-      if (index.where !== undefined)
-        options.push(
-          `where: sql(Object.assign([${literal(index.where)}], { raw: [${literal(index.where)}] }))`,
-        )
+      if (index.method !== undefined) options.push(`type: ${literal(index.method)}`, 'options: {}')
+      if (index.where !== undefined) options.push(`where: ${sqlTag(index.where)}`)
       return `constraints.index([${columns}]${options.length > 0 ? `, { ${options.join(', ')} }` : ''}),`
     }),
   ]
@@ -405,8 +457,10 @@ export function renderContractModule(data: ContractData): string {
 
   const usesEnums = data.enums.length > 0
   const builderImports = ['defineContract', 'postgres15', 'postgresDriver']
-  if (data.models.some((model) => model.indexes.some((index) => index.where !== undefined)))
-    builderImports.push('sql')
+  const entities = postgresExtensionsOf(data.extensions)
+  if (entities.length > 0) builderImports.push('extension')
+  const sqlHelpers = new Set(data.models.flatMap(sqlHelpersOf))
+  builderImports.push(...SQL_HELPERS.filter((helper) => sqlHelpers.has(helper)))
   if (usesEnums) builderImports.push('nativeEnum', 'pg')
 
   const lines: string[] = []
@@ -445,6 +499,9 @@ export function renderContractModule(data: ContractData): string {
   const scaffold: string[] = ['requiredCapabilities: [...postgres15, ...postgresDriver]']
   const packNames = data.extensions.map((extension) => extension.name)
   if (packNames.length > 0) scaffold.push(`extensions: { ${packNames.join(', ')} }`)
+  if (entities.length > 0) {
+    scaffold.push(`entities: [${entities.map(extensionEntity).join(', ')}]`)
+  }
   if (data.namespaces.length > 0) {
     scaffold.push(`namespaces: [${data.namespaces.map((ns) => literal(ns)).join(', ')}]`)
   }

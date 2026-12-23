@@ -4,6 +4,14 @@ import userEvent from '@testing-library/user-event'
 import { CheckboxField } from '../../src/components/fields/CheckboxField.js'
 
 describe('CheckboxField', () => {
+  it('shows an unanswered nullable checkbox as empty in read mode', () => {
+    render(
+      <CheckboxField name="agreed" value={null} onChange={vi.fn()} label="Agreed" mode="read" />,
+    )
+    expect(screen.getByText('-')).toBeInTheDocument()
+    expect(screen.queryByText('No')).toBeNull()
+  })
+
   describe('edit mode', () => {
     it('should render checkbox with label', () => {
       render(<CheckboxField name="active" value={false} onChange={vi.fn()} label="Is Active" />)

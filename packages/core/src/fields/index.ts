@@ -818,15 +818,17 @@ export function checkbox<
 >(
   options?: Omit<CheckboxField<TTypeInfo, TKey>, 'type' | 'nullable'>,
 ): CheckboxField<TTypeInfo, TKey> {
+  const nullable = options?.db?.isNullable === true
+  const defaultValue = options?.defaultValue ?? (nullable ? undefined : false)
   return {
     type: 'checkbox',
     ...options,
-    defaultValue: options?.defaultValue ?? false,
+    defaultValue,
     getZodSchema: (fieldName: string) => {
       const schema = z
         .boolean({ message: `${formatFieldName(fieldName)} must be true or false` })
         .optional()
-      return options?.db?.isNullable === true ? schema.nullable() : schema
+      return nullable ? schema.nullable() : schema
     },
     getContractField: (fieldName: string, listKey: string) => {
       checkedDefault(
@@ -838,9 +840,9 @@ export function checkbox<
       )
       return scalarColumn(fieldName, {
         type: pgType('boolean'),
-        nullable: options?.db?.isNullable === true,
+        nullable,
         map: options?.db?.map,
-        default: literalDefault(options?.defaultValue ?? false, listKey, fieldName),
+        default: literalDefault(defaultValue, listKey, fieldName),
       })
     },
     getFilterSpec: (fieldName: string): FilterSpec => ({
@@ -1478,9 +1480,10 @@ function getContractRelation<
   }
 
   const explicitMap = typeof field.db?.foreignKey === 'object' ? field.db.foreignKey.map : undefined
+  const map = explicitMap ?? (config.db.foreignKeyNaming === 'prisma7' ? fieldName : undefined)
   const foreignKey: ContractForeignKeyDescriptor = {
     name: `${fieldName}Id`,
-    ...(explicitMap !== undefined ? { map: explicitMap } : {}),
+    ...(map !== undefined ? { map } : {}),
     nullable: field.db?.isNullable ?? true,
     unique: field.isIndexed === 'unique' || isOneToOneRelationship(fieldName, field, config),
     index: field.isIndexed === undefined || field.isIndexed === true,

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import type { OpenSaasConfig } from '../config/types.js'
 import type { FieldAccess } from './types.js'
-import { relationship, text } from '../fields/index.js'
+import { integer, relationship, text } from '../fields/index.js'
 import { ValidationError } from '../hooks/index.js'
 import { createTestDatabase, type TestDatabase } from '../testing/context.js'
 
@@ -143,6 +143,84 @@ describe('without the opt-in', () => {
       const { db } = database.context({ userId: 'anyone' })
       const row = await db.PushSubscription.create({ data: { endpoint: 'e' } })
       expect(row).not.toBeNull()
+    },
+    BOOT,
+  )
+})
+
+describe('a denied create rule on a field with a defaultValue', () => {
+  const adminOnly: FieldAccess = { create: ({ session }) => session?.role === 'admin' }
+  let database: TestDatabase
+
+  beforeAll(async () => {
+    database = await createTestDatabase({
+      db: { provider: 'postgresql' },
+      lists: {
+        Invoice: {
+          fields: {
+            title: text(),
+            revision: integer({ defaultValue: 1, access: adminOnly }),
+          },
+          access: { operation: open },
+        },
+        Guarded: {
+          fields: {
+            title: text(),
+            revision: integer({
+              defaultValue: 1,
+              access: { ...adminOnly, evaluateCreateWhenOmitted: true },
+            }),
+          },
+          access: { operation: open },
+        },
+      },
+    })
+  }, BOOT)
+
+  afterAll(async () => {
+    await database?.close()
+  })
+
+  test(
+    'lets a create through when the caller left the field out, and stores the default',
+    async () => {
+      const { db } = database.context({ userId: 'u1', role: 'member' })
+      const row = await db.Invoice.create({ data: { title: 'a' } })
+      expect(row).toMatchObject({ title: 'a', revision: 1 })
+    },
+    BOOT,
+  )
+
+  test(
+    'treats an undefined value from the caller as left out',
+    async () => {
+      const { db } = database.context({ userId: 'u1', role: 'member' })
+      const row = await db.Invoice.create({ data: { title: 'a', revision: undefined } })
+      expect(row).toMatchObject({ revision: 1 })
+    },
+    BOOT,
+  )
+
+  test(
+    'refuses the field when the caller sends it, even with the default value',
+    async () => {
+      const { db } = database.context({ userId: 'u1', role: 'member' })
+      await expect(db.Invoice.create({ data: { title: 'a', revision: 1 } })).rejects.toThrow(
+        'Cannot create "revision": field-level access denied.',
+      )
+    },
+    BOOT,
+  )
+
+  test(
+    'still runs the rule on an omitted field that opts in with evaluateCreateWhenOmitted',
+    async () => {
+      const member = database.context({ userId: 'u1', role: 'member' })
+      await expect(member.db.Guarded.create({ data: { title: 'a' } })).rejects.toThrow(
+        'Cannot create without "revision"',
+      )
+      const admin = database.context({ userId: 'u2', role: 'admin' })
+      expect(await admin.db.Guarded.create({ data: { title: 'a' } })).toMatchObject({ revision: 1 })
     },
     BOOT,
   )

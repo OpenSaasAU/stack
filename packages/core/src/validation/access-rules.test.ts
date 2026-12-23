@@ -67,6 +67,26 @@ describe('validateAccessRules', () => {
       expect(refusals[0].message).toContain('no update rule')
     })
 
+    it('is accepted for create when the list rule compares the new row with the session', async () => {
+      const refusals = await validateAccessRules(
+        postWith({
+          create: ({ session, inputData }) => inputData.authorId === session?.userId,
+          update: ownRows('author'),
+        }),
+      )
+      expect(refusals[0].message).toContain('no update rule')
+    })
+
+    it('is refused for create when the list rule reads the new row but not whose it is', async () => {
+      const refusals = await validateAccessRules(
+        postWith({
+          create: ({ inputData }) => inputData.title !== 'forbidden',
+          update: ownRows('author'),
+        }),
+      )
+      expect(refusals[0].message).toContain('create and update')
+    })
+
     it('is accepted once ownedBy decides it', async () => {
       const config = configWith({
         User,

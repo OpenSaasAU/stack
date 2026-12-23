@@ -66,6 +66,10 @@ import { checkAccess, checkCreateAccess, mergeFilters } from '@opensaas/stack-co
 import type { AccessControl, FieldAccess, AccessContext, PrismaFilter } from '@opensaas/stack-core'
 ```
 
+`elevate(context)` bypasses access for the context a hook or an access rule was handed,
+inside its own transaction. See
+[Reading past the caller's access](/docs/concepts/hooks#reading-past-the-callers-access).
+
 ### Errors
 
 {% unreleased %}

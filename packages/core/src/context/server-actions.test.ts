@@ -555,6 +555,45 @@ describe('context.serverAction', () => {
     )
   })
 
+  describe('a refused write from a request with no session', () => {
+    const signedInOnly = () => {
+      const config = schemaConfig()
+      config.lists.User = {
+        ...config.lists.User,
+        access: {
+          operation: {
+            query: () => true,
+            create: ({ session }) => session !== null,
+            update: ({ session }) => session !== null,
+          },
+        },
+      }
+      return config
+    }
+    const create = {
+      listKey: 'User',
+      action: 'create',
+      data: { name: 'a', email: 'a@x.io' },
+    } as const
+
+    test('says the request had no session', async () => {
+      expect(await contextAt(signedInOnly(), null).serverAction(create)).toEqual({
+        success: false,
+        error: 'Access denied or operation failed',
+        noSession: true,
+      })
+    })
+
+    test('says nothing about the session when there is one, or when the write succeeds', async () => {
+      const update = { listKey: 'User', action: 'update', id: 'missing', data: {} } as const
+
+      expect(await contextAt(signedInOnly()).serverAction(update)).not.toHaveProperty('noSession')
+      expect(await contextAt(schemaConfig(), null).serverAction(create)).not.toHaveProperty(
+        'noSession',
+      )
+    })
+  })
+
   describe('error redaction', () => {
     test(
       'a throwing bulk-action hasAccess is redacted',
@@ -979,6 +1018,20 @@ describe('context.serverAction', () => {
     }
 
     test(
+      'passes on how many rows the handler says it changed',
+      async () => {
+        const ids = await seedPosts()
+
+        expect(
+          await contextAt(
+            withBulkAction({ handler: async () => ({ message: 'None', changed: 0 }) }),
+          ).serverAction({ listKey: 'Post', action: 'bulkAction', key: 'publish', ids }),
+        ).toEqual({ bulkAction: true, message: 'None', changed: 0 })
+      },
+      BOOT,
+    )
+
+    test(
       'the handler runs over the selected ids through the secured context',
       async () => {
         const ids = await seedPosts()
@@ -1103,7 +1156,7 @@ describe('context.serverAction', () => {
         'an anonymous session denied query never runs the handler',
         async () => {
           const { result, handler } = await run(() => false, null)
-          expect(result).toEqual({ bulkAction: false, error: 'Access denied' })
+          expect(result).toEqual({ bulkAction: false, error: 'Access denied', noSession: true })
           expect(handler).not.toHaveBeenCalled()
         },
         BOOT,

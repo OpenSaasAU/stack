@@ -68,9 +68,35 @@ A rule returns one of two things, synchronously or as a `Promise`:
 
 `create` is the exception: it accepts a **boolean result only**. There is no
 existing row for a filter to scope, so a `create` rule that returns one throws
-`InvalidCreateAccessResultError` rather than being read as an allow. To gate a
-create on the incoming data, evaluate the condition in a `resolveInput` or
-`validate` [hook](/docs/concepts/hooks), where the input is in scope.
+`InvalidCreateAccessResultError` rather than being read as an allow. Compare the
+new row with the session instead:
+
+### Comparing a new row with the session
+
+A `create` rule receives `inputData`, the values the caller passed to `create`:
+
+```typescript
+create: ({ session, inputData }) => session?.userId != null && inputData.authorId === session.userId
+```
+
+- **A to-one relationship is always under its foreign key.** `inputData.authorId`
+  holds the id whether the caller wrote `authorId` or
+  `author: { connect: { id } }`. It is `null` when the caller cleared it and
+  `undefined` when the caller left it out.
+- **The id has the related list's id type.** For a list with integer ids it is a
+  number, so convert a session id held as a string:
+  `inputData.authorId === Number(session.userId)`. Without that, the rule
+  refuses every create.
+- **Check that the session value exists.** Without the first half of the rule, a
+  session with no `userId` and a create that names no author would match, because
+  both sides are `undefined`.
+- **The rule runs before defaults and hooks**, so it does not see what they add. A
+  rule about the finished row belongs in a `validate`
+  [hook](/docs/concepts/hooks).
+- **`inputData` is a read-only copy.** Changing it does not change the write.
+
+When the row should always belong to whoever creates it, use
+[`ownedBy`](#rows-that-belong-to-a-user), which fills the owner in.
 
 ### Scoping by returning a filter
 
@@ -161,6 +187,44 @@ ordinary signed-in user. A rule that reads the database, or needs anything else 
 not there yet, is skipped. A clean run is not proof that your rules are right, so
 [test them](#4-test-access-control) too.
 
+### Two lists scoped through each other
+
+A relation named in a returned filter also gets the related list's own `query` rule.
+So these two rules never finish expanding, and every read of either list throws
+`AccessFilterRecursionError`:
+
+```typescript
+// Booking: the ones I attended
+query: ({ session }) =>
+  session?.userId ? { attendances: { some: { staffId: { equals: session.userId } } } } : false
+
+// Attendance: the ones on a booking I can see
+query: () => ({ booking: { some: { status: { equals: 'open' } } } })
+```
+
+Resolve the ids on one side first, with an elevated read, and return them:
+
+<!-- doc-check: excuses="TS2339 'Attendance'" reason="`Attendance` is not a list the prelude models" -->
+
+```typescript
+import { elevate, type AccessControl } from '@opensaas/stack-core'
+
+const attendedByMe: AccessControl = async ({ session, context }) => {
+  if (!session?.userId) return false
+  const mine = await elevate(context)
+    .db.Attendance.where({ staffId: { equals: session.userId } })
+    .all()
+  return { id: { in: mine.map((attendance) => attendance.bookingId) } }
+}
+```
+
+`elevate(context)` skips every access rule, so ask it only for what decides this one
+rule. It reads the ids on each request, so it suits a list where one user reaches
+hundreds of rows, not hundreds of thousands.
+
+Nothing says so before the first read, and only a session whose rule returns a filter
+sees it. [`refusedReads`](#4-test-access-control) finds these in a test.
+
 ### The filter vocabulary is a closed set
 
 A returned filter is written in the same grammar as `.where()`, and that grammar
@@ -216,10 +280,13 @@ defaulting to allow, so filter-returning helpers cannot be reused here.
 
 ### Requiring a field on create
 
+A `defaultValue` the stack fills in is not a caller write, so a session that may
+not set a field can still create a row that takes its default.
+
 A field's `create` rule runs only when the caller writes that field, so a create
 that leaves it out never reaches the rule. Set `evaluateCreateWhenOmitted: true`
-to run it also when the row would be written without the field at all: not from
-the caller, a `defaultValue` or a hook. The rule then sees `inputData[field]` as
+to run it also when neither the caller nor a hook gave the field a value, even if
+a `defaultValue` fills it. The rule then sees `inputData[field]` as
 `undefined`, and a denial refuses the create with a `ValidationError`. `sudo()`
 skips it, and updates are unaffected.
 
@@ -770,6 +837,22 @@ Always test your access rules with different user scenarios:
 - Authenticated users
 - Authors vs non-authors
 - Admin vs regular users
+
+`refusedReads(context)` reads every list and every relation as one session and returns
+the reads whose rules throw. Run it once per role:
+
+```typescript
+import { createTestDatabase, refusedReads } from '@opensaas/stack-core/testing'
+
+const database = await createTestDatabase(config)
+
+test.each(['admin', 'teacher', 'parent'])('a %s can read every list', async (role) => {
+  expect(await refusedReads(database.context({ userId: 'u1', role }))).toEqual([])
+})
+```
+
+It finds rules that throw, not rules that hide too much, and a field rule runs only on
+the rows the test has written.
 
 ## Advanced Patterns
 

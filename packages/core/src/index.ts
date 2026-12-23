@@ -39,6 +39,7 @@ export type { Actor, AgentActor, HumanActor } from './access/actor.js'
 
 export type {
   AccessControl,
+  CreateAccessControl,
   FieldAccess,
   FieldAccessControl,
   FieldAccessRuleArgs,
@@ -74,6 +75,7 @@ export { requireOrmHandle, OrmHandleUnresolvableError } from './context/index.js
 export type { OrmRoot } from './context/index.js'
 export { resolveJunctionEdge } from './context/junction.js'
 export { engineContextOf, EngineContextUnavailableError } from './context/engine-context.js'
+export { elevate, ElevateContextError } from './context/elevate.js'
 export type { AnyStackContext } from './context/engine-context.js'
 export type { JunctionEdge } from './context/junction.js'
 
@@ -149,6 +151,7 @@ export type {
   CountReduction,
   NearestMatch,
   NearestOptions,
+  NearestVector,
   OrderBy,
   OrderDirection,
   OrderNulls,
@@ -221,6 +224,8 @@ export type {
 } from './db/url.js'
 
 export { deriveContract, resolveListTimestamps } from './contract/derive.js'
+export { postgresExtensionsOf } from './contract/postgres-extensions.js'
+export type { PostgresExtension } from './contract/postgres-extensions.js'
 export {
   listIdColumn,
   parseListId,

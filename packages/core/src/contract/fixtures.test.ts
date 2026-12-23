@@ -72,7 +72,7 @@ describe('deriveContract + buildPrismaContract — the fixtures yield a valid co
     expect(model(data, 'Category').timestamps).toEqual({ createdAt: false, updatedAt: false })
     expect(table(contract, 'User').columns.createdAt).toMatchObject({
       codecId: 'pg/timestamptz-string@1',
-      default: { kind: 'function', expression: 'now()' },
+      default: { kind: 'function', expression: 'clock_timestamp()' },
     })
     expect(contract.execution?.mutations.defaults).not.toContainEqual(
       expect.objectContaining({ ref: { namespace: 'public', entry: 'User', field: 'createdAt' } }),
@@ -233,6 +233,34 @@ describe('deriveContract + buildPrismaContract — the fixtures yield a valid co
     expect(Object.keys(contract.extensions)).toEqual(['pgvector'])
 
     assertRelationGraphAgrees(data, emitted)
+  })
+
+  test('a pack that needs a Postgres extension declares it in the public schema', () => {
+    const contract = buildPrismaContract(deriveContract(ragConfig), { packs: { pgvector } })
+    expect(contract.storage.namespaces.public?.entries.extension).toMatchObject({
+      vector: { name: 'vector' },
+    })
+  })
+
+  test('a pack can name its Postgres extension and the schema that holds it', () => {
+    const data = deriveContract({
+      ...ragConfig,
+      db: {
+        ...ragConfig.db,
+        extensions: [
+          {
+            name: 'pgvector',
+            from: '@prisma/orm-extension-pgvector',
+            postgresExtension: { name: 'vector', schema: 'extensions' },
+          },
+        ],
+      },
+    })
+    const contract = buildPrismaContract(data, { packs: { pgvector } })
+    expect(contract.storage.namespaces.extensions?.entries.extension).toMatchObject({
+      vector: { name: 'vector' },
+    })
+    expect(contract.storage.namespaces.public?.entries.extension).toBeUndefined()
   })
 
   test('RAG: a declared pack that is not passed to the builder is an error naming it', () => {
@@ -397,6 +425,26 @@ describe('db.idField cuid — a text id column minted as cuid2', () => {
       ref: { namespace: 'public', entry: 'Legacy', field: 'id' },
       onCreate: { kind: 'generator', id: 'cuid2' },
     })
+  })
+})
+
+describe('two members stored in one column', () => {
+  test('a scalar mapped onto a foreign key stored under its relation name is refused', () => {
+    const config: OpenSaasConfig = {
+      db: { provider: 'postgresql', foreignKeyNaming: 'prisma7' },
+      lists: {
+        User: { fields: { name: text() } },
+        Post: {
+          fields: {
+            author: relationship({ ref: 'User' }),
+            byline: text({ db: { map: 'author' } }),
+          },
+        },
+      },
+    }
+    expect(() => buildPrismaContract(deriveContract(config))).toThrow(
+      'maps both "authorId" and "byline" to column "author"',
+    )
   })
 })
 

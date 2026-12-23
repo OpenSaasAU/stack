@@ -66,6 +66,14 @@ export interface ImageDbConfig {
   /** Override the native database type for single-Json? mode. */
   nativeType?: string
   /**
+   * Index the stored filename, so checking whether another row still uses a
+   * file does not scan the list's table. Adds a migration and makes writes a
+   * little slower, so it suits a list of many thousands of rows.
+   *
+   * @default false
+   */
+  indexFilename?: boolean
+  /**
    * Enable multi-column mode by setting `'keystone'`. Per-part column-name
    * overrides may be supplied; any omitted part falls back to the Keystone
    * default `<field>_<part>`.
@@ -83,6 +91,14 @@ export interface FileDbConfig {
   isNullable?: boolean
   /** Override the native database type for single-Json? mode. */
   nativeType?: string
+  /**
+   * Index the stored filename, so checking whether another row still uses a
+   * file does not scan the list's table. Adds a migration and makes writes a
+   * little slower, so it suits a list of many thousands of rows.
+   *
+   * @default false
+   */
+  indexFilename?: boolean
   /**
    * Enable multi-column mode by setting `'keystone'`. Per-part column-name
    * overrides may be supplied; any omitted part falls back to the Keystone
@@ -129,6 +145,14 @@ function refuseMultiColumnTransformations(
   )
 }
 
+function refuseUnindexableNativeType(fieldName: string, nativeType: string | undefined): void {
+  if (nativeType === undefined || nativeType.toLowerCase() === 'jsonb') return
+  throw new Error(
+    `"${fieldName}" sets db.indexFilename with db.nativeType: '${nativeType}', but ` +
+      'db.indexFilename needs a jsonb column. Remove db.nativeType, or remove db.indexFilename.',
+  )
+}
+
 function metadataColumn(
   fieldName: string,
   db: ImageDbConfig | FileDbConfig | undefined,
@@ -141,6 +165,10 @@ function metadataColumn(
   }
   if (db?.nativeType !== undefined) descriptor.nativeType = db.nativeType
   if (db?.map !== undefined) descriptor.map = db.map
+  if (db?.indexFilename) {
+    refuseUnindexableNativeType(fieldName, db.nativeType)
+    descriptor.index = 'gin'
+  }
   return descriptor
 }
 
@@ -164,13 +192,17 @@ function applyNullability(
   return operation === 'create' ? schema : schema.optional()
 }
 
-function partColumns(parts: readonly MultiColumnDescriptor[]): ContractFieldDescriptor {
+function partColumns(
+  parts: readonly MultiColumnDescriptor[],
+  indexed: readonly string[],
+): ContractFieldDescriptor {
   return {
     kind: 'columns',
     columns: parts.map((part) => ({
       name: part.name,
       type: { pack: 'pg', type: part.type === 'Int' ? 'int' : 'text' },
       nullable: true,
+      ...(indexed.includes(part.name) ? { index: true } : {}),
     })),
   }
 }
@@ -651,7 +683,10 @@ export function file<
   if (multiColumn) {
     fieldConfig.getContractField = (fieldName: string): ContractFieldDescriptor => {
       refuseNullabilityOverride(options.db)
-      return partColumns(fileColumnDescriptors(columnMapFor(fieldName), fileParts))
+      return partColumns(
+        fileColumnDescriptors(columnMapFor(fieldName), fileParts),
+        options.db?.indexFilename ? (filenameColumnsOf(fieldName) ?? []) : [],
+      )
     }
     fieldConfig.getColumnNames = (fieldName: string): string[] =>
       fileColumnNames(columnMapFor(fieldName), fileParts)
@@ -877,7 +912,10 @@ export function image<
   if (multiColumn) {
     fieldConfig.getContractField = (fieldName: string): ContractFieldDescriptor => {
       refuseNullabilityOverride(options.db)
-      return partColumns(imageColumnDescriptors(columnMapFor(fieldName)))
+      return partColumns(
+        imageColumnDescriptors(columnMapFor(fieldName)),
+        options.db?.indexFilename ? (filenameColumnsOf(fieldName) ?? []) : [],
+      )
     }
     fieldConfig.getColumnNames = (fieldName: string): string[] =>
       imageColumnNames(columnMapFor(fieldName))

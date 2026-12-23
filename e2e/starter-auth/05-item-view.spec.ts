@@ -60,16 +60,7 @@ test.describe('Item view layout', () => {
     await expect(footer).toContainText('15')
 
     for (const heading of ['Sessions', 'Accounts']) {
-      const closed = page.locator('[data-slot="relationship-table"]', {
-        has: page.getByRole('heading', { name: heading, exact: true }),
-      })
-      await expect(closed.locator('[data-slot="relationship-table-empty"]')).toContainText(
-        "can't be shown here",
-      )
-      await expect(closed.getByRole('columnheader')).toHaveCount(0)
-      await expect(closed.locator('[data-slot="relationship-table-footer"]')).not.toContainText(
-        'Showing',
-      )
+      await expect(page.getByRole('heading', { name: heading, exact: true })).toHaveCount(0)
     }
   })
 

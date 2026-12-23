@@ -2,7 +2,7 @@ import type { DependencyTable, OpenSaasConfig } from '@opensaas/stack-core'
 import * as fs from 'fs'
 import * as path from 'path'
 import { assertFieldKeysAreIdentifiers, quote } from './source-text.js'
-import { needsEntries } from './types.js'
+import { hookContextMembers, needsEntries } from './types.js'
 
 function capitalize(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1)
@@ -116,6 +116,10 @@ export function generateListsNamespace(
     lines.push(`      item: Item`)
     lines.push(`      output: import('./types.ts').${listName}`)
     lines.push(`      db: import('./types.ts').DB`)
+    const hookContext = hookContextMembers(listName, config).join('; ')
+    lines.push(
+      `      hookContext: ${hookContext === '' ? 'Record<never, never>' : `{ ${hookContext} }`}`,
+    )
     lines.push(`      inputs: {`)
     lines.push(`        create: import('./types.ts').${listName}CreateInput`)
     lines.push(`        update: import('./types.ts').${listName}UpdateInput`)

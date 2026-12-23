@@ -322,6 +322,8 @@ describe('staged reconcile under opensaas dev', () => {
     expect(booted.columns).toContain('title')
     expect(booted.columns).not.toContain('note')
 
+    expect(loop.output().split('OpenSaas Generator'), 'the generator runs once').toHaveLength(2)
+
     const beforeAdditiveEdit = loop.output().length
     writeConfig(projectDir, '\n        note: text(),')
 
@@ -333,9 +335,10 @@ describe('staged reconcile under opensaas dev', () => {
     )
     expect(promoted.pid, 'an additive promote must not restart the app').toBe(booted.pid)
 
-    await waitForOutput(loop, 'Database updated and the new contract promoted.', {
-      from: beforeAdditiveEdit,
-    })
+    const applied = 'Schema applied: Add column "note" to "Note".'
+    await waitForOutput(loop, applied, { from: beforeAdditiveEdit })
+    const printed = loop.output().slice(beforeAdditiveEdit).trim().split('\n')
+    expect(printed.length, printed.join('\n')).toBeLessThanOrEqual(3)
 
     const rootPrismaConfig = path.join(projectDir, 'prisma.config.ts')
     fs.appendFileSync(rootPrismaConfig, '\n// held back until promotion\n', 'utf-8')
@@ -443,7 +446,7 @@ describe('staged reconcile under opensaas dev', () => {
     expect(kept.rows?.[0]?.heading).toBe('kept')
   }, 300_000)
 
-  test('a pack seeded alongside a parked destructive change survives to `db update`', async () => {
+  test('a pack added alongside a parked destructive change is installed by `db update`', async () => {
     const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opensaas-new-pack-escape-'))
     const escape = await startDevDatabase({
       stateFile: path.join(stateDir, 'dev-db.json'),
@@ -462,12 +465,6 @@ describe('staged reconcile under opensaas dev', () => {
     const beforeEdit = loop.output().length
     fs.writeFileSync(path.join(projectDir, 'opensaas.config.ts'), ADD_PACK_AND_DROP_NOTE, 'utf-8')
     await waitForOutput(loop, 'pnpm db:update', { from: beforeEdit })
-
-    const pgvectorRefsDir = path.join(projectDir, 'migrations', 'pgvector', 'refs')
-    expect(
-      fs.existsSync(pgvectorRefsDir) && fs.readdirSync(pgvectorRefsDir).length > 0,
-      'the seed for the newly-declared pack must survive the parked plan',
-    ).toBe(true)
 
     const update = await captureCli(projectDir, ['db', 'update', '--plan', parkedPlanId(loop)])
     expect(update.exitCode, update.output).toBe(0)

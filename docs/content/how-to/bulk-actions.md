@@ -45,7 +45,7 @@ export default config({
                   })
                   if (updated) published++
                 }
-                return { message: `Published ${published} of ${ids.length}` }
+                return { message: `Published ${published} of ${ids.length}`, changed: published }
               },
             },
           ],
@@ -63,7 +63,10 @@ from a missing one, which is the point.
 The action's button appears in the selection bar, in declaration order,
 alongside the built-in Delete. While it runs, the whole bar is disabled. When it
 completes, its returned `message` shows in the status line, the selection clears,
-and the table refreshes on the same page. If the server cannot be reached, the
+and the table refreshes on the same page. Return `changed`, the number of rows
+the handler changed, and a run that changed fewer than were selected shows as a
+warning that the rest may be gone or not permitted, without saying which. Leave
+it out for an action that changes no rows, such as an export. If the server cannot be reached, the
 status line says the result is unknown and the table refreshes.
 
 The handler runs inside **one transaction**, and its `context` is bound to it: a
@@ -74,7 +77,7 @@ or from a job the handler enqueues.
 
 ## The secured-context / serialisation boundary
 
-Two rules keep custom actions safe:
+Three rules keep custom actions safe:
 
 1. **The `handler` runs entirely server-side and must do all its work through
    `context.db`** — never `context.unsafe`. Each id therefore goes through the
@@ -91,8 +94,10 @@ Two rules keep custom actions safe:
    public endpoint, so it refuses anything but an array of strings, and at most
    `BULK_ACTION_ID_LIMIT` (1,000) of them, with `Access denied` before the
    handler is called. The same limit applies to bulk delete. Each id is still
-   only a string: whatever the handler does with it outside `context.db` is
-   the handler's to validate.
+   only a string: nothing has checked that it names a row, or one this session
+   may see or change. The admin offers its actions on every row it lists, so a
+   handler regularly receives ids it will be refused. Whatever it does with an
+   id outside `context.db` is the handler's to validate.
 
 ## Options
 
@@ -135,7 +140,7 @@ bulkActions: [
         })
         if (updated) n++
       }
-      return { message: `Suspended ${n} of ${ids.length}` }
+      return { message: `Suspended ${n} of ${ids.length}`, changed: n }
     },
   },
 ]

@@ -81,7 +81,7 @@ This creates:
 
 - `prisma/contract.ts` - The Contract module, and `prisma.config.ts` at the root, which names it
 - `prisma/contract.json` and `prisma/contract.d.ts` - The emitted contract artifacts. **Commit both** — generation says so on its way out, and `.opensaas/context.ts` imports them
-- `migrations/pgvector/` - The pgvector extension pack's contract space, seeded because the config declares that pack. Generation seeds a space for each declared pack and writes no app migration of its own; the app's schema history comes from `opensaas db plan`
+- `migrations/` - The app's schema history, which comes from `opensaas db plan`
 - `.opensaas/types.ts` - TypeScript types for your lists
 - `.opensaas/context.ts` - Context factory with access control
 
@@ -329,9 +329,9 @@ needs a Postgres with the `vector` extension available.
 ### Provisioning pgvector
 
 You do not enable the extension yourself, and there is no install script.
-`ragPlugin` declares the pgvector extension pack, `pnpm generate` seeds that
-pack's contract space under `migrations/` — it writes no app migration of its
-own — and `pnpm dev` enables the extension when it reconciles. `pnpm dev` has to
+`ragPlugin` declares the pgvector extension pack, `pnpm generate` declares its
+Postgres extension in `prisma/contract.ts`, and `pnpm dev` creates it when it
+reconciles. `pnpm dev` has to
 be running for `pnpm db:update` to have anything to talk to.
 
 Leave `DATABASE_URL` unset and the Dev database `pnpm dev` starts carries
@@ -347,7 +347,7 @@ pgvector already. Pointing at a Postgres of your own adds two requirements:
   and records the step as already satisfied.
 
 A server with no pgvector fails the migration with Prisma's own error, naming
-the `pgvector` space and SQL state `58P01`.
+the missing control file and SQL state `58P01`.
 
 ### Ollama's dimension
 

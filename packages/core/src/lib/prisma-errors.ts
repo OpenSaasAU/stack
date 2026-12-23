@@ -40,8 +40,8 @@ export function getConstraintMap(config: OpenSaasConfig): ConstraintMap {
   return map
 }
 
-function humanizeFieldName(fieldName: string): string {
-  const spaced = fieldName.replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+export function humanizeKey(key: string): string {
+  const spaced = key.replace(/([a-z0-9])([A-Z])/g, '$1 $2')
   return spaced.charAt(0).toUpperCase() + spaced.slice(1)
 }
 
@@ -59,11 +59,11 @@ function resolveUniqueViolation(
   const fieldErrors: Record<string, string> = {}
   for (const fieldKey of entry.fields) {
     fieldErrors[fieldKey] = listConfig?.fields[fieldKey]
-      ? `This ${humanizeFieldName(fieldKey).toLowerCase()} is already in use`
+      ? `This ${humanizeKey(fieldKey).toLowerCase()} is already in use`
       : 'This value is already in use'
   }
 
-  const labels = entry.fields.map(humanizeFieldName).join(', ')
+  const labels = entry.fields.map(humanizeKey).join(', ')
   return new UniqueConstraintViolation(
     `${labels} must be unique. The value you entered is already in use.`,
     { constraintName, list: entry.list, fields: entry.fields, fieldErrors },

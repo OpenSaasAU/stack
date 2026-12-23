@@ -78,10 +78,9 @@ sudo systemctl restart postgresql
 
 ### Enabling it
 
-You do not run any SQL for this, and there is no install script. `ragPlugin`'s
-declaration is a generator emission: `pnpm generate` seeds the pack's contract
-space under `migrations/pgvector/` — it writes no app migration of its own — and
-that space enables the extension ahead of your tables.
+You do not run any SQL for this, and there is no install script. `ragPlugin`
+declares the pack, `pnpm generate` declares its Postgres extension in
+`prisma/contract.ts`, and Prisma creates the extension ahead of your tables.
 
 Start the dev loop in one terminal:
 
@@ -376,11 +375,10 @@ export async function searchArticles(query: string, limit = 10) {
     type: 'openai',
     apiKey: process.env.OPENAI_API_KEY!,
   })
-  const queryVector = await provider.embed(query)
 
   const matches = await context.db.Article.where({
     published: { equals: true },
-  }).nearest('contentEmbedding', queryVector, { limit, minScore: 0.25 })
+  }).nearest('contentEmbedding', () => provider.embed(query), { limit, minScore: 0.25 })
 
   return matches.map((match) => ({
     id: match.item.id,
@@ -523,11 +521,10 @@ export async function searchKnowledge(
     type: 'openai',
     apiKey: process.env.OPENAI_API_KEY!,
   })
-  const queryVector = await provider.embed(query)
 
   const matches = await context.db.KnowledgeBase.where({
     published: { equals: true },
-  }).nearest('contentEmbedding', queryVector, { limit, minScore })
+  }).nearest('contentEmbedding', () => provider.embed(query), { limit, minScore })
 
   return matches.map((match) => ({
     id: match.item.id,
@@ -733,11 +730,14 @@ async function test() {
     type: 'openai',
     apiKey: process.env.OPENAI_API_KEY!,
   })
-  const queryVector = await provider.embed(query)
 
-  const matches = await context.db.Article.nearest('contentEmbedding', queryVector, {
-    limit: 5,
-  })
+  const matches = await context.db.Article.nearest(
+    'contentEmbedding',
+    () => provider.embed(query),
+    {
+      limit: 5,
+    },
+  )
 
   console.log(`Found ${matches.length} results:`)
   matches.forEach((match, i) => {

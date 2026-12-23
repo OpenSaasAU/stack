@@ -1,7 +1,8 @@
 import type { Aggregations, CountReduction } from '../secured/aggregate.js'
 import type { NearestMatch } from '../secured/read.js'
-import type { NearestOptions } from '../secured/vocabulary.js'
+import type { NearestOptions, NearestVector } from '../secured/vocabulary.js'
 import type {
+  FilterableRelationKey,
   IsToOne,
   IsVectorColumn,
   ListId,
@@ -100,17 +101,26 @@ export type QueryResult<C, R extends RemainderBase, K extends keyof R & string, 
     : Row<C, R, K> & IncludeMembers<C, R, K, I>
   : SelectResult<C, R, K, S>
 
+type HookContextArg<R extends RemainderBase, K extends keyof R & string> = R[K] extends {
+  hookContext: infer Declared
+}
+  ? Readonly<Declared>
+  : never
+
 export type CreateArgs<C, R extends RemainderBase, K extends keyof R & string> = {
   data: CreateInput<C, R, K>
+  hookContext?: HookContextArg<R, K>
 }
 
 export type UpdateArgs<C, R extends RemainderBase, K extends keyof R & string> = {
   where: ListIdentityWhere<C, K>
   data: UpdateInput<C, R, K>
+  hookContext?: HookContextArg<R, K>
 }
 
 export type DeleteArgs<C, R extends RemainderBase, K extends keyof R & string> = {
   where: ListIdentityWhere<C, K>
+  hookContext?: HookContextArg<R, K>
 }
 
 export type GetArgs<C, R extends RemainderBase, K extends keyof R & string> = {
@@ -185,7 +195,7 @@ type ComparableValue<C, R extends RemainderBase, K extends keyof R & string, F> 
 export type ListPredicate<C, R extends RemainderBase, K extends keyof R & string> = {
   [F in keyof StoredRow<C, R, K>]?: ColumnCondition<ComparableValue<C, R, K, F>>
 } & {
-  [Rel in RelationKey<C, K>]?: RelationPredicate<C, R, K, Rel>
+  [Rel in FilterableRelationKey<C, R, K>]?: RelationPredicate<C, R, K, Rel>
 } & {
   AND?: ListPredicate<C, R, K> | readonly ListPredicate<C, R, K>[]
   OR?: readonly ListPredicate<C, R, K>[]
@@ -537,7 +547,7 @@ export type ComposedRead<
    */
   nearest: (
     field: VectorKey<C, R, K>,
-    vector: readonly number[],
+    vector: NearestVector,
     options?: NearestOptions,
   ) => Promise<NearestMatch<IncludedRow<ComposedRow<C, R, K, Selected>, Included>>[]>
   /**

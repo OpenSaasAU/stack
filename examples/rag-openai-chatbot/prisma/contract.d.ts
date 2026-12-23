@@ -23,11 +23,11 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'004d5d1c53ad3e2257181c07880bfb1f334a874288fbbc42bebcd6130860c6ed'>;
+  StorageHashBase<'c1dc9f9664876ac24a2fac70f59d319af49f4aa990a72cf8caf78046c369bce1'>;
 export type ExecutionHash =
   ExecutionHashBase<'b714ba2a9e364ebc6aa9c65060722e8e8919bbef0f50b9303f5ae4959edceb53'>;
 export type ProfileHash =
-  ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
+  ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
 export type CodecTypes = PgTypes & PgVectorTypes;
 export type LaneCodecTypes = CodecTypes;
@@ -57,6 +57,7 @@ export type AggregateTypes = {
       readonly 'pg/time-string@1': { readonly output: 'pg/interval@1'; readonly nullable: true };
       readonly 'pg/time-temporal@1': { readonly output: 'pg/interval@1'; readonly nullable: true };
       readonly 'pg/unboundedint@1': { readonly output: 'pg/float8@1'; readonly nullable: true };
+      readonly 'pg/vector@1': { readonly output: 'pg/vector@1'; readonly nullable: true };
       readonly 'sql/float@1': { readonly output: 'pg/float8@1'; readonly nullable: true };
       readonly 'sql/int@1': { readonly output: 'pg/float8@1'; readonly nullable: true };
     };
@@ -270,6 +271,7 @@ export type AggregateTypes = {
         readonly output: 'pg/unboundedint@1';
         readonly nullable: true;
       };
+      readonly 'pg/vector@1': { readonly output: 'pg/vector@1'; readonly nullable: true };
       readonly 'sql/float@1': { readonly output: 'pg/float8@1'; readonly nullable: true };
       readonly 'sql/int@1': { readonly output: 'pg/int8number@1'; readonly nullable: true };
     };
@@ -505,6 +507,8 @@ type ContractBase = Omit<
     | 'db.forNoKeyUpdate'
     | 'db.forShare'
     | 'db.forUpdate'
+    | 'db.fullJoin'
+    | 'db.indexNullsOrder'
     | 'db.insertOnConflictSkip'
     | 'db.insertOnConflictTarget'
     | 'db.insertOnConflictWithoutTarget'
@@ -516,6 +520,7 @@ type ContractBase = Omit<
     | 'db.lockSkipLocked'
     | 'db.outerReferencesInDerivedTables'
     | 'db.returning'
+    | 'db.rightJoin'
     | 'db.scalarList'
   )[];
   readonly extensions: {
@@ -524,6 +529,22 @@ type ContractBase = Omit<
       readonly id: 'pgvector';
       readonly kind: 'extension';
       readonly targetId: 'postgres';
+      readonly types: {
+        readonly aggregateDescriptors: readonly [
+          {
+            readonly input: { readonly codecId: 'pg/vector@1'; readonly kind: 'codec' };
+            readonly nullable: true;
+            readonly operation: 'avg';
+            readonly output: { readonly kind: 'self' };
+          },
+          {
+            readonly input: { readonly codecId: 'pg/vector@1'; readonly kind: 'codec' };
+            readonly nullable: true;
+            readonly operation: 'sum';
+            readonly output: { readonly kind: 'self' };
+          },
+        ];
+      };
       readonly version: '0.0.1';
     };
   };

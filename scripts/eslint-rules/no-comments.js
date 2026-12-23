@@ -101,7 +101,7 @@ export default {
     ],
     messages: {
       noComment:
-        'Comments are not allowed. Delete it, move the decision to an ADR (docs/adr/), or file an issue for the workaround. See .claude/skills/delete-comment.',
+        'Comments are not allowed. Delete it. If undoing the code would cause a real bug, record the rule in docs/adr/rule-coverage.md. File an issue for a workaround. See .claude/skills/delete-comment.',
     },
   },
   create(context) {

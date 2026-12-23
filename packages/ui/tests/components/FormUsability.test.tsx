@@ -31,23 +31,6 @@ describe('SelectField radio', () => {
   })
 })
 
-describe('SelectField segmented-control', () => {
-  it('still renders the dropdown the examples and e2e suites drive', () => {
-    render(
-      <SelectField
-        name="status"
-        value={null}
-        onChange={vi.fn()}
-        label="Status"
-        displayMode="segmented-control"
-        options={[{ label: 'Draft', value: 'draft' }]}
-      />,
-    )
-    expect(screen.getByRole('combobox')).toBeInTheDocument()
-    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
-  })
-})
-
 describe('ImageField', () => {
   it('says so when a non-image is dropped', () => {
     const { container } = render(

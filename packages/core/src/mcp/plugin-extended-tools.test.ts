@@ -196,6 +196,19 @@ describe('MCP tools on a list a plugin extends', () => {
   )
 
   test(
+    "a custom tool's outputSchema lets a later release add a key",
+    async () => {
+      const body = await rpc('tools/list')
+      const tools = (body.result as { tools: Array<{ name: string; outputSchema?: unknown }> })
+        .tools
+      const advertised = tools.find((t) => t.name === 'typedSummary')?.outputSchema
+      expect(advertised).toHaveProperty('properties.summary')
+      expect(advertised).not.toHaveProperty('additionalProperties')
+    },
+    BOOT,
+  )
+
+  test(
     'a result failing its outputSchema is a tool error with no structuredContent',
     async () => {
       const broken = await callTool('brokenSummary', {})

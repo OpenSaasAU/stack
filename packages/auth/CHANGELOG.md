@@ -1,5 +1,58 @@
 # @opensaas/stack-auth
 
+## 0.44.0-alpha.27
+
+### Minor Changes
+
+- [#2968](https://github.com/OpenSaasAU/stack/pull/2968) [`c9aa1cb`](https://github.com/OpenSaasAU/stack/commit/c9aa1cb32c04d433b18c9ca74d5de96433cd0fde) Thanks [@borisno2](https://github.com/borisno2)! - Move to Prisma 8.0.1, the first stable Prisma 8
+
+  The stack now accepts any Prisma 8 release from 8.0.1 instead of one exact release candidate. Give `prisma` and every `@prisma/orm-*` entry in your `package.json` the same range, then install:
+
+      "@prisma/orm-postgres": "^8.0.1",
+      "prisma": "^8.0.1"
+
+  From 8.0.0-rc.30 there is nothing to generate, migrate or sign. From an earlier release candidate, follow the deploy guide.
+
+## 0.44.0-alpha.26
+
+No changes in this release.
+
+## 0.44.0-alpha.25
+
+### Minor Changes
+
+- [#2950](https://github.com/OpenSaasAU/stack/pull/2950) [`b2843c6`](https://github.com/OpenSaasAU/stack/commit/b2843c6f93f1dc482e49bd3e3405c8ce92d683c2) Thanks [@borisno2](https://github.com/borisno2)! - Defaults no longer surprise a create, and `where` refuses what the engine refuses
+
+  - **A `defaultValue` is not a caller write.** A session that may not set a field can now create a row that takes the field's default. Sending the field is still refused. `FieldAccess.allowCreateDefault` did this per field and is removed, so delete it where you set it. To run the rule on an omitted field too, keep `evaluateCreateWhenOmitted: true`. MCP create tools follow the same rule.
+  - **A nullable `checkbox()` with no `defaultValue` has no default.** `checkbox({ db: { isNullable: true } })` stores `null` when a create leaves it out, not `false`, and the admin shows it as empty. Pass `defaultValue: false` to keep the old behaviour.
+  - **`{ kind: 'now' }` and automatic `createdAt` default to `clock_timestamp()`.** Rows created in one transaction get increasing times. With `now()` they all shared the transaction's start time. The next `opensaas db plan` sets the new default on each of these columns and changes no stored value.
+  - **`where` no longer accepts a `from_<List>_<field>` back-relation in its type.** The engine always refused it. `include` still takes it. Run `opensaas generate` to pick up the change.
+
+- [#2961](https://github.com/OpenSaasAU/stack/pull/2961) [`b084c54`](https://github.com/OpenSaasAU/stack/commit/b084c543215556f4a30ff148bd17bad939ff2c3a) Thanks [@borisno2](https://github.com/borisno2)! - Move to Prisma ORM 8.0.0-rc.30 and Prisma CLI 8.0.0-rc.46
+
+  Install the matching versions, run `pnpm generate`, and commit the result. Deploy every pending migration with your current release first, then sign each existing database once after `prisma db migrate`:
+
+      prisma db migrate
+      prisma db sign --no-advance-ref
+
+  With pgvector, the generated contract now declares the Postgres extension and `migrations/pgvector/` goes away. An app that has migrations adds one line to its first vector migration. The deploy guide has the steps.
+
+  `postgresExtension` on a `db.extensions` entry names the Postgres extension a pack needs, or the schema to install it in.
+
+  A `db.extensions` name may no longer be `autoincrement`, `extension`, `now`, `postgres15`, `postgresDriver` or `sql`, because the generated contract imports those names.
+
+- [#2929](https://github.com/OpenSaasAU/stack/pull/2929) [`5f9cf79`](https://github.com/OpenSaasAU/stack/commit/5f9cf7978bdc63464762c91948ecda427ee70c04) Thanks [@borisno2](https://github.com/borisno2)! - `opensaas generate` stops on three access mistakes it can see in the config, and names the list, the field and the fix:
+
+  - a relationship that says whose row it is, which any user could set to someone else
+  - a field in `sessionFields` that users can change on their own row
+  - a field made from one with a `read` rule, with no `read` rule itself
+
+  A config that generated before can stop here. Add the rule it asks for, or `() => true` where the field is open on purpose.
+
+### Patch Changes
+
+- [#2931](https://github.com/OpenSaasAU/stack/pull/2931) [`48b5674`](https://github.com/OpenSaasAU/stack/commit/48b5674d6fe21987a810f56d7cf3866af90d6fd2) Thanks [@borisno2](https://github.com/borisno2)! - The packages no longer ship `CLAUDE.md`, which is about changing the package. What it said about using one is now in the reference docs: private files and storage security, embedding failures and changing dimensions, and the full list of hidden sign-in fields.
+
 ## 0.44.0-alpha.24
 
 ### Patch Changes

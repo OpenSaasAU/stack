@@ -226,7 +226,7 @@ Reads and writes exchange an **ISO 8601 string**, not a `Date` — the column's 
 
 #### Automatic `createdAt` / `updatedAt`
 
-There is no per-field auto-update option. A list gets both timestamps together, from `db.timestamps` in the [Config API](/docs/reference/config-api) — set at config level for every list, or per list to override it. It is off by default. `createdAt` takes a database `now()` default; `updatedAt` is maintained by the stack on write. Declaring your own `createdAt` or `updatedAt` field replaces the automatic column of that name.
+There is no per-field auto-update option. A list gets both timestamps together, from `db.timestamps` in the [Config API](/docs/reference/config-api) — set at config level for every list, or per list to override it. It is off by default. `createdAt` takes a database `clock_timestamp()` default, so rows created one after another in a transaction get increasing times; `updatedAt` is maintained by the stack on write. Declaring your own `createdAt` or `updatedAt` field replaces the automatic column of that name.
 
 ### Calendar Day Field
 
@@ -759,7 +759,7 @@ authorId: field.uuidNative().optional().column('author_user_id')
 
 The relation field stays `author` in your code and in the Where vocabulary; only the physical column moves.
 
-**Default behavior:** When `db.foreignKey` is `true` (without `map`), the foreign key column defaults to the field name:
+**Default behavior:** Without `map`, the column takes the member's own name, `authorId`:
 
 ```typescript
 author: relationship({
@@ -771,11 +771,11 @@ author: relationship({
 **Generated contract module:**
 
 ```typescript
-authorId: field.uuidNative().optional().column('author')
+authorId: field.uuidNative().optional()
 ```
 
 {% callout type="info" %}
-For list-only relationships (ref without field name), the foreign key column automatically maps to the field name for consistency with Keystone's behavior.
+To keep every column named after its relationship field, as Prisma 7 and Keystone do, set [`db.foreignKeyNaming: 'prisma7'`](/docs/reference/config-api#foreignkeynaming-and-indexnaming) once instead of a `map` on each field.
 {% /callout %}
 
 ### Access Control

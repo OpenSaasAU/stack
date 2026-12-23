@@ -63,6 +63,26 @@ describe('parseRuleCoverage', () => {
     ])
   })
 
+  test('a retired ADR links to its last text by URL and still becomes ADR-NNNN', () => {
+    const { entries } = parse([
+      '| [0009](https://github.com/acme/app/blob/abc123/docs/adr/0009-x.md) | Rule. Why: a reason | lint-test | `a.test.ts` |',
+    ])
+    expect(entries).toEqual([
+      {
+        adr: 'ADR-0009',
+        rule: 'Rule. Why: a reason',
+        class: 'lint-test',
+        checks: [{ file: 'a.test.ts' }],
+      },
+    ])
+  })
+
+  test('a URL to another ADR number is refused', () => {
+    expect(() =>
+      parse(['| [0009](https://github.com/acme/app/blob/a/0010-x.md) | Rule | not code | |']),
+    ).toThrow(/must be a link/)
+  })
+
   test('several comma-separated paths, a script among them, are one file check each', () => {
     const { entries } = parse([
       '| [0001](0001-x.md) | Rule | lint-test | `a/b.test.ts`, `scripts/check-thing.mjs` |',
@@ -131,6 +151,29 @@ describe('parseRuleCoverage', () => {
       { class: 'not code', rules: 0 },
       { class: '**total**', rules: 0 },
     ])
+  })
+
+  test('a rule with no ADR links to the document that owns its area, and is named by that path', () => {
+    const { entries } = parse([
+      '| [packages/core/CLAUDE.md](../../packages/core/CLAUDE.md) | One rule. Why: a reason | uncovered | No check found |',
+      '| [docs/topics/billing.md](../topics/billing.md) | Another rule | not code | |',
+    ])
+    expect(entries.map((entry) => entry.adr)).toEqual([
+      'packages/core/CLAUDE.md',
+      'docs/topics/billing.md',
+    ])
+  })
+
+  test.each([
+    ['another file', '[docs/topics/billing.md](../topics/refunds.md)'],
+    [
+      'a file whose name only ends the same way',
+      '[docs/topics/rebilling.md](../topics/billing.md)',
+    ],
+    ['an ADR by its path', '[docs/adr/0009-x.md](0009-x.md)'],
+    ['a title instead of a path', '[Billing](../topics/billing.md)'],
+  ])('a document link whose text names %s is refused', (_case, cell) => {
+    expect(() => parse([`| ${cell} | Rule | not code | |`])).toThrow(/the ADR cell/)
   })
 
   describe('a malformed row is refused naming the file and its line', () => {

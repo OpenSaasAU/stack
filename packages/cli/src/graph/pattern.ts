@@ -53,28 +53,27 @@ export interface LoadedPatterns {
 
 /**
  * The read-only view of a graph a pattern's `query` receives: a frozen copy, so
- * no pattern can change what another one sees.
+ * no pattern can change what another one sees. `edges` and `edgesFrom` hold the
+ * imports that exist at runtime; `allEdges` and `allEdgesFrom` add type-only ones.
  */
 export class GraphQuery {
   readonly nodes: readonly GraphNode[]
   readonly edges: readonly GraphEdge[]
+  readonly allEdges: readonly GraphEdge[]
   private readonly nodeByPath: ReadonlyMap<string, GraphNode>
   private readonly edgesByFile: ReadonlyMap<string, readonly GraphEdge[]>
+  private readonly allEdgesByFile: ReadonlyMap<string, readonly GraphEdge[]>
 
   constructor(graph: Graph) {
     const nodes = graph.nodes.map((node) => frozen({ ...node, exports: frozen([...node.exports]) }))
-    const edges = graph.edges.map((edge) => frozen({ ...edge, names: frozen([...edge.names]) }))
+    const allEdges = graph.edges.map((edge) => frozen({ ...edge, names: frozen([...edge.names]) }))
+    const edges = allEdges.filter((edge) => !edge.typeOnly)
     this.nodes = frozen(nodes)
     this.edges = frozen(edges)
+    this.allEdges = frozen(allEdges)
     this.nodeByPath = new Map(nodes.map((n) => [n.path, n]))
-    const edgesByFile = new Map<string, GraphEdge[]>()
-    for (const edge of edges) {
-      const list = edgesByFile.get(edge.from)
-      if (list) list.push(edge)
-      else edgesByFile.set(edge.from, [edge])
-    }
-    for (const list of edgesByFile.values()) Object.freeze(list)
-    this.edgesByFile = edgesByFile
+    this.edgesByFile = groupedByFile(edges)
+    this.allEdgesByFile = groupedByFile(allEdges)
     Object.freeze(this)
   }
 
@@ -85,6 +84,21 @@ export class GraphQuery {
   edgesFrom(file: string): readonly GraphEdge[] {
     return this.edgesByFile.get(file) ?? NO_EDGES
   }
+
+  allEdgesFrom(file: string): readonly GraphEdge[] {
+    return this.allEdgesByFile.get(file) ?? NO_EDGES
+  }
+}
+
+function groupedByFile(edges: readonly GraphEdge[]): ReadonlyMap<string, readonly GraphEdge[]> {
+  const byFile = new Map<string, GraphEdge[]>()
+  for (const edge of edges) {
+    const list = byFile.get(edge.from)
+    if (list) list.push(edge)
+    else byFile.set(edge.from, [edge])
+  }
+  for (const list of byFile.values()) Object.freeze(list)
+  return byFile
 }
 
 function frozen<T extends object>(value: T): T {
@@ -110,6 +124,7 @@ const edgeSchema = z.object({
   to: z.string().nullable(),
   package: z.string().nullable(),
   subpath: z.string().nullable().default(null),
+  typeOnly: z.boolean().default(false),
 })
 
 const graphSchema = z.object({

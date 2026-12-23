@@ -1,9 +1,8 @@
-import type { Session, AccessContext, AccessControl } from './types.js'
+import type { Session, AccessContext, CreateAccessControl } from './types.js'
 import type { FieldAccess } from './types.js'
 import type { FieldConfig, OpenSaasConfig } from '../config/types.js'
 import { FieldWriteRefusedError, ValidationError } from '../lib/validation-error.js'
 import { InvalidFieldAccessResultError } from './errors.js'
-import { checkAccess } from './engine.js'
 import { guardedRuleItem, NO_RULE_VIEWS, ruleRowOf, type RuleRow } from './rule-item.js'
 import {
   resolveListMembers,
@@ -310,22 +309,18 @@ export async function classifyRowIndependentWrite(
  * a list's `create` operation rule (`access.operation.create`) answers when
  * asked with no row to test — the question `tools/list` needs before
  * advertising a `create` tool at all (#1355). A rule that never reaches into
- * `item` (the common case — create has no existing row to depend on) is
- * answered directly; one that does (most plausibly a rule shared with
- * `update`/`delete`) cannot be classified ahead of a real request and is left
- * `'row-dependent'` — the actual `create` call still enforces it.
+ * `item` or `inputData` is answered directly; one that does cannot be
+ * classified ahead of a real request and is left `'row-dependent'` — the
+ * actual `create` call still enforces it.
  *
- * This does not call {@link checkCreateAccess} — that function's args carry no
- * `item` to poison, since production create access is always evaluated
- * without one. It instead calls {@link checkAccess} directly and applies the
- * same boolean-only contract `checkCreateAccess` enforces (ADR-0030): a
- * result that is neither `true` nor `false` (a filter, say) is a rule that
- * would throw `InvalidCreateAccessResultError` at actual create time
- * regardless of session, so it is classified as a denial rather than
- * advertised.
+ * This does not call {@link checkCreateAccess}, whose args carry no `item` to
+ * poison, but applies the same boolean-only contract (ADR-0030): a result that
+ * is neither `true` nor `false` (a filter, say) is a rule that would throw
+ * `InvalidCreateAccessResultError` at actual create time regardless of
+ * session, so it is classified as a denial rather than advertised.
  */
 export async function classifyRowIndependentCreateAccess(
-  accessControl: AccessControl | undefined,
+  accessControl: CreateAccessControl | undefined,
   args: {
     session: Session | null
     context: AccessContext
@@ -333,10 +328,11 @@ export async function classifyRowIndependentCreateAccess(
 ): Promise<'allow' | 'deny' | 'row-dependent'> {
   return await answerWithoutRow(
     async (item) =>
-      (await checkAccess(accessControl, {
+      (await accessControl?.({
         session: args.session,
         context: args.context,
         item,
+        inputData: item,
       })) === true,
   )
 }
@@ -484,8 +480,8 @@ export async function filterWritableFields<T extends Record<string, unknown>>(
     /** The full config, which says what each name on the list is. */
     config: OpenSaasConfig
     /**
-     * Field keys `applyCreateDefaults` filled on this write (`create` only) —
-     * see the check below and `applyCreateDefaults`'s own doc comment.
+     * Field keys `applyCreateDefaults` filled on this write (`create` only),
+     * which count as omitted by the caller.
      */
     defaultedFields?: ReadonlySet<string>
   },
@@ -522,6 +518,9 @@ export async function filterWritableFields<T extends Record<string, unknown>>(
     foreignKeyOwners.get(key) ?? splitColumnOwners.get(key) ?? key
   const callerFields = new Set(Object.keys(args.inputData ?? {}).map(owningField))
 
+  const filledByDefault = (key: string): boolean =>
+    operation === 'create' && args.defaultedFields?.has(owningField(key)) === true
+
   const suppliedFields = new Set(
     Object.entries(args.inputData ?? {})
       .filter(([, value]) => value !== undefined)
@@ -548,9 +547,8 @@ export async function filterWritableFields<T extends Record<string, unknown>>(
     const declared = declaredField(fieldName)
     const fieldConfig = declared?.field
     const callerSupplied =
-      args.inputData === undefined ||
-      callerFields.has(owningField(fieldName)) ||
-      args.defaultedFields?.has(fieldName) === true
+      !filledByDefault(fieldName) &&
+      (args.inputData === undefined || callerFields.has(owningField(fieldName)))
 
     if (members.members.get(fieldName)?.kind === 'systemField') {
       throw new ValidationError([
@@ -559,15 +557,6 @@ export async function filterWritableFields<T extends Record<string, unknown>>(
             ? ` through the secured surface. To write explicit ids, use context.unsafe.`
             : `. Remove it from the payload.`),
       ])
-    }
-
-    if (
-      operation === 'create' &&
-      args.defaultedFields?.has(fieldName) &&
-      (fieldConfig?.access?.allowCreateDefault || isHookOnlyAccess(fieldConfig?.access))
-    ) {
-      filtered[fieldName] = value
-      continue
     }
 
     if (declared?.storage.kind === 'computed') continue
@@ -620,7 +609,8 @@ export async function filterWritableFields<T extends Record<string, unknown>>(
   }
 
   if (operation === 'create') {
-    await refuseOmittedRequiredFields(members, Object.keys(data), owningField, {
+    const written = Object.keys(data).filter((key) => !filledByDefault(key))
+    await refuseOmittedRequiredFields(members, written, owningField, {
       ...checkArgs,
       inputData: args.inputData ?? {},
     })

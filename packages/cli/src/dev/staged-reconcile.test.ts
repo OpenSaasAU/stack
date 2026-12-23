@@ -17,6 +17,8 @@ import {
   restoreMigrationRefs,
   restoreRefsAfterReconcile,
   snapshotMigrationRefs,
+  summarisePlan,
+  type ReconcilePlan,
 } from './staged-reconcile.js'
 
 describe('the migrations refs the loop owns', () => {
@@ -357,6 +359,32 @@ describe('reading a plan out of the CLI envelope', () => {
     expect(
       readPlan(JSON.stringify({ formatVersion: 1, ok: false, error: { code: 'X' } })),
     ).toBeUndefined()
+  })
+})
+
+describe('summarising an applied plan', () => {
+  const planOf = (...labels: string[]): ReconcilePlan => ({
+    operations: labels.map((label) => ({ label, operationClass: 'additive' })),
+    statements: labels.map((label) => `-- ${label}`),
+    dataLoss: [],
+    accessChanges: [],
+    destructive: false,
+  })
+
+  it('names what changed on one line', () => {
+    expect(summarisePlan(planOf('Add column colour to Product'))).toBe(
+      'Schema applied: Add column colour to Product.',
+    )
+  })
+
+  it('counts what a long plan leaves out', () => {
+    expect(summarisePlan(planOf('a', 'b', 'c', 'd', 'e'))).toBe(
+      'Schema applied: a, b, c, and 2 more.',
+    )
+  })
+
+  it('says so when the database already matched', () => {
+    expect(summarisePlan(planOf())).toBe('Config applied: the database needed no change.')
   })
 })
 

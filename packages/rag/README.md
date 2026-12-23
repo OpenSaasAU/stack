@@ -119,9 +119,8 @@ export async function searchArticles(query: string) {
     type: 'openai',
     apiKey: process.env.OPENAI_API_KEY!,
   })
-  const queryVector = await provider.embed(query)
 
-  return await context.db.Article.nearest('contentEmbedding', queryVector, {
+  return await context.db.Article.nearest('contentEmbedding', () => provider.embed(query), {
     limit: 10,
     minScore: 0.25,
   })
@@ -199,9 +198,9 @@ contentEmbedding: embedding({
 
 ### Provisioning pgvector
 
-`ragPlugin` declares the pgvector extension pack, so `pnpm generate` seeds that
-pack's contract space under `migrations/` — it writes no app migration of its
-own — and the dev loop enables the extension when it reconciles. There is no
+`ragPlugin` declares the pgvector extension pack, so `pnpm generate` declares
+the Postgres extension in `prisma/contract.ts`, and the dev loop creates it when
+it reconciles. There is no
 install step to run and no SQL to paste.
 
 What the server has to offer is the extension itself:
@@ -219,7 +218,7 @@ for the extension before creating it and skips the step. Either route arrives in
 the same place.
 
 A server without pgvector at all fails the migration with Prisma's own error,
-naming the `pgvector` space and SQL state `58P01`.
+naming the missing control file and SQL state `58P01`.
 
 ## Field Configuration Patterns
 

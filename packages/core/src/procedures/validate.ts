@@ -5,7 +5,9 @@ import {
   type McpToolSnapshot,
 } from '../config/mcp-tool-names.js'
 import type { OpenSaasConfig } from '../config/types.js'
+import { configWithOverrides, type DefinedAccessOverrides } from './access-overrides.js'
 import { PROCEDURE_NAME_PATTERN } from './codes.js'
+import { ProcedureDefinitionError } from './definition-error.js'
 import { isProcedure, type ProcedureHostContext, type ProcedureRegistry } from './procedure.js'
 import { isReservedFailureCode } from './result.js'
 
@@ -31,7 +33,9 @@ export interface ProcedureRegistryChecks {
   /**
    * The resolved config. With it, a procedure named like one of its list
    * custom tools or plugin-registered MCP tools is refused. Without it only
-   * the reserved generated-tool pattern is checked.
+   * the reserved generated-tool pattern is checked. With it, access overrides
+   * naming a list or field it does not declare are refused too; without it,
+   * they are refused when the procedure is called.
    */
   config?: OpenSaasConfig
   /**
@@ -329,6 +333,20 @@ export function assertProcedureNamesAvailable(
   }
 }
 
+function assertAccessOverrides(
+  name: string,
+  overrides: DefinedAccessOverrides | undefined,
+  config: OpenSaasConfig | undefined,
+): void {
+  if (overrides === undefined || config === undefined) return
+  try {
+    configWithOverrides(config, overrides)
+  } catch (error) {
+    if (!(error instanceof ProcedureDefinitionError)) throw error
+    throw new ProcedureHostError(`Procedure "${name}": ${error.message}`)
+  }
+}
+
 /**
  * Everything a host checks about a registry when it is created: each name is
  * well formed, each entry was defined by the generated `procedure` builder,
@@ -365,6 +383,10 @@ export function assertProcedureRegistry(
     assertProcedureSchemas(name, entry)
   }
   assertProcedureNamesAvailable(names, checks.config, checks.mcpTools)
+  for (const name of names) {
+    const entry = procedures[name]
+    if (isProcedure(entry)) assertAccessOverrides(name, entry.accessOverrides, checks.config)
+  }
 }
 
 /**

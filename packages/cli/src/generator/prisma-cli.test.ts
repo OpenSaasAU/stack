@@ -39,7 +39,7 @@ describe('runPrismaCli', () => {
 
     expect(order).toEqual(['timer', 'prisma'])
     expect(result.exitCode).toBe(0)
-    expect(result.output).toContain('8.0.0-rc')
+    expect(result.output).toMatch(/\b8\.\d+\.\d+/)
   }, 120_000)
 
   test('closes stdin on a captured run and inherits it on an interactive one', async () => {

@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { createAdapterFactory } from 'better-auth/adapters'
+import { all } from '@prisma/orm-family-sql/orm-client'
 import { codecOf, param } from '@prisma/orm-family-sql/relational-core'
 import type {
   AdapterFactory,
@@ -401,7 +402,9 @@ export function opensaasAuthAdapter(
           },
 
           async updateMany({ model, where, update }) {
-            return await narrow(model, where).updateAndCount(inward(model, update))
+            const rows =
+              where.length > 0 ? narrow(model, where) : collectionFor(model).where(() => all())
+            return await rows.updateAndCount(inward(model, update))
           },
 
           async delete({ model, where }) {

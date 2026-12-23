@@ -1,5 +1,221 @@
 # @opensaas/stack-core
 
+## 0.44.0-alpha.27
+
+### Minor Changes
+
+- [#2968](https://github.com/OpenSaasAU/stack/pull/2968) [`c9aa1cb`](https://github.com/OpenSaasAU/stack/commit/c9aa1cb32c04d433b18c9ca74d5de96433cd0fde) Thanks [@borisno2](https://github.com/borisno2)! - Move to Prisma 8.0.1, the first stable Prisma 8
+
+  The stack now accepts any Prisma 8 release from 8.0.1 instead of one exact release candidate. Give `prisma` and every `@prisma/orm-*` entry in your `package.json` the same range, then install:
+
+      "@prisma/orm-postgres": "^8.0.1",
+      "prisma": "^8.0.1"
+
+  From 8.0.0-rc.30 there is nothing to generate, migrate or sign. From an earlier release candidate, follow the deploy guide.
+
+## 0.44.0-alpha.26
+
+### Patch Changes
+
+- [#2967](https://github.com/OpenSaasAU/stack/pull/2967) [`c3d393e`](https://github.com/OpenSaasAU/stack/commit/c3d393ef8a6dfe71ac48626ad782d9aebc193879) Thanks [@borisno2](https://github.com/borisno2)! - An MCP tool's advertised `outputSchema` no longer forbids unnamed keys, so adding an output field doesn't break clients holding an older tool list.
+
+## 0.44.0-alpha.25
+
+### Minor Changes
+
+- [#2957](https://github.com/OpenSaasAU/stack/pull/2957) [`f79a850`](https://github.com/OpenSaasAU/stack/commit/f79a8505462edba58cfafbe24097e4c9bb62d083) Thanks [@borisno2](https://github.com/borisno2)! - Render `select({ ui: { displayMode: 'segmented-control' } })` as a segmented control
+
+  It rendered the dropdown before. `relationship`'s `ui.displayMode` no longer accepts `'cards'`, which never did anything: delete it.
+
+- [#2957](https://github.com/OpenSaasAU/stack/pull/2957) [`f79a850`](https://github.com/OpenSaasAU/stack/commit/f79a8505462edba58cfafbe24097e4c9bb62d083) Thanks [@borisno2](https://github.com/borisno2)! - Tell a user whose session ended that they were signed out, instead of "Access denied"
+
+  A form save refused because the session ended now says "You've been signed out. Sign in again to save.", with a link that opens sign-in in a new tab, and keeps what was typed. `AdminUI` links to `basePath`; set `signInHref` when sign-in lives elsewhere:
+
+  ```tsx
+  <AdminUI signInHref="/sign-in" {...props} />
+  ```
+
+  `context.serverAction` marks such a refusal with `noSession: true`.
+
+- [#2930](https://github.com/OpenSaasAU/stack/pull/2930) [`cb35ddb`](https://github.com/OpenSaasAU/stack/commit/cb35ddb7273e467b19453e447d8c92448e49be3b) Thanks [@borisno2](https://github.com/borisno2)! - The admin form no longer overwrites a change someone else saved while you had the record open. It shows your value beside the saved one for each field you both changed, and you pick which to keep.
+
+  `context.serverAction`'s `update` takes an optional `opened`, the values the form held when it opened, and answers with `changed` instead of writing when one of them is stored differently now. `context.db` and MCP writes are unchanged.
+
+- [#2957](https://github.com/OpenSaasAU/stack/pull/2957) [`f79a850`](https://github.com/OpenSaasAU/stack/commit/f79a8505462edba58cfafbe24097e4c9bb62d083) Thanks [@borisno2](https://github.com/borisno2)! - Say when a bulk or row action changed fewer records than asked
+
+  A bulk delete that removes nothing, or only some rows, now says so and shows as a warning. A `bulkActions` or `rowActions` handler can return `changed` to get the same:
+
+  ```typescript
+  handler: async ({ ids, context }) => {
+    let changed = 0
+    for (const id of ids) {
+      if (await context.db.Post.update({ where: { id }, data: { status: 'published' } })) changed++
+    }
+    return { message: `Published ${changed} of ${ids.length}`, changed }
+  }
+  ```
+
+- [#2950](https://github.com/OpenSaasAU/stack/pull/2950) [`b2843c6`](https://github.com/OpenSaasAU/stack/commit/b2843c6f93f1dc482e49bd3e3405c8ce92d683c2) Thanks [@borisno2](https://github.com/borisno2)! - Defaults no longer surprise a create, and `where` refuses what the engine refuses
+
+  - **A `defaultValue` is not a caller write.** A session that may not set a field can now create a row that takes the field's default. Sending the field is still refused. `FieldAccess.allowCreateDefault` did this per field and is removed, so delete it where you set it. To run the rule on an omitted field too, keep `evaluateCreateWhenOmitted: true`. MCP create tools follow the same rule.
+  - **A nullable `checkbox()` with no `defaultValue` has no default.** `checkbox({ db: { isNullable: true } })` stores `null` when a create leaves it out, not `false`, and the admin shows it as empty. Pass `defaultValue: false` to keep the old behaviour.
+  - **`{ kind: 'now' }` and automatic `createdAt` default to `clock_timestamp()`.** Rows created in one transaction get increasing times. With `now()` they all shared the transaction's start time. The next `opensaas db plan` sets the new default on each of these columns and changes no stored value.
+  - **`where` no longer accepts a `from_<List>_<field>` back-relation in its type.** The engine always refused it. `include` still takes it. Run `opensaas generate` to pick up the change.
+
+- [#2943](https://github.com/OpenSaasAU/stack/pull/2943) [`b68838d`](https://github.com/OpenSaasAU/stack/commit/b68838dfd9131659461150314ab1210ef40a909f) Thanks [@borisno2](https://github.com/borisno2)! - A list's `create` rule receives `inputData`, so it can compare the new row with the session
+
+  ```typescript
+  access: {
+    operation: {
+      create: ({ session, inputData }) =>
+        session?.userId != null && inputData.authorId === session.userId,
+    },
+  }
+  ```
+
+  A to-one relationship is always under its foreign key, whether the caller wrote `authorId` or `author: { connect: { id } }`. The rule runs before defaults and hooks. Existing rules need no change; code that calls `checkCreateAccess` directly must now pass `inputData`.
+
+- [#2961](https://github.com/OpenSaasAU/stack/pull/2961) [`b084c54`](https://github.com/OpenSaasAU/stack/commit/b084c543215556f4a30ff148bd17bad939ff2c3a) Thanks [@borisno2](https://github.com/borisno2)! - Adopt a Prisma 7 database without renaming its columns
+
+  `db.foreignKeyNaming: 'prisma7'` stores each foreign key in a column named after its relationship field, as Prisma 7 did. The default is still `<field>Id`, and your code uses `<field>Id` either way. Use it with `indexNaming`, and skip `opensaas migrate fk-renames`:
+
+      db: {
+        provider: 'postgresql',
+        foreignKeyNaming: 'prisma7',
+        indexNaming: 'prisma7',
+      }
+
+  `db.foreignKey.map` may now equal the field's own name, and a scalar column may share a relationship's name. Prisma 8.0.0-rc.30 fixed the include that mixed the two up.
+
+  `idDatabaseDefault: true` in a list's `db` gives its id a database default too. Set it on a junction list over a Prisma 7 many-to-many table, and `opensaas migrate junction-ids` adds the default, so an app still on Prisma 7 can keep linking rows.
+
+- [#2951](https://github.com/OpenSaasAU/stack/pull/2951) [`62d20ac`](https://github.com/OpenSaasAU/stack/commit/62d20ac6a270a19dd6ff397cef34086ba6889827) Thanks [@borisno2](https://github.com/borisno2)! - Elevate inside a hook, tell a write's hooks something, and find access rules that throw
+
+  `elevate(context)` bypasses access for the context a hook or an access rule was handed. It stays in the write's transaction, so it sees uncommitted rows and rolls back with the caller. It replaces `context.sudo()`, which hooks no longer have:
+
+  ```typescript
+  import { elevate } from '@opensaas/stack-core'
+
+  validate: async (args) => {
+    if (args.operation !== 'delete') return
+    const task = await elevate(args.context)
+      .db.Task.where({ project: { some: { id: { equals: args.item.id } } } })
+      .first()
+    if (task !== null) args.addValidationError('This project still has tasks')
+  }
+  ```
+
+  A list can declare what a write may tell its own hooks. Every hook of that write reads it from `args.hookContext`; it is never stored, and MCP tools refuse it:
+
+  ```typescript
+  Enrolment: list({
+    hookContext: { dispatchedByCaller: 'boolean' },
+    // …
+  })
+
+  await context.db.Enrolment.update({ where, data, hookContext: { dispatchedByCaller: true } })
+  ```
+
+  A test that calls a hook directly now passes `hookContext: {}`.
+
+  `refusedReads(context)` from `@opensaas/stack-core/testing` reads every list and relation as one session and returns the reads whose access rules throw.
+
+- [#2952](https://github.com/OpenSaasAU/stack/pull/2952) [`59aee91`](https://github.com/OpenSaasAU/stack/commit/59aee91962d009bda1e997a62722589ca0047115) Thanks [@borisno2](https://github.com/borisno2)! - Keep large fields out of default MCP results, and stop denied searches paying for an embedding
+
+  A generated MCP query no longer returns an `embedding()` unless `fields` names it, and the tool description says so. Any field can do the same:
+
+  ```ts
+  body: text({ mcp: { defaultField: false } })
+  ```
+
+  `nearest()` accepts a function in place of the vector. It runs only once the search is allowed, and `semanticSearch` and the `semantic_search_*` tools now use it:
+
+  ```ts
+  await context.db.Article.nearest('contentEmbedding', () => provider.embed(query), { limit: 5 })
+  ```
+
+  MCP `take` and `skip` accept whole numbers from 0 and refuse anything else by name. Two lists whose search tools would share a name are refused with both lists named.
+
+- [#2928](https://github.com/OpenSaasAU/stack/pull/2928) [`623ddbc`](https://github.com/OpenSaasAU/stack/commit/623ddbccbb0bf6207386b1c09483fa1a5593536b) Thanks [@borisno2](https://github.com/borisno2)! - Add `ownedBy` to `list()`: name the relationship that says whose row it is, and each user sees and changes only their own.
+
+  ```typescript
+  Post: list({
+    ownedBy: 'author',
+    fields: { title: text(), author: relationship({ ref: 'User.posts' }) },
+    access: { operation: { query: () => true } },
+  })
+  ```
+
+  New rows belong to the signed-in user, and naming someone else is refused. A rule you write replaces that slot only. `ownRows('author')` is the same filter, for a wider rule such as "the author or an admin".
+
+- [#2961](https://github.com/OpenSaasAU/stack/pull/2961) [`b084c54`](https://github.com/OpenSaasAU/stack/commit/b084c543215556f4a30ff148bd17bad939ff2c3a) Thanks [@borisno2](https://github.com/borisno2)! - Move to Prisma ORM 8.0.0-rc.30 and Prisma CLI 8.0.0-rc.46
+
+  Install the matching versions, run `pnpm generate`, and commit the result. Deploy every pending migration with your current release first, then sign each existing database once after `prisma db migrate`:
+
+      prisma db migrate
+      prisma db sign --no-advance-ref
+
+  With pgvector, the generated contract now declares the Postgres extension and `migrations/pgvector/` goes away. An app that has migrations adds one line to its first vector migration. The deploy guide has the steps.
+
+  `postgresExtension` on a `db.extensions` entry names the Postgres extension a pack needs, or the schema to install it in.
+
+  A `db.extensions` name may no longer be `autoincrement`, `extension`, `now`, `postgres15`, `postgresDriver` or `sql`, because the generated contract imports those names.
+
+- [#2949](https://github.com/OpenSaasAU/stack/pull/2949) [`c635384`](https://github.com/OpenSaasAU/stack/commit/c63538483f54a0f1a507008973219ed70c267292) Thanks [@borisno2](https://github.com/borisno2)! - A procedure can declare `accessOverrides`, so it can do what its caller generally may not without `sudo()`
+
+  ```typescript
+  export const acceptQuote = procedure({
+    // ...
+    accessOverrides: {
+      Invoice: {
+        create: ({ session, inputData }) =>
+          session?.accountId != null && inputData.accountId === session.accountId,
+      },
+    },
+  })
+  ```
+
+  Each rule replaces the list's own for that procedure's `context.db` calls, transactions included. Rules you do not name stay as they are, field access still applies, and hooks keep the normal rules.
+
+- [#2957](https://github.com/OpenSaasAU/stack/pull/2957) [`f79a850`](https://github.com/OpenSaasAU/stack/commit/f79a8505462edba58cfafbe24097e4c9bb62d083) Thanks [@borisno2](https://github.com/borisno2)! - Add `ui.itemView.fieldMode: 'read'`, and leave out related tables a session can never query
+
+  Use it for a field a hook, a default or `ownedBy` fills in. The item page shows its value with no control, and the create form leaves it out:
+
+  ```typescript
+  author: relationship({ ref: 'User.posts', ui: { itemView: { fieldMode: 'read' } } })
+  ```
+
+  An item page no longer shows a table for a related list whose `query` rule always refuses the session.
+
+- [#2957](https://github.com/OpenSaasAU/stack/pull/2957) [`f79a850`](https://github.com/OpenSaasAU/stack/commit/f79a8505462edba58cfafbe24097e4c9bb62d083) Thanks [@borisno2](https://github.com/borisno2)! - Name what blocks a delete
+
+  A delete refused because other records point at the row now says "This user still has records in Post. Delete or reassign them first." to a session that may query that list, and names no list to any other. An `onDelete: 'restrict'` foreign key no longer reports "The database refused this operation".
+
+- [#2953](https://github.com/OpenSaasAU/stack/pull/2953) [`e2dad4e`](https://github.com/OpenSaasAU/stack/commit/e2dad4e4c1420a680cfae097b47f8bb46db25539) Thanks [@borisno2](https://github.com/borisno2)! - Let a file or image field index its filename
+
+  Before removing a file, a field checks that no other row still uses it, which scans the table. On a large list, give the check an index:
+
+  ```ts
+  attachment: file({ storage: 'documents', db: { indexFilename: true } })
+  ```
+
+  It works for the JSON column and the Keystone columns, and adds a migration. A custom field can also ask for a GIN index on its own column with `index: 'gin'` in `getContractField`.
+
+- [#2929](https://github.com/OpenSaasAU/stack/pull/2929) [`5f9cf79`](https://github.com/OpenSaasAU/stack/commit/5f9cf7978bdc63464762c91948ecda427ee70c04) Thanks [@borisno2](https://github.com/borisno2)! - `opensaas generate` stops on three access mistakes it can see in the config, and names the list, the field and the fix:
+
+  - a relationship that says whose row it is, which any user could set to someone else
+  - a field in `sessionFields` that users can change on their own row
+  - a field made from one with a `read` rule, with no `read` rule itself
+
+  A config that generated before can stop here. Add the rule it asks for, or `() => true` where the field is open on purpose.
+
+### Patch Changes
+
+- [#2954](https://github.com/OpenSaasAU/stack/pull/2954) [`76ab8c1`](https://github.com/OpenSaasAU/stack/commit/76ab8c1a4d7dfef5456245a665ade83b01ac0baa) Thanks [@borisno2](https://github.com/borisno2)! - Log one line, not a stack trace, when the admin already explains a duplicate value to the user
+
+- [#2959](https://github.com/OpenSaasAU/stack/pull/2959) [`6c82858`](https://github.com/OpenSaasAU/stack/commit/6c8285811c0accdbc3102c23dc53cfbe902ce480) Thanks [@borisno2](https://github.com/borisno2)! - `db.indexFilename` is refused at generate on a column that is not `jsonb`, and `opensaas dev` prints config warnings when it holds a change back at start.
+  A duplicate value names its fields in the log when the database gives no constraint name, and a blocked delete no longer derives the contract each time.
+
 ## 0.44.0-alpha.24
 
 ### Patch Changes

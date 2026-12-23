@@ -287,13 +287,30 @@ A `Timestamp` column needs a UTC database session. Otherwise `createdAt` and `up
 
 Separately, `new Date(row.at)` parses a zoneless string as process-local time, even on a UTC session. For a UTC-valued column, parse it with a `Z` appended: `new Date(`${row.at}Z`)`.
 
-Adopting a database whose `updatedAt` columns carry a `now()` default drops that default, because `updatedAt` is application-side ([ADR-0048](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0048-the-deleted-psl-constructs-become-config-defaults-not-ddl.md)). A raw `INSERT` that omits the `NOT NULL` column then fails instead of taking `now()`. On a `Timestamp` column the ORM writes `updatedAt` in UTC while `createdAt`'s `now()` default uses the session's timezone, so the two differ on a non-UTC session.
+Adopting a database whose `updatedAt` columns carry a `now()` default drops that default, because `updatedAt` is application-side ([ADR-0048](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0048-the-deleted-psl-constructs-become-config-defaults-not-ddl.md)). A raw `INSERT` that omits the `NOT NULL` column then fails instead of taking `now()`. On a `Timestamp` column the ORM writes `updatedAt` in UTC while `createdAt`'s `clock_timestamp()` default uses the session's timezone, so the two differ on a non-UTC session.
+
+##### `foreignKeyNaming` and `indexNaming`
+
+Both take `'prisma7'`, and both exist so an existing Prisma 7 database is adopted without renaming anything in it.
+
+- `foreignKeyNaming: 'prisma7'` stores each foreign key in a column named after its relationship field (`author`). By default the column is `authorId`. Your code uses `authorId` either way, and `db.foreignKey.map` on a field still wins.
+- `indexNaming: 'prisma7'` derives index, unique and foreign-key constraint names the way Prisma 7 did.
+
+```typescript
+db: {
+  provider: 'postgresql',
+  foreignKeyNaming: 'prisma7',
+  indexNaming: 'prisma7',
+}
+```
+
+Set them once, before the first migration. Changing either on a live database plans a rename or a rebuild.
 
 ##### `extensions`
 
-Extension packs the contract declares. Each descriptor names a package; one declaration drives the contract module, `prisma.config.ts`, the runtime client, and the pack's own extension contract space under `migrations/`.
+Extension packs the contract declares. Each descriptor names a package; one declaration drives the contract module, `prisma.config.ts` and the runtime client.
 
-**Type:** `{ name: string; from: string }[]`
+**Type:** `{ name: string; from: string; postgresExtension?: string | { name: string; schema?: string } }[]`
 
 ```typescript
 db: {
@@ -303,6 +320,21 @@ db: {
 ```
 
 `name` is the binding that spells the pack's types on a field (`type.pgvector.Vector(n)`) and the identity two declarations merge on: the same `name` declared twice with a different `from` is a config error. A plugin adds its own through `PluginContext.addExtension`.
+
+`postgresExtension` is the Postgres extension the pack's types need. The contract declares it, so Prisma creates it before your tables. It is known for the pgvector and PostGIS packs, so name it only for another pack, or to install the extension in a schema other than `public`:
+
+```typescript
+db: {
+  provider: 'postgresql',
+  extensions: [
+    {
+      name: 'pgvector',
+      from: '@prisma/orm-extension-pgvector',
+      postgresExtension: { name: 'vector', schema: 'extensions' },
+    },
+  ],
+}
+```
 
 A declared pack must publish `/pack`, `/control` and `/runtime` subpaths, or `ExtensionSubpathError` names the one that is missing. Installing the extension in the database is part of [deployment](/docs/how-to/deploy).
 
@@ -375,7 +407,7 @@ Both columns are then **system fields**: always readable, never writable through
 
 ###### Cost: `updatedAt` is application-side
 
-`createdAt` takes a database `now()` default. `updatedAt` does not have a database backstop — it is maintained by the write pipeline, in the application ([ADR-0048](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0048-the-deleted-psl-constructs-become-config-defaults-not-ddl.md)).
+`createdAt` takes a database `clock_timestamp()` default: the time the row was written, not the time its transaction began. `updatedAt` does not have a database backstop — it is maintained by the write pipeline, in the application ([ADR-0048](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0048-the-deleted-psl-constructs-become-config-defaults-not-ddl.md)).
 
 Two consequences, both taken knowingly:
 
@@ -544,6 +576,7 @@ list({
     operation?: OperationAccess
   },
   hooks?: Hooks,
+  hookContext?: Record<string, 'boolean' | 'string' | 'number'>,
   mcp?: ListMcpConfig,
   isSingleton?: boolean,
   db?: {
@@ -598,6 +631,13 @@ List-level hooks for data transformation and side effects.
 **Type:** [`Hooks`](#hooks-1)
 
 **See:** [Hooks guide](/docs/concepts/hooks)
+
+##### `hookContext`
+
+The values a write on this list may pass its own hooks, such as
+`{ dispatchedByCaller: 'boolean' }`. Each is optional, none is stored, and only
+server code can send one. See
+[Telling a write's hooks something](/docs/concepts/hooks#telling-a-writes-hooks-something).
 
 ##### `mcp`
 
@@ -789,7 +829,7 @@ Operation-level access control rules.
 access: {
   operation: {
     query?: AccessControl,
-    create?: AccessControl,
+    create?: CreateAccessControl,
     update?: AccessControl,
     delete?: AccessControl,
   }
@@ -804,25 +844,15 @@ access: {
 - `false` - Deny access
 - a **filter** — a predicate in the [Where vocabulary](/docs/reference/context-api#the-where-vocabulary), ANDed into the read
 
-**`create` accepts a `boolean` result only** — `true` or `false`. It shares
-`AccessControl`'s type (so a filter still type-checks), but there is no
-existing row for `create` to scope with a filter, and — unlike `update`/
-`delete`, which re-check a returned filter against the target row — no
-equivalent re-check is possible for a row that doesn't exist yet. A `create`
-rule that returns a filter (or any other non-boolean) throws
-`InvalidCreateAccessResultError` rather than being silently treated as an
-allow. To scope who may create a row by ownership, evaluate the condition in
-a `resolveInput` or `validate` hook, where the input data is in scope:
+**`create` accepts a `boolean` result only** — `true` or `false`. There is no
+existing row to scope with a filter, so a `create` rule that returns one (or any
+other non-boolean) throws `InvalidCreateAccessResultError` rather than being
+treated as an allow. It is typed `CreateAccessControl`, and also receives the
+caller's `inputData`, so it can compare the new row with the session. See
+[Comparing a new row with the session](/docs/concepts/access-control#comparing-a-new-row-with-the-session):
 
 ```typescript
-hooks: {
-  resolveInput: async ({ resolvedData, context, operation }) => {
-    if (operation === 'create') {
-      return { ...resolvedData, ownerId: context.session?.userId }
-    }
-    return resolvedData
-  },
-},
+create: ({ session, inputData }) => session?.userId != null && inputData.ownerId === session.userId
 ```
 
 **Type:** `AccessControl<T>`
@@ -1016,6 +1046,7 @@ type BaseFieldConfig = {
   defaultValue?: unknown
   hooks?: FieldHooks
   needs?: readonly string[] | NeedsObject
+  mcp?: { defaultField?: boolean }
   ui?: object
 }
 ```
@@ -1070,6 +1101,12 @@ UI-specific configuration passed to field components.
 - `fieldType?: string` - Reference to globally registered field type
 - `valueForClientSerialization?: (args) => unknown` - Transform value before sending to browser
 - `listView?: { defaultColumn?: boolean }` - Whether this field belongs in a list/related-list table's default column set (default `true`). Naming the field explicitly in `ui.listView.initialColumns` or a relationship's `ui.itemView.columns` always shows it regardless of this flag. **Presentation only** — it does not affect who can read the field; use `access.read` for that.
+
+##### `mcp`
+
+**Type:** `object`
+
+- `defaultField?: boolean` - Whether an MCP tool returns this field when the caller names no `fields` (default `true`; `embedding()` sets `false`). Naming the field returns it either way. It does not affect who can read the field; use `access.read` for that.
 
 ---
 

@@ -10,6 +10,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, expectTypeOf, test }
 import {
   DEFAULT_HUB_THRESHOLD,
   DEFAULT_REPO_WIDE_THRESHOLD,
+  buildPublishPayload,
   buildPublishRules,
   collapseAppliesTo,
   repositoryFanIn,
@@ -90,6 +91,7 @@ interface Received {
 interface IndexedEdge {
   resolution: string
   names: string[]
+  typeOnly: boolean
 }
 
 interface IndexedGraph {
@@ -777,6 +779,7 @@ describe('opensaas graph publish', () => {
         to,
         package: null,
         subpath: null,
+        typeOnly: false,
       }
     }
 
@@ -917,6 +920,7 @@ describe('opensaas graph publish', () => {
           to,
           package: null,
           subpath: null,
+          typeOnly: false,
         })),
       }
     }
@@ -998,6 +1002,7 @@ describe('opensaas graph publish', () => {
         to,
         package: null,
         subpath: null,
+        typeOnly: false,
       }))
     }
 
@@ -1264,6 +1269,7 @@ describe('opensaas graph publish', () => {
         to,
         package: null,
         subpath: null,
+        typeOnly: false,
       }
     }
 
@@ -1328,6 +1334,46 @@ describe('opensaas graph publish', () => {
         leftOut: [],
         hubs: [{ file: 'src/hub.ts', importers: 6 }],
       })
+    })
+
+    test('a type-only import changes neither what a rule applies to nor the hubs', () => {
+      const withTypeImports: Graph = {
+        ...hubGraph,
+        edges: [
+          ...hubGraph.edges,
+          { ...edge('tests/a.test.ts', 'src/other.ts'), typeOnly: true },
+          { ...edge('src/user-0.ts', 'src/subject.ts', 'alias'), typeOnly: true },
+          { ...edge('src/other.ts', 'src/hub.ts', 'workspace'), typeOnly: true },
+        ],
+      }
+      const built = (graph: Graph) =>
+        buildPublishRules([hubEntry('ADR-0070', 'tests/a.test.ts')], graph, undefined, { hub: 5 })
+      expect(built(withTypeImports)).toStrictEqual(built(hubGraph))
+      expect(repositoryFanIn(withTypeImports)).toStrictEqual(repositoryFanIn(hubGraph))
+    })
+
+    test('the payload keeps local, alias, workspace and unresolved type-only edges, marked typeOnly', () => {
+      const resolutions: ResolutionKind[] = [
+        'local',
+        'alias',
+        'workspace',
+        'unresolved',
+        'package',
+        'builtin',
+      ]
+      const typeImports = resolutions.map((resolution) => ({
+        ...edge('src/other.ts', 'src/hub.ts', resolution),
+        typeOnly: true,
+      }))
+      const graph = { ...hubGraph, edges: [edge('src/user-0.ts', 'src/hub.ts'), ...typeImports] }
+      const { edges } = buildPublishPayload('acme/widgets', COMMIT, [], graph).graph
+      expect(edges.map(({ resolution, typeOnly }) => [resolution, typeOnly])).toStrictEqual([
+        ['local', false],
+        ['local', true],
+        ['alias', true],
+        ['workspace', true],
+        ['unresolved', true],
+      ])
     })
 
     test('a file imported by exactly the hub threshold is still covered', () => {

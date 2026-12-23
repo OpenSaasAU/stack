@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "targetFamily": "sql",
   "target": "postgres",
-  "profileHash": "acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310",
+  "profileHash": "920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7",
   "roots": {
     "Account": {
       "model": "Account",
@@ -631,7 +631,7 @@
                   "codecId": "pg/timestamptz-string@1",
                   "dataType": "pg/timestamptz",
                   "default": {
-                    "expression": "now()",
+                    "expression": "clock_timestamp()",
                     "kind": "function"
                   },
                   "nullable": false
@@ -812,7 +812,7 @@
                   "codecId": "pg/timestamptz-string@1",
                   "dataType": "pg/timestamptz",
                   "default": {
-                    "expression": "now()",
+                    "expression": "clock_timestamp()",
                     "kind": "function"
                   },
                   "nullable": false
@@ -901,7 +901,7 @@
                   "codecId": "pg/timestamptz-string@1",
                   "dataType": "pg/timestamptz",
                   "default": {
-                    "expression": "now()",
+                    "expression": "clock_timestamp()",
                     "kind": "function"
                   },
                   "nullable": false
@@ -962,7 +962,7 @@
                   "codecId": "pg/timestamptz-string@1",
                   "dataType": "pg/timestamptz",
                   "default": {
-                    "expression": "now()",
+                    "expression": "clock_timestamp()",
                     "kind": "function"
                   },
                   "nullable": false
@@ -1017,7 +1017,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "3750bfdd063a7f490d0a2443141d9c6387a68c072217452554ec2a3674649422"
+    "storageHash": "55048c77bfd095f367a1fabe4a5baa4236995846da94833464722a5d244ea5bb"
   },
   "execution": {
     "executionHash": "4712f833e5052d79965f6d2f74ce376a1d47d665cb3cb653a178f8c68d177c58",
@@ -1150,6 +1150,8 @@
     "db.forNoKeyUpdate",
     "db.forShare",
     "db.forUpdate",
+    "db.fullJoin",
+    "db.indexNullsOrder",
     "db.insertOnConflictSkip",
     "db.insertOnConflictTarget",
     "db.insertOnConflictWithoutTarget",
@@ -1161,6 +1163,7 @@
     "db.lockSkipLocked",
     "db.outerReferencesInDerivedTables",
     "db.returning",
+    "db.rightJoin",
     "db.scalarList"
   ],
   "extensions": {},

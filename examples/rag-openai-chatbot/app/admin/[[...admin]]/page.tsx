@@ -1,4 +1,4 @@
-import { AdminUI } from '@opensaas/stack-ui'
+import { AdminUI, adminMetadata } from '@opensaas/stack-ui'
 import { FieldRegistration } from './FieldRegistration'
 import { getContext } from '@/.opensaas/context'
 import config from '@/opensaas.config'
@@ -13,6 +13,11 @@ async function serverAction(props: ServerActionInput) {
   'use server'
   const context = await getContext()
   return await context.serverAction(props)
+}
+
+export async function generateMetadata({ params }: AdminPageProps) {
+  const { admin } = await params
+  return adminMetadata({ config: await config, params: admin })
 }
 
 export default async function AdminPage({ params, searchParams }: AdminPageProps) {

@@ -506,7 +506,7 @@ export async function ListView({
   if (!listConfig) {
     return (
       <div className="p-4 md:p-8">
-        <div className="bg-destructive/10 border border-destructive text-destructive rounded-lg p-6">
+        <div className="bg-destructive/10 border border-destructive text-destructive-on-tint rounded-lg p-6">
           <h1 className="text-lg font-semibold mb-2">List not found</h1>
           <p>The list &quot;{listKey}&quot; does not exist in your configuration.</p>
         </div>
@@ -611,6 +611,7 @@ export async function ListView({
   let items: Array<Record<string, unknown>> = []
   let total = 0
   let countLinks: Record<string, CountFilterLink> = {}
+  let askedRelations: string[] = []
   const activeSort = sortCandidates.find((candidate) => candidate && sortable(candidate.field))
   const sortableFields = Object.fromEntries(
     [...displayedColumns].map((column) => [column, sortable(column)]),
@@ -629,18 +630,19 @@ export async function ListView({
 
     const scoped: SecuredQuery = parsedWhere ? dbContext[key].where(parsedWhere) : dbContext[key]
     const readPlan = await planAdminRead(appContext, config, listKey, vocabulary)
-    const withRelations = Object.entries(listConfig.fields).reduce(
-      (read, [fieldName, field]) => {
-        if (field.type !== 'relationship' || readPlan.unavailableRelations.has(fieldName)) {
-          return read
-        }
-        if (!isToManyRelationshipField(field)) {
-          const columns = readPlan.relationColumns.get(fieldName) ?? []
-          return read.include(fieldName, (target) => target.select(...columns))
-        }
-        return countedRelations.has(fieldName)
-          ? read.include(fieldName, (rows) => rows.count())
-          : read
+    askedRelations = Object.entries(listConfig.fields)
+      .filter(
+        ([name, field]) =>
+          field.type === 'relationship' &&
+          !readPlan.unavailableRelations.has(name) &&
+          (!isToManyRelationshipField(field) || countedRelations.has(name)),
+      )
+      .map(([name]) => name)
+    const withRelations = askedRelations.reduce(
+      (read, name) => {
+        if (countedRelations.has(name)) return read.include(name, (rows) => rows.count())
+        const columns = readPlan.relationColumns.get(name) ?? []
+        return read.include(name, (target) => target.select(...columns))
       },
       scoped.select(...readPlan.columns),
     )
@@ -727,7 +729,7 @@ export async function ListView({
     itemsWithResolvedLabels.map((item, index) =>
       withHiddenValues(
         applyClientValueTransforms(readableListFields, item),
-        hiddenFieldNames(vocabulary, readableListFields, items[index], [...countedRelations]),
+        hiddenFieldNames(vocabulary, readableListFields, items[index], askedRelations),
       ),
     ),
   )

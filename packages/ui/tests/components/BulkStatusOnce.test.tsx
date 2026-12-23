@@ -23,7 +23,7 @@ const props = {
 
 function Setter({ handoff = true }: { handoff?: boolean }) {
   const { setStatus } = useBulkStatus('Post')
-  return <button onClick={() => setStatus('Post published', { handoff })}>set</button>
+  return <button onClick={() => setStatus({ text: 'Post published' }, { handoff })}>set</button>
 }
 
 beforeEach(() => window.sessionStorage.clear())
@@ -75,8 +75,8 @@ describe('list status line', () => {
       const { status, setStatus } = useBulkStatus('Post', resetKey)
       return (
         <>
-          <button onClick={() => setStatus('Post published')}>set</button>
-          <span data-testid="s">{status}</span>
+          <button onClick={() => setStatus({ text: 'Post published' })}>set</button>
+          <span data-testid="s">{status?.text}</span>
         </>
       )
     }
@@ -92,8 +92,10 @@ describe('list status line', () => {
       const { status, setStatus } = useBulkStatus('Post')
       return (
         <>
-          <button onClick={() => setStatus('Post published', { handoff: true })}>set</button>
-          <span data-testid="s">{status}</span>
+          <button onClick={() => setStatus({ text: 'Post published' }, { handoff: true })}>
+            set
+          </button>
+          <span data-testid="s">{status?.text}</span>
         </>
       )
     }
@@ -113,9 +115,9 @@ describe('list status line', () => {
       const { status, setStatus, keepThroughNextReset } = useBulkStatus('Post', resetKey)
       return (
         <>
-          <button onClick={() => setStatus('Post published')}>set</button>
+          <button onClick={() => setStatus({ text: 'Post published' })}>set</button>
           <button onClick={keepThroughNextReset}>keep</button>
-          <span data-testid="s">{status}</span>
+          <span data-testid="s">{status?.text}</span>
         </>
       )
     }

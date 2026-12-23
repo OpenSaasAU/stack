@@ -20,7 +20,7 @@ import {
   type ListMemberTable,
   type ListMembers,
 } from '../members/list-members.js'
-import { idColumn, pgType, resolveIdStrategy } from './strategy.js'
+import { idColumn, listIdColumnOf, pgType, resolveIdStrategy } from './strategy.js'
 import type {
   ContractColumn,
   ContractCompositeForeignKey,
@@ -29,6 +29,7 @@ import type {
   ContractIndex,
   ContractModel,
 } from './types.js'
+import { postgresExtensionsOf } from './postgres-extensions.js'
 
 const DEFAULT_NAMESPACE = 'public'
 
@@ -629,10 +630,12 @@ function applyPrisma7Names(model: ContractModel): void {
       })
     }
     if (column.index) {
+      const method = column.index === 'gin' ? column.index : undefined
       delete column.index
       hoisted.push({
         columns: [column.name],
         unique: false,
+        ...(method !== undefined ? { method } : {}),
         name: prisma7Name(table, [physical(column.name)], 'idx'),
       })
     }
@@ -700,8 +703,21 @@ function dedupeExtensions(extensions: ExtensionDescriptor[]): ExtensionDescripto
   return [...seen.values()]
 }
 
-function collectNamespaces(config: OpenSaasConfig, models: ContractModel[]): string[] {
+function assertNaming(key: 'indexNaming' | 'foreignKeyNaming', value: unknown): void {
+  if (value !== undefined && value !== 'prisma7') {
+    throw new Error(`db.${key} must be 'prisma7', received ${JSON.stringify(value)}`)
+  }
+}
+
+function collectNamespaces(
+  config: OpenSaasConfig,
+  models: ContractModel[],
+  extensions: ExtensionDescriptor[],
+): string[] {
   const namespaces = new Set<string>(config.db.schemas ?? [])
+  for (const { schema } of postgresExtensionsOf(extensions)) {
+    if (schema !== undefined) namespaces.add(schema)
+  }
   for (const model of models) {
     if (model.namespace !== undefined) namespaces.add(model.namespace)
   }
@@ -794,6 +810,8 @@ export function listMemberTableOf(config: OpenSaasConfig, contract: ContractData
  *   text column.
  */
 export function deriveContract(config: OpenSaasConfig): ContractData {
+  assertNaming('indexNaming', config.db.indexNaming)
+  assertNaming('foreignKeyNaming', config.db.foreignKeyNaming)
   const extensions = dedupeExtensions(config.db.extensions ?? [])
   const timestampDefault = resolveTimestampDefault(config)
   const drafts = new Map<string, ModelDraft>()
@@ -818,7 +836,7 @@ export function deriveContract(config: OpenSaasConfig): ContractData {
             ? { namespace: listConfig.db.schema }
             : {}),
           singleton: idStrategy === 'singleton',
-          id: idColumn(idStrategy),
+          id: listIdColumnOf(listConfig, config),
           columns: [],
           foreignKeys: [],
           indexes: [],
@@ -883,11 +901,6 @@ export function deriveContract(config: OpenSaasConfig): ContractData {
     endList: (listKey, listConfig) => {
       const draft = draftOf(listKey)
       draft.model.indexes = deriveIndexes(members, listKey, listConfig, draft)
-      if (config.db.indexNaming !== undefined && config.db.indexNaming !== 'prisma7') {
-        throw new Error(
-          `db.indexNaming must be 'prisma7', received ${JSON.stringify(config.db.indexNaming)}`,
-        )
-      }
       if (config.db.indexNaming === 'prisma7') applyPrisma7Names(draft.model)
     },
     afterSyntheticClaim: (target, synthetic) => {
@@ -912,7 +925,7 @@ export function deriveContract(config: OpenSaasConfig): ContractData {
   const models = [...drafts.values()].map((draft) => draft.model)
   const contract: ContractData = {
     models,
-    namespaces: collectNamespaces(config, models),
+    namespaces: collectNamespaces(config, models, extensions),
     enums: collectEnums(models),
     extensions,
   }

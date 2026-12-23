@@ -1,6 +1,6 @@
 {
   "name": "@opensaas/stack-storage",
-  "version": "0.44.0-alpha.24",
+  "version": "0.44.0-alpha.27",
   "description": "File and image upload field types with pluggable storage providers for OpenSaas Stack",
   "license": "MIT",
   "type": "module",
@@ -52,9 +52,11 @@
     "@opensaas/stack-core": "workspace:*",
     "@types/mime-types": "^3.0.1",
     "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.2.18",
     "@typescript/native": "npm:typescript@^7.0.2",
     "@vitest/coverage-v8": "5.1.2",
+    "pg": "^8.23.1",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vitest": "5.1.2"
   },

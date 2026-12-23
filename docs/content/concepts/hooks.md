@@ -145,9 +145,8 @@ hooks split into two families by where they run relative to that transaction:
     `item`** — so it can undo whatever `beforeTransaction` did externally.
   - Its `context.db` is bound to the base client, as the same session. Like
     every hook context it has no `sudo()` or `withSession()`. A compensator that
-    must write past the session's access builds its own elevated context, for
-    example `(await getContext()).sudo()`. The transaction has settled, so that
-    write cannot escape it.
+    must write past the session's access uses
+    [`elevate(context)`](#reading-past-the-callers-access).
 
   Both fire **per list involved** in the write (the top-level list plus each
   nested create/update/delete list). The bracket is **symmetric**: a list's
@@ -255,6 +254,8 @@ The names that recur:
 - `fieldKey` — on field hooks only, the field this hook belongs to. The one
   exception is field `resolveOutput`, which names it `fieldName`.
 - `addValidationError(msg)` — on `validate` hooks only.
+- `hookContext` — what the caller told this write's hooks, on every write hook. See
+  [Telling a write's hooks something](#telling-a-writes-hooks-something).
 
 The [Config API reference](/docs/reference/config-api) gives each hook's exact
 argument shape per operation.
@@ -392,6 +393,79 @@ beforeOperation: async ({ listKey, operation, context }) => {
   if (entry === null) throw new Error(`Could not record an audit entry for ${listKey}.${operation}`)
 }
 ```
+
+## Reading past the caller's access
+
+A hook's `context.db` answers as the caller. That is wrong for an integrity check:
+"refuse this delete while any task is open" must count the tasks the caller cannot
+see, or it passes when it should not. Call `elevate(context)`:
+
+```typescript
+import { elevate } from '@opensaas/stack-core'
+
+validate: async (args) => {
+  if (args.operation !== 'delete') return
+  const task = await elevate(args.context)
+    .db.Task.where({ project: { some: { id: { equals: args.item.id } } } })
+    .first()
+  if (task !== null) args.addValidationError('This project still has tasks')
+}
+```
+
+It returns the same context with access bypassed, as `sudo()` does on the context an
+application holds. It stays in the write's transaction, so it sees rows that are not
+committed yet, its own writes roll back with the caller's, and `.forUpdate()` works.
+Hooks and validation still run.
+
+Do not build a context with `(await getContext()).sudo()` inside a hook. That is a
+second connection: it misses the uncommitted rows, its writes survive a rollback, and
+on the Dev database it waits for the connection the hook is holding.
+
+## Telling a write's hooks something
+
+Sometimes the caller has already done what a hook is about to do. Declare what a
+write may say on the list, and pass it with the write:
+
+```typescript
+Enrolment: list({
+  hookContext: { dispatchedByCaller: 'boolean' },
+  fields: { status: text() },
+  hooks: {
+    afterTransaction: async ({ status, hookContext }) => {
+      if (status !== 'committed' || hookContext.dispatchedByCaller) return
+      await startEnrolmentWorkflow()
+    },
+  },
+})
+```
+
+<!-- doc-check: excuses="TS2339 'Enrolment', TS18004 'id'" reason="`Enrolment` is not a list the prelude models; `id` is a name the surrounding prose supplies" -->
+
+```typescript
+await context.db.Enrolment.update({
+  where: { id },
+  data: { status: 'enrolled' },
+  hookContext: { dispatchedByCaller: true },
+})
+```
+
+Every other hook still runs. A value is a `'boolean'`, `'string'` or `'number'`,
+always optional, and a key the list does not declare is refused. It is never stored.
+
+A write made inside a hook starts with an empty one, so a hook that has checked the
+children it writes says so itself:
+
+<!-- doc-check: excuses="TS2339 'BillItem', TS2304 'item'" reason="`BillItem` is not a list the prelude models; `item` is the hook argument the surrounding prose supplies" -->
+
+```typescript
+await context.db.BillItem.create({
+  data: { label: 'Rent', bill: { connect: { id: item.id } } },
+  hookContext: { approvedByParent: true },
+})
+```
+
+Only server code can send it. An MCP tool call that includes it is refused, and
+neither a server action nor a procedure's input reaches it.
 
 ## What a `resolveOutput` hook may read
 

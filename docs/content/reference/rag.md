@@ -112,9 +112,8 @@ export async function searchArticles(query: string) {
     type: 'openai',
     apiKey: process.env.OPENAI_API_KEY!,
   })
-  const queryVector = await provider.embed(query)
 
-  return await context.db.Article.nearest('contentEmbedding', queryVector, {
+  return await context.db.Article.nearest('contentEmbedding', () => provider.embed(query), {
     limit: 10,
     minScore: 0.25,
   })
@@ -313,10 +312,9 @@ only datasource RAG runs on — `pnpm generate` refuses any other one.
 #### Provisioning pgvector
 
 `ragPlugin` declares the pgvector extension pack, so nothing in your config
-names it and no SQL is yours to run. The declaration is a generator emission
-(ADR-0065): `pnpm generate` writes the extension's own migration under
-`migrations/pgvector/`, and applying the contract enables the extension ahead of
-your tables. Locally that is `pnpm db:update` with `pnpm dev` up in another
+names it and no SQL is yours to run. `pnpm generate` declares the Postgres
+extension in `prisma/contract.ts` (ADR-0065), and applying the contract creates
+it ahead of your tables. Locally that is `pnpm db:update` with `pnpm dev` up in another
 terminal; [Migrations and the dev loop](/docs/how-to/migrate) covers why the
 command needs that loop and what `--plan` asks for. In a deployment there is
 no loop, so it is `opensaas db plan` once, committed, then
@@ -583,10 +581,17 @@ AI assistants can then use semantic search:
 
 The MCP tools automatically:
 
-- Generate query embeddings
+- Generate the query embedding, only for a session that may search the list
 - Perform semantic search
 - Respect access control rules
 - Return results with similarity scores
+
+The tool name is the list name in lowercase, so two lists that differ only in case,
+such as `BlogPost` and `Blogpost`, would share one. The config is refused and both
+lists are named.
+
+The generated `list_article_query` tool leaves embedding fields out of its default
+result. An assistant that wants the vector names it: `"fields": { "contentEmbedding": true }`.
 
 ## Data Model
 
@@ -658,12 +663,15 @@ export async function searchArticles(query: string) {
     type: 'openai',
     apiKey: process.env.OPENAI_API_KEY!,
   })
-  const queryVector = await provider.embed(query)
 
-  const matches = await context.db.Article.nearest('contentEmbedding', queryVector, {
-    limit: 10,
-    minScore: 0.25,
-  })
+  const matches = await context.db.Article.nearest(
+    'contentEmbedding',
+    () => provider.embed(query),
+    {
+      limit: 10,
+      minScore: 0.25,
+    },
+  )
 
   return matches.map((match) => ({
     article: match.item,

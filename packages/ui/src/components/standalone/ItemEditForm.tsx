@@ -115,7 +115,7 @@ export function ItemEditForm<TData extends Record<string, unknown> = Record<stri
           tabIndex={-1}
           data-slot="form-error"
           className={cn(
-            'bg-destructive/10 border border-destructive text-destructive rounded-lg p-4 mb-6 outline-none',
+            'bg-destructive/10 border border-destructive text-destructive-on-tint rounded-lg p-4 mb-6 outline-none',
             classNames?.error,
           )}
         >

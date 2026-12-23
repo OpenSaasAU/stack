@@ -11,7 +11,7 @@ The handler serves both eras of MCP on one endpoint:
 
 The handler never mints an `Mcp-Session-Id`, and `GET` and `DELETE` are `405`.
 
-A procedure tool advertises an `outputSchema` describing its result envelope (`success`, `data` typed from the procedure's `output` schema, and `error`), and each result carries the envelope as `structuredContent` as well as JSON text in `content`. Generated and custom tools have no output schema and advertise none.
+A procedure tool advertises an `outputSchema` describing its result envelope (`success`, `data` typed from the procedure's `output` schema, and `error`), and each result carries the envelope as `structuredContent` as well as JSON text in `content`. The schema doesn't forbid keys it doesn't name, so adding one in a later release doesn't break a client that validates against the tool list it already holds. Only an object written with `z.strictObject` is advertised as closed. Generated tools have no output schema and advertise none, and a custom tool advertises one only when it declares it.
 
 ## Overview
 
@@ -221,7 +221,7 @@ lists: {
 
 A custom or plugin tool's `inputSchema` is a Zod schema or a JSON Schema object. A Zod schema is converted to JSON Schema for `tools/list`, and one that cannot be converted, such as a `z.custom()`, is refused when the config is resolved and when the handlers are created, with an error naming the tool and its list or plugin. Give such a tool a JSON Schema object instead. The handlers serve a copy of each tool taken when they are created, so changing a tool object afterwards changes nothing.
 
-A custom or plugin tool can also declare an `outputSchema`, a Zod schema or a JSON Schema object whose root is `type: 'object'`. It is listed in `tools/list`, and the handler's result is returned as `structuredContent` next to the JSON text block. A Zod schema is checked against the handler's result before it is returned, and a result that fails is answered as a tool error. A JSON Schema is advertised but not checked at runtime. A schema that cannot be converted or does not describe an object is ignored with a logged error, and the tool stays text-only. Generated `list_<list>_<operation>` tools declare no `outputSchema`.
+A custom or plugin tool can also declare an `outputSchema`, a Zod schema or a JSON Schema object whose root is `type: 'object'`. It is listed in `tools/list`, and the handler's result is returned as `structuredContent` next to the JSON text block. A Zod schema is advertised without forbidding extra keys, the same as a procedure's, and is checked against the handler's result before it is returned, and a result that fails is answered as a tool error. A JSON Schema is advertised but not checked at runtime. A schema that cannot be converted or does not describe an object is ignored with a logged error, and the tool stays text-only. Generated `list_<list>_<operation>` tools declare no `outputSchema`.
 
 A custom tool's handler receives the engine context, which has no `transaction`. A tool that must make several writes succeed or fail together is a procedure exposed over MCP (next section), not a custom tool.
 
@@ -410,14 +410,15 @@ The MCP handler creates a query tool for each list, and a create, update or dele
 **Input Schema:** `where` takes the secured read's own closed vocabulary, not a
 Prisma filter — the same operators [Access Control](/docs/concepts/access-control)
 lists. `fields` is a projection, covered under "Selecting Related Data" below.
-`take` is capped at 100.
+`take` and `skip` are whole numbers from 0. At most 100 rows are returned, however
+large the `take`.
 
 ```typescript
 {
   where?: Record<string, unknown>,
   orderBy?: Record<string, 'asc' | 'desc'>,
-  take?: number,
-  skip?: number,
+  take?: number, // a whole number, 0 or more; 10 when omitted
+  skip?: number, // a whole number, 0 or more
   fields?: Record<string, unknown>,
 }
 ```
@@ -435,6 +436,8 @@ lists. `fields` is a projection, covered under "Selecting Related Data" below.
 #### Selecting Related Data with `fields`
 
 By default `query` returns a record's own scalar and virtual fields — never its relations, matching how `context.db` reads behave. Reaching a relation without `fields` means following its foreign key with a second `query` call.
+
+A field can stay out of that default. An [`embedding()`](/docs/reference/rag) does, because a vector is thousands of numbers no assistant reads. The query tool's description names the fields it leaves out, and naming one in `fields` returns it. Set `mcp: { defaultField: false }` on any other field that is too large to send every time. The record a create or update returns leaves the same fields out. It is a default, not an access rule: use `access.read` to keep a value from a caller.
 
 The optional `fields` argument lets the assistant select relation data in the same call, without paying for a full `include` (every column of every touched relation) when it only needed a couple of fields:
 

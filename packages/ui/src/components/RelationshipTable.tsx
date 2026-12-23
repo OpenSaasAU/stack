@@ -441,6 +441,7 @@ export async function RelationshipTable({
     const field = relatedListConfig.fields[column]
     if (field) shownFields[column] = field
   }
+  const askedRelations = [...(section.relationshipColumns ?? []), ...(section.countedColumns ?? [])]
   const preparedRows = rows.map((row) => {
     const prepared: Record<string, unknown> = { id: row.id }
     for (const column of shownColumns) {
@@ -450,7 +451,7 @@ export async function RelationshipTable({
     }
     return withHiddenValues(
       applyClientValueTransforms(shownFields, prepared),
-      hiddenFieldNames(relatedVocabulary, shownFields, row, section.countedColumns),
+      hiddenFieldNames(relatedVocabulary, shownFields, row, askedRelations),
     )
   })
 

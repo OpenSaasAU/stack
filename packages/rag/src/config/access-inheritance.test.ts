@@ -57,6 +57,13 @@ const source: OpenSaasConfig = {
       },
       access: { operation: { query: () => true, create: () => true, update: () => true } },
     },
+    Closed: {
+      fields: {
+        content: text(),
+        contentEmbedding: embedding({ sourceField: 'content', dimensions: 3 }),
+      },
+      access: { operation: { query: () => false, create: () => true } },
+    },
     Direct: {
       fields: {
         content: text({ access: { read: isAdmin } }),
@@ -320,6 +327,19 @@ describe.skipIf(!available)(
             context: database.context(nonAdmin),
           }),
         ).rejects.toThrow()
+        expect(embedCalls).toBe(1)
+      })
+
+      test('a session denied the list gets no matches and no provider call is made', async () => {
+        const tool = customTool(resolvedConfig, 'semantic_search_closed')
+
+        const result = await tool.handler({
+          input: { query: 'alice salary 200k' },
+          context: database.context(nonAdmin),
+        })
+
+        expect(result).toEqual({ results: [], count: 0 })
+        expect(embedCalls).toBe(0)
       })
 
       test('works for a session that can read the source field', async () => {

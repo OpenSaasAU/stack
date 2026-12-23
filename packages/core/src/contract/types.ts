@@ -20,6 +20,8 @@ export type ContractIdStrategy = IdFieldStrategy | 'singleton'
 export type ContractIdColumn = {
   strategy: ContractIdStrategy
   type: ColumnTypeDescriptor
+  /** The SQL default `db.idDatabaseDefault` adds, spelled as Postgres reports it. */
+  databaseDefault?: string
 }
 
 /**
@@ -74,6 +76,8 @@ export type ContractIndex = {
   columns: string[]
   unique: boolean
   name?: string
+  /** The access method, when it is not the default btree. */
+  method?: 'gin'
   where?: string
   /** A unique emitted as a unique index rather than a unique constraint, under `db.indexNaming`. */
   asIndex?: boolean
@@ -106,7 +110,7 @@ export type ContractRelation = {
 /**
  * Which auto-timestamp columns the model carries (`db.timestamps`, per list
  * over the config default, off by default). `createdAt` takes a database
- * `now()` default; `updatedAt` is maintained application-side with no
+ * `clock_timestamp()` default; `updatedAt` is maintained application-side with no
  * database backstop (ADR-0048).
  */
 export type ContractTimestamps = {

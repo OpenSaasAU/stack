@@ -52,6 +52,15 @@ const bigIntDefaultConfig: OpenSaasConfig = {
   lists: { Counter: { fields: { total: bigInt({ defaultValue: 42n }) } } },
 }
 
+const idDatabaseDefaultConfig: OpenSaasConfig = {
+  db: { provider: 'postgresql' },
+  lists: {
+    Uuid: { fields: { name: text() }, db: { idField: 'uuid7', idDatabaseDefault: true } },
+    Cuid: { fields: { name: text() }, db: { idField: 'cuid', idDatabaseDefault: true } },
+    Cuid2: { fields: { name: text() }, db: { idField: 'cuid2', idDatabaseDefault: true } },
+  },
+}
+
 const compositeForeignKeyConfig: OpenSaasConfig = {
   db: { provider: 'postgresql', idField: 'int autoincrement' },
   lists: {
@@ -88,6 +97,7 @@ const fixtures: { name: string; config: OpenSaasConfig; packs?: PrismaContractPa
   { name: 'long-identifiers', config: longIdentifierConfig },
   { name: 'bigint-default', config: bigIntDefaultConfig },
   { name: 'composite-foreign-key', config: compositeForeignKeyConfig },
+  { name: 'id-database-default', config: idDatabaseDefaultConfig },
   { name: 'field-packages', config: fieldPackageConfig as OpenSaasConfig },
 ]
 
@@ -156,7 +166,9 @@ describe('renderContractModule — the lowering table', () => {
   })
 
   test('createdAt keeps a database now() default; updatedAt is a string column the now generator fills', () => {
-    expect(blog).toContain("createdAt: field.column(timestamptzStringColumn).defaultSql('now()')")
+    expect(blog).toContain(
+      'createdAt: field.column(timestamptzStringColumn).default(sql`clock_timestamp()`)',
+    )
     expect(blog).toContain(
       'updatedAt: field.column(type.TimestamptzString()).onCreate(gen.now()).onUpdate(gen.now())',
     )

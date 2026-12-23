@@ -44,6 +44,26 @@ describe('deriveContract — ids', () => {
     ).toBe('int autoincrement')
   })
 
+  test('idDatabaseDefault gives a client-minted id a default, and leaves the others alone', () => {
+    const data = single({
+      A: { fields: { name: text() }, db: { idField: 'uuid7', idDatabaseDefault: true } },
+      B: { fields: { name: text() }, db: { idField: 'cuid', idDatabaseDefault: true } },
+      C: { fields: { name: text() }, db: { idField: 'cuid2', idDatabaseDefault: true } },
+      D: {
+        fields: { name: text() },
+        db: { idField: 'int autoincrement', idDatabaseDefault: true },
+      },
+      E: { fields: { name: text() }, db: { idField: 'cuid' } },
+    })
+    expect(data.models.map((m) => m.id.databaseDefault)).toEqual([
+      'gen_random_uuid()',
+      '(gen_random_uuid())::text',
+      "('c'::text || substr(replace((gen_random_uuid())::text, '-'::text, ''::text), 1, 23))",
+      undefined,
+      undefined,
+    ])
+  })
+
   test('a singleton derives an integer id regardless of the config default', () => {
     const data = single(
       { Settings: { fields: { name: text() }, isSingleton: true } },
@@ -331,63 +351,28 @@ describe('deriveContract — relations', () => {
     expect(mapped.models[0].columns[0].map).toBe('b_ref')
   })
 
-  test("a foreign-key map that equals the relation's own field name is refused (#1236)", () => {
-    expect(() =>
-      single({
-        A: { fields: { b: relationship({ ref: 'B', db: { foreignKey: { map: 'b' } } }) } },
-        B: { fields: { name: text() } },
-      }),
-    ).toThrow(/column "bId" is stored as "b", which is also the name of the relation "b"/)
+  test("a foreign-key map may be the relation's own field name", () => {
+    const data = single({
+      A: { fields: { b: relationship({ ref: 'B', db: { foreignKey: { map: 'b' } } }) } },
+      B: { fields: { name: text() } },
+    })
+    expect(data.models[0].columns[0]).toMatchObject({ name: 'bId', map: 'b' })
   })
 
-  test('a scalar mapped onto a relation field name is refused (#1628)', () => {
-    expect(() =>
-      single({
-        P: {
-          fields: {
-            note: text({ db: { map: 'author' } }),
-            author: relationship({ ref: 'U' }),
-          },
+  test('a scalar column may have the name of a relation on its list', () => {
+    const data = single({
+      P: {
+        fields: {
+          note: text({ db: { map: 'author' } }),
+          author: relationship({ ref: 'U' }),
         },
-        U: { fields: { name: text() } },
-      }),
-    ).toThrow(
-      /column "note" is stored as "author", which is also the name of the relation "author"/,
-    )
-  })
-
-  test("a foreign-key map onto another relation's name is refused (#1628)", () => {
-    expect(() =>
-      single({
-        P: {
-          fields: {
-            author: relationship({ ref: 'U', db: { foreignKey: { map: 'editor' } } }),
-            editor: relationship({ ref: 'U' }),
-          },
-        },
-        U: { fields: { name: text() } },
-      }),
-    ).toThrow(/column "authorId" is stored as "editor"/)
-  })
-
-  test('a scalar mapped onto an inverse or synthetic relation name is refused (#1628)', () => {
-    expect(() =>
-      single({
-        U: {
-          fields: {
-            bio: text({ db: { map: 'posts' } }),
-            posts: relationship({ ref: 'P.author', many: true }),
-          },
-        },
-        P: { fields: { author: relationship({ ref: 'U.posts' }) } },
-      }),
-    ).toThrow(/column "bio" is stored as "posts"/)
-    expect(() =>
-      single({
-        C: { fields: { label: text({ db: { map: 'from_P_owner' } }) } },
-        P: { fields: { owner: relationship({ ref: 'C' }) } },
-      }),
-    ).toThrow(/column "label" is stored as "from_P_owner"/)
+      },
+      U: { fields: { name: text() } },
+    })
+    expect(data.models[0].columns).toMatchObject([
+      { name: 'note', map: 'author' },
+      { name: 'authorId' },
+    ])
   })
 
   test('isIndexed on a relationship shapes the FK column: false drops the index, unique replaces it', () => {
@@ -785,6 +770,49 @@ describe('deriveContract — db.defaults.timestamp', () => {
   })
 })
 
+describe('deriveContract — db.foreignKeyNaming', () => {
+  const lists = (): OpenSaasConfig['lists'] => ({
+    Author: { fields: { name: text(), posts: relationship({ ref: 'Post.author', many: true }) } },
+    Post: {
+      fields: {
+        title: text(),
+        author: relationship({ ref: 'Author.posts' }),
+        editor: relationship({ ref: 'Author', db: { foreignKey: { map: 'edited_by' } } }),
+      },
+      db: { indexes: [{ fields: ['author', 'title'] }] },
+    },
+  })
+  const post = (db: Partial<OpenSaasConfig['db']>) =>
+    single(lists(), db).models.find((model) => model.name === 'Post')
+
+  test('names each foreign-key column after its relation, and an explicit map wins', () => {
+    expect(
+      post({ foreignKeyNaming: 'prisma7' })?.columns.map(({ name, map }) => [name, map]),
+    ).toEqual([
+      ['title', undefined],
+      ['authorId', 'author'],
+      ['editorId', 'edited_by'],
+    ])
+  })
+
+  test('with indexNaming, keeps the index and constraint names built from those columns', () => {
+    const model = post({ foreignKeyNaming: 'prisma7', indexNaming: 'prisma7' })
+    expect(model?.indexes.map((index) => index.name).sort()).toEqual([
+      'Post_author_idx',
+      'Post_author_title_idx',
+      'Post_edited_by_idx',
+    ])
+    expect(model?.foreignKeys.map((foreignKey) => foreignKey.name).sort()).toEqual([
+      'Post_author_fkey',
+      'Post_edited_by_fkey',
+    ])
+  })
+
+  test('refuses an unknown value', () => {
+    expect(() => post({ foreignKeyNaming: 'keystone' as 'prisma7' })).toThrow(/foreignKeyNaming/)
+  })
+})
+
 describe('deriveContract — db.indexNaming', () => {
   const lists = (): OpenSaasConfig['lists'] => ({
     Author: { fields: { name: text() } },
@@ -814,6 +842,21 @@ describe('deriveContract — db.indexNaming', () => {
   test('leaves uniques as constraints without indexNaming', () => {
     const post = single(lists(), {}).models.find((m) => m.name === 'Post')
     expect(post?.indexes.some((i) => i.asIndex)).toBe(false)
+  })
+
+  test('keeps the access method of a gin index it names', () => {
+    const tags = json()
+    tags.getContractField = (name) => ({
+      kind: 'column',
+      name,
+      type: { pack: 'pg', type: 'jsonb' },
+      nullable: true,
+      index: 'gin',
+    })
+    const model = single({ Post: { fields: { tags } } }, { indexNaming: 'prisma7' }).models[0]
+    expect(model?.indexes).toEqual([
+      { columns: ['tags'], unique: false, method: 'gin', name: 'Post_tags_idx' },
+    ])
   })
 
   test('truncates to 63 bytes keeping the suffix', () => {

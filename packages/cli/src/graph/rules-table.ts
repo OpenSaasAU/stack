@@ -12,7 +12,9 @@ const TOTALS_HEADER = ['Class', 'Rules']
 const CLASS_ORDER: readonly RuleClass[] = ['pattern', 'lint-test', 'uncovered', 'not code']
 const TOTAL_LABEL = '**total**'
 
-const ADR_CELL = /^\[(\d{4})\]\((\d{4})-[^)\s]*\.md\)$/
+const ADR_CELL = /^\[(\d{4})\]\((?:https:\/\/[^)\s]+\/)?(\d{4})-[^)\s/]*\.md\)$/
+const DOCUMENT_CELL = /^\[((?:[\w.-]+\/)+[\w.-]+\.md)\]\((?:\.{1,2}\/)*([\w.-][^)\s:]*\.md)\)$/
+const ADR_FILE = /(?:^|\/)\d{4}-[^/]*$/
 const PATTERN_CELL = /^`([A-Za-z0-9][\w.-]*)`$/
 const ALLOW_LIST_CHECK = /^ESLint allow-list `([^`]+)`(?: except (`[^`]+`(?: and `[^`]+`)*))?/
 const ESLINT_CHECK = /^ESLint `([^`]+)`/
@@ -34,11 +36,12 @@ export interface PatternRow {
 
 /**
  * A rule-coverage table read: its rows as rules-file entries, the pattern each pattern row names,
- * and its totals as written.
+ * the documents that rules with no ADR name, and its totals as written.
  */
 export interface RuleCoverage {
   entries: RulesFileEntry[]
   patterns: PatternRow[]
+  documents: string[]
   totals: ClassTotal[]
 }
 
@@ -157,29 +160,38 @@ function patternName(cell: string): string {
   return name[1]
 }
 
+function ruleSource(cell: string): { adr: string; document?: string } {
+  const adr = ADR_CELL.exec(cell)
+  if (adr !== null && adr[1] === adr[2]) return { adr: `ADR-${adr[1]}` }
+  const document = DOCUMENT_CELL.exec(cell)
+  if (document !== null && !ADR_FILE.test(document[1])) {
+    const [, name, target] = document
+    if (`/${name}`.endsWith(`/${target}`)) return { adr: name, document: name }
+  }
+  throw new TableError(
+    `the ADR cell "${cell}" must be a link [NNNN](NNNN-<slug>.md) to the ADR it numbers, or an https URL ending in that file name. A rule with no ADR links to the document that owns its area, named by its repository path, such as [docs/topics/billing.md](../topics/billing.md)`,
+  )
+}
+
 interface ParsedRow {
   entry: RulesFileEntry
+  document?: string
   pattern?: string
 }
 
 function rowFromCells(cells: readonly string[]): ParsedRow {
   const [adrCell, rule, classCell, checkedBy] = cells
-  const adr = ADR_CELL.exec(adrCell)
-  if (adr === null || adr[1] !== adr[2]) {
-    throw new TableError(
-      `the ADR cell "${adrCell}" must be a link [NNNN](NNNN-<slug>.md) to the ADR it numbers`,
-    )
-  }
+  const { adr, document } = ruleSource(adrCell)
   if (rule === '') throw new TableError('the rule is empty')
   if (!isRuleClass(classCell)) {
     throw new TableError(`the class "${classCell}" must be one of ${CLASS_ORDER.join(', ')}`)
   }
-  const base = { adr: `ADR-${adr[1]}`, rule, class: classCell }
+  const base = { adr, rule, class: classCell }
   if (classCell === 'lint-test')
-    return { entry: { ...base, checks: parseLintTestChecks(checkedBy) } }
+    return { entry: { ...base, checks: parseLintTestChecks(checkedBy) }, document }
   if (classCell === 'pattern')
-    return { entry: { ...base, checks: [] }, pattern: patternName(checkedBy) }
-  return { entry: { ...base, checks: [] } }
+    return { entry: { ...base, checks: [] }, document, pattern: patternName(checkedBy) }
+  return { entry: { ...base, checks: [] }, document }
 }
 
 function withLabel<T>(label: string, read: () => T): T {
@@ -204,6 +216,7 @@ export function parseRuleCoverage(markdown: string, label: string): RuleCoverage
     const rules = findTable(lines, RULES_HEADING, RULES_HEADER)
     const entries: RulesFileEntry[] = []
     const patterns: PatternRow[] = []
+    const documents = new Set<string>()
     for (const { line, cells } of rules.rows) {
       let row: ParsedRow
       try {
@@ -214,13 +227,14 @@ export function parseRuleCoverage(markdown: string, label: string): RuleCoverage
       }
       const [entry] = parseRulesEntries([row.entry], `${label}: line ${line}`)
       entries.push(entry)
+      if (row.document !== undefined) documents.add(row.document)
       if (row.pattern !== undefined) patterns.push({ adr: entry.adr, line, pattern: row.pattern })
     }
     const totals = findTable(lines, TOTALS_HEADING, TOTALS_HEADER).rows.map(({ cells }) => ({
       class: cells[0],
       rules: /^\d+$/.test(cells[1]) ? Number(cells[1]) : Number.NaN,
     }))
-    return { entries, patterns, totals }
+    return { entries, patterns, documents: [...documents], totals }
   })
 }
 

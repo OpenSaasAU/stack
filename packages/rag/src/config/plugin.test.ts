@@ -4,6 +4,7 @@ import type { RAGConfig } from './types.js'
 import type {
   AccessContext,
   FieldConfig,
+  NearestVector,
   OpenSaasConfig,
   Session,
   StackContext,
@@ -518,6 +519,15 @@ describe('ragPlugin', () => {
       expect(harness.mcpTools).toEqual([])
     })
 
+    it('refuses two lists whose search tools would share a name, naming both', async () => {
+      const fields = { content: text(), contentEmbedding: embedding({ sourceField: 'content' }) }
+      const harness = pluginContext({ lists: { BlogPost: { fields }, Blogpost: { fields } } })
+
+      await expect(ragPlugin(openai).init!(harness.context)).rejects.toThrow(
+        /"BlogPost" and "Blogpost".*"semantic_search_blogpost"/,
+      )
+    })
+
     async function searchTool() {
       const harness = pluginContext({
         lists: {
@@ -548,8 +558,12 @@ describe('ragPlugin', () => {
             {
               get: (_delegate, member) =>
                 member === 'nearest'
-                  ? async (field: string, vector: readonly number[], options: unknown) => {
-                      calls.push({ field, vector, options })
+                  ? async (field: string, vector: NearestVector, options: unknown) => {
+                      calls.push({
+                        field,
+                        vector: typeof vector === 'function' ? await vector() : vector,
+                        options,
+                      })
                       return []
                     }
                   : unreachable,
@@ -788,6 +802,7 @@ describe('ragPlugin', () => {
         inputData: { content: 'four' },
         item: { id: 'a1', content: 'four', contentEmbedding: null },
         context,
+        hookContext: {},
       })
 
       expect(writes).toEqual([
@@ -818,6 +833,7 @@ describe('ragPlugin', () => {
         inputData: { content: longSource },
         item: { id: 'a1', content: longSource, contentEmbedding: null },
         context,
+        hookContext: {},
       })
 
       expect(writes).toEqual([
@@ -837,6 +853,7 @@ describe('ragPlugin', () => {
         inputData: { content: 'four' },
         error: new Error('nope'),
         context,
+        hookContext: {},
       })
 
       expect(writes).toEqual([])
@@ -853,6 +870,7 @@ describe('ragPlugin', () => {
         originalItem: { id: 'a1', content: 'four' },
         item: { id: 'a1', content: 'four' },
         context,
+        hookContext: {},
       })
 
       expect(writes.map((write) => write.stored?.vector)).toEqual([[4]])
@@ -870,6 +888,7 @@ describe('ragPlugin', () => {
           inputData: { content: 'four' },
           item: { id: 'a1', content: 'four', contentEmbedding: null },
           context,
+          hookContext: {},
         }),
       ).resolves.toBeUndefined()
 
@@ -896,6 +915,7 @@ describe('ragPlugin', () => {
         inputData: { content: 'four' },
         item: { id: 'a1', content: 'four', contentEmbedding: null },
         context,
+        hookContext: {},
       })
 
       const said = logged.mock.calls[0][0]
@@ -932,6 +952,7 @@ describe('ragPlugin', () => {
           inputData: { content: 'four' },
           item: { id: 'a1', content: 'four', contentEmbedding: null },
           context,
+          hookContext: {},
         })
 
         const said = logged.mock.calls[0][0]
@@ -954,6 +975,7 @@ describe('ragPlugin', () => {
         inputData: { content: 'four' },
         item: { id: 'a1', content: 'four', contentEmbedding: null },
         context,
+        hookContext: {},
       })
 
       const said = logged.mock.calls[0][0]
@@ -974,6 +996,7 @@ describe('ragPlugin', () => {
           inputData: { content: 'four' },
           item: { id, content: 'four', contentEmbedding: null },
           context,
+          hookContext: {},
         })
 
       await expect(committed('a1')).resolves.toBeUndefined()
@@ -1001,6 +1024,7 @@ describe('ragPlugin', () => {
           inputData: { content: 'four' },
           item: { id, content: 'four', contentEmbedding: null },
           context,
+          hookContext: {},
         })
 
       await expect(committed('a1')).resolves.toBeUndefined()
@@ -1027,6 +1051,7 @@ describe('ragPlugin', () => {
         inputData: { content: 'four' },
         item: undefined,
         context,
+        hookContext: {},
       })
 
       expect(writes).toEqual([])
@@ -1049,6 +1074,7 @@ describe('ragPlugin', () => {
           inputData: {},
           item: { id: 'a1', content, contentEmbedding: null },
           context,
+          hookContext: {},
         })
 
       await committed(null)
@@ -1073,6 +1099,7 @@ describe('ragPlugin', () => {
         inputData: { content: 'four' },
         item: { id: 'a1', content: 'four', contentEmbedding: null },
         context,
+        hookContext: {},
       })
       const first = writes[0].stored
 
@@ -1084,6 +1111,7 @@ describe('ragPlugin', () => {
         originalItem: { id: 'a1', content: 'four' },
         item: { id: 'a1', content: 'four', contentEmbedding: first },
         context,
+        hookContext: {},
       })
 
       expect(writes).toHaveLength(1)
@@ -1100,6 +1128,7 @@ describe('ragPlugin', () => {
           inputData: { content: 'four' },
           item: { id: 'a1', content: 'four', contentEmbedding: null },
           context,
+          hookContext: {},
         })
 
         await hook!({
@@ -1110,6 +1139,7 @@ describe('ragPlugin', () => {
           originalItem: { id: 'a1', content: 'four' },
           item: { id: 'a1', content: next, contentEmbedding: writes[0].stored },
           context,
+          hookContext: {},
         })
 
         expect(writes.map((write) => write.stored)).toEqual([writes[0].stored, null])
@@ -1127,6 +1157,7 @@ describe('ragPlugin', () => {
         originalItem: { id: 'a1', content: 'four' },
         item: { id: 'a1', content: '', contentEmbedding: null },
         context,
+        hookContext: {},
       })
 
       expect(writes).toEqual([])
@@ -1148,6 +1179,7 @@ describe('ragPlugin', () => {
           contentEmbedding: { vector: [1], metadata: { sourceHash: 'old' } },
         },
         context,
+        hookContext: {},
       })
 
       expect(writes.map((write) => write.stored)).toEqual([null])
@@ -1164,6 +1196,7 @@ describe('ragPlugin', () => {
         inputData: { content: 'four' },
         item: { id: 'a1', content: 'four', contentEmbedding: null },
         context,
+        hookContext: {},
       })
 
       await hook!({
@@ -1174,6 +1207,7 @@ describe('ragPlugin', () => {
         originalItem: { id: 'a1', content: 'four' },
         item: { id: 'a1', content: 'eleven', contentEmbedding: writes[0].stored },
         context,
+        hookContext: {},
       })
 
       expect(writes.map((write) => write.stored?.vector)).toEqual([[4], [6]])
@@ -1191,6 +1225,7 @@ describe('ragPlugin', () => {
           inputData: { content: 'four' },
           item: { id: 'a1', content: 'four' },
           context: stubContext({}),
+          hookContext: {},
         }),
       ).resolves.toBeUndefined()
 

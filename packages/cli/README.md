@@ -237,6 +237,20 @@ Without `--with-ai`, the command provides project analysis and you create the co
 
 **See also:** [Migration Guide](https://stack.opensaas.au/docs/how-to/migrate-from-keystone)
 
+### `opensaas graph index`
+
+Write a repository's module and import graph as JSON: every source file, and an edge
+for every import, re-export, `require` and dynamic `import()` between them.
+
+```bash
+opensaas graph index . --out graph.json
+```
+
+Each edge names what it imports in `names` and says in `typeOnly` whether the compiler
+erases it. `import { a, type B } from './x'` gives two edges, a runtime one naming `a`
+and a type-only one naming `B`. `import('./x').T` and JSDoc imports are not recorded.
+A graph file written before `typeOnly` existed reads as all runtime.
+
 ### `opensaas graph run`
 
 Run pattern modules over a graph written by `opensaas graph index`, and exit 1
@@ -260,6 +274,10 @@ VIOLATION [client-builtins] apps/web/src/main.ts: reaches builtin node:fs
 Every pattern's `query` gets the same frozen copy of the graph, so no pattern can
 change what a later one sees. A pattern that tries to throws, and the error names
 its file.
+
+`graph.edges` and `graph.edgesFrom(file)` hold runtime imports only, so a boundary
+pattern never reports an `import type`. A pattern that needs type-only imports too reads
+`graph.allEdges` and `graph.allEdgesFrom(file)`, and tells them apart by `typeOnly`.
 
 A `query` may also return `guards`: the modules the pattern guards, so a results
 store can tell a file that imports one, or is about to, that the pattern applies.
@@ -320,8 +338,9 @@ gzipped body. Its type is `GraphPublishPayload` from `@opensaas/stack-cli/graph`
 ```
 
 `graph` has the shape `graph index` writes, with every `builtin` edge left out, and
-every `package` edge left out unless it reaches some pattern's guard. Each edge
-keeps its imported `names`.
+every `package` edge left out unless it is a runtime import that reaches some pattern's
+guard. Each edge keeps its imported `names` and its `typeOnly`, so a store can list every
+importer of a file or runtime importers alone.
 
 With `--rules <file>`, a rule checked by `{ "eslint": "<rule id>" }` applies to the
 indexed files ESLint checks with that id. The flat config comes from
@@ -409,8 +428,12 @@ The table sits under a `## Every rule and its check` heading with the header
 `| ADR | Rule | Class | Checked by |`, and its totals under `## Totals by class`
 with the header `| Class | Rules |` and the rows `pattern`, `lint-test`,
 `uncovered`, `not code` and `**total**`. The ADR cell is a link such as
-`[0028](0028-a-slug.md)` and becomes `ADR-0028`. A `Checked by` cell maps to
-checks by class:
+`[0028](0028-a-slug.md)` and becomes `ADR-0028`. For an ADR whose file you have
+deleted, link an `https` URL ending in the same file name, such as a permalink to
+its last version. A rule with no ADR links to the document that owns its area and
+is named by that document's path from the repository root, such as
+`[docs/topics/billing.md](../topics/billing.md)`. The document must exist. A
+`Checked by` cell maps to checks by class:
 
 | Class                   | `Checked by`                                           | Checks                                                                           |
 | ----------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------- |

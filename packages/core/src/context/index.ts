@@ -1,3 +1,4 @@
+import { readHookContext } from '../hooks/hook-context.js'
 import type { OpenSaasConfig, ListConfig } from '../config/types.js'
 import type { Session, AccessContext, AccessControlledDB, StorageUtils } from '../access/index.js'
 import { checkAccess, SingletonRowUnavailableError } from '../access/index.js'
@@ -5,6 +6,7 @@ import { classifyRowIndependentRead } from '../access/field-access.js'
 import { bindSessionReadOnly, sealSession } from '../access/actor.js'
 import { ValidationError, DatabaseError, isPlainObject } from '../hooks/index.js'
 import { FieldWriteRefusedError } from '../lib/validation-error.js'
+import { UniqueConstraintViolation } from '../lib/database-errors.js'
 import { databaseErrorMessage, normalizeDatabaseError } from '../lib/prisma-errors.js'
 import { isClientSafeError } from '../lib/client-safe-error.js'
 import { nullPrototypeRegistry } from '../lib/null-prototype-registry.js'
@@ -490,7 +492,21 @@ function transactionFace(
 
 function logDatabaseFailure(error: unknown, listKey: string, action: string): void {
   if (!(error instanceof DatabaseError)) return
+  if (error instanceof UniqueConstraintViolation && error.fields.length > 0) {
+    console.error(
+      `"${action}" on list "${listKey}" refused by ${error.constraintName ?? error.fields.join(', ')}: ${error.message}`,
+    )
+    return
+  }
   console.error(`Database error on "${action}" for list "${listKey}":`, error.cause ?? error)
+}
+
+function withoutSession<TResult extends object>(result: TResult): TResult & { noSession?: true } {
+  return 'error' in result ? { ...result, noSession: true } : result
+}
+
+function changedOf(result: { changed?: number } | void): { changed?: number } {
+  return typeof result?.changed === 'number' ? { changed: result.changed } : {}
 }
 
 const ROW_ACTION_NOT_RUN = 'This action was not run'
@@ -730,7 +746,12 @@ export function getContext<TConfig extends OpenSaasConfig>(
     })
   }
 
-  async function serverAction(props: ServerActionProps): Promise<
+  async function serverAction(props: ServerActionProps) {
+    const result = await runServerAction(props)
+    return session === null && !_isSudo ? withoutSession(result) : result
+  }
+
+  async function runServerAction(props: ServerActionProps): Promise<
     | { success: true; data: unknown }
     | {
         success: false
@@ -748,9 +769,9 @@ export function getContext<TConfig extends OpenSaasConfig>(
         fieldErrors?: Record<string, string>
         code?: string
       }
-    | { bulkAction: true; message?: string }
+    | { bulkAction: true; message?: string; changed?: number }
     | { bulkAction: false; error: string; code?: string }
-    | { rowAction: true; message?: string }
+    | { rowAction: true; message?: string; changed?: number }
     | { rowAction: false; error: string; code?: string }
     | { updated: boolean; error?: string; fieldErrors?: Record<string, string>; code?: string }
     | {
@@ -828,7 +849,7 @@ export function getContext<TConfig extends OpenSaasConfig>(
             context: engineContextOf(tx),
           }),
         )
-        return { bulkAction: true, message: result?.message }
+        return { bulkAction: true, message: result?.message, ...changedOf(result) }
       } catch (error) {
         const failure = clientFailure(error, config, props.listKey, props.action, {
           genericMessage: 'Action failed',
@@ -870,7 +891,7 @@ export function getContext<TConfig extends OpenSaasConfig>(
             item,
             context: txContext,
           })
-          return { rowAction: true, message: result?.message } as const
+          return { rowAction: true, message: result?.message, ...changedOf(result) } as const
         })
       } catch (error) {
         const failure = clientFailure(error, config, props.listKey, props.action, {
@@ -1466,15 +1487,19 @@ export function buildDbDelegate(
   return db as AccessControlledDB
 }
 
-/** The read binding's `rebindDb`: a hook's `context.db`, built against the hook's own context. */
+/**
+ * The read binding's `rebindDb`: a hook's `context.db`, built against the
+ * hook's own context and its config, so a procedure's access overrides stop at
+ * the procedure's own calls (ADR-0086).
+ */
 export function rebindDb(config: OpenSaasConfig): (derived: AccessContext) => AccessControlledDB {
-  return (derived) => buildDbDelegate(config, derived.ormHandle, derived)
+  return (derived) => buildDbDelegate(derived._config ?? config, derived.ormHandle, derived)
 }
 
 const WRITE_ARG_KEYS = {
-  create: ['data'],
-  update: ['where', 'data'],
-  delete: ['where'],
+  create: ['data', 'hookContext'],
+  update: ['where', 'data', 'hookContext'],
+  delete: ['where', 'hookContext'],
 } as const
 
 function assertWriteArgs(
@@ -1519,7 +1544,7 @@ function createCreate(
   context: AccessContext,
   config: OpenSaasConfig,
 ) {
-  return async (args: { data: Record<string, unknown> }) => {
+  return async (args: { data: Record<string, unknown>; hookContext?: unknown }) => {
     assertWriteArgs(args, listName, 'create', resolveListMembers(config, listName).singleton)
     return runWritePipeline({
       listName,
@@ -1528,7 +1553,12 @@ function createCreate(
       context,
       config,
       inputData: args.data,
-      strategy: createWriteStrategy(listName, listConfig, config),
+      hookContext: readHookContext(
+        args.hookContext,
+        listConfig.hookContext,
+        `create() on "${listName}"`,
+      ),
+      strategy: createWriteStrategy(listName, listConfig, config, args.data),
     })
   }
 }
@@ -1541,7 +1571,11 @@ function createUpdate(
   context: AccessContext,
   config: OpenSaasConfig,
 ) {
-  return async (args: { where: Record<string, unknown>; data: Record<string, unknown> }) => {
+  return async (args: {
+    where: Record<string, unknown>
+    data: Record<string, unknown>
+    hookContext?: unknown
+  }) => {
     assertWriteArgs(args, listName, 'update', resolveListMembers(config, listName).singleton)
     assertIdentityWhere(args.where, listName, 'update')
 
@@ -1552,6 +1586,11 @@ function createUpdate(
       context,
       config,
       inputData: args.data,
+      hookContext: readHookContext(
+        args.hookContext,
+        listConfig.hookContext,
+        `update() on "${listName}"`,
+      ),
       strategy: updateWriteStrategy(listName, listConfig, config, args.where),
     })
   }
@@ -1565,7 +1604,7 @@ function createDelete(
   context: AccessContext,
   config: OpenSaasConfig,
 ) {
-  return async (args: { where: Record<string, unknown> }) => {
+  return async (args: { where: Record<string, unknown>; hookContext?: unknown }) => {
     assertWriteArgs(args, listName, 'delete', resolveListMembers(config, listName).singleton)
     assertIdentityWhere(args.where, listName, 'delete')
 
@@ -1576,6 +1615,11 @@ function createDelete(
       context,
       config,
       inputData: undefined,
+      hookContext: readHookContext(
+        args.hookContext,
+        listConfig.hookContext,
+        `delete() on "${listName}"`,
+      ),
       strategy: deleteWriteStrategy(listName, listConfig, config, args.where),
     })
   }

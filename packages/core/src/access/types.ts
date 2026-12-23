@@ -268,6 +268,12 @@ export interface AccessContext<DB = AccessControlledDB> {
    */
   _resolveOutputChain: readonly { listKey: string; fieldKey: string }[]
   /**
+   * What the write this context belongs to told its own hooks. Every write
+   * sets its own, so a write made inside a hook starts with none.
+   * @internal
+   */
+  _hookContext?: Readonly<Record<string, unknown>>
+  /**
    * Present when this context is JOINED into an enclosing transaction it did
    * not open (ADR-0028, #899) — set by `context.transaction()`, or by the
    * Write Pipeline when it opens the transaction the current write's hooks
@@ -424,6 +430,30 @@ export type AccessControl<
   context: AccessContext
 }) => boolean | PrismaFilter<T, TRelation> | Promise<boolean | PrismaFilter<T, TRelation>>
 
+/**
+ * A list's `create` rule. No row exists yet, so it is given `inputData`: what
+ * the caller passed to `create`, before any default or hook. A to-one
+ * relationship is always there under its foreign key, so `authorId` holds the
+ * id whether the caller wrote `authorId` or `author: { connect: { id } }`. One
+ * the caller left out is `undefined`.
+ *
+ * @example
+ * ```typescript
+ * create: ({ session, inputData }) =>
+ *   session?.userId != null && inputData.authorId === session.userId
+ * ```
+ */
+export type CreateAccessControl<
+  T = Record<string, unknown>,
+  TRelation extends PropertyKey = never,
+  TCreateInput = Record<string, unknown>,
+> = (args: {
+  session: Session | null
+  item?: T
+  context: AccessContext
+  inputData: Readonly<TCreateInput>
+}) => boolean | PrismaFilter<T, TRelation> | Promise<boolean | PrismaFilter<T, TRelation>>
+
 type FieldAccessControlArgs<TItem, TCreateInput, TUpdateInput> =
   | {
       session: Session | null
@@ -505,7 +535,6 @@ type FieldAccessBase<
       { operation: 'update' }
     >,
   ) => boolean | Promise<boolean>
-  allowCreateDefault?: boolean
   evaluateCreateWhenOmitted?: boolean
 }
 
@@ -517,9 +546,9 @@ type FieldAccessBase<
  * combined with `create`/`update` rules; `read` is unaffected.
  *
  * `evaluateCreateWhenOmitted: true` also runs `create` on a non-sudo create
- * that writes the row without this field at all — not from the caller, a
- * default or a hook — with `inputData[field]` undefined, so the rule can
- * require the field as well as constrain its value.
+ * where neither the caller nor a hook gave this field a value, with
+ * `inputData[field]` undefined, so the rule can require the field as well as
+ * constrain its value. A `defaultValue` does not count as giving it one.
  *
  * @example
  * state: select({ options, access: { write: 'hooks' } })
@@ -534,6 +563,5 @@ export type FieldAccess<
       write: 'hooks'
       create?: never
       update?: never
-      allowCreateDefault?: never
       evaluateCreateWhenOmitted?: never
     })

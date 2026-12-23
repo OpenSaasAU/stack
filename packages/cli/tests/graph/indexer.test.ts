@@ -3,7 +3,13 @@ import * as os from 'node:os'
 import * as path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, test } from 'vitest'
-import { indexRepository, serialiseGraph, type Graph } from '../../src/graph/index-repo.js'
+import {
+  indexRepository,
+  serialiseGraph,
+  type Graph,
+  type GraphEdge,
+} from '../../src/graph/index-repo.js'
+import type { ImportKind } from '../../src/graph/parse.js'
 import { GraphQuery, readGraph } from '../../src/graph/pattern.js'
 
 const workspace = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'workspace')
@@ -17,7 +23,7 @@ const graph = indexRepository(workspace)
 
 function edgesFrom(target: Graph, from: string) {
   return target.edges
-    .filter((edge) => edge.from === from)
+    .filter((edge) => edge.from === from && !edge.typeOnly)
     .map(({ specifier, kind, names, resolution, to, package: pkg }) => ({
       specifier,
       kind,
@@ -174,7 +180,7 @@ describe('resolution', () => {
 })
 
 describe('import kinds', () => {
-  test('dynamic import, require, import-equals and re-exports are edges; type-only exports are not', () => {
+  test('dynamic import, require, import-equals and re-exports are runtime edges', () => {
     expect(edgesFrom(graph, 'apps/web/src/loaders.ts')).toEqual([
       {
         specifier: './lib/actions.js',
@@ -219,10 +225,51 @@ describe('import kinds', () => {
     ])
   })
 
-  test('`import type` and an import of only inline type specifiers are erased', () => {
-    const fromMain = graph.edges.filter((e) => e.from === 'apps/web/src/main.ts')
-    expect(fromMain.filter((e) => e.specifier === '@demo/kit')).toHaveLength(1)
-    expect(fromMain.filter((e) => e.specifier === '@demo/kit/browser-safe')).toHaveLength(1)
+  const statements: [string, [ImportKind, string[], boolean][]][] = [
+    ["import type { A } from './x.js'", [['static', ['A'], true]]],
+    ["import type { A as B } from './x.js'", [['static', ['A'], true]]],
+    ["import { type A } from './x.js'", [['static', ['A'], true]]],
+    [
+      "import { a, type B } from './x.js'",
+      [
+        ['static', ['a'], false],
+        ['static', ['B'], true],
+      ],
+    ],
+    [
+      "import d, { type B } from './x.js'",
+      [
+        ['static', ['default'], false],
+        ['static', ['B'], true],
+      ],
+    ],
+    ["import type D from './x.js'", [['static', ['default'], true]]],
+    ["import type * as ns from './x.js'\nexport type T = ns.A", [['static', ['*'], true]]],
+    ["export type { A } from './x.js'", [['re-export', ['A'], true]]],
+    ["export { type A } from './x.js'", [['re-export', ['A'], true]]],
+    [
+      "export { a, type B } from './x.js'",
+      [
+        ['re-export', ['a'], false],
+        ['re-export', ['B'], true],
+      ],
+    ],
+    ["export type * from './x.js'", [['re-export', ['*'], true]]],
+    ["export type * as ns from './x.js'", [['re-export', ['*'], true]]],
+    ["import type x = require('./x.js')", [['import-equals', ['*'], true]]],
+    ["import './x.js'", [['static', [], false]]],
+    ["import {} from './x.js'", [['static', [], false]]],
+    ["export * from './x.js'", [['re-export', ['*'], false]]],
+    ["import x = require('./x.js')", [['import-equals', ['*'], false]]],
+  ]
+
+  test.each(statements)('%s', (statement, expected) => {
+    const repo = fs.mkdtempSync(path.join(scratch, 'statement-'))
+    fs.writeFileSync(path.join(repo, 'x.ts'), 'export const a = 1\nexport type A = 1\n')
+    fs.writeFileSync(path.join(repo, 'importer.ts'), `${statement}\n`)
+    const { edges } = indexRepository(repo)
+    expect(edges.map(({ kind, names, typeOnly }) => [kind, names, typeOnly])).toEqual(expected)
+    expect(edges.every((edge) => edge.to === 'x.ts')).toBe(true)
   })
 })
 
@@ -333,6 +380,21 @@ describe('determinism', () => {
     expect(keys).toEqual([...keys].sort())
   })
 
+  test('a runtime edge comes before a type-only edge to the same specifier, whichever is written first', () => {
+    const repo = fs.mkdtempSync(path.join(scratch, 'order-'))
+    fs.writeFileSync(path.join(repo, 'x.ts'), 'export const a = 1\nexport type A = 1\n')
+    const typeImport = "import type { A } from './x.js'"
+    const runtimeImport = "import { a } from './x.js'"
+    fs.writeFileSync(path.join(repo, 'first.ts'), `${typeImport}\n${runtimeImport}\n`)
+    fs.writeFileSync(path.join(repo, 'second.ts'), `${runtimeImport}\n${typeImport}\n`)
+    expect(indexRepository(repo).edges.map((e) => [e.from, e.typeOnly])).toEqual([
+      ['first.ts', false],
+      ['first.ts', true],
+      ['second.ts', false],
+      ['second.ts', true],
+    ])
+  })
+
   test('a written graph reads back unchanged', () => {
     const file = path.join(scratch, 'graph.json')
     fs.writeFileSync(file, serialiseGraph(graph))
@@ -347,6 +409,16 @@ describe('determinism', () => {
     }
     fs.writeFileSync(file, JSON.stringify(older))
     expect(readGraph(file).edges.every((edge) => edge.subpath === null)).toBe(true)
+  })
+
+  test('a graph written before edges carried typeOnly reads back with typeOnly false', () => {
+    const file = path.join(scratch, 'graph-without-type-only.json')
+    const older = {
+      ...graph,
+      edges: graph.edges.map(({ typeOnly: _typeOnly, ...edge }) => edge),
+    }
+    fs.writeFileSync(file, JSON.stringify(older))
+    expect(readGraph(file).edges.every((edge) => edge.typeOnly === false)).toBe(true)
   })
 
   test('a file that is not a graph is refused', () => {
@@ -365,5 +437,18 @@ describe('GraphQuery', () => {
       './utils/math.js',
       '@demo/kit/browser-safe',
     ])
+  })
+  test('edges and edgesFrom leave out type-only edges; allEdges and allEdgesFrom return them', () => {
+    const query = new GraphQuery(graph)
+    const main = 'apps/web/src/main.ts'
+    const kit = (edges: readonly GraphEdge[]) =>
+      edges
+        .filter((edge) => edge.from === main && edge.specifier === '@demo/kit')
+        .map((edge) => edge.typeOnly)
+    expect(kit(query.edges)).toEqual([false])
+    expect(kit(query.edgesFrom(main))).toEqual([false])
+    expect(kit(query.allEdges)).toEqual([false, true])
+    expect(kit(query.allEdgesFrom(main))).toEqual([false, true])
+    expect(query.allEdges).toHaveLength(graph.edges.length)
   })
 })
