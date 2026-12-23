@@ -3,4 +3,4 @@
 'create-opensaas-app': patch
 ---
 
-Cover the delete path's Session vocabulary clear with a test.
+First release candidate of 0.44
