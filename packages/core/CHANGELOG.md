@@ -1,5 +1,11 @@
 # @opensaas/stack-core
 
+## 0.44.0-alpha.26
+
+### Patch Changes
+
+- [#2967](https://github.com/OpenSaasAU/stack/pull/2967) [`c3d393e`](https://github.com/OpenSaasAU/stack/commit/c3d393ef8a6dfe71ac48626ad782d9aebc193879) Thanks [@borisno2](https://github.com/borisno2)! - An MCP tool's advertised `outputSchema` no longer forbids unnamed keys, so adding an output field doesn't break clients holding an older tool list.
+
 ## 0.44.0-alpha.25
 
 ### Minor Changes
