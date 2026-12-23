@@ -860,7 +860,7 @@ create: ({ session, inputData }) => session?.userId != null && inputData.ownerId
 **Function signature:**
 
 ```typescript
-;(args: {
+type AccessControl<T> = (args: {
   session: Session
   item?: T // Present for update/delete
   context: AccessContext
