@@ -169,12 +169,13 @@ describe('guards', () => {
     expect(edgeHitsGuard(candidate, guard)).toBe(hits)
   })
 
-  test('publish keeps a package edge only when it reaches a guard', () => {
+  test('publish keeps a package edge only when it reaches a guard at runtime', () => {
     const graph = sampleGraph()
     const sentry = edge({})
     const zod = edge({ specifier: 'zod', package: 'zod', names: ['z'] })
     const builtin = edge({ specifier: 'node:fs', resolution: 'builtin', package: null })
-    graph.edges.push(sentry, zod, builtin)
+    const sentryTypes = edge({ typeOnly: true })
+    graph.edges.push(sentry, sentryTypes, zod, builtin)
     const reports = runPatterns(graph, [
       pattern('sentry', () => ({
         exemplars: [],

@@ -337,9 +337,10 @@ gzipped body. Its type is `GraphPublishPayload` from `@opensaas/stack-cli/graph`
 }
 ```
 
-`graph` has the shape `graph index` writes, with every type-only and every `builtin`
-edge left out, and every `package` edge left out unless it reaches some pattern's
-guard. Each edge keeps its imported `names`.
+`graph` has the shape `graph index` writes, with every `builtin` edge left out, and
+every `package` edge left out unless it is a runtime import that reaches some pattern's
+guard. Each edge keeps its imported `names` and its `typeOnly`, so a store can list every
+importer of a file or runtime importers alone.
 
 With `--rules <file>`, a rule checked by `{ "eslint": "<rule id>" }` applies to the
 indexed files ESLint checks with that id. The flat config comes from
