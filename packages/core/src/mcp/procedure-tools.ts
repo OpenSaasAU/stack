@@ -10,6 +10,7 @@ import { failure, type ProcedureResult } from '../procedures/result.js'
 import { guardReporter, runProcedure, type UnexpectedErrorReporter } from '../procedures/run.js'
 import { ProcedureHostError, snapshotProcedureRegistry } from '../procedures/validate.js'
 import type { McpToolSnapshot } from '../config/mcp-tool-names.js'
+import { outputJsonSchema } from './output-json-schema.js'
 
 /** The JSON Schema a tool advertises for its arguments, which MCP requires to be an object. */
 export interface McpToolInputSchema {
@@ -81,11 +82,7 @@ function inputSchemaOf<C extends ProcedureHostContext>(
 function outputSchemaOf<C extends ProcedureHostContext>(
   procedure: Procedure<C>,
 ): McpToolOutputSchema {
-  const {
-    $schema: _schema,
-    $defs: defs,
-    ...data
-  } = z.toJSONSchema(procedure.output, { io: 'output' })
+  const { $defs: defs, ...data } = outputJsonSchema(procedure.output)
   return {
     type: 'object',
     properties: {

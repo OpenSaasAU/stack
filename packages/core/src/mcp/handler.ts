@@ -34,6 +34,7 @@ import {
   type ControlFlowPredicate,
 } from '../access/decide-advertisement.js'
 import { mcpAdvertisement } from './advertise.js'
+import { outputJsonSchema } from './output-json-schema.js'
 import type { ProcedureHostContext, ProcedureRegistry } from '../procedures/procedure.js'
 import type { SessionOf } from '../procedures/http.js'
 import { ProcedureHostError } from '../procedures/validate.js'
@@ -198,8 +199,7 @@ function toolOutputSchemaToJson(tool: McpCustomTool): McpToolInputSchema | undef
   let json: unknown
   if (isZodSchema(declared)) {
     try {
-      const { $schema: _$schema, ...jsonSchema } = z.toJSONSchema(declared, { io: 'output' })
-      json = jsonSchema
+      json = outputJsonSchema(declared)
     } catch (error) {
       console.error(
         `[opensaas] MCP tool "${tool.name}" outputSchema is not JSON-representable:`,
