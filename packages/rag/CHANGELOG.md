@@ -1,5 +1,11 @@
 # @opensaas/stack-rag
 
+## 0.44.0-rc.29
+
+### Patch Changes
+
+- [#2973](https://github.com/OpenSaasAU/stack/pull/2973) [`71534ae`](https://github.com/OpenSaasAU/stack/commit/71534ae3360b26838ef1c61b5a69a23c35d7b7e1) Thanks [@borisno2](https://github.com/borisno2)! - Point the package guides at the docs instead of retired decision records
+
 ## 0.44.0-rc.28
 
 No changes in this release.
