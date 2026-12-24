@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'55048c77bfd095f367a1fabe4a5baa4236995846da94833464722a5d244ea5bb'>;
+  StorageHashBase<'470c8472ac9e907f5668a75be76fe6c8ddd4d5ac4652d3999e18122d901b08a7'>;
 export type ExecutionHash =
-  ExecutionHashBase<'4712f833e5052d79965f6d2f74ce376a1d47d665cb3cb653a178f8c68d177c58'>;
+  ExecutionHashBase<'6531545665ee3a8fa88b9d0acabb4048d5cd732bf600b5099edae937941154b4'>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
@@ -353,6 +353,13 @@ export namespace Models {
     author: public_User | null;
     readonly [RelationKeys]?: 'author';
   };
+  export type public_RateLimit = {
+    count: FieldOutputTypes['public']['RateLimit']['count'];
+    id: FieldOutputTypes['public']['RateLimit']['id'];
+    key: FieldOutputTypes['public']['RateLimit']['key'];
+    lastRequest: FieldOutputTypes['public']['RateLimit']['lastRequest'];
+    readonly [RelationKeys]?: never;
+  };
   export type public_Session = {
     createdAt: FieldOutputTypes['public']['Session']['createdAt'];
     expiresAt: FieldOutputTypes['public']['Session']['expiresAt'];
@@ -393,6 +400,7 @@ export declare const models: {
   public: {
     Account: Models.public_Account;
     Post: Models.public_Post;
+    RateLimit: Models.public_RateLimit;
     Session: Models.public_Session;
     User: Models.public_User;
     Verification: Models.public_Verification;
@@ -607,6 +615,38 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly RateLimit: {
+              columns: {
+                readonly count: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly key: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly lastRequest: {
+                  readonly dataType: 'pg/int8';
+                  readonly codecId: 'pg/int8@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['key'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
             readonly Session: {
               columns: {
                 readonly createdAt: {
@@ -813,6 +853,7 @@ type ContractBase = Omit<
   readonly roots: {
     readonly Account: { readonly namespace: 'public' & NamespaceId; readonly model: 'Account' };
     readonly Post: { readonly namespace: 'public' & NamespaceId; readonly model: 'Post' };
+    readonly RateLimit: { readonly namespace: 'public' & NamespaceId; readonly model: 'RateLimit' };
     readonly Session: { readonly namespace: 'public' & NamespaceId; readonly model: 'Session' };
     readonly User: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
     readonly Verification: {
@@ -983,6 +1024,37 @@ type ContractBase = Omit<
                 readonly slug: { readonly column: 'slug' };
                 readonly status: { readonly column: 'status' };
                 readonly title: { readonly column: 'title' };
+              };
+            };
+          };
+          readonly RateLimit: {
+            readonly fields: {
+              readonly count: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly key: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly lastRequest: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int8@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'RateLimit';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly count: { readonly column: 'count' };
+                readonly id: { readonly column: 'id' };
+                readonly key: { readonly column: 'key' };
+                readonly lastRequest: { readonly column: 'lastRequest' };
               };
             };
           };
@@ -1244,6 +1316,14 @@ type ContractBase = Omit<
           readonly onCreate: { readonly id: 'uuidv7'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'Post';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv7'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'RateLimit';
             readonly field: 'id';
             readonly namespace: 'public';
           };

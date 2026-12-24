@@ -12,6 +12,10 @@
       "model": "Post",
       "namespace": "public"
     },
+    "RateLimit": {
+      "model": "RateLimit",
+      "namespace": "public"
+    },
     "Session": {
       "model": "Session",
       "namespace": "public"
@@ -293,6 +297,57 @@
               },
               "namespaceId": "public",
               "table": "Post"
+            }
+          },
+          "RateLimit": {
+            "fields": {
+              "count": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "key": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "lastRequest": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int8@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "count": {
+                  "column": "count"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "key": {
+                  "column": "key"
+                },
+                "lastRequest": {
+                  "column": "lastRequest"
+                }
+              },
+              "namespaceId": "public",
+              "table": "RateLimit"
             }
           },
           "Session": {
@@ -806,6 +861,44 @@
                 }
               ]
             },
+            "RateLimit": {
+              "columns": {
+                "count": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "key": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "lastRequest": {
+                  "codecId": "pg/int8@1",
+                  "dataType": "pg/int8",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "key"
+                  ]
+                }
+              ]
+            },
             "Session": {
               "columns": {
                 "createdAt": {
@@ -1017,10 +1110,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "55048c77bfd095f367a1fabe4a5baa4236995846da94833464722a5d244ea5bb"
+    "storageHash": "470c8472ac9e907f5668a75be76fe6c8ddd4d5ac4652d3999e18122d901b08a7"
   },
   "execution": {
-    "executionHash": "4712f833e5052d79965f6d2f74ce376a1d47d665cb3cb653a178f8c68d177c58",
+    "executionHash": "6531545665ee3a8fa88b9d0acabb4048d5cd732bf600b5099edae937941154b4",
     "mutations": {
       "defaults": [
         {
@@ -1056,6 +1149,17 @@
           },
           "ref": {
             "entry": "Post",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv7",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "RateLimit",
             "field": "id",
             "namespace": "public"
           }

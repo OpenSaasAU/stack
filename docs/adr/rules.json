@@ -2136,9 +2136,13 @@
   },
   {
     "adr": "ADR-0070",
-    "rule": "A value built from a bundle's own copy of Prisma's runtime classes never crosses into the process-wide client; only plain values and client-issued objects do",
-    "class": "uncovered",
-    "checks": []
+    "rule": "A `ParamRef` built from a bundle's own copy of Prisma is never interpolated into the process-wide client's raw SQL; only plain values and client-issued objects are",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/adapter-second-prisma-copy.test.ts"
+      }
+    ]
   },
   {
     "adr": "ADR-0071",

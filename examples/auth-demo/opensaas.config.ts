@@ -31,6 +31,8 @@ export default config({
 
       sessionFields: ['userId', 'email', 'name'],
 
+      rateLimit: { enabled: true, storage: 'database' },
+
       extendUserList: {
         fields: {
           posts: relationship({
