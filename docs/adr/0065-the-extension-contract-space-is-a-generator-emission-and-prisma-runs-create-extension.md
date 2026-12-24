@@ -58,4 +58,4 @@ From rc.30 the pgvector and PostGIS packs ship no migration of their own. Prisma
 
 ## Checked by
 
-3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0065 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0065 in [rule-coverage.md](rule-coverage.md).

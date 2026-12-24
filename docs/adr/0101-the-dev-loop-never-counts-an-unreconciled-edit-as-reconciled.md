@@ -60,4 +60,4 @@ These were comments in `packages/cli/src/commands`, `packages/cli/src/dev` and `
 
 ## Checked by
 
-8 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0101 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0101 in [rule-coverage.md](rule-coverage.md).

@@ -21,4 +21,4 @@ Declaring `createdAt`/`updatedAt` does not opt a list in to auto-timestamps. Onl
 
 ## Checked by
 
-4 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0004 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0004 in [rule-coverage.md](rule-coverage.md).

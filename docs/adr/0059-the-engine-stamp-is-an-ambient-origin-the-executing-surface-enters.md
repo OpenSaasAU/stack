@@ -62,4 +62,4 @@ Sixty concurrent `update()` calls (120 statements) alternating engine-scoped, un
 
 ## Checked by
 
-2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0059 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0059 in [rule-coverage.md](rule-coverage.md).

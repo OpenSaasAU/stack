@@ -38,4 +38,4 @@ The stamp this record relies on is, since [ADR-0059](0059-the-engine-stamp-is-an
 
 ## Checked by
 
-1 of this ADR's rules is checked by a test or pattern. The rules and their checks are listed under ADR-0038 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0038 in [rule-coverage.md](rule-coverage.md).

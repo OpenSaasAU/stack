@@ -75,4 +75,4 @@ The limiter keys on the client IP and the stack does not choose its source. A ro
 
 ## Checked by
 
-2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0020 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0020 in [rule-coverage.md](rule-coverage.md).

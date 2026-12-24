@@ -40,4 +40,4 @@ The same record replaces this record's lowering: `fields` is now a translator on
 
 ## Checked by
 
-3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0037 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0037 in [rule-coverage.md](rule-coverage.md).

@@ -10,4 +10,4 @@ _Amended by ADR-0050 for the other direction: **adding** an edge across an expli
 
 ## Checked by
 
-1 of this ADR's rules is checked by a test or pattern. The rules and their checks are listed under ADR-0018 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0018 in [rule-coverage.md](rule-coverage.md).

@@ -48,4 +48,4 @@ Prisma 8's shape was read from the published artifacts of `@prisma/orm-family-sq
 
 ## Checked by
 
-4 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0050 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0050 in [rule-coverage.md](rule-coverage.md).

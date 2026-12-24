@@ -36,4 +36,4 @@ _Note (2026-08-29):_ this record governs **who may author** access policy, not *
 
 ## Checked by
 
-3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0013 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0013 in [rule-coverage.md](rule-coverage.md).

@@ -79,4 +79,4 @@ The repository's only application-authored SQL is `packages/rag/src/storage/` (d
 
 ## Checked by
 
-3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0056 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0056 in [rule-coverage.md](rule-coverage.md).

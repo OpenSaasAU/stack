@@ -32,4 +32,4 @@ See issue #987 for the full triage history, including the FK-translation spike t
 
 ## Checked by
 
-2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0033 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0033 in [rule-coverage.md](rule-coverage.md).

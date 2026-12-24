@@ -62,4 +62,4 @@ Read at Prisma `8.0.0-rc.8` (`packages/3-extensions/sql-orm-client/src/{collecti
 
 ## Checked by
 
-6 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0060 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0060 in [rule-coverage.md](rule-coverage.md).

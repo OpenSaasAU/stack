@@ -60,4 +60,4 @@ The read subset above lists `where` and `orderBy` without saying what they accep
 
 ## Checked by
 
-5 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0041 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0041 in [rule-coverage.md](rule-coverage.md).

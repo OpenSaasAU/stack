@@ -36,4 +36,4 @@ The "Out of scope" bullet above no longer holds. `deriveAuthLists` sets `db.time
 
 ## Checked by
 
-3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0034 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0034 in [rule-coverage.md](rule-coverage.md).

@@ -19,4 +19,4 @@ ADR-0028 accepted that a deferred hook throwing after a commit rejects the call 
 
 ## Checked by
 
-1 of this ADR's rules is checked by a test or pattern. The rules and their checks are listed under ADR-0074 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0074 in [rule-coverage.md](rule-coverage.md).

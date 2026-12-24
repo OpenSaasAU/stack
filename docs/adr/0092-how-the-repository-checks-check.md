@@ -38,4 +38,4 @@ An agent reads a guide in full on every task, so a guide holds rules and pointer
 
 ## Checked by
 
-5 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0092 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0092 in [rule-coverage.md](rule-coverage.md).

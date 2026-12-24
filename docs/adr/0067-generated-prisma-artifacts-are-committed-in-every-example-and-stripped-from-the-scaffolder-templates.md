@@ -29,4 +29,4 @@ The scaffolder copies its templates from `examples/starter` and `examples/starte
 
 ## Checked by
 
-1 of this ADR's rules is checked by a test or pattern. The rules and their checks are listed under ADR-0067 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0067 in [rule-coverage.md](rule-coverage.md).

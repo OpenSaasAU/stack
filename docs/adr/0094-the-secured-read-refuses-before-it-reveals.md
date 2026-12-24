@@ -47,4 +47,4 @@ These were comments in `packages/core/src/secured/` until ADR-0088. Each one fix
 
 ## Checked by
 
-8 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0094 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0094 in [rule-coverage.md](rule-coverage.md).

@@ -43,4 +43,4 @@ Supersedes nothing. Amends ADR-0004 (its surviving defaults are re-recorded here
 
 ## Checked by
 
-4 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0048 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0048 in [rule-coverage.md](rule-coverage.md).
