@@ -90,4 +90,43 @@ test.describe('Relationship-table inline cell edit', () => {
     await page.waitForLoadState('networkidle')
     await expect(page.getByText(`Keepme ${stamp}`, { exact: true })).toBeVisible()
   })
+
+  test('asks which value to keep when another tab changed the cell first', async ({ page }) => {
+    await signUp(page, generateTestUser())
+
+    const stamp = `${Date.now()}`
+    await createPost(page, { title: `Opened ${stamp}`, slug: `opened-${stamp}` })
+    await openCurrentUserEditPage(page)
+    const other = await page.context().newPage()
+    await openCurrentUserEditPage(other)
+
+    const cell = (tab: Page, text: string) =>
+      postsTable(tab).locator('[data-slot="relationship-table-cell-edit-trigger"]', {
+        hasText: text,
+      })
+    const edit = async (tab: Page, from: string, to: string) => {
+      await cell(tab, from).click()
+      const input = postsTable(tab).locator('[data-slot="relationship-table-cell-editor"] input')
+      await input.fill(to)
+      await input.press('Enter')
+    }
+
+    await edit(other, `Opened ${stamp}`, `Theirs ${stamp}`)
+    await expect(cell(other, `Theirs ${stamp}`)).toBeVisible({ timeout: 10000 })
+
+    await edit(page, `Opened ${stamp}`, `Mine ${stamp}`)
+    const dialog = page.getByRole('dialog', { name: 'This record changed' })
+    await expect(dialog.getByText(`Mine ${stamp}`)).toBeVisible({ timeout: 10000 })
+    await expect(dialog.getByText(`Theirs ${stamp}`)).toBeVisible()
+
+    await other.reload()
+    await expect(cell(other, `Theirs ${stamp}`)).toBeVisible()
+
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(cell(page, `Mine ${stamp}`)).toBeVisible({ timeout: 10000 })
+    await expect(cell(page, `Mine ${stamp}`)).toBeFocused()
+
+    await page.reload()
+    await expect(cell(page, `Mine ${stamp}`)).toBeVisible()
+  })
 })

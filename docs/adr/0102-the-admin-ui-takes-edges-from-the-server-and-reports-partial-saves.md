@@ -30,7 +30,8 @@ These were comments in `packages/ui/src` and `packages/ui/tests` until ADR-0088.
 - An edit form sends what it opened with for each field it writes, and the server refuses the save when one of them is stored differently now. The comparison is by value, not by a version column, so it needs no schema change, two people editing different fields never collide, and a list without timestamps is covered.
 - The row is locked before the comparison. Without the lock two saves could both compare, then both write.
 - A field that reads differently on two reads in a row is not compared, because a `resolveOutput` hook that answers with the time or a signed URL would refuse every save.
-- `context.db`, MCP writes and in-place cell edits keep last-write-wins: only a form is open long enough for the difference to be a person's surprise.
+- An in-place cell edit is checked the same way, against what the cell held when it was opened. A table can sit open for as long as a form, so its cells go stale the same way (#2939).
+- `context.db` and MCP writes keep last-write-wins: their callers read and write in one step, so there is no person whose view went stale.
 
 ## Values
 

@@ -946,8 +946,8 @@ and stays. Creating returns to the list with "Item created", and deleting with
 If someone else changed a field you edited since you opened the page, nothing is
 saved and "This record changed" shows your value beside the saved one, field by
 field. Pick which to keep and save again, or go back to editing. A field only they
-changed never asks: your save doesn't touch it. The check covers the item page's
-form, not in-place cell edits, `context.db` or MCP writes.
+changed never asks: your save doesn't touch it. An [in-place cell edit](#relationship-tables)
+asks the same way. `context.db` and MCP writes are not checked.
 
 A server action that cannot be reached (the network drops, or a deploy invalidated
 it) may still have run, so the form says so rather than showing the browser's error:
@@ -969,7 +969,9 @@ default columns without the field that points back, or `ui.itemView.columns`.
   can be tabbed to and opened in a new tab. Clicking elsewhere on the row opens it
   too; clicking an editable cell edits it instead.
 - **Editing in place.** Columns the session may update edit in place and save that
-  one field; a refusal puts the old value back and shows why.
+  one field; a refusal puts the old value back and shows why. If someone else
+  changed that cell since you opened it, nothing is saved and you pick between your
+  value and the saved one. A change to another cell of the row never asks.
 - **+ Add** creates a related record already linked to this one.
 - **Link** searches the records not already linked to this one and links the one
   picked.

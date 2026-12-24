@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RelationshipTableCell } from '../../src/components/RelationshipTableCell.js'
 import type { RelationshipTableCellProps } from '../../src/components/RelationshipTableCell.js'
+import { HIDDEN_VALUE } from '../../src/lib/hiddenValue.js'
+import type { ServerActionInput } from '../../src/server/types.js'
 
 const mockRefresh = vi.fn()
 vi.mock('next/navigation.js', () => ({
@@ -57,6 +59,7 @@ describe('RelationshipTableCell (inline cell edit, #737)', () => {
       id: 'p1',
       field: 'title',
       value: 'New Title',
+      opened: 'Old Title',
     })
     expect(screen.getByText('New Title')).toBeInTheDocument()
     expect(mockRefresh).toHaveBeenCalled()
@@ -211,6 +214,158 @@ describe('RelationshipTableCell (inline cell edit, #737)', () => {
       await user.click(screen.getByRole('combobox'))
       await user.keyboard('{ArrowDown}{Enter}')
       expect(serverAction).toHaveBeenCalledWith(expect.objectContaining({ value: 'published' }))
+    })
+  })
+
+  describe('when someone else changed the cell since it was opened', () => {
+    const conflict = (theirs: string) => ({
+      updated: false,
+      error: 'Someone else changed this record since you opened it, so nothing was saved.',
+      changed: { title: theirs },
+    })
+
+    function answering(...answers: unknown[]) {
+      return vi.fn(async (_input: ServerActionInput): Promise<unknown> => answers.shift())
+    }
+
+    async function edit(from: string, to: string) {
+      await userEvent.click(screen.getByRole('button', { name: from }))
+      const input = screen.getByRole('textbox')
+      await userEvent.clear(input)
+      await userEvent.type(input, `${to}{Enter}`)
+    }
+
+    it('shows both values and keeps what is stored until one is picked', async () => {
+      const serverAction = answering(conflict('Theirs'))
+      render(<RelationshipTableCell {...props({ serverAction })} />)
+
+      await edit('Old Title', 'Mine')
+
+      const dialog = await screen.findByRole('dialog', { name: 'This record changed' })
+      expect(within(dialog).getByText('Mine')).toBeInTheDocument()
+      expect(within(dialog).getByText('Theirs')).toBeInTheDocument()
+      expect(serverAction).toHaveBeenCalledTimes(1)
+    })
+
+    it('saves mine over the value it just showed', async () => {
+      const serverAction = answering(conflict('Theirs'), {
+        updated: true,
+        saved: { title: 'Mine' },
+      })
+      render(<RelationshipTableCell {...props({ serverAction })} />)
+
+      await edit('Old Title', 'Mine')
+      await userEvent.click(await screen.findByRole('button', { name: 'Save' }))
+
+      expect(await screen.findByRole('button', { name: 'Mine' })).toBeInTheDocument()
+      expect(serverAction).toHaveBeenLastCalledWith(
+        expect.objectContaining({ value: 'Mine', opened: 'Theirs' }),
+      )
+    })
+
+    it('asks again when it changed once more', async () => {
+      const serverAction = answering(conflict('Theirs'), conflict('Newer'))
+      render(<RelationshipTableCell {...props({ serverAction })} />)
+
+      await edit('Old Title', 'Mine')
+      await userEvent.click(await screen.findByRole('button', { name: 'Save' }))
+
+      expect(await screen.findByText('Newer')).toBeInTheDocument()
+    })
+
+    it('shows theirs without writing when theirs is picked', async () => {
+      const serverAction = answering(conflict('Theirs'))
+      render(<RelationshipTableCell {...props({ serverAction })} />)
+
+      await edit('Old Title', 'Mine')
+      await userEvent.click(await screen.findByRole('radio', { name: 'Saved now' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+      const trigger = await screen.findByRole('button', { name: 'Theirs' })
+      await waitFor(() => expect(trigger).toHaveFocus())
+      expect(serverAction).toHaveBeenCalledTimes(1)
+    })
+
+    it('goes back to the edit with what was typed', async () => {
+      const serverAction = answering(conflict('Theirs'), conflict('Theirs'))
+      render(<RelationshipTableCell {...props({ serverAction })} />)
+
+      await edit('Old Title', 'Mine')
+      await userEvent.click(await screen.findByRole('button', { name: 'Keep editing' }))
+
+      const input = await screen.findByRole('textbox')
+      await waitFor(() => expect(input).toHaveFocus())
+      expect(input).toHaveValue('Mine')
+
+      await userEvent.type(input, '{Enter}')
+      expect(await screen.findByRole('dialog')).toBeInTheDocument()
+      expect(serverAction).toHaveBeenLastCalledWith(
+        expect.objectContaining({ value: 'Mine', opened: 'Old Title' }),
+      )
+    })
+
+    it('never opens the row behind the dialog', async () => {
+      const openRow = vi.fn()
+      render(
+        <div onClick={openRow}>
+          <RelationshipTableCell {...props({ serverAction: answering(conflict('Theirs')) })} />
+        </div>,
+      )
+
+      await edit('Old Title', 'Mine')
+      await userEvent.click(await screen.findByRole('radio', { name: 'Saved now' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(openRow).not.toHaveBeenCalled()
+    })
+
+    it('opens the next edit from what the last one stored', async () => {
+      const serverAction = answering(
+        { updated: true, saved: { title: 'trimmed' } },
+        { updated: true, saved: { title: 'again' } },
+      )
+      render(<RelationshipTableCell {...props({ serverAction })} />)
+
+      await edit('Old Title', ' trimmed ')
+      await screen.findByRole('button', { name: 'trimmed' })
+      await edit('trimmed', 'again')
+
+      expect(serverAction).toHaveBeenLastCalledWith(expect.objectContaining({ opened: 'trimmed' }))
+    })
+
+    it('compares with what the cell opened with when the table refreshes under the edit', async () => {
+      const serverAction = answering(conflict('Theirs'))
+      const { rerender } = render(<RelationshipTableCell {...props({ serverAction })} />)
+      await userEvent.click(screen.getByRole('button', { name: 'Old Title' }))
+      rerender(<RelationshipTableCell {...props({ serverAction, value: 'Theirs' })} />)
+
+      await userEvent.type(screen.getByRole('textbox'), '!{Enter}')
+
+      expect(serverAction).toHaveBeenLastCalledWith(
+        expect.objectContaining({ value: 'Old Title!', opened: 'Old Title' }),
+      )
+    })
+
+    it('writes nothing for an untouched edit the table refreshed under', async () => {
+      const serverAction = answering()
+      const { rerender } = render(<RelationshipTableCell {...props({ serverAction })} />)
+      await userEvent.click(screen.getByRole('button', { name: 'Old Title' }))
+      rerender(<RelationshipTableCell {...props({ serverAction, value: 'Theirs' })} />)
+
+      await userEvent.type(screen.getByRole('textbox'), '{Enter}')
+
+      expect(serverAction).not.toHaveBeenCalled()
+      expect(screen.getByRole('button', { name: 'Theirs' })).toBeInTheDocument()
+    })
+
+    it('sends nothing to compare for a value the session may not see', async () => {
+      const serverAction = answering({ updated: true, saved: {} })
+      render(<RelationshipTableCell {...props({ serverAction, value: HIDDEN_VALUE })} />)
+
+      await userEvent.click(screen.getByRole('button'))
+      await userEvent.type(screen.getByRole('textbox'), 'Mine{Enter}')
+
+      expect(serverAction.mock.calls[0][0]).not.toHaveProperty('opened')
     })
   })
 })

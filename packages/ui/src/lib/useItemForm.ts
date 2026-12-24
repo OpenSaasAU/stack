@@ -481,7 +481,7 @@ function isWithheldValue(value: unknown): boolean {
   return isHiddenValue(value) || (typeof value === 'object' && value !== null && 'isSet' in value)
 }
 
-function openedValuesOf(
+export function openedValuesOf(
   opened: Record<string, unknown>,
   fieldNames: string[],
 ): Record<string, unknown> {

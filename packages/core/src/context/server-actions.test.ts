@@ -2027,5 +2027,88 @@ describe('context.serverAction', () => {
       },
       BOOT,
     )
+
+    describe('that says what the cell opened with', () => {
+      async function seed(): Promise<string> {
+        const row = await harness.context.db.Post.create({
+          data: { title: 'Opened', status: 'draft' },
+        })
+        return String(row?.id)
+      }
+
+      function edit(
+        id: string,
+        { value, opened }: { value: unknown; opened: unknown },
+        context: Pick<StackContext<AccessControlledDB>, 'serverAction'> = harness.context,
+      ): Promise<unknown> {
+        return context.serverAction({
+          listKey: 'Post',
+          action: 'updateRelated',
+          id,
+          field: 'title',
+          value,
+          opened,
+        })
+      }
+
+      test('writes nothing and answers with the saved value when the cell changed', async () => {
+        const id = await seed()
+        await harness.context.db.Post.update({ where: { id }, data: { title: 'Theirs' } })
+
+        expect(await edit(id, { value: 'Mine', opened: 'Opened' })).toEqual({
+          updated: false,
+          error: 'Someone else changed this record since you opened it, so nothing was saved.',
+          changed: { title: 'Theirs' },
+        })
+        expect(await harness.context.db.Post.all()).toMatchObject([{ title: 'Theirs' }])
+      })
+
+      test('treats a cell that opened empty as opened', async () => {
+        const id = await seed()
+
+        expect(await edit(id, { value: 'Mine', opened: null })).toMatchObject({
+          updated: false,
+          changed: { title: 'Opened' },
+        })
+      })
+
+      test('saves when another cell of the row changed, and answers with what is stored', async () => {
+        const id = await seed()
+        await harness.context.db.Post.update({ where: { id }, data: { status: 'published' } })
+
+        expect(await edit(id, { value: 'Mine', opened: 'Opened' })).toEqual({
+          updated: true,
+          saved: { title: 'Mine' },
+        })
+        expect(await harness.context.db.Post.all()).toMatchObject([
+          { title: 'Mine', status: 'published' },
+        ])
+      })
+
+      test('never tells the session about a field it may not read', async () => {
+        const id = await seed()
+        const closed = schemaConfig()
+        closed.lists.Post.fields.title = text({ access: { read: () => false } })
+
+        expect(await edit(id, { value: 'guess', opened: 'wrong' }, contextAt(closed))).toEqual({
+          updated: true,
+          saved: {},
+        })
+      })
+
+      test('is denied like any cell edit when the row is out of reach', async () => {
+        const id = await seed()
+        const denied = schemaConfig()
+        denied.lists.Post.access = { operation: { ...OPEN, update: () => false } }
+        const refusal = { updated: false, error: 'Access denied or operation failed' }
+
+        expect(await edit(id, { value: 'Mine', opened: 'Opened' }, contextAt(denied))).toEqual(
+          refusal,
+        )
+        expect(
+          await edit('00000000-0000-4000-8000-000000000000', { value: 'x', opened: 'y' }),
+        ).toEqual(refusal)
+      })
+    })
   })
 })
