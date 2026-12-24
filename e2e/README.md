@@ -28,6 +28,8 @@ e2e/
 │   └── 01-custom-fields.spec.ts
 ├── tiptap-demo/           # Tests for tiptap-demo's custom field registration
 │   └── 01-rich-text-field.spec.ts
+├── auth-demo/             # Sign-in against a production build with a database-backed rate limit
+│   └── repeat-sign-in.spec.ts
 ├── procedure-cors/        # The procedure host's opt-in CORS, driven from a page on another origin
 │   ├── cross-origin-client.spec.ts
 │   └── host.mjs           # Host and page servers on loopback ports

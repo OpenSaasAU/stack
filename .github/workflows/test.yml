@@ -819,7 +819,7 @@ jobs:
       # longer derives.
       - name: Fail on a stale committed migrations directory
         run: |
-          PATHS="examples/starter-auth/migrations examples/json-demo/migrations examples/tiptap-demo/migrations"
+          PATHS="examples/starter-auth/migrations examples/json-demo/migrations examples/tiptap-demo/migrations examples/auth-demo/migrations"
           git add --intent-to-add -- $PATHS
           git diff --exit-code -- $PATHS
 

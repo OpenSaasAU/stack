@@ -1,7 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { createAdapterFactory } from 'better-auth/adapters'
 import { all } from '@prisma/orm-family-sql/orm-client'
-import { codecOf, param } from '@prisma/orm-family-sql/relational-core'
 import type {
   AdapterFactory,
   AdapterFactoryConfig,
@@ -11,7 +10,6 @@ import type {
 } from 'better-auth/adapters'
 import type { BetterAuthOptions } from 'better-auth'
 import type { Expression, ScopeField } from '@prisma/orm-family-sql/relational-core'
-import type { CodecRef } from '@prisma/orm-framework/components/codec'
 import { listIdColumn } from '@opensaas/stack-core'
 import type { OpenSaasConfig } from '@opensaas/stack-core'
 import type { UnsafeSurface } from '@opensaas/stack-core/unsafe'
@@ -132,6 +130,20 @@ function isColumnValues(value: unknown): value is Record<string, unknown> {
 
 function isIdentity(value: unknown): value is string {
   return typeof value === 'string'
+}
+
+function clientIssuedValue(
+  fns: AuthSqlFunctions,
+  column: Expression<ScopeField>,
+  value: unknown,
+): Expression<ScopeField> {
+  const { returnType } = column
+  if (value === null) return fns.raw`NULL`.returns({ ...returnType, nullable: true })
+  const comparison = fns.eq(column, value).buildAst()
+  if (comparison.kind !== 'binary') {
+    throw new AuthAdapterError(`the typed-SQL lane answered "${comparison.kind}" for an equality.`)
+  }
+  return { returnType, buildAst: () => comparison.right }
 }
 
 function renameKeys(
@@ -335,19 +347,18 @@ export function opensaasAuthAdapter(
             ? collection
             : collection.select(...select.map(toFieldKey(model)))
 
-        const codecFor = (
+        const sqlColumn = (
           fields: AuthSqlFieldProxy,
           table: string,
           column: string,
-        ): { target: Expression<ScopeField>; codec: CodecRef } => {
+        ): Expression<ScopeField> => {
           const target = fields[column]
-          const codec = target === undefined ? undefined : codecOf(target)
-          if (target === undefined || codec === undefined) {
+          if (target === undefined) {
             throw new AuthAdapterError(
               `the typed-SQL lane exposes no column "${column}" on "${table}".`,
             )
           }
-          return { target, codec }
+          return target
         }
 
         return {
@@ -462,26 +473,27 @@ export function opensaasAuthAdapter(
               .update((fields: AuthSqlFieldProxy, fns: AuthSqlFunctions) => {
                 const assignments: Record<string, Expression<ScopeField>> = {}
                 for (const [column, delta] of Object.entries(increment)) {
-                  const field = resolveField(model)(column)
-                  const { target, codec } = codecFor(fields, table, column)
+                  const target = sqlColumn(fields, table, column)
                   const widened =
-                    field.isBigInt && typeof delta === 'number' ? BigInt(delta) : delta
+                    resolveField(model)(column).isBigInt && typeof delta === 'number'
+                      ? BigInt(delta)
+                      : delta
                   assignments[column] =
-                    fns.raw`${target} + ${param(widened, { codecId: codec.codecId })}`.returns({
-                      codecId: codec.codecId,
+                    fns.raw`${target} + ${clientIssuedValue(fns, target, widened)}`.returns({
+                      codecId: target.returnType.codecId,
                       nullable: true,
                     })
                 }
                 for (const [column, value] of Object.entries(set ?? {})) {
-                  const field = resolveField(model)(column)
-                  const { codec } = codecFor(fields, table, column)
                   const widened =
-                    field.isBigInt && typeof value === 'number' ? BigInt(value) : value
-                  assignments[column] =
-                    fns.raw`${param(widened, { codecId: codec.codecId })}`.returns({
-                      codecId: codec.codecId,
-                      nullable: true,
-                    })
+                    resolveField(model)(column).isBigInt && typeof value === 'number'
+                      ? BigInt(value)
+                      : value
+                  assignments[column] = clientIssuedValue(
+                    fns,
+                    sqlColumn(fields, table, column),
+                    widened,
+                  )
                 }
                 return assignments
               })

@@ -15,7 +15,24 @@ export interface FreshApp {
   stop(): Promise<void>
 }
 
-const exampleDir = path.join(process.cwd(), 'examples', 'starter-auth')
+export type FreshAppExample = 'starter-auth' | 'auth-demo'
+
+function directoryOf(example: FreshAppExample): string {
+  return path.join(process.cwd(), 'examples', example)
+}
+
+export async function buildExample(example: FreshAppExample): Promise<void> {
+  const build = spawn('pnpm', ['build'], {
+    cwd: directoryOf(example),
+    env: { ...process.env, ...Object.fromEntries(REQUIRED_ENV), NODE_ENV: 'production' },
+    stdio: 'inherit',
+  })
+  const code = await new Promise<number | null>((resolve, reject) => {
+    build.once('error', reject)
+    build.once('exit', resolve)
+  })
+  if (code !== 0) throw new Error(`Building ${example} exited with ${code}.`)
+}
 
 function canConnect(port: number): Promise<boolean> {
   return new Promise((resolve) => {
@@ -113,7 +130,12 @@ async function provisionSidecar(): Promise<Provisioned> {
   }
 }
 
-export async function startFreshApp(mode: FreshAppMode, port: number): Promise<FreshApp> {
+export async function startFreshApp(
+  mode: FreshAppMode,
+  port: number,
+  example: FreshAppExample = 'starter-auth',
+): Promise<FreshApp> {
+  const exampleDir = directoryOf(example)
   const external = externalPostgresUrl()
   const database =
     external !== undefined ? await provisionExternal(external, port) : await provisionSidecar()

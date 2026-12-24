@@ -11,6 +11,7 @@ A complete example demonstrating authentication integration with OpenSaas Stack 
 - ✅ **Protected Routes** - Posts require authentication to create/edit
 - ✅ **Author-Only Editing** - Only post authors can update their posts
 - ✅ **Auto-Generated Auth Tables** - User, Session, Account, Verification
+- ✅ **Rate Limiting** - Sign-in attempts counted in the database, so every server shares one limit
 
 ## Quick Start
 

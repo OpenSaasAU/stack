@@ -6,7 +6,6 @@ import type {
   ScopeField,
   SqlOrmPlan,
 } from '@prisma/orm-family-sql/relational-core'
-import type { CodecRef } from '@prisma/orm-framework/components/codec'
 import type { UnsafeSurface } from '@opensaas/stack-core/unsafe'
 
 /**
@@ -74,7 +73,7 @@ export interface AuthCollection {
 
 /** Prisma's SQL-builder expression namespace, narrowed to what the two typed-SQL methods need. */
 export interface AuthSqlFunctions {
-  eq(a: Expression<ScopeField>, b: AuthValue): Expression<ScopeField>
+  eq(a: Expression<ScopeField>, b: unknown): Expression<ScopeField>
   ne(a: Expression<ScopeField>, b: AuthValue): Expression<ScopeField>
   gt(a: Expression<ScopeField>, b: AuthValue): Expression<ScopeField>
   gte(a: Expression<ScopeField>, b: AuthValue): Expression<ScopeField>
@@ -108,9 +107,6 @@ export interface AuthSqlTable {
   ): AuthSqlStatement
   delete(): AuthSqlStatement
 }
-
-/** A column's codec, as `codecOf` reports it for a field-proxy expression. */
-export type AuthCodecRef = CodecRef
 
 /**
  * Thrown when the Unsafe surface's lanes carry nothing usable at the

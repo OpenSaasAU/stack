@@ -413,6 +413,29 @@ describe('values crossing the adapter', () => {
   })
 })
 
+describe('incrementOne sets other columns in the same statement', () => {
+  test('clears a column to null and writes text, booleans and timestamps', async () => {
+    const created = await plain.adapter.create<Record<string, unknown>, { id: string }>({
+      model: 'user',
+      data: { email: 'set@example.com', name: 'Ada', image: 'ada.png' },
+    })
+    const updatedAt = new Date('2026-01-02T03:04:05.000Z')
+
+    await plain.adapter.incrementOne({
+      model: 'user',
+      where: [{ field: 'id', value: created.id }],
+      increment: {},
+      set: { image: null, name: 'Grace', emailVerified: true, updatedAt },
+    })
+
+    const found = await plain.adapter.findOne<Record<string, unknown>>({
+      model: 'user',
+      where: [{ field: 'id', value: created.id }],
+    })
+    expect(found).toMatchObject({ image: null, name: 'Grace', emailVerified: true, updatedAt })
+  })
+})
+
 describe('where lowering', () => {
   test('an insensitive pattern matches SQL metacharacters literally', async () => {
     const literal = `100% ' OR 1=1 -- _x\\y`

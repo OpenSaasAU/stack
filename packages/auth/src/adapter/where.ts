@@ -1,5 +1,4 @@
 import { not, or } from '@prisma/orm-postgres/orm-client'
-import { param } from '@prisma/orm-family-sql/relational-core'
 import {
   likeContainsPattern,
   likeEndsWithPattern,
@@ -180,18 +179,14 @@ export function applyOrmWhere(
 
 const BOOLEAN_CODEC = { codecId: 'pg/bool@1', nullable: false } as const
 
-const PATTERN_CODEC = { codecId: 'pg/text@1' } as const
-
 function sqlClause(
   column: Expression<ScopeField>,
   fns: AuthSqlFunctions,
   clause: CleanedWhere,
   isBigInt: boolean,
 ): Expression<ScopeField> {
-  const bound = (build: (value: string) => string) => param(pattern(clause, build), PATTERN_CODEC)
-
   const like = (build: (value: string) => string): Expression<ScopeField> =>
-    fns.raw`${column} LIKE ${bound(build)}`.returns(BOOLEAN_CODEC)
+    fns.raw`${column} LIKE ${pattern(clause, build)}`.returns(BOOLEAN_CODEC)
 
   const equalsAny = (values: readonly string[]): Expression<ScopeField> =>
     fns.or(...values.map((v) => fns.ilike(column, likeEqualsPattern(v))))
@@ -205,7 +200,7 @@ function sqlClause(
     case 'ne':
       if (clause.value === null) return fns.raw`${column} IS NOT NULL`.returns(BOOLEAN_CODEC)
       return isInsensitive(clause)
-        ? fns.raw`${column} NOT ILIKE ${bound(likeEqualsPattern)}`.returns(BOOLEAN_CODEC)
+        ? fns.raw`${column} NOT ILIKE ${pattern(clause, likeEqualsPattern)}`.returns(BOOLEAN_CODEC)
         : fns.ne(column, scalar(clause, isBigInt))
     case 'lt':
       return fns.lt(column, scalar(clause, isBigInt))
@@ -222,9 +217,10 @@ function sqlClause(
     case 'not_in': {
       const insensitive = insensitiveList(clause)
       if (!insensitive) return fns.notIn(column, list(clause, isBigInt))
-      const patterns = insensitive.map((v) => param(likeEqualsPattern(v), PATTERN_CODEC))
       return fns.and(
-        ...patterns.map((p) => fns.raw`${column} NOT ILIKE ${p}`.returns(BOOLEAN_CODEC)),
+        ...insensitive.map((v) =>
+          fns.raw`${column} NOT ILIKE ${likeEqualsPattern(v)}`.returns(BOOLEAN_CODEC),
+        ),
       )
     }
     case 'contains':
