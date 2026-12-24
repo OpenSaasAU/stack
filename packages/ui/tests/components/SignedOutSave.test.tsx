@@ -74,7 +74,7 @@ describe('saving after the session ended', () => {
     render(<SignInAgain href="/sign-in">{editForm(serverAction)}</SignInAgain>)
     const user = await editAndSave()
     await screen.findByRole('link', { name: /Sign in again/ })
-    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(await screen.findByRole('button', { name: 'Save' }))
 
     await vi.waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
     expect(serverAction).toHaveBeenLastCalledWith(

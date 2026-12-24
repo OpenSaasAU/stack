@@ -4563,6 +4563,26 @@
   },
   {
     "adr": "ADR-0102",
+    "rule": "An in-place cell edit is refused when the cell is stored differently from what it held when it was opened",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/server-actions.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0102",
+    "rule": "An in-place cell edit compares with what the cell held when it was opened, even when the table refreshes under it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/RelationshipTableCell.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "ADR-0102",
     "rule": "The row is locked before a form's opened values are compared",
     "class": "lint-test",
     "checks": [

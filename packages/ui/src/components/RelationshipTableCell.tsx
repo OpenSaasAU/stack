@@ -10,6 +10,8 @@ import { FieldRenderer } from './fields/FieldRenderer.js'
 import { getFieldComponent } from './fields/registry.js'
 import type { SerializableFieldConfig } from '../lib/serializeFieldConfig.js'
 import type { ServerActionInput } from '../server/types.js'
+import { openedValuesOf } from '../lib/useItemForm.js'
+import { ChangedFieldsDialog } from './ChangedFieldsDialog.js'
 import {
   FieldValidityContext,
   type FieldFocusTarget,
@@ -40,31 +42,41 @@ export interface RelationshipTableCellProps {
   serverAction: (input: ServerActionInput) => Promise<unknown>
 }
 
-function readUpdateOutcome(
-  result: unknown,
-  column: string,
-): { ok: boolean; error?: string; fieldError?: string } {
-  if (typeof result === 'object' && result !== null && 'updated' in result) {
-    const record = result as { updated?: unknown; error?: unknown; fieldErrors?: unknown }
-    const fieldErrors =
-      typeof record.fieldErrors === 'object' && record.fieldErrors !== null
-        ? (record.fieldErrors as Record<string, unknown>)
-        : undefined
-    const fieldError =
-      fieldErrors && typeof fieldErrors[column] === 'string'
-        ? (fieldErrors[column] as string)
-        : undefined
-    return {
-      ok: record.updated === true,
-      error: typeof record.error === 'string' ? record.error : undefined,
-      fieldError,
-    }
+type UpdateOutcome =
+  | { kind: 'saved'; saved: Record<string, unknown> }
+  | { kind: 'changed'; theirs: unknown }
+  | { kind: 'refused'; error?: string; fieldError?: string }
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+function readUpdateOutcome(result: unknown, column: string): UpdateOutcome {
+  if (!isRecord(result)) return { kind: 'refused' }
+  const { updated, saved, changed, error, fieldErrors } = result
+  if (updated === true) return { kind: 'saved', saved: isRecord(saved) ? saved : {} }
+  if (isRecord(changed) && Object.hasOwn(changed, column)) {
+    return { kind: 'changed', theirs: changed[column] }
   }
-  return { ok: false }
+  const fieldError = isRecord(fieldErrors) ? fieldErrors[column] : undefined
+  return {
+    kind: 'refused',
+    error: typeof error === 'string' ? error : undefined,
+    fieldError: typeof fieldError === 'string' ? fieldError : undefined,
+  }
+}
+
+function withOpened(column: string, opened: unknown): { opened?: unknown } {
+  const comparable = openedValuesOf({ [column]: opened }, [column])
+  return Object.hasOwn(comparable, column) ? { opened: comparable[column] } : {}
 }
 
 function emptyIfHidden(value: unknown): unknown {
   return isHiddenValue(value) ? undefined : value
+}
+
+function firstFocusable(root: HTMLElement | null): HTMLElement | null {
+  return root?.querySelector<HTMLElement>('input, textarea, select, button, [tabindex]') ?? null
 }
 
 function isInOverlay(target: EventTarget | null): boolean {
@@ -86,8 +98,10 @@ function isInOverlay(target: EventTarget | null): boolean {
  * focused display also works); Enter or blur commits, Escape cancels. A commit
  * is a single-field update on the RELATED row through the secured context
  * (`updateRelated`), so the related list's operation- and field-level update
- * access plus hooks/validation apply — never the parent's. The update is applied
- * optimistically and the table refreshed on success; a Silent failure (access
+ * access plus hooks/validation apply — never the parent's. The table is
+ * refreshed on success. When the cell is stored differently from what it held
+ * when it was opened, nothing is written and both values are shown to pick
+ * from, as on the item form. A Silent failure (access
  * denied / row gone) or a validation error reverts the cell to its original
  * value and shows the reason (role="alert"), with any inline field error.
  *
@@ -114,9 +128,11 @@ export function RelationshipTableCell({
   const [pending, setPending] = React.useState(false)
   const [error, setError] = React.useState<string | undefined>(undefined)
   const [fieldError, setFieldError] = React.useState<string | undefined>(undefined)
+  const [conflict, setConflict] = React.useState<{ mine: unknown; theirs: unknown } | null>(null)
 
   const editorRef = React.useRef<HTMLDivElement>(null)
   const draftRef = React.useRef<unknown>(value)
+  const openedRef = React.useRef<unknown>(value)
   const invalidFieldsRef = React.useRef(
     new Map<string, { focusTarget: FieldFocusTarget; onRefused: () => void }>(),
   )
@@ -146,10 +162,7 @@ export function RelationshipTableCell({
 
   React.useEffect(() => {
     if (!isEditing) return
-    const focusable = editorRef.current?.querySelector<HTMLElement>(
-      'input, textarea, select, button, [tabindex]',
-    )
-    focusable?.focus()
+    firstFocusable(editorRef.current)?.focus()
   }, [isEditing])
 
   React.useEffect(() => {
@@ -180,6 +193,7 @@ export function RelationshipTableCell({
 
   const startEdit = () => {
     settledRef.current = false
+    openedRef.current = displayValue
     draftRef.current = emptyIfHidden(displayValue)
     setDraft(emptyIfHidden(displayValue))
     setError(undefined)
@@ -189,9 +203,63 @@ export function RelationshipTableCell({
 
   const cancel = () => {
     settledRef.current = true
-    draftRef.current = displayValue
-    setDraft(displayValue)
     setIsEditing(false)
+  }
+
+  const save = async (mine: unknown) => {
+    setPending(true)
+    try {
+      const outcome = readUpdateOutcome(
+        await serverAction({
+          listKey: relatedListKey,
+          action: 'updateRelated',
+          id: rowId,
+          field: column,
+          value: mine,
+          ...withOpened(column, openedRef.current),
+        }),
+        column,
+      )
+
+      if (outcome.kind === 'changed') {
+        setConflict({ mine, theirs: outcome.theirs })
+        return
+      }
+      if (outcome.kind === 'saved') {
+        setDisplayValue(Object.hasOwn(outcome.saved, column) ? outcome.saved[column] : mine)
+        setError(undefined)
+        setFieldError(undefined)
+        router.refresh()
+      } else {
+        setError(outcome.error ?? 'Access denied or update failed')
+        setFieldError(outcome.fieldError)
+      }
+      setIsEditing(false)
+    } catch {
+      setError('Update failed')
+      setIsEditing(false)
+    } finally {
+      setPending(false)
+    }
+  }
+
+  const resolveConflict = (takeTheirs: boolean) => {
+    if (conflict === null) return
+    setConflict(null)
+    refocusTriggerRef.current = true
+    if (takeTheirs) {
+      setDisplayValue(conflict.theirs)
+      setIsEditing(false)
+      router.refresh()
+      return
+    }
+    openedRef.current = conflict.theirs
+    void save(conflict.mine)
+  }
+
+  const keepEditing = () => {
+    settledRef.current = false
+    setConflict(null)
   }
 
   const commit = async (source: 'enter' | 'blur') => {
@@ -207,99 +275,77 @@ export function RelationshipTableCell({
       settledRef.current = true
       setError(`${label} has input that can't be saved; the previous value was kept`)
       setFieldError(undefined)
-      draftRef.current = displayValue
-      setDraft(displayValue)
       setIsEditing(false)
       return
     }
 
     settledRef.current = true
-    const draft = draftRef.current
-
-    if (draft === emptyIfHidden(displayValue)) {
+    if (draftRef.current === emptyIfHidden(openedRef.current)) {
       setIsEditing(false)
       return
     }
-
-    setPending(true)
-    try {
-      const outcome = readUpdateOutcome(
-        await serverAction({
-          listKey: relatedListKey,
-          action: 'updateRelated',
-          id: rowId,
-          field: column,
-          value: draft,
-        }),
-        column,
-      )
-
-      if (outcome.ok) {
-        setDisplayValue(draft)
-        setError(undefined)
-        setFieldError(undefined)
-        setIsEditing(false)
-        router.refresh()
-      } else {
-        setError(outcome.error ?? 'Access denied or update failed')
-        setFieldError(outcome.fieldError)
-        draftRef.current = displayValue
-        setDraft(displayValue)
-        setIsEditing(false)
-      }
-    } catch {
-      setError('Update failed')
-      draftRef.current = displayValue
-      setDraft(displayValue)
-      setIsEditing(false)
-    } finally {
-      setPending(false)
-    }
+    await save(draftRef.current)
   }
 
   if (isEditing) {
     return (
-      <div
-        ref={editorRef}
-        data-slot="relationship-table-cell-editor"
-        onClick={(event) => event.stopPropagation()}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') {
-            event.preventDefault()
-            event.stopPropagation()
-            refocusTriggerRef.current = true
-            void commit('enter')
-          } else if (event.key === 'Escape') {
-            event.preventDefault()
-            event.stopPropagation()
-            refocusTriggerRef.current = true
-            cancel()
-          }
-        }}
-        onBlur={(event) => {
-          const next = event.relatedTarget
-          if (editorRef.current && next instanceof Node && editorRef.current.contains(next)) return
-          if (isInOverlay(next)) return
-          refocusTriggerRef.current = false
-          void commit('blur')
-        }}
-      >
-        <FieldValidityContext.Provider value={validityChannel}>
-          <FieldRenderer
-            fieldName={column}
-            fieldConfig={field}
-            value={draft}
-            onChange={(next) => {
-              draftRef.current = next
-              setDraft(next)
-            }}
-            mode="edit"
-            disabled={pending}
-            error={fieldError}
-            basePath={basePath}
+      <>
+        <div
+          ref={editorRef}
+          data-slot="relationship-table-cell-editor"
+          onClick={(event) => event.stopPropagation()}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              event.stopPropagation()
+              refocusTriggerRef.current = true
+              void commit('enter')
+            } else if (event.key === 'Escape') {
+              event.preventDefault()
+              event.stopPropagation()
+              refocusTriggerRef.current = true
+              cancel()
+            }
+          }}
+          onBlur={(event) => {
+            const next = event.relatedTarget
+            if (editorRef.current && next instanceof Node && editorRef.current.contains(next))
+              return
+            if (isInOverlay(next)) return
+            refocusTriggerRef.current = false
+            void commit('blur')
+          }}
+        >
+          <FieldValidityContext.Provider value={validityChannel}>
+            <FieldRenderer
+              fieldName={column}
+              fieldConfig={field}
+              value={draft}
+              onChange={(next) => {
+                draftRef.current = next
+                setDraft(next)
+              }}
+              mode="edit"
+              disabled={pending}
+              error={fieldError}
+              basePath={basePath}
+            />
+          </FieldValidityContext.Provider>
+        </div>
+        <div className="contents" onClick={(event) => event.stopPropagation()}>
+          <ChangedFieldsDialog
+            changedFields={conflict ? [{ fieldName: column, ...conflict }] : []}
+            fields={{ [column]: field }}
+            relationshipData={{}}
+            listKey={relatedListKey}
+            basePath={basePath ?? ''}
+            serverAction={serverAction}
+            onResolve={(takeTheirs) => resolveConflict(takeTheirs.has(column))}
+            onDismiss={keepEditing}
+            onClosed={() => (firstFocusable(editorRef.current) ?? triggerRef.current)?.focus()}
           />
-        </FieldValidityContext.Provider>
-      </div>
+        </div>
+      </>
     )
   }
 

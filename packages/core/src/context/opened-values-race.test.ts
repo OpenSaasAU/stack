@@ -130,5 +130,39 @@ describe.skipIf(escape.kind !== 'postgres')(
       },
       BOOT,
     )
+
+    test(
+      'one cell edit lands and the other is told what it would have overwritten',
+      async () => {
+        const invoice = await database
+          .context(null)
+          .db.Invoice.create({ data: { number: 'opened', note: '' } })
+        if (invoice === null) throw new Error('invoice not created')
+
+        arrive = barrier(RACERS)
+        const outcomes = await Promise.all(
+          racers.map((each, index) =>
+            each.context.serverAction({
+              listKey: 'Invoice',
+              action: 'updateRelated',
+              id: String(invoice.id),
+              field: 'number',
+              value: `racer ${index}`,
+              opened: 'opened',
+            }),
+          ),
+        )
+        arrive = null
+
+        const [stored] = await database.context(null).db.Invoice.all()
+        expect(outcomes).toEqual(
+          expect.arrayContaining([
+            { updated: true, saved: { number: stored.number } },
+            expect.objectContaining({ updated: false, changed: { number: stored.number } }),
+          ]),
+        )
+      },
+      BOOT,
+    )
   },
 )

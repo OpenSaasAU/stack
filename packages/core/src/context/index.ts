@@ -123,6 +123,12 @@ export type ServerActionProps =
       id: string
       field: string
       value: unknown
+      /**
+       * What the cell held when it was opened for editing. When the row stores
+       * something else now, nothing is written and the answer carries the
+       * stored value as `changed`.
+       */
+      opened?: unknown
     }
   | {
       listKey: string
@@ -773,7 +779,14 @@ export function getContext<TConfig extends OpenSaasConfig>(
     | { bulkAction: false; error: string; code?: string }
     | { rowAction: true; message?: string; changed?: number }
     | { rowAction: false; error: string; code?: string }
-    | { updated: boolean; error?: string; fieldErrors?: Record<string, string>; code?: string }
+    | { updated: true; saved?: Record<string, unknown> }
+    | {
+        updated: false
+        error?: string
+        fieldErrors?: Record<string, string>
+        code?: string
+        changed?: Record<string, unknown>
+      }
     | {
         added: boolean
         id?: string
@@ -1129,10 +1142,16 @@ export function getContext<TConfig extends OpenSaasConfig>(
       const relatedId = parseId(props.listKey, props.id)
       if (relatedId === null) return { updated: false, error: 'Access denied or operation failed' }
       try {
-        const result = await model.update({
-          where: { id: relatedId },
-          data: { [props.field]: props.value },
-        })
+        const data = { [props.field]: props.value }
+        if (props.opened !== undefined) {
+          const answer = await updateUnlessChanged(props.listKey, relatedId, data, {
+            [props.field]: props.opened,
+          })
+          if (answer.success) return { updated: true, saved: answer.data.saved }
+          const { success: updated, ...refusal } = answer
+          return { updated, ...refusal }
+        }
+        const result = await model.update({ where: { id: relatedId }, data })
         if (result === null || result === undefined) {
           return { updated: false, error: 'Access denied or operation failed' }
         }
