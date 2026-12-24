@@ -42,4 +42,4 @@ Verified for this record, against `8.0.0-rc.8`: the five `@prisma/orm-*` runtime
 
 ## Checked by
 
-5 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0054 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0054 in [rule-coverage.md](rule-coverage.md).

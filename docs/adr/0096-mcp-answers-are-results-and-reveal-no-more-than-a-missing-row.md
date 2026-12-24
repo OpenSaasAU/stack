@@ -14,4 +14,4 @@ These were comments in `packages/core/src/mcp/` until ADR-0088. ADR-0053 covers 
 
 ## Checked by
 
-5 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0096 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0096 in [rule-coverage.md](rule-coverage.md).

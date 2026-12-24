@@ -34,4 +34,4 @@ Two properties make the deny cheap. `sudo()` skips field-level access checks, so
 
 ## Checked by
 
-2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0036 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0036 in [rule-coverage.md](rule-coverage.md).

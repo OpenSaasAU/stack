@@ -75,4 +75,4 @@ A field dropped and one of the same type added to the same list may be a rename.
 
 ## Checked by
 
-7 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0063 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0063 in [rule-coverage.md](rule-coverage.md).

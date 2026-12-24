@@ -68,4 +68,4 @@ These were comments in `packages/cli/src/generator`, `packages/cli/src/mcp` and 
 
 ## Checked by
 
-4 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0100 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0100 in [rule-coverage.md](rule-coverage.md).

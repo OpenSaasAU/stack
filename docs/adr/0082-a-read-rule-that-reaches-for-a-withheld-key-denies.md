@@ -87,4 +87,4 @@ In isolation, a scalar rule goes from 0.002 µs to 0.03 µs per evaluation, and 
 
 ## Checked by
 
-2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0082 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0082 in [rule-coverage.md](rule-coverage.md).

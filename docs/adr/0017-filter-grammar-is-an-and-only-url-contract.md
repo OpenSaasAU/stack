@@ -18,4 +18,4 @@ The admin UI's filter builder stores its raw query in a URL search param and exe
 
 ## Checked by
 
-2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0017 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0017 in [rule-coverage.md](rule-coverage.md).

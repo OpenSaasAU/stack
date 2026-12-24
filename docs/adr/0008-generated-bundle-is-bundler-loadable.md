@@ -18,4 +18,4 @@ A future reader will see explicit extensions and a "statically import the bundle
 
 ## Checked by
 
-2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0008 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0008 in [rule-coverage.md](rule-coverage.md).

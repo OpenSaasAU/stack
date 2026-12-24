@@ -70,4 +70,4 @@ The predicate travels on the config a context is built from, so every context co
 
 ## Checked by
 
-13 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0084 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0084 in [rule-coverage.md](rule-coverage.md).

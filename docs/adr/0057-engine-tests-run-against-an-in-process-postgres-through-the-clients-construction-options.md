@@ -65,4 +65,4 @@ Two traps the harness must encode: the socket server defaults to one connection 
 
 ## Checked by
 
-2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0057 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0057 in [rule-coverage.md](rule-coverage.md).

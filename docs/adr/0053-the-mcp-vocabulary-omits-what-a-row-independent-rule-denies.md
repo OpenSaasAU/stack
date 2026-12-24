@@ -74,4 +74,4 @@ The mechanism now has consumers with four deliberately different semantics: ADR-
 
 ## Checked by
 
-3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0053 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0053 in [rule-coverage.md](rule-coverage.md).

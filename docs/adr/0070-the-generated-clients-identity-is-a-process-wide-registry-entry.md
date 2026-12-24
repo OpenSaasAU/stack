@@ -77,4 +77,4 @@ The client is built by whichever bundle touched the database first, so every oth
 
 ## Checked by
 
-3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0070 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0070 in [rule-coverage.md](rule-coverage.md).

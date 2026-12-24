@@ -96,4 +96,4 @@ A hook's `item` is now **its declared dependencies plus the list's system fields
 
 ## Checked by
 
-5 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0051 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0051 in [rule-coverage.md](rule-coverage.md).

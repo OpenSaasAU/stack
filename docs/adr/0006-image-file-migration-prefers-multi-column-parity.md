@@ -15,4 +15,4 @@ The stack's own image-migration guidance previously told migrators to consolidat
 
 ## Checked by
 
-2 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0006 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0006 in [rule-coverage.md](rule-coverage.md).

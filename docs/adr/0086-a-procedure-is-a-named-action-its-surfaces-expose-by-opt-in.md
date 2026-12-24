@@ -142,4 +142,4 @@ The reason is the same as exposure's: an agent should be able to do what the app
 
 ## Checked by
 
-41 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0086 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0086 in [rule-coverage.md](rule-coverage.md).

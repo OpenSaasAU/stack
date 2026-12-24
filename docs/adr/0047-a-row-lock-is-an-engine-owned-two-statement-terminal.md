@@ -63,4 +63,4 @@ The residual property, recorded rather than solved: a caller whose Access Filter
 
 ## Checked by
 
-4 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0047 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0047 in [rule-coverage.md](rule-coverage.md).

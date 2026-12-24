@@ -76,4 +76,4 @@ These were comments in `packages/ui/src` and `packages/ui/tests` until ADR-0088.
 
 ## Checked by
 
-7 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0102 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0102 in [rule-coverage.md](rule-coverage.md).

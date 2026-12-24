@@ -40,4 +40,4 @@ These decisions were recorded as comments in `packages/storage*` until ADR-0088.
 
 ## Checked by
 
-8 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0089 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0089 in [rule-coverage.md](rule-coverage.md).

@@ -27,4 +27,4 @@ These were comments in `packages/rag`, `packages/tiptap` and the RAG examples un
 
 ## Checked by
 
-4 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0090 in [rule-coverage.md](rule-coverage.md).
+The rules and their checks are listed under ADR-0090 in [rule-coverage.md](rule-coverage.md).
