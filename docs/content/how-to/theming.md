@@ -20,7 +20,7 @@ The token names, the `data-slot` names, and the `ThemeConfig` shape are the
 **stable public contract**. Everything else (how tokens are wired internally,
 the raw `--color-*-light` / `--color-*-dark` split) is an implementation detail
 that may change. Design decisions are recorded in
-[ADR-0015](https://github.com/OpenSaasAU/stack/blob/f79a850/docs/adr/0015-css-variables-are-the-theming-contract.md)
+[ADR-0015](https://github.com/OpenSaasAU/stack/blob/f79a8505462edba58cfafbe24097e4c9bb62d083/docs/adr/0015-css-variables-are-the-theming-contract.md)
 and
 [ADR-0016](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0016-component-customization-restyle-or-compose-never-swap.md).
 {% /callout %}

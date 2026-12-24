@@ -12,7 +12,7 @@
 > exists. An embedding is now a native pgvector column, and search is
 > `nearest()` on the secured read surface, an engine-owned terminal that scopes
 > and ranks in one query. See
-> [ADR-0045](../docs/adr/0045-vector-search-is-an-engine-owned-terminal-over-a-native-vector-column.md)
+> [ADR-0045](https://github.com/OpenSaasAU/stack/blob/f07a3b049323adaf0dc24eb7ffb1a43ab1f60d42/docs/adr/0045-vector-search-is-an-engine-owned-terminal-over-a-native-vector-column.md)
 > for that decision, and
 > [ADR-0065](../docs/adr/0065-the-extension-contract-space-is-a-generator-emission-and-prisma-runs-create-extension.md)
 > for how pgvector is provisioned and enabled.

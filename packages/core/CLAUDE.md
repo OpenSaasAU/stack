@@ -4,16 +4,16 @@ The config DSL, the access control engine, hooks, field builders, contract deriv
 
 ## Where to look
 
-| Task touches                                                                  | Read                                                                      |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| What each entry point holds                                                   | `docs/content/reference/core.md`                                          |
-| Reads, writes, transactions, row locks, `sudo`, `withSession`, server actions | `docs/content/reference/context-api.md`; ADR-0041, 0043, 0047, 0050, 0055 |
-| Field visibility, `select` widening, `needs`, computed fields                 | ADR-0027, 0044, 0051, 0082, 0085                                          |
-| Write Pipeline order and transaction boundaries                               | `docs/content/concepts/hooks.md`; ADR-0028, 0076                          |
-| Sessions and the Actor, procedures and their hosts                            | `docs/content/how-to/procedures.md`; ADR-0086                             |
-| MCP handlers and what they advertise                                          | `docs/content/how-to/mcp.md`; ADR-0053, 0096, 0103                        |
-| Contract derivation and generated types                                       | ADR-0040, 0052                                                            |
-| Dev database, Test context                                                    | ADR-0057, 0063                                                            |
+| Task touches                                                                  | Read                                                                |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| What each entry point holds                                                   | `docs/content/reference/core.md`                                    |
+| Reads, writes, transactions, row locks, `sudo`, `withSession`, server actions | `docs/content/reference/context-api.md`; ADR-0041, 0047, 0050, 0055 |
+| Field visibility, `select` widening, `needs`, computed fields                 | `docs/content/reference/fields-api.md`; ADR-0027, 0051, 0082        |
+| Write Pipeline order and transaction boundaries                               | `docs/content/concepts/hooks.md`; ADR-0076                          |
+| Sessions and the Actor, procedures and their hosts                            | `docs/content/how-to/procedures.md`; ADR-0086                       |
+| MCP handlers and what they advertise                                          | `docs/content/how-to/mcp.md`; ADR-0053, 0096, 0103                  |
+| Contract derivation and generated types                                       | ADR-0040, 0052                                                      |
+| Dev database, Test context                                                    | ADR-0057, 0063                                                      |
 
 ## Map of `src/`
 

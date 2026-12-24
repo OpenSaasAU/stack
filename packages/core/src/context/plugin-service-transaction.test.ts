@@ -152,4 +152,39 @@ describe('plugin services called from a hook', () => {
     },
     HANG_CUTOFF,
   )
+
+  test(
+    'a transaction shares the plugin services of its context and starts no plugin again',
+    async () => {
+      let runtimeStarts = 0
+      const cfg = await config({
+        db: { provider: 'postgresql', timestamps: true },
+        plugins: [
+          {
+            name: 'counted',
+            init: async () => {},
+            runtime: () => {
+              runtimeStarts += 1
+              return { started: runtimeStarts }
+            },
+          },
+        ],
+        lists: {
+          Doc: { fields: { title: text() }, access: { operation: OPEN } },
+          Audit: { fields: { note: text() }, access: { operation: OPEN } },
+        },
+      })
+      const context = contextAt(cfg, { userId: 'u1' })
+      expect(runtimeStarts).toBe(1)
+
+      const inside = await context.transaction(async (tx) => {
+        await tx.db.Doc.create({ data: { title: 'a' } })
+        return tx.plugins.counted
+      })
+
+      expect(inside).toBe(context.plugins.counted)
+      expect(runtimeStarts).toBe(1)
+    },
+    BOOT,
+  )
 })

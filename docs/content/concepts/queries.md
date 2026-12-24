@@ -130,7 +130,7 @@ A read that names no `.select()` returns the row's own columns plus its computed
 fields — **never its relations**, matching the ORM's own semantics for the same
 call. Naming a relation fetches that relation's own columns and stops; reaching
 further means naming further. See
-[ADR-0043](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0043-bare-read-and-one-hop-become-the-orms-not-ours.md).
+[ADR-0043](https://github.com/OpenSaasAU/stack/blob/f07a3b049323adaf0dc24eb7ffb1a43ab1f60d42/docs/adr/0043-bare-read-and-one-hop-become-the-orms-not-ours.md).
 
 ## Denial is silent
 

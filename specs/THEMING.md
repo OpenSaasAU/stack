@@ -2,7 +2,7 @@
 
 Specification for the admin UI design system: the theming contract, token vocabulary, component customization mechanisms, visual direction, and the scope of the restyle that applies them.
 
-Decisions recorded in [ADR-0015](https://github.com/OpenSaasAU/stack/blob/f79a850/docs/adr/0015-css-variables-are-the-theming-contract.md) (theming contract) and [ADR-0016](../docs/adr/0016-component-customization-restyle-or-compose-never-swap.md) (customization ladder). Glossary terms (Theme token, Theme preset, Slot, Admin chrome) live in the root `CONTEXT.md`.
+Decisions recorded in [ADR-0015](https://github.com/OpenSaasAU/stack/blob/f79a8505462edba58cfafbe24097e4c9bb62d083/docs/adr/0015-css-variables-are-the-theming-contract.md) (theming contract) and [ADR-0016](../docs/adr/0016-component-customization-restyle-or-compose-never-swap.md) (customization ladder). Glossary terms (Theme token, Theme preset, Slot, Admin chrome) live in the root `CONTEXT.md`.
 
 > **Status:** This spec replaces the previous THEMING.md, which documented a pipeline that emitted bare HSL triplets into variables consumed as direct CSS colors — i.e. every configured theme produced invalid CSS. The value-format change below is therefore a clean break with ~zero blast radius.
 
