@@ -73,8 +73,9 @@ The client is built by whichever bundle touched the database first, so every oth
 - **May cross:** plain JS values (strings, numbers, booleans, `Uint8Array`), type-only imports, and objects the client itself handed out (`client.raw`, `client.contract`).
 - **May not cross:** instances of classes imported at runtime from Prisma (`ParamRef`, expression/AST nodes) built in the bundle's copy.
 - The lock statement binds keys as plain values with the column's cast written into the statement text.
-- Not yet verified: `packages/auth/src/adapter` builds `param(...)` values (`index.ts`, `where.ts`) and hands them to the shared client; it needs the same treatment if it reproduces.
+- The Auth adapter did the same with `param()` in its typed-SQL statements, so with a database-backed rate limit the second sign-in failed (#2975). It now interpolates plain strings, and takes a value that needs a column's codec from a comparison the client itself built (`fns.eq(column, value)`).
+- One exception: the ORM lane's condition nodes from `and`, `or`, `not` and `all` may cross. Prisma reads them by their `kind`, and marks `all()` with a process-wide symbol. `nearest()` builds its distance expression the same way. That was read in Prisma 8.0.1's code, not tested across two copies.
 
 ## Checked by
 
-3 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0070 in [rule-coverage.md](rule-coverage.md).
+4 of this ADR's rules are checked by a test or pattern. The rules and their checks are listed under ADR-0070 in [rule-coverage.md](rule-coverage.md).

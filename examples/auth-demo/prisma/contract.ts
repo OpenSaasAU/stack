@@ -99,6 +99,16 @@ export const contract = defineContract(
       relations: {},
     }))
 
+    const model_RateLimit = (models.RateLimit = model('RateLimit', {
+      fields: {
+        id: field.column(type.Uuid()).id().onCreate(gen.uuid(7)),
+        key: field.column(type.String()).unique(),
+        count: field.column(type.Int()),
+        lastRequest: field.column(type.BigInt()),
+      },
+      relations: {},
+    }))
+
     return {
       models: {
         Post: model_Post.attributes(() => ({
@@ -143,6 +153,12 @@ export const contract = defineContract(
           indexes: [
             constraints.index([cols.identifier]),
           ],
+          foreignKeys: [],
+        })),
+        RateLimit: model_RateLimit.attributes(() => ({
+          uniques: [],
+        })).sql(() => ({
+          indexes: [],
           foreignKeys: [],
         })),
       },
