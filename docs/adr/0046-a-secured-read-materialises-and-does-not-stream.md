@@ -2,7 +2,7 @@
 
 Status: accepted
 
-[ADR-0041](0041-the-secured-surface-is-an-opaque-wrapper-over-a-prisma-8-collection.md) made every terminal on the secured surface return a `Promise` rather than Prisma 8's dual-mode `AsyncIterableResult`, and said so **deliberately rather than on the merits** — a streaming shape would have settled [#1046](https://github.com/OpenSaasAU/stack/issues/1046) from the wrong ticket. #1046 has since landed as [ADR-0044](0044-a-read-denied-relation-is-omitted-before-the-query.md), and Field Visibility survives as an unconditional post-query phase that already walks rows one at a time — so the deferral's reason is gone.
+[ADR-0041](0041-the-secured-surface-is-an-opaque-wrapper-over-a-prisma-8-collection.md) made every terminal on the secured surface return a `Promise` rather than Prisma 8's dual-mode `AsyncIterableResult`, and said so **deliberately rather than on the merits** — a streaming shape would have settled [#1046](https://github.com/OpenSaasAU/stack/issues/1046) from the wrong ticket. #1046 has since landed as [ADR-0044](https://github.com/OpenSaasAU/stack/blob/f07a3b049323adaf0dc24eb7ffb1a43ab1f60d42/docs/adr/0044-a-read-denied-relation-is-omitted-before-the-query.md), and Field Visibility survives as an unconditional post-query phase that already walks rows one at a time — so the deferral's reason is gone.
 
 We are keeping the outcome and replacing the reason. **A secured read materialises. `.all()` returns `Promise<T[]>`, and no terminal on the secured surface is an async iterable.** The grounds are structural, not the absence of a natural empty value that ADR-0041 cited.
 
@@ -24,7 +24,7 @@ This is the same shape as the failure mode ADR-0044 rejected when it declined to
 
 ## The resolve chain deadlocks on the local loop
 
-A `resolveOutput` hook may issue its own read: [ADR-0023](https://github.com/OpenSaasAU/stack/blob/f79a850/docs/adr/0023-the-resolve-chain-is-bounded-by-a-cycle-guard.md) bounds the resolve chain rather than forbidding re-entry, and hook-issued reads are a documented capability. Those hooks run **per row, inside Field Visibility**.
+A `resolveOutput` hook may issue its own read: [ADR-0023](https://github.com/OpenSaasAU/stack/blob/f79a8505462edba58cfafbe24097e4c9bb62d083/docs/adr/0023-the-resolve-chain-is-bounded-by-a-cycle-guard.md) bounds the resolve chain rather than forbidding re-entry, and hook-issued reads are a documented capability. Those hooks run **per row, inside Field Visibility**.
 
 Over a stream the outer cursor stays open for the whole traversal, so every hook-issued read needs a second connection while the first is held. [#1040](https://github.com/OpenSaasAU/stack/issues/1040) fixed the local loop as `prisma dev`, which **takes one connection**. The result is not a slowdown, it is a hang — in the default development environment, on a hook pattern the stack advertises, with no error to read.
 
@@ -32,7 +32,7 @@ A terminal that deadlocks under a supported hook on the supported dev loop is no
 
 ## Streaming would be half-incremental and the caller could not tell which half
 
-[ADR-0043](0043-bare-read-and-one-hop-become-the-orms-not-ours.md)'s investigation ([#1044](https://github.com/OpenSaasAU/stack/issues/1044)) found the include path **materialises parent rows internally**. A streaming secured read would therefore be genuinely incremental only on a read that names no relation — and, per the section above, only on one whose fields carry no re-entrant hook.
+[ADR-0043](https://github.com/OpenSaasAU/stack/blob/f07a3b049323adaf0dc24eb7ffb1a43ab1f60d42/docs/adr/0043-bare-read-and-one-hop-become-the-orms-not-ours.md)'s investigation ([#1044](https://github.com/OpenSaasAU/stack/issues/1044)) found the include path **materialises parent rows internally**. A streaming secured read would therefore be genuinely incremental only on a read that names no relation — and, per the section above, only on one whose fields carry no re-entrant hook.
 
 That subset is real but invisible. Two call sites differing by one `.include()` would have different memory profiles under an identically-typed terminal, and nothing at the call site says which you got. ADR-0041's subset principle is that **a method appears on the secured surface only if the engine knows how to scope it**; the test here is whether the engine can _stream_ it, and the answer is "sometimes, determined by an argument". A terminal whose central promise silently depends on the shape of the query is the dishonest passthrough that principle exists to prevent.
 
@@ -40,7 +40,7 @@ That subset is real but invisible. Two call sites differing by one `.include()` 
 
 A caller that genuinely needs a cursor — a bulk re-embed, a one-off migration script — uses the **Unsafe surface** (`CONTEXT.md`), the deliberately unsecured client reached under a name that states the bypass. Prisma 8's own `AsyncIterableResult` is available there in full.
 
-The cost is stated rather than discovered: no access filter, no Field Visibility, no `resolveOutput`, no computed fields. The caller owns scoping entirely, exactly as [ADR-0045](0045-vector-search-is-an-engine-owned-terminal-over-a-native-vector-column.md) requires of raw SQL. This is not a workaround for a missing feature — it is where an operation that cannot preserve the secured surface's guarantees belongs, and naming it converts an omission into a destination.
+The cost is stated rather than discovered: no access filter, no Field Visibility, no `resolveOutput`, no computed fields. The caller owns scoping entirely, exactly as [ADR-0045](https://github.com/OpenSaasAU/stack/blob/f07a3b049323adaf0dc24eb7ffb1a43ab1f60d42/docs/adr/0045-vector-search-is-an-engine-owned-terminal-over-a-native-vector-column.md) requires of raw SQL. This is not a workaround for a missing feature — it is where an operation that cannot preserve the secured surface's guarantees belongs, and naming it converts an omission into a destination.
 
 _[ADR-0056](0056-app-authored-sql-lives-on-the-unsafe-surface-which-stamps-at-execution.md) gives that destination its SQL shape: the surface carries Prisma's typed SQL builder and raw tag untouched, `query(plan)` returns Prisma's own `AsyncIterableResult`, and the intentionally-unscoped stamp is applied by the surface's executor at execution rather than at any call site._
 

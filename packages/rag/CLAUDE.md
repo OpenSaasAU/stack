@@ -4,14 +4,14 @@ Embeddings and semantic search over a native pgvector column, inside access cont
 
 ## Where to look
 
-| Task touches                                                                 | Read                                  |
-| ---------------------------------------------------------------------------- | ------------------------------------- |
-| `ragPlugin`, `embedding()`, `searchable()`, runtime helpers, the admin field | `docs/content/reference/rag.md`       |
-| Setting it up, provisioning pgvector, troubleshooting                        | `docs/content/how-to/rag.md`          |
-| Manual writes, chunking, hybrid search, custom providers                     | `docs/content/how-to/rag-advanced.md` |
-| How search is scoped, and why generation runs after commit                   | ADR-0045                              |
-| The plugin's write of its own column                                         | `docs/content/how-to/rag-advanced.md` |
-| Runtime constraints                                                          | ADR-0090                              |
+| Task touches                                                                 | Read                                                                   |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `ragPlugin`, `embedding()`, `searchable()`, runtime helpers, the admin field | `docs/content/reference/rag.md`                                        |
+| Setting it up, provisioning pgvector, troubleshooting                        | `docs/content/how-to/rag.md`                                           |
+| Manual writes, chunking, hybrid search, custom providers                     | `docs/content/how-to/rag-advanced.md`                                  |
+| How search is scoped, and why generation runs after commit                   | `docs/content/reference/rag.md`, `docs/content/how-to/rag-advanced.md` |
+| The plugin's write of its own column                                         | `docs/content/how-to/rag-advanced.md`                                  |
+| Runtime constraints                                                          | ADR-0090                                                               |
 
 ## Map of `src/`
 

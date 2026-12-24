@@ -271,7 +271,7 @@
   },
   {
     "adr": "ADR-0012",
-    "rule": "`context.transaction` runs several access-checked, hook-firing `context.db` operations against one transaction, and a throw rolls all of them back",
+    "rule": "`context.transaction` runs several access-checked, hook-firing `context.db` operations against one transaction, and a throw rolls all of them back. Why: A sequence that half-commits needs hand-written compensation.",
     "class": "lint-test",
     "checks": [
       {
@@ -281,7 +281,7 @@
   },
   {
     "adr": "ADR-0012",
-    "rule": "A transaction rebuilds the secured context without re-running plugin `runtime()`; plugin services stay bound to the top-level context",
+    "rule": "A transaction rebuilds the secured context without re-running plugin `runtime()`; plugin services stay bound to the top-level context. Why: Starting plugins again would repeat their side effects. A service that writes through the context it captured at start-up writes outside the transaction.",
     "class": "lint-test",
     "checks": [
       {
@@ -291,7 +291,7 @@
   },
   {
     "adr": "ADR-0012",
-    "rule": "A nested `transaction()` call joins the enclosing one, and a nested callback that rejects rolls the owner back with `TransactionRolledBackError` even when caught",
+    "rule": "A nested `transaction()` call joins the enclosing one, and a nested callback that rejects rolls the owner back with `TransactionRolledBackError` even when caught. Why: A nested call that opened its own transaction would commit even when the outer one fails.",
     "class": "lint-test",
     "checks": [
       {
@@ -304,7 +304,7 @@
   },
   {
     "adr": "ADR-0012",
-    "rule": "A serialization failure inside the callback rejects `transaction()`; it never collapses to `null`",
+    "rule": "A serialization failure inside the callback rejects `transaction()`; it never collapses to `null`. Why: The caller decides whether to retry, and a `null` would look like an access denial.",
     "class": "lint-test",
     "checks": [
       {
@@ -598,7 +598,7 @@
   },
   {
     "adr": "ADR-0025",
-    "rule": "A computed field reads only what its `needs` declares; the read fetches those at every level the field is computed and strips them unless the caller asked too",
+    "rule": "A computed field reads only what its `needs` declares; the read fetches those at every level the field is computed and strips them unless the caller asked too. Why: A field that names its reads costs nothing to a caller who did not ask for it, and stripping keeps the result shape independent of field config.",
     "class": "lint-test",
     "checks": [
       {
@@ -608,7 +608,7 @@
   },
   {
     "adr": "ADR-0025",
-    "rule": "A declared dependency the session cannot query is not fetched, and the field computes on what the session can see",
+    "rule": "A declared dependency the session cannot query is not fetched, and the field computes on what the session can see. Why: Fetching it would leak a denied row through the computed value.",
     "class": "lint-test",
     "checks": [
       {
@@ -618,11 +618,14 @@
   },
   {
     "adr": "ADR-0025",
-    "rule": "A `needs` declaration outranks a caller-facing field `read` denial",
+    "rule": "A `needs` declaration outranks a caller-facing field `read` denial. Why: The value is the field author's own choice to publish; a denial would make it silently wrong. The author must not return the denied value itself.",
     "class": "lint-test",
     "checks": [
       {
-        "file": "packages/core/src/secured/needs-relation-writes.test.ts"
+        "file": "packages/core/src/secured/select.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/declared-include.test.ts"
       }
     ]
   },
@@ -654,7 +657,7 @@
   },
   {
     "adr": "ADR-0028",
-    "rule": "An afterTransaction hook reports the outermost transaction's outcome: a write that joins a transaction it did not open defers its afterTransaction until the transaction owner settles",
+    "rule": "An afterTransaction hook reports the outermost transaction's outcome: a write that joins a transaction it did not open defers its afterTransaction until the transaction owner settles. Why: Otherwise an email or payment goes out for a write that the outer transaction then rolls back.",
     "class": "lint-test",
     "checks": [
       {
@@ -664,7 +667,7 @@
   },
   {
     "adr": "ADR-0028",
-    "rule": "`afterTransaction` always runs with a context bound to the base client, keeping the issuing write's session and sudo elevation",
+    "rule": "`afterTransaction` always runs with a context bound to the base client, keeping the issuing write's session and sudo elevation. Why: The transaction is closed by then, and compensation still has to write.",
     "class": "lint-test",
     "checks": [
       {
@@ -706,7 +709,7 @@
   },
   {
     "adr": "ADR-0031",
-    "rule": "A `where` or `orderBy` naming a field the session cannot read is refused with an error before the query runs",
+    "rule": "A `where` or `orderBy` naming a field the session cannot read is refused with an error before the query runs. Why: A session could otherwise recover a hidden value by filtering or sorting on it.",
     "class": "lint-test",
     "checks": [
       {
@@ -719,7 +722,7 @@
   },
   {
     "adr": "ADR-0031",
-    "rule": "At predicate time a `read` rule that touches `item` counts as denied, while `InvalidFieldAccessResultError` still propagates",
+    "rule": "At predicate time a `read` rule that touches `item` counts as denied, while `InvalidFieldAccessResultError` still propagates. Why: No row exists yet, so a rule that needs one cannot be answered and must deny. A non-boolean result is a config bug, not a denial.",
     "class": "lint-test",
     "checks": [
       {
@@ -729,7 +732,7 @@
   },
   {
     "adr": "ADR-0031",
-    "rule": "The admin's filter specs and `?sort=` exclude fields the session cannot read",
+    "rule": "The admin's filter specs and `?sort=` exclude fields the session cannot read. Why: A control the engine refuses would only produce an error.",
     "class": "lint-test",
     "checks": [
       {
@@ -1082,17 +1085,20 @@
   },
   {
     "adr": "ADR-0043",
-    "rule": "`READ_INCLUDE_MAX_DEPTH` is a cost limit over the caller's own include tree and refuses loudly when exceeded",
+    "rule": "`READ_INCLUDE_MAX_DEPTH` is a cost limit over the caller's own include tree and refuses loudly when exceeded. Why: It caps cost, not access, so a field's `needs` never uses up the caller's allowance.",
     "class": "lint-test",
     "checks": [
       {
         "file": "packages/core/src/secured/include.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/needs-object-form.test.ts"
       }
     ]
   },
   {
     "adr": "ADR-0044",
-    "rule": "A denied scalar is fetched and stripped after the query; field-level `read` denial never becomes a projection",
+    "rule": "A denied scalar is fetched and stripped after the query; field-level `read` denial never becomes a projection. Why: A second interpreter of field rules, in the projection, could drift from the first.",
     "class": "lint-test",
     "checks": [
       {
@@ -1105,7 +1111,7 @@
   },
   {
     "adr": "ADR-0044",
-    "rule": "A relationship field whose session-only `read` rule denies is left out of the include before the query, unless a live declared dependency needs it",
+    "rule": "A relationship field whose session-only `read` rule denies is left out of the include before the query, unless a live declared dependency needs it. Why: A join that is then discarded has a real cost. Leaving it out is only an optimisation, so missing one is slow and not a leak.",
     "class": "lint-test",
     "checks": [
       {
@@ -1115,7 +1121,7 @@
   },
   {
     "adr": "ADR-0044",
-    "rule": "Field Visibility re-checks every relation it is handed, whatever the pre-query phase did",
+    "rule": "Field Visibility re-checks every relation it is handed, whatever the pre-query phase did. Why: The pre-query pass is not the boundary, so its mistakes must not become leaks.",
     "class": "lint-test",
     "checks": [
       {
@@ -1125,7 +1131,7 @@
   },
   {
     "adr": "ADR-0045",
-    "rule": "Semantic search is the core terminal `nearest()`, scoped like every other read, and returns `{ item, score }`",
+    "rule": "Semantic search is the core terminal `nearest()`, scoped like every other read, and returns `{ item, score }`. Why: Filtering after the search would return fewer than the K nearest rows the session can see.",
     "class": "lint-test",
     "checks": [
       {
@@ -1135,17 +1141,20 @@
   },
   {
     "adr": "ADR-0045",
-    "rule": "`nearest()` requires read access to the embedding field and to its source field, checked before a query is embedded",
+    "rule": "`nearest()` requires read access to the embedding field and to its source field, checked before a query is embedded. Why: A vector and its distance reveal the source text, and embedding costs money.",
     "class": "lint-test",
     "checks": [
       {
         "file": "packages/rag/src/config/access-inheritance.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/nearest.test.ts"
       }
     ]
   },
   {
     "adr": "ADR-0045",
-    "rule": "The embedding column is a native vector; an indexed field over 2,000 dimensions emits `halfvec`, and over 4,000 generation fails",
+    "rule": "The embedding column is a native vector; an indexed field over 2,000 dimensions emits `halfvec`, and over 4,000 generation fails. Why: Pgvector's HNSW index stops at 2,000 dimensions for `vector` and 4,000 for `halfvec`.",
     "class": "lint-test",
     "checks": [
       {
@@ -1155,7 +1164,7 @@
   },
   {
     "adr": "ADR-0045",
-    "rule": "`ragPlugin` fails generation when a field's declared dimension disagrees with a provider whose dimension is known; Ollama declares `dimensions`",
+    "rule": "`ragPlugin` fails generation when a field's declared dimension disagrees with a provider whose dimension is known; Ollama declares `dimensions`. Why: The mismatch would otherwise surface on the first write, and generation cannot ask a running Ollama.",
     "class": "lint-test",
     "checks": [
       {
@@ -1165,7 +1174,7 @@
   },
   {
     "adr": "ADR-0045",
-    "rule": "The embedding and its metadata ship write-denied to application code",
+    "rule": "The embedding and its metadata ship write-denied to application code. Why: A hand-written vector would disagree with its source text.",
     "class": "lint-test",
     "checks": [
       {
@@ -1276,7 +1285,7 @@
   },
   {
     "adr": "ADR-0049",
-    "rule": "`db.extensions` holds import descriptors, and one declaration drives the contract module, `prisma.config.ts`, the runtime client and the extension space",
+    "rule": "`db.extensions` holds import descriptors, and one declaration drives the contract module, `prisma.config.ts`, the runtime client and the extension space. Why: Several hand-kept declarations of one pack drift apart.",
     "class": "lint-test",
     "checks": [
       {
@@ -1295,7 +1304,7 @@
   },
   {
     "adr": "ADR-0049",
-    "rule": "A field whose type needs a pack the config does not declare fails generation, naming the list, the field and the pack",
+    "rule": "A field whose type needs a pack the config does not declare fails generation, naming the list, the field and the pack. Why: The database would otherwise report it as an unknown type, far from the field.",
     "class": "lint-test",
     "checks": [
       {
@@ -1305,7 +1314,7 @@
   },
   {
     "adr": "ADR-0049",
-    "rule": "A plugin contributes a pack through `addExtension`; a duplicate `name` with the same `from` is idempotent and with a different `from` is a generation error",
+    "rule": "A plugin contributes a pack through `addExtension`; a duplicate `name` with the same `from` is idempotent and with a different `from` is a generation error. Why: Two sources for one name would make the result depend on plugin order.",
     "class": "lint-test",
     "checks": [
       {
@@ -1315,7 +1324,7 @@
   },
   {
     "adr": "ADR-0049",
-    "rule": "The generator always installs the tripwire in the runtime client's middleware; it is never a config option",
+    "rule": "The generator always installs the tripwire in the runtime client's middleware; it is never a config option. Why: Removing the check for unscoped queries must take a code change, not a setting.",
     "class": "lint-test",
     "checks": [
       {
@@ -1325,7 +1334,7 @@
   },
   {
     "adr": "ADR-0049",
-    "rule": "`db.client.pg` is a lazy pool factory, so loading the config never opens a connection",
+    "rule": "`db.client.pg` is a lazy pool factory, so loading the config never opens a connection. Why: Generators and editors load the config where no database is reachable.",
     "class": "lint-test",
     "checks": [
       {
@@ -1719,7 +1728,7 @@
   },
   {
     "adr": "ADR-0058",
-    "rule": "An included to-one is typed `Row<Target> | null` whatever its column's nullability, and a to-many `Row<Target>[]`",
+    "rule": "An included to-one is typed `Row<Target> | null` whatever its column's nullability, and a to-many `Row<Target>[]`. Why: Access can scope away the target of a required column, and only the type warns the caller.",
     "class": "lint-test",
     "checks": [
       {
@@ -1729,7 +1738,7 @@
   },
   {
     "adr": "ADR-0058",
-    "rule": "A to-one the related list's `query` access scopes away reads as `null` (to-many `[]`), keeping the key and the parent row",
+    "rule": "A to-one the related list's `query` access scopes away reads as `null` (to-many `[]`), keeping the key and the parent row. Why: Dropping the parent would make the row set depend on what is included, and an error or marker would reveal that the row exists.",
     "class": "lint-test",
     "checks": [
       {
@@ -2669,7 +2678,7 @@
   },
   {
     "adr": "ADR-0085",
-    "rule": "The array form of `needs` reaches one hop; the object form reaches exactly as deep as it is written",
+    "rule": "The array form of `needs` reaches one hop; the object form reaches exactly as deep as it is written. Why: A declaration that is written out cannot cycle, and it replaces one privileged read per row.",
     "class": "lint-test",
     "checks": [
       {
@@ -2679,7 +2688,7 @@
   },
   {
     "adr": "ADR-0085",
-    "rule": "In object-form `needs` a column takes `true` and a relation takes `true`, an array or a nested object",
+    "rule": "In object-form `needs` a column takes `true` and a relation takes `true`, an array or a nested object. Why: An array under a relation means the same one hop as it does at the top.",
     "class": "lint-test",
     "checks": [
       {
@@ -2689,7 +2698,7 @@
   },
   {
     "adr": "ADR-0085",
-    "rule": "A computed field, an unknown name or a wrong value anywhere in `needs` is refused, naming the list, the field and the path",
+    "rule": "A computed field, an unknown name or a wrong value anywhere in `needs` is refused, naming the list, the field and the path. Why: The declaration is the whole of what the hook gets, so a typo would read as missing data.",
     "class": "lint-test",
     "checks": [
       {
@@ -2699,7 +2708,7 @@
   },
   {
     "adr": "ADR-0085",
-    "rule": "Every `needs` hop carries the target list's `query` access",
+    "rule": "Every `needs` hop carries the target list's `query` access. Why: Depth must not be a way around list access.",
     "class": "lint-test",
     "checks": [
       {
@@ -2709,7 +2718,7 @@
   },
   {
     "adr": "ADR-0085",
-    "rule": "A declaration in `needs` outranks a field-level `read` denial at every depth",
+    "rule": "A declaration in `needs` outranks a field-level `read` denial at every depth. Why: The author named that field, so the rule in ADR-0025 holds at each hop.",
     "class": "lint-test",
     "checks": [
       {
@@ -2719,7 +2728,7 @@
   },
   {
     "adr": "ADR-0085",
-    "rule": "A `read` rule sees one hop: the guard withholds every relation of a related row",
+    "rule": "A `read` rule sees one hop: the guard withholds every relation of a related row. Why: Otherwise a rule's answer would depend on which other field declared a deeper read.",
     "class": "lint-test",
     "checks": [
       {
@@ -2729,7 +2738,7 @@
   },
   {
     "adr": "ADR-0085",
-    "rule": "A hook's `item` is cut to its own declaration at every depth, and its row objects are copies",
+    "rule": "A hook's `item` is cut to its own declaration at every depth, and its row objects are copies. Why: A hook would otherwise work only while another field or the caller happened to fetch more, and a write to `item` would reach other hooks.",
     "class": "lint-test",
     "checks": [
       {
@@ -2739,7 +2748,7 @@
   },
   {
     "adr": "ADR-0085",
-    "rule": "An object-form declaration types the hook's item as `NeedsBranchRow`, with every to-one hop `| null`",
+    "rule": "An object-form declaration types the hook's item as `NeedsBranchRow`, with every to-one hop `| null`. Why: Access can scope away any to-one hop.",
     "class": "lint-test",
     "checks": [
       {
@@ -2749,7 +2758,7 @@
   },
   {
     "adr": "ADR-0085",
-    "rule": "`pnpm generate` warns when an array-form `needs` relation reaches a list whose computed field needs relations of its own",
+    "rule": "`pnpm generate` warns when an array-form `needs` relation reaches a list whose computed field needs relations of its own. Why: Version 0.43 fetched those deeper relations by itself, so the field would silently compute on less.",
     "class": "lint-test",
     "checks": [
       {

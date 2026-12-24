@@ -2,7 +2,7 @@
 
 Status: accepted
 
-Extends [ADR-0001](0001-access-control-is-a-two-phase-read.md) on the post-query side and sits beside [ADR-0031](0031-a-predicate-cannot-name-a-field-the-session-cannot-read.md), which answers the same question before the query.
+Extends [ADR-0001](0001-access-control-is-a-two-phase-read.md) on the post-query side and sits beside [ADR-0031](https://github.com/OpenSaasAU/stack/blob/f07a3b049323adaf0dc24eb7ffb1a43ab1f60d42/docs/adr/0031-a-predicate-cannot-name-a-field-the-session-cannot-read.md), which answers the same question before the query.
 
 ## Context
 

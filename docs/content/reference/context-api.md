@@ -314,7 +314,7 @@ async function authorName(context: Context, postId: string) {
 }
 ```
 
-This is a real cost of putting access control under the read rather than beside it, taken knowingly ([ADR-0058](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0058-a-to-one-relation-reads-as-nullable-by-arity-not-by-column.md)). Budget for the branch at every to-one hop.
+This is a real cost of putting access control under the read rather than beside it, taken knowingly ([ADR-0058](https://github.com/OpenSaasAU/stack/blob/f07a3b049323adaf0dc24eb7ffb1a43ab1f60d42/docs/adr/0058-a-to-one-relation-reads-as-nullable-by-arity-not-by-column.md)). Budget for the branch at every to-one hop.
 
 ### `aggregate()`
 
@@ -395,7 +395,7 @@ The rules that decide what compiles and what throws:
 - **`contains` is case-insensitive.** It lowers to `ilike` and matches its value literally, per-cent signs and underscores included.
 - **`orderBy` takes this list's own scalar columns only.** A relationship throws.
 - **`orderBy` places `NULL` with `nulls`.** `{ publishedAt: { direction: 'desc', nulls: 'last' } }` sorts empty values last. A bare `'asc'` or `'desc'` keeps PostgreSQL's default: `NULL` last ascending, first descending.
-- **An unknown key and a read-denied field give the identical message.** Deliberately: the refusal must not be an existence oracle ([ADR-0031](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0031-a-predicate-cannot-name-a-field-the-session-cannot-read.md)).
+- **An unknown key and a read-denied field give the identical message.** Deliberately: the refusal must not be an existence oracle ([ADR-0031](https://github.com/OpenSaasAU/stack/blob/f07a3b049323adaf0dc24eb7ffb1a43ab1f60d42/docs/adr/0031-a-predicate-cannot-name-a-field-the-session-cannot-read.md)).
 
 There is **no `startsWith`, no `endsWith`, no `mode`, and no `is`/`isNot`**. `contains` covers substring matching; the rest were dropped rather than carried across from Prisma's own filter grammar.
 
@@ -539,7 +539,7 @@ An update that changes a column in a unique index, or a `connect` that changes a
 
 `forUpdate()` is **two statements**, not one. The scoped read resolves operation access, the Access Filter and Field Visibility exactly as any read does; the engine then locks the identity rows it returned. That is what makes the locked set provably a subset of the readable set — and it costs a second round trip.
 
-Two consequences follow, and both are taken knowingly ([ADR-0047](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0047-a-row-lock-is-an-engine-owned-two-statement-terminal.md), [ADR-0062](https://github.com/OpenSaasAU/stack/blob/f79a850/docs/adr/0062-the-row-lock-statement-is-composed-by-the-engine-over-the-orms-raw-lane.md)):
+Two consequences follow, and both are taken knowingly ([ADR-0047](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0047-a-row-lock-is-an-engine-owned-two-statement-terminal.md), [ADR-0062](https://github.com/OpenSaasAU/stack/blob/f79a8505462edba58cfafbe24097e4c9bb62d083/docs/adr/0062-the-row-lock-statement-is-composed-by-the-engine-over-the-orms-raw-lane.md)):
 
 - **The row's columns are as of before the lock.** Each statement takes its own snapshot under Read Committed, so a column another transaction committed in between arrives stale. Only the identity is post-lock — the lock is a mutex token on the row, not protection for the row's own data. Read a gate's threshold in its own statement _after_ the lock, which is why the sample above re-reads `Slot` for `capacity` rather than taking it off the locked row.
 - **`forUpdate().all()` is bounded** at 1000 keys in one terminal — a fail-closed cost limit, raised rather than silently truncated.

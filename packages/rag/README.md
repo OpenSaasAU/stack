@@ -66,7 +66,7 @@ export default config({
 
 - The `searchable()` wrapper automatically creates a `contentEmbedding` field
 - Embeddings are auto-generated whenever `content` changes
-- The embedding field's `read` access is its source field's `read` access, combined with any rule you give the embedding itself — the combination can only narrow, never widen (see [ADR-0045](../../docs/adr/0045-vector-search-is-an-engine-owned-terminal-over-a-native-vector-column.md))
+- The embedding field's `read` access is its source field's `read` access, combined with any rule you give the embedding itself — the combination can only narrow, never widen (see [ADR-0045](https://github.com/OpenSaasAU/stack/blob/f07a3b049323adaf0dc24eb7ffb1a43ab1f60d42/docs/adr/0045-vector-search-is-an-engine-owned-terminal-over-a-native-vector-column.md))
 
 ### 2. Generate the schema and update the database
 
