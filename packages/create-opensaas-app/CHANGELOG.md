@@ -1,5 +1,30 @@
 # create-opensaas-app
 
+## 0.4.0-rc.27
+
+### Patch Changes
+
+- [#2978](https://github.com/OpenSaasAU/stack/pull/2978) [`046b18f`](https://github.com/OpenSaasAU/stack/commit/046b18fb9f3f5c6929bf228ce6eec2cdaf5ed6e4) Thanks [@borisno2](https://github.com/borisno2)! - Editing a cell in place in a relationship table no longer overwrites a change someone made since the cell was opened. The table shows both values and asks which to keep, as the item form does.
+
+  A `serverAction` call can opt in too: send what the cell held as `opened`.
+
+  ```typescript
+  await context.serverAction({
+    listKey: 'Post',
+    action: 'updateRelated',
+    id,
+    field: 'title',
+    value: 'New title',
+    opened: 'Old title',
+  })
+  ```
+
+  When the stored value differs, nothing is written and the answer is `{ updated: false, error, changed }`.
+
+- [#2973](https://github.com/OpenSaasAU/stack/pull/2973) [`71534ae`](https://github.com/OpenSaasAU/stack/commit/71534ae3360b26838ef1c61b5a69a23c35d7b7e1) Thanks [@borisno2](https://github.com/borisno2)! - Point the package guides at the docs instead of retired decision records
+
+- [#2976](https://github.com/OpenSaasAU/stack/pull/2976) [`1beb553`](https://github.com/OpenSaasAU/stack/commit/1beb553092252a6fb5c1a11eee56d2097e17d869) Thanks [@borisno2](https://github.com/borisno2)! - Fix sign-in failing on the second attempt in a production Next.js build with a database-backed rate limit
+
 ## 0.4.0-rc.26
 
 ### Patch Changes

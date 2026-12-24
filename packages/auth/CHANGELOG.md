@@ -1,5 +1,11 @@
 # @opensaas/stack-auth
 
+## 0.44.0-rc.29
+
+### Patch Changes
+
+- [#2976](https://github.com/OpenSaasAU/stack/pull/2976) [`1beb553`](https://github.com/OpenSaasAU/stack/commit/1beb553092252a6fb5c1a11eee56d2097e17d869) Thanks [@borisno2](https://github.com/borisno2)! - Fix sign-in failing on the second attempt in a production Next.js build with a database-backed rate limit
+
 ## 0.44.0-rc.28
 
 No changes in this release.
