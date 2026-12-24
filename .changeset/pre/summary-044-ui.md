@@ -21,7 +21,7 @@ The Admin UI runs on 0.44's secured surface, and shows a session only what its a
 
 **New on item pages**
 
-- A warning before unsaved edits are lost, and a side-by-side choice when someone else changed the same field.
+- A warning before unsaved edits are lost, and a side-by-side choice when someone else changed the same field, also when editing a table cell in place.
 - A value the session may not read says so instead of looking empty.
 - To-many tables page in place, link only unlinked records, undo an unlink, and decide editing row by row.
 

@@ -837,6 +837,18 @@ curl -X POST http://localhost:3000/api/mcp \
 3. Ensure Better Auth is properly configured
 4. Check browser console for errors during OAuth flow
 
+**Problem:** Registration fails with "web clients require https redirect URIs on non-loopback hosts"
+
+The client sent an `http://localhost` or `http://127.0.0.1` redirect URI without saying it is a native app. Better Auth treats a client that sends no `application_type` as a web app, and a web app needs an `https` redirect URI on a public host. A client that listens on the user's machine must register with `application_type: 'native'`:
+
+```json
+{
+  "client_name": "my-mcp-client",
+  "application_type": "native",
+  "redirect_uris": ["http://localhost:4555/callback"]
+}
+```
+
 ### Tools Return Empty Results
 
 **Problem:** Tools run but return no data
