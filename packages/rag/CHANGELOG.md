@@ -1,5 +1,11 @@
 # @opensaas/stack-rag
 
+## 0.44.1
+
+### Patch Changes
+
+- [#2982](https://github.com/OpenSaasAU/stack/pull/2982) [`c3bb3c7`](https://github.com/OpenSaasAU/stack/commit/c3bb3c74b5ae0da67fdb7a6fc1305ffd92380720) Thanks [@borisno2](https://github.com/borisno2)! - The warning for `embedding({ index })` no longer blames the pgvector pack: Prisma 8.0.1 registers index types, and it is the plugin that does not build the index yet.
+
 ## 0.44.0
 
 ### Minor Changes
