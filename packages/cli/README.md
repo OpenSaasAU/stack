@@ -376,7 +376,8 @@ Three limits to know when reading it:
 - **The filter holds the session values the rule used.** Write placeholders such as `<me>`
   in the people file, not a real person's ids.
 
-The same code gives the same bytes on any day. Rules run under fixed clocks, and a date that
+The same code gives the same bytes on any day and in any time zone. The command always runs in
+UTC, whatever `TZ` says. Rules run under fixed clocks, and a date that
 moves is written relative to the run: `now-14d`, or `today-14d` when it falls on a day or a
 whole minute, counted from midnight UTC. A fixed date stays an ISO string. A rule whose
 yes or no depends on the date is `needs data`.
