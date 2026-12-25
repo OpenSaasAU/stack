@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import type { CleanedWhere } from 'better-auth/adapters'
 
-export type ForcedIdStrategy = 'uuid7' | 'cuid2'
+export type ForcedIdStrategy = 'uuid7' | 'cuid2' | 'cuid'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const CUID2 = /^[a-z][a-z0-9]{23}$/
@@ -26,8 +26,14 @@ function cuidShaped(name: string): string {
 }
 
 export function fitIdToStrategy(strategy: ForcedIdStrategy, id: string): string {
-  if (strategy === 'uuid7') return UUID.test(id) ? id : uuidV5(id)
-  return CUID2.test(id) ? id : cuidShaped(id)
+  switch (strategy) {
+    case 'uuid7':
+      return UUID.test(id) ? id : uuidV5(id)
+    case 'cuid2':
+      return CUID2.test(id) ? id : cuidShaped(id)
+    case 'cuid':
+      return id
+  }
 }
 
 export function fitWhereIds(

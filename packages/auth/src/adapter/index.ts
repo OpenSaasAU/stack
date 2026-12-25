@@ -61,6 +61,14 @@ export function authIdCapabilities(
   return { supportsUUIDs: strategy === 'uuid7', supportsNumericIds: false }
 }
 
+function forcedIdStrategy(
+  config: OpenSaasConfig,
+  registry: Record<string, string>,
+): ForcedIdStrategy {
+  const strategy = listIdColumn(config, registry.user)?.strategy
+  return strategy === 'uuid7' || strategy === 'cuid' ? strategy : 'cuid2'
+}
+
 /** Thrown when the adapter cannot carry out an operation better-auth asked for. */
 export class AuthAdapterError extends Error {
   constructor(message: string) {
@@ -207,8 +215,9 @@ function renameKeys(
  *   database stops two concurrent sign-ins through the same provider
  *   identity from creating two accounts; better-auth's own existence check is
  *   all that stands between them.
- * - **Forced ids are mapped, not preserved.** A forced id that does not fit the
- *   list's id strategy is stored as a deterministic UUIDv5 (or cuid-shaped hash)
+ * - **Forced ids are mapped, not preserved,** except on a `cuid` list, whose
+ *   `text` column takes an id of any shape. Elsewhere a forced id that does not
+ *   fit the list's id strategy is stored as a deterministic UUIDv5 (or cuid-shaped hash)
  *   of it, so the row's `id` differs from the one better-auth asked for, and
  *   only an `id` clause is remapped, not a foreign key holding it.
  * - Errors arrive as the driver's own: the Unsafe surface is excluded from the
@@ -219,7 +228,7 @@ export function opensaasAuthAdapter(
 ): AdapterFactory<BetterAuthOptions> {
   const { config, unsafe, registry, transaction } = options
   const { supportsUUIDs, supportsNumericIds } = authIdCapabilities(config, registry)
-  const idStrategy: ForcedIdStrategy = supportsUUIDs ? 'uuid7' : 'cuid2'
+  const idStrategy = forcedIdStrategy(config, registry)
 
   function coordinate(model: string, toModelKey: (model: string) => string): ModelCoordinate {
     const listKey = registry[toModelKey(model)]
