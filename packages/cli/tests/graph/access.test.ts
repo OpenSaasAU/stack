@@ -226,6 +226,20 @@ describe('field rules', () => {
   })
 })
 
+test('a field rule answers yes or no only, and null is no', async () => {
+  const app = await appWith({
+    Post: list({
+      fields: {
+        a: text({ access: { read: () => JSON.parse('null') } }),
+        b: text({ access: { read: () => JSON.parse('{"id":1}') } }),
+      },
+    }),
+  })
+  const [nothing, filtered] = rowsOf(await reportAccess(app, [MEMBER])).slice(4)
+  expect(nothing).toBe('Post.a | read | Member | no')
+  expect(filtered).toContain('needs data | throws InvalidFieldAccessResultError')
+})
+
 test('ownedBy is reported as the rules it stands for', async () => {
   const app = await appWith({
     User: list({ fields: { posts: relationship({ ref: 'Post.author', many: true }) } }),

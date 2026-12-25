@@ -1,12 +1,12 @@
 import {
   checkAccess,
   checkCreateAccess,
+  InvalidFieldAccessResultError,
   mergeFilters,
   UndefinedAccessFilterError,
 } from '@opensaas/stack-core'
 import type { OpenSaasConfig } from '@opensaas/stack-core'
 import { askRule, Unanswerable, withoutConnections, type RuleQuestion } from './access-ask.js'
-import { checkFieldAccess } from '@opensaas/stack-core/internal'
 import { UnwritableAnswerError, underBothClocks, writeOverClocks } from './access-clock.js'
 import type { AccessPerson } from './access-people.js'
 import { isRecord } from './access-report.js'
@@ -68,14 +68,24 @@ const FIELD_WITHHOLDS = {
 
 type FieldRules = OpenSaasConfig['lists'][string]['fields'][string]['access']
 
+async function decided(
+  operation: (typeof FIELD_OPERATIONS)[number],
+  asked: unknown,
+): Promise<boolean> {
+  const answer = (await asked) ?? false
+  if (typeof answer !== 'boolean') throw new InvalidFieldAccessResultError(operation, answer)
+  return answer
+}
+
 function fieldRule(
   access: FieldRules,
   operation: (typeof FIELD_OPERATIONS)[number],
 ): RuleQuestion | undefined {
-  const hooksOnly = access?.write === 'hooks' && operation !== 'read'
-  if (!hooksOnly && access?.[operation] === undefined) return undefined
+  if (access?.write === 'hooks' && operation !== 'read') return { ask: () => false, withholds: [] }
+  const rule = access?.[operation]
+  if (rule === undefined) return undefined
   return {
-    ask: (args) => Reflect.apply(checkFieldAccess, undefined, [access, operation, args]),
+    ask: (args) => decided(operation, Reflect.apply(rule, undefined, [{ ...args, operation }])),
     withholds: FIELD_WITHHOLDS[operation],
   }
 }
