@@ -1,5 +1,11 @@
 # create-opensaas-app
 
+## 0.4.1
+
+### Patch Changes
+
+- [#2982](https://github.com/OpenSaasAU/stack/pull/2982) [`c3bb3c7`](https://github.com/OpenSaasAU/stack/commit/c3bb3c74b5ae0da67fdb7a6fc1305ffd92380720) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release.
+
 ## 0.4.0
 
 ### Minor Changes
