@@ -51,6 +51,7 @@
 **New: the admin and testing**
 
 - `ui.listView.presets` and `ui.listView.rowActions`, `ui.itemView.fieldMode`, `ui.plural`, `ui.hideCreate`, `ui.hideDelete` and `ui.brand`.
+- A `serverAction` call for `update` or `updateRelated` that sends `opened` writes nothing when the stored value has changed since, and answers with `changed`.
 - The `?search=` grammar gains negation, any-of, OR groups, ranges and "is empty".
 - `createTestContext` and `refusedReads` (`@opensaas/stack-core/testing`) run a fully secured context over an in-process database and find access rules that throw.
 - `@opensaas/stack-core/client-safe` holds what a `'use client'` module may import.
