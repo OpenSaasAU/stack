@@ -1,12 +1,19 @@
 export class ValidationError extends Error {
   public errors: string[]
   public fieldErrors: Record<string, string>
+  /** The distinct codes the `validate` hooks passed to `addValidationError`, for server code to branch on. */
+  public readonly codes: readonly string[]
 
-  constructor(errors: string[], fieldErrors: Record<string, string> = {}) {
+  constructor(
+    errors: string[],
+    fieldErrors: Record<string, string> = {},
+    codes: readonly string[] = [],
+  ) {
     super(`Validation failed: ${errors.join(', ')}`)
     this.name = 'ValidationError'
     this.errors = errors
     this.fieldErrors = fieldErrors
+    this.codes = [...new Set(codes)]
   }
 }
 

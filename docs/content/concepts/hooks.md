@@ -253,7 +253,8 @@ The names that recur:
 - `originalItem` — the pre-write row, on `afterOperation` for update and delete.
 - `fieldKey` — on field hooks only, the field this hook belongs to. The one
   exception is field `resolveOutput`, which names it `fieldName`.
-- `addValidationError(msg)` — on `validate` hooks only.
+- `addValidationError(msg, { code })` — on `validate` hooks only. `code` is optional; see
+  [Telling one refusal from another](#telling-one-refusal-from-another).
 - `hookContext` — what the caller told this write's hooks, on every write hook. See
   [Telling a write's hooks something](#telling-a-writes-hooks-something).
 
@@ -466,6 +467,36 @@ await context.db.BillItem.create({
 
 Only server code can send it. An MCP tool call that includes it is refused, and
 neither a server action nor a procedure's input reaches it.
+
+## Telling one refusal from another
+
+A caller that handles one refusal differently should not match on its message. Give the
+refusal a `code`:
+
+```typescript
+validate: async (args) => {
+  if (args.operation !== 'update' || args.item.closedAt === null) return
+  args.addValidationError('This term has finished', { code: 'TERM_CLOSED' })
+}
+```
+
+The write throws a `ValidationError` whose `codes` lists each distinct code once:
+
+<!-- doc-check: excuses="TS2339 'Term', TS18004 'id'" reason="`Term` is not a list the prelude models; `id` is a name the surrounding prose supplies" -->
+
+```typescript
+import { ValidationError } from '@opensaas/stack-core'
+
+try {
+  await context.db.Term.update({ where: { id }, data: { name: 'Term 2' } })
+} catch (error) {
+  if (error instanceof ValidationError && error.codes.includes('TERM_CLOSED')) return 'closed'
+  throw error
+}
+```
+
+Codes are for server code. The admin UI, procedures and MCP tools answer with the message
+and never send a code. The stack's own refusals carry none.
 
 ## What a `resolveOutput` hook may read
 

@@ -723,7 +723,7 @@ On `main`, the stack owns its error classes, all exported from `@opensaas/stack-
 
 | Class                                                 | Carries                            |
 | ----------------------------------------------------- | ---------------------------------- |
-| `ValidationError`                                     | `errors`, `fieldErrors`            |
+| `ValidationError`                                     | `errors`, `fieldErrors`, `codes`   |
 | `DatabaseError`                                       | `fieldErrors`                      |
 | `SerializationFailure` (extends `DatabaseError`)      | SQLSTATE 40001 or 40P01 (deadlock) |
 | `UniqueConstraintViolation` (extends `DatabaseError`) | `constraintName`, `list`, `fields` |
