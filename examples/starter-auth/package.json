@@ -13,6 +13,7 @@
     "start": "next start",
     "generate": "opensaas generate",
     "lint": "tsc --noEmit && eslint .",
+    "test": "vitest run",
     "db:update": "opensaas db update",
     "migrate": "opensaas db plan",
     "migrate:deploy": "prisma db migrate"
@@ -49,6 +50,7 @@
     "eslint": "^9.39.5",
     "prisma": "^8.0.1",
     "tsx": "^4.23.15",
-    "typescript": "npm:@typescript/typescript6@^6.0.2"
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vitest": "5.1.2"
   }
 }

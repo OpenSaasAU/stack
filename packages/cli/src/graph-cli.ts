@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { Command } from 'commander'
 import { createGraphCommand } from './commands/graph.js'
+import { createScenariosCommand } from './commands/scenarios.js'
 
 export async function runGraphCli(argv: string[]): Promise<void> {
   const manifest: { version: string } = JSON.parse(
@@ -9,5 +10,6 @@ export async function runGraphCli(argv: string[]): Promise<void> {
   const program = new Command()
   program.name('opensaas').description('OpenSaas Stack CLI').version(manifest.version)
   program.addCommand(createGraphCommand())
+  program.addCommand(createScenariosCommand())
   await program.parseAsync(argv)
 }

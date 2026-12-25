@@ -11,7 +11,7 @@ pnpm add -D @opensaas/stack-cli
 ## Commands
 
 The CLI carries `generate`, `init`, `dev` and `migrate`, plus the command groups
-`db`, `graph` and `mcp`. `migrate` is a single command with options, not a group — it has
+`db`, `graph`, `scenarios` and `mcp`. `migrate` is a single command with options, not a group — it has
 no subcommands.
 
 ### `opensaas generate`
@@ -488,6 +488,56 @@ opensaas graph access access-people.ts --out access.json
 opensaas graph publish graph.json patterns --access access.json
 ```
 
+With `--scenarios <glob>`, the body also carries every
+[scenario table](https://stack.opensaas.au/docs/how-to/scenarios) the matching files export,
+under `scenarios`. The files are loaded and no case is run. Quote the glob, so the shell
+doesn't expand it. Results come from your tests: set `OPENSAAS_SCENARIO_RESULTS` to a folder
+when they run, and name the same folder with `--scenario-results`:
+
+```bash
+OPENSAAS_SCENARIO_RESULTS=scenario-results pnpm test
+opensaas graph publish graph.json patterns \
+  --scenarios '**/*.scenarios.ts' --scenario-results scenario-results
+```
+
+```json
+{
+  "scenarios": {
+    "version": 1,
+    "tables": [
+      {
+        "name": "Cancelling a booking",
+        "action": "cancels the booking",
+        "people": [{ "value": "member", "label": "member" }],
+        "facts": { "starts": [{ "value": "today", "label": "today" }] },
+        "outcomes": ["cancelled", "refused"],
+        "rows": [{ "when": { "starts": ["today"] }, "then": "refused" }],
+        "fingerprint": "…",
+        "result": {
+          "cases": 1,
+          "disagree": [
+            {
+              "person": "member",
+              "given": { "starts": "today" },
+              "expected": "refused",
+              "actual": "cancelled",
+              "sentence": "member, today: expected refused, but it was cancelled."
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
+```
+
+- `result` is `null` when the table has no result in the folder, or has one for another
+  fingerprint. It means the table did not run as it now stands, never that it passed, and
+  stderr names the table.
+- Tables are sorted by name, and nothing in them depends on when they were published.
+- Two tables with one name, or a matching file that exports no table, exits 1 and posts nothing.
+- A glob that matches no file sends `tables: []`, with a warning on stderr.
+
 A rules file of `[]` sends `rules: []`, which replaces the store's rules for the
 repository with none. The publish prints `<file>: no rules; the store's rules for
 this repository will be replaced with none` to stderr and carries on.
@@ -541,6 +591,120 @@ entry is validated as `--rules` validates it.
 `--write` writes the rules file and rewrites the totals table to what the rows add
 up to. `--check` writes nothing and exits 1 when the rules file differs from what
 the rows make or the totals do not add up.
+
+### `opensaas scenarios check`
+
+Ask a store whether a pull request changes a scenario table someone accepted. It loads the
+table files, runs no case, and posts the tables with the pull request's number and head commit:
+
+```bash
+opensaas scenarios check '**/*.scenarios.ts' --out comment.md --status status.json
+```
+
+| Setting                    | Meaning                                                                    |
+| -------------------------- | -------------------------------------------------------------------------- |
+| `OPENSAAS_SCENARIOS_URL`   | Where to post                                                              |
+| `OPENSAAS_SCENARIOS_TOKEN` | The bearer token. There is no flag for it                                  |
+| `GITHUB_REPOSITORY`        | The `owner/name` the tables belong to                                      |
+| `--pull-request`           | The pull request, else the one in the GitHub event                         |
+| `--commit`                 | The pull request's head commit, else the one in the GitHub event           |
+| `--out <file>`             | Write a comment in Markdown                                                |
+| `--status <file>`          | Write `{ state, description, link, changed }` as JSON                      |
+| `--closed`                 | Tell the store the pull request closed. Takes no files, and writes neither |
+
+**Give it a token that can only ask.** The code of the pull request runs in the same process,
+so it must never see the token that publishes.
+
+The body is a `ScenarioCheckRequest` and the answer a `ScenarioCheckResponse`, both from
+`@opensaas/stack-cli/graph`. The store answers every table it was sent, and every accepted table
+the pull request no longer has:
+
+```json
+{
+  "version": 1,
+  "tables": [
+    {
+      "name": "Cancelling a booking",
+      "answer": "waiting",
+      "link": "https://store.example/scenarios/7",
+      "changes": [{ "case": "member, today", "before": "refused", "after": "cancelled" }]
+    }
+  ]
+}
+```
+
+| `answer`    | Meaning                                                         | `state`   |
+| ----------- | --------------------------------------------------------------- | --------- |
+| `unchanged` | It matches the accepted table, or nobody has accepted it        | `success` |
+| `accepted`  | It differs, and someone accepted the difference for this change | `success` |
+| `waiting`   | It differs, and needs someone to accept it                      | `pending` |
+| `refused`   | It differs, and someone said no. `note` says why                | `failure` |
+
+The state is the worst of the answers. When the store can't be reached, answers with an error,
+or leaves out a table it was sent, the state is `pending` and says so. It is never `success`.
+The command exits 0 in every one of these cases, so read the state. It exits 1 when a setting is
+missing or a table file doesn't load.
+
+The comment lists each changed case with its old and new outcome side by side, and one link to
+accept them. Text from the store is escaped. Its first line is
+`<!-- opensaas-scenarios-check -->`, so a workflow can find and update its own comment, and
+`changed` is false when there is nothing to say. A workflow for GitHub:
+
+```yaml
+name: Accepted scenarios
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: write
+  statuses: write
+
+concurrency:
+  group: accepted-scenarios-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Compare the scenario tables
+        env:
+          OPENSAAS_SCENARIOS_URL: ${{ secrets.OPENSAAS_SCENARIOS_URL }}
+          OPENSAAS_SCENARIOS_TOKEN: ${{ secrets.OPENSAAS_SCENARIOS_TOKEN }}
+        run: pnpm opensaas scenarios check '**/*.scenarios.ts' --out comment.md --status status.json
+      - name: Set the status and the comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          jq '{ state, description, context: "Accepted scenarios" }
+            + if .link then { target_url: .link } else {} end' status.json |
+            gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD" --input -
+          comment=$(gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments?per_page=100" \
+            --jq 'map(select(.body | startswith("<!-- opensaas-scenarios-check -->")))[0].id // empty')
+          if [ -n "$comment" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment" -F body=@comment.md
+          elif [ "$(jq .changed status.json)" = true ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments" -F body=@comment.md
+          fi
+```
+
+To block a merge, make the `Accepted scenarios` status a required check. A `pending` status
+stays until something asks again, so run the command again after someone accepts, for example
+on a schedule with `--pull-request` and `--commit`.
 
 ## Usage in Projects
 

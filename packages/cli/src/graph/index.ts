@@ -59,3 +59,16 @@ export {
 } from './rules-table.js'
 export type { ClassTotal, PatternRow, RuleCoverage } from './rules-table.js'
 export type { RuleCheck, RuleClass, RulesFileEntry } from './rules-file.js'
+export type {
+  ScenarioReport,
+  ScenarioTableRecord,
+  ScenarioTableResult,
+} from '../scenarios/tables.js'
+export type {
+  ScenarioChange,
+  ScenarioCheckAnswer,
+  ScenarioCheckRequest,
+  ScenarioCheckResponse,
+  ScenarioTableAnswer,
+} from '../scenarios/check.js'
+export type { ScenarioCheckStatus } from '../scenarios/check-report.js'

@@ -1,8 +1,10 @@
 import path from 'node:path'
 import { gzipSync } from 'node:zlib'
 import type { AccessReport } from './access-report.js'
+import type { ScenarioReport } from '../scenarios/tables.js'
 import { eslintRuleFiles, matchesAnyGlob, type EslintConfig } from './eslint-config.js'
 import type { Graph } from './index-repo.js'
+import { fetchErrorCode, isHeaderSafe } from './store-request.js'
 import { edgeHitsGuard, type Guard, type PatternReport, type Violation } from './pattern.js'
 import { formatCheckedBy, type RuleClass, type RulesFileEntry } from './rules-file.js'
 
@@ -36,6 +38,7 @@ export interface GraphPublishPayload {
   graph: Graph
   rules?: GraphPublishRule[]
   access?: AccessReport
+  scenarios?: ScenarioReport
 }
 
 const UNPUBLISHED_RESOLUTIONS: ReadonlySet<string> = new Set(['package', 'builtin'])
@@ -52,6 +55,7 @@ export function buildPublishPayload(
   graph: Graph,
   rules?: GraphPublishRule[],
   access?: AccessReport,
+  scenarios?: ScenarioReport,
 ): GraphPublishPayload {
   const guards = reports.flatMap((report) => report.guards)
   const published = (edge: Graph['edges'][number]) =>
@@ -83,6 +87,7 @@ export function buildPublishPayload(
     ...payload,
     ...(rules === undefined ? {} : { rules }),
     ...(access === undefined ? {} : { access }),
+    ...(scenarios === undefined ? {} : { scenarios }),
   }
 }
 
@@ -321,22 +326,13 @@ export function encodePublishPayload(payload: GraphPublishPayload): Buffer {
   return gzipSync(JSON.stringify(payload))
 }
 
-const HEADER_SAFE_TOKEN = /^[\x21-\x7e]+$/
-const ERROR_CODE = /^[A-Z][A-Z0-9_]*$/
-
-function errorCode(cause: unknown): string | null {
-  if (!(cause instanceof Error) || !('code' in cause)) return null
-  const { code } = cause
-  return typeof code === 'string' && ERROR_CODE.test(code) ? code : null
-}
-
 /** POST the payload gzipped with a bearer token, throwing on a failed request or a non-2xx answer. */
 export async function postPublishPayload(
   url: string,
   token: string,
   payload: GraphPublishPayload,
 ): Promise<void> {
-  if (!HEADER_SAFE_TOKEN.test(token)) {
+  if (!isHeaderSafe(token)) {
     throw new Error('The publish token contains a character not allowed in an HTTP header')
   }
   let response: Response
@@ -351,7 +347,7 @@ export async function postPublishPayload(
       body: encodePublishPayload(payload),
     })
   } catch (error) {
-    const code = errorCode(error instanceof Error ? error.cause : undefined)
+    const code = fetchErrorCode(error)
     throw new Error(
       code
         ? `Publish request failed: ${code}`

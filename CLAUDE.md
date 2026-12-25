@@ -23,6 +23,7 @@ Read the row that matches your task before you design or edit.
 | A new field type, or registering an admin field component                | `docs/content/how-to/custom-fields.md`; `packages/tiptap/` is the worked third-party package |
 | Writing a plugin                                                         | `docs/content/how-to/write-a-plugin.md`                                                      |
 | Server actions, HTTP endpoints, procedures                               | `docs/content/how-to/procedures.md`; `examples/starter-auth` is the worked example           |
+| Testing a business rule for every kind of person                         | `docs/content/how-to/scenarios.md`                                                           |
 | MCP tools and OAuth                                                      | `docs/content/how-to/mcp.md`                                                                 |
 | Admin UI components, composing or replacing them                         | `docs/content/how-to/composability.md`, `packages/ui/CLAUDE.md`                              |
 | Migrations and deploying                                                 | `docs/content/how-to/deploy.md`                                                              |

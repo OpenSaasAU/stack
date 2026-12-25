@@ -76,6 +76,10 @@ The rules that must always hold, such as "only the author edits a post", live on
 
 `pnpm lint` runs `eslint.config.js`, which refuses any other import of `getContext` (and of `rawOpensaasContext` outside `lib/auth.ts`) allows `'use server'` only in `lib/actions/*.ts` and the admin page, and refuses `withSession` and `sudo` calls in those files. It covers `.ts`, `.tsx` and the JavaScript extensions alike. These rules are a guardrail, not a security boundary: they keep the wiring in one place by default, and access control is what protects the data. See [Procedures](https://stack.opensaas.au/docs/how-to/procedures).
 
+## Testing who can do what
+
+`scenarios/posts.scenarios.ts` says who may read and rename a post, one row at a time, and `pnpm test` tries every combination on the real access rules and hooks. Run `pnpm generate` first. See [Scenario tables](https://stack.opensaas.au/docs/how-to/scenarios).
+
 ## Session Type Safety
 
 This starter includes typed session support for autocomplete and type checking. The session type is defined in `types/session.d.ts`:

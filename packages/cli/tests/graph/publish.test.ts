@@ -24,6 +24,7 @@ import {
   type ResolutionKind,
   type RuleClass,
   type RulesFileEntry,
+  type ScenarioReport,
 } from '../../src/graph/index.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -1649,6 +1650,7 @@ describe('opensaas graph publish', () => {
       graph: Graph
       rules?: GraphPublishRule[]
       access?: AccessReport
+      scenarios?: ScenarioReport
     }>()
   })
 })

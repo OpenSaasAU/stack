@@ -23,6 +23,7 @@ The config DSL, the access control engine, hooks, field builders, contract deriv
 - `secured/`: the composed read. `lower.ts` turns the Where vocabulary into ORM predicates, `select.ts` widens and strips, `field-visibility.ts` is the post-query pass.
 - `context/`: `getContext`, `write-pipeline.ts`, transactions, server actions.
 - `procedures/`, `mcp/`: the hosts. `db/`, `testing/`: the Dev database and the Test context.
+- `scenarios/`: scenario tables.
 
 ## Rules
 
@@ -55,6 +56,7 @@ The config DSL, the access control engine, hooks, field builders, contract deriv
 
 - `/internal` has no semver promise and is for `@opensaas/*` packages and generated code only.
 - `/client-safe` and `/procedures/client` reach nothing server-side; `pnpm check:client-server-graph` holds them to it.
+- `/scenarios` imports nothing but Node builtins, so a tool can read a table without starting an app. A store keeps its fingerprints, so the bytes they hash must not change.
 - `Session` stays on the root, because apps augment it with `declare module '@opensaas/stack-core'`.
 
 ## Tests

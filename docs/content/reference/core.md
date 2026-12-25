@@ -38,6 +38,7 @@ pnpm add @opensaas/stack-core
 | `@opensaas/stack-core/origin`               | `originTripwire`, the middleware the generated context installs                                                      |
 | `@opensaas/stack-core/config/plugin-engine` | Plugin dependency resolution and execution                                                                           |
 | `@opensaas/stack-core/testing`              | Test helpers for exercising a config without a database                                                              |
+| `@opensaas/stack-core/scenarios`            | `defineScenarios` and `runScenarios` for [scenario tables](/docs/how-to/scenarios); loads no database code           |
 | `@opensaas/stack-core/internal`             | Plumbing shared with the other `@opensaas/*` packages — **no semver guarantees**, never import from application code |
 
 There is no `@opensaas/stack-core/context`. `getContext` is on the root, but an
