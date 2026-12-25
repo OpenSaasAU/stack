@@ -1,5 +1,37 @@
 # @opensaas/stack-cli
 
+## 0.45.0
+
+### Minor Changes
+
+- [#2990](https://github.com/OpenSaasAU/stack/pull/2990) [`dc8511c`](https://github.com/OpenSaasAU/stack/commit/dc8511cd757c941df2ff1e5022146fa878dff446) Thanks [@borisno2](https://github.com/borisno2)! - Add `opensaas graph access`, which writes what each kind of person can do on every list, and `opensaas graph publish --access`, which sends it
+
+  List your app's kinds of people in a module, then run the command where `opensaas.config.ts` is. It runs the access rules without a database:
+
+  ```typescript
+  import type { AccessPerson } from '@opensaas/stack-cli/graph'
+
+  const people: AccessPerson[] = [
+    { name: 'Member', description: 'Signed in', session: { userId: '<me>' } },
+    { name: 'Visitor', description: 'Signed out', session: null },
+  ]
+
+  export default people
+  ```
+
+  ```bash
+  opensaas graph access access-people.ts --out access.json
+  opensaas graph publish graph.json patterns --access access.json
+  ```
+
+  Each answer is `yes`, `no`, a filter, `no rule`, or `needs data` with the reason. Without `--access`, the published body is unchanged.
+
+### Patch Changes
+
+- [#2993](https://github.com/OpenSaasAU/stack/pull/2993) [`42887e1`](https://github.com/OpenSaasAU/stack/commit/42887e12fc7aa372364c285648c686633bfc80c6) Thanks [@borisno2](https://github.com/borisno2)! - Run `opensaas graph access` in UTC on every machine, so a rule built on local midnight is written the same way on a laptop as in CI
+- Updated dependencies [[`dc8511c`](https://github.com/OpenSaasAU/stack/commit/dc8511cd757c941df2ff1e5022146fa878dff446), [`70878c5`](https://github.com/OpenSaasAU/stack/commit/70878c545fa461eb9e0ea29428c655b66914c074)]:
+  - @opensaas/stack-core@0.45.0
+
 ## 0.44.2
 
 ### Patch Changes
