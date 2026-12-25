@@ -38,7 +38,7 @@ test.describe('Saving after the session ends', () => {
     await signIn(signInTab, user)
 
     await page.locator('button[type="submit"]').click()
-    await expect(page.getByText(/You've been signed out\./)).toHaveCount(0, { timeout: 10000 })
+    await expect(page.getByText('Saved.', { exact: true })).toBeVisible({ timeout: 10000 })
     await page.goto(editUrl)
     await expect(page.locator('input[name="title"]')).toHaveValue('After')
   })
