@@ -1,5 +1,7 @@
 # Better-Auth Integration Summary
 
+> **Historical.** This records work done before Prisma 8, and its code samples use the old API. For how the stack works now, read [`CLAUDE.md`](../../CLAUDE.md) and [`docs/content`](../../docs/content).
+
 This document summarizes the complete better-auth integration for the OpenSaas Stack.
 
 ## What Was Built

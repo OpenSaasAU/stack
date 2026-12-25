@@ -462,9 +462,9 @@ ollama pull nomic-embed-text
 
 - **pgvector**: ranked in the database, over the column itself
 - **Cosine similarity**: Most common distance metric, and this example's default
-- **Every search is an exact scan.** `@prisma/orm-extension-pgvector@8.0.0-rc.8`
-  registers no index types, so no vector index can be built yet and the plan for
-  a `nearest()` is a sequential scan followed by a sort ([#1265](https://github.com/OpenSaasAU/stack/issues/1265)).
+- **Every search is an exact scan.** The RAG plugin does not build a vector
+  index yet, so the plan for a `nearest()` is a sequential scan followed by a
+  sort ([#1265](https://github.com/OpenSaasAU/stack/issues/1265)).
   That is fine at this example's scale and is not fine at a corpus's.
 
 ### Optimization Tips

@@ -37,16 +37,7 @@ model Teacher {
 
 ### OpenSaaS Stack (single JSON column — greenfield default)
 
-For new projects, OpenSaaS Stack uses a single JSON column per field:
-
-```prisma
-model Teacher {
-  id     String @id @default(cuid())
-  name   String
-  avatar Json?  // ImageMetadata
-  resume Json?  // FileMetadata
-}
-```
+For new projects, OpenSaaS Stack uses a single nullable JSON column per field. Here `avatar` holds an `ImageMetadata` and `resume` holds a `FileMetadata`.
 
 In **both** modes the field returns the same metadata shapes to your application and the admin UI:
 
@@ -93,7 +84,7 @@ import { image, file } from '@opensaas/stack-storage/fields'
 import { localStorage } from '@opensaas/stack-storage'
 
 export default config({
-  db: { provider: 'postgresql', url: process.env.DATABASE_URL },
+  db: { provider: 'postgresql' },
   storage: {
     images: localStorage({ uploadDir: './uploads/images', serveUrl: '/api/files' }),
     files: localStorage({ uploadDir: './uploads/files', serveUrl: '/api/files' }),
@@ -139,44 +130,15 @@ avatar: image({
 ### Step 3: Generate and verify a clean diff
 
 ```bash
-# Generate the Prisma schema from the OpenSaaS config
+# Generate the database contract and types from the config
 pnpm opensaas generate
 
-# Generate the Prisma Client
-npx prisma generate
-
-# Verify there are NO destructive changes against the live database.
-# The multi-column field maps onto the existing columns, so the diff
-# should be empty (or additive only):
-npx prisma migrate diff \
-  --from-url "$DATABASE_URL" \
-  --to-schema-datamodel prisma/schema.prisma \
-  --script
-
-# For a SQLite dev loop you can simply push:
-npx prisma db push
+# Print the plan without touching the database. The multi-column field maps
+# onto the existing columns, so it should plan nothing for them.
+DATABASE_URL="$DATABASE_URL" npx prisma db update --dry-run
 ```
 
-The generated schema emits the per-part columns with `@map` onto the live Keystone columns:
-
-```prisma
-model Teacher {
-  id   String @id @default(cuid())
-  name String
-
-  avatar_url                String? @map("avatar_url")
-  avatar_width              Int?    @map("avatar_width")
-  avatar_height             Int?    @map("avatar_height")
-  avatar_filesize           Int?    @map("avatar_filesize")
-  avatar_contentType        String? @map("avatar_contentType")
-  avatar_contentDisposition String? @map("avatar_contentDisposition")
-  avatar_pathname           String? @map("avatar_pathname")
-
-  resume_filename String? @map("resume_filename")
-  resume_filesize Int?    @map("resume_filesize")
-  resume_url      String? @map("resume_url")
-}
-```
+The generated contract declares one nullable column per part, under the live Keystone names: `avatar_url`, `avatar_width` and the rest for the image, and `resume_filename`, `resume_filesize` and `resume_url` for the file.
 
 ### What you get
 
@@ -186,7 +148,7 @@ model Teacher {
 
 ### Verification checklist (multi-column path)
 
-- [ ] `prisma migrate diff` against the live DB shows no destructive changes
+- [ ] `prisma db update --dry-run` against the live DB shows no destructive changes
 - [ ] Existing images/files display in the app without re-upload
 - [ ] Partially-populated legacy rows render without errors
 - [ ] A new upload writes back into the per-part columns
@@ -244,26 +206,12 @@ storage: {
 
 > **DESTRUCTIVE — requires a verified backup. Only choose this if you specifically want the single-`Json?` greenfield layout and have confirmed a backup.**
 >
-> This path **drops the Keystone per-part columns** and replaces them with a single `Json?` column. If the SQL is not run correctly before `prisma db push`, **all existing image/file data is lost.** The non-destructive multi-column path above achieves the same functional field with none of this risk and is the recommended default.
+> This path **drops the Keystone per-part columns** and replaces them with a single `Json?` column. If the SQL is not run correctly before `prisma db update`, **all existing image/file data is lost.** The non-destructive multi-column path above achieves the same functional field with none of this risk and is the recommended default.
 
 ### Step A: Back up your database
 
-**PostgreSQL:**
-
 ```bash
 pg_dump -U username -d dbname -F c -b -v -f backup_$(date +%Y%m%d_%H%M%S).dump
-```
-
-**MySQL:**
-
-```bash
-mysqldump -u username -p dbname > backup_$(date +%Y%m%d_%H%M%S).sql
-```
-
-**SQLite:**
-
-```bash
-cp dev.db dev.db.backup_$(date +%Y%m%d_%H%M%S)
 ```
 
 ### Step B: Use the single-`Json?` default in the config
@@ -293,11 +241,9 @@ export default config({
 })
 ```
 
-### Step C: Run the consolidation SQL BEFORE `prisma db push`
+### Step C: Run the consolidation SQL BEFORE `prisma db update`
 
-**CRITICAL:** Running `prisma db push` first will drop the Keystone columns and lose the data. Run this SQL first, substituting your real model and field names.
-
-#### PostgreSQL
+**CRITICAL:** Running `prisma db update` first will drop the Keystone columns and lose the data. Run this SQL first, substituting your real model and field names.
 
 ```sql
 BEGIN;
@@ -308,27 +254,27 @@ ALTER TABLE "Teacher" ADD COLUMN IF NOT EXISTS "avatar_new" JSONB;
 -- Transform existing per-part columns into JSON
 UPDATE "Teacher"
 SET "avatar_new" = jsonb_build_object(
-  'filename',          COALESCE(avatar_pathname, avatar_url),
-  'originalFilename',  COALESCE(avatar_pathname, avatar_url),
-  'url',               avatar_url,
-  'mimeType',          COALESCE(avatar_contentType, 'application/octet-stream'),
-  'size',              COALESCE(avatar_filesize, 0),
-  'width',             COALESCE(avatar_width, 0),
-  'height',            COALESCE(avatar_height, 0),
+  'filename',          COALESCE("avatar_pathname", "avatar_url"),
+  'originalFilename',  COALESCE("avatar_pathname", "avatar_url"),
+  'url',               "avatar_url",
+  'mimeType',          COALESCE("avatar_contentType", 'application/octet-stream'),
+  'size',              COALESCE("avatar_filesize", 0),
+  'width',             COALESCE("avatar_width", 0),
+  'height',            COALESCE("avatar_height", 0),
   'uploadedAt',        NOW()::text,
   'storageProvider',   'images'
 )
-WHERE avatar_url IS NOT NULL;
+WHERE "avatar_url" IS NOT NULL;
 
 -- Drop old columns
 ALTER TABLE "Teacher"
-  DROP COLUMN IF EXISTS avatar_url,
-  DROP COLUMN IF EXISTS avatar_width,
-  DROP COLUMN IF EXISTS avatar_height,
-  DROP COLUMN IF EXISTS avatar_filesize,
-  DROP COLUMN IF EXISTS avatar_contentType,
-  DROP COLUMN IF EXISTS avatar_contentDisposition,
-  DROP COLUMN IF EXISTS avatar_pathname;
+  DROP COLUMN IF EXISTS "avatar_url",
+  DROP COLUMN IF EXISTS "avatar_width",
+  DROP COLUMN IF EXISTS "avatar_height",
+  DROP COLUMN IF EXISTS "avatar_filesize",
+  DROP COLUMN IF EXISTS "avatar_contentType",
+  DROP COLUMN IF EXISTS "avatar_contentDisposition",
+  DROP COLUMN IF EXISTS "avatar_pathname";
 
 -- Rename the new column to the final name
 ALTER TABLE "Teacher" RENAME COLUMN "avatar_new" TO "avatar";
@@ -336,88 +282,10 @@ ALTER TABLE "Teacher" RENAME COLUMN "avatar_new" TO "avatar";
 COMMIT;
 ```
 
-#### MySQL
-
-```sql
-START TRANSACTION;
-
-ALTER TABLE `Teacher` ADD COLUMN `avatar_new` JSON;
-
-UPDATE `Teacher`
-SET `avatar_new` = JSON_OBJECT(
-  'filename',         COALESCE(avatar_pathname, avatar_url),
-  'originalFilename', COALESCE(avatar_pathname, avatar_url),
-  'url',              avatar_url,
-  'mimeType',         COALESCE(avatar_contentType, 'application/octet-stream'),
-  'size',             COALESCE(avatar_filesize, 0),
-  'width',            COALESCE(avatar_width, 0),
-  'height',           COALESCE(avatar_height, 0),
-  'uploadedAt',       NOW(),
-  'storageProvider',  'images'
-)
-WHERE avatar_url IS NOT NULL;
-
-ALTER TABLE `Teacher`
-  DROP COLUMN avatar_url,
-  DROP COLUMN avatar_width,
-  DROP COLUMN avatar_height,
-  DROP COLUMN avatar_filesize,
-  DROP COLUMN avatar_contentType,
-  DROP COLUMN avatar_contentDisposition,
-  DROP COLUMN avatar_pathname;
-
-ALTER TABLE `Teacher` CHANGE COLUMN `avatar_new` `avatar` JSON;
-
-COMMIT;
-```
-
-#### SQLite
-
-```sql
-BEGIN TRANSACTION;
-
--- SQLite doesn't support DROP COLUMN cleanly, so rebuild the table.
-CREATE TABLE "Teacher_new" (
-  "id"        TEXT PRIMARY KEY,
-  "name"      TEXT NOT NULL,
-  "avatar"    TEXT,  -- SQLite stores JSON as TEXT
-  "createdAt" DATETIME DEFAULT CURRENT_TIMESTAMP,
-  "updatedAt" DATETIME DEFAULT CURRENT_TIMESTAMP
-);
-
-INSERT INTO "Teacher_new" ("id", "name", "avatar", "createdAt", "updatedAt")
-SELECT
-  "id",
-  "name",
-  CASE
-    WHEN avatar_url IS NOT NULL THEN
-      json_object(
-        'filename',         COALESCE(avatar_pathname, avatar_url),
-        'originalFilename', COALESCE(avatar_pathname, avatar_url),
-        'url',              avatar_url,
-        'mimeType',         COALESCE(avatar_contentType, 'application/octet-stream'),
-        'size',             COALESCE(avatar_filesize, 0),
-        'width',            COALESCE(avatar_width, 0),
-        'height',           COALESCE(avatar_height, 0),
-        'uploadedAt',       datetime('now'),
-        'storageProvider',  'images'
-      )
-    ELSE NULL
-  END,
-  "createdAt",
-  "updatedAt"
-FROM "Teacher";
-
-DROP TABLE "Teacher";
-ALTER TABLE "Teacher_new" RENAME TO "Teacher";
-
-COMMIT;
-```
-
 File fields consolidate the same way over the 3 file columns (`<field>_filename`, `<field>_filesize`, `<field>_url`):
 
 ```sql
--- PostgreSQL example for a file field "resume"
+-- A file field "resume"
 ALTER TABLE "Teacher" ADD COLUMN IF NOT EXISTS "resume_new" JSONB;
 UPDATE "Teacher"
 SET "resume_new" = jsonb_build_object(
@@ -437,9 +305,7 @@ WHERE resume_filename IS NOT NULL OR resume_url IS NOT NULL;
 
 ```bash
 pnpm opensaas generate
-npx prisma generate
-npx prisma db push   # columns were already consolidated by the SQL above
-npx prisma studio    # verify data
+npx prisma db update --dry-run   # should plan nothing: the SQL above already consolidated the columns
 ```
 
 ### Rollback Plan (destructive path)
@@ -449,16 +315,10 @@ If something goes wrong:
 1. **Restore from backup:**
 
    ```bash
-   # PostgreSQL
    pg_restore -U username -d dbname backup.dump
-   # MySQL
-   mysql -u username -p dbname < backup.sql
-   # SQLite
-   cp dev.db.backup dev.db
    ```
 
-2. Revert the Prisma schema changes.
-3. Revert the `opensaas.config.ts` changes (back to `db.columns: 'keystone'` for the non-destructive path).
+2. Revert the `opensaas.config.ts` changes (back to `db.columns: 'keystone'` for the non-destructive path), and regenerate.
 
 ### Best Practices (destructive path)
 

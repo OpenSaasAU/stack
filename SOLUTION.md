@@ -1,5 +1,7 @@
 # Solution: Virtual Fields in Prisma Select Types (Issue #305)
 
+> **Historical.** This records work done before Prisma 8, and its code samples use the old API. For how the stack works now, read [`CLAUDE.md`](CLAUDE.md) and [`docs/content`](docs/content).
+
 ## Summary
 
 This solution adds full type-safety support for virtual fields in Prisma select types and GetPayload helpers. Users can now select virtual fields in type-safe queries and get properly typed results.

@@ -568,7 +568,7 @@ export function ragPlugin(config: RAGConfig): Plugin {
           if (fieldConfig.index !== undefined) {
             console.warn(
               `RAG plugin: "${listName}.${fieldName}" declares an index, but no vector index is ` +
-                `built — the pgvector pack registers no index types yet (see ` +
+                `built — the plugin does not create one yet (see ` +
                 `https://github.com/OpenSaasAU/stack/issues/1265), so nearest() scans sequentially.`,
             )
           }

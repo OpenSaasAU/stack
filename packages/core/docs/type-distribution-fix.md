@@ -1,5 +1,7 @@
 # Password Field Type Distribution Fix
 
+> **Historical.** This records work done before Prisma 8, and its code samples use the old API. For how the stack works now, read [`CLAUDE.md`](../../../CLAUDE.md) and [`docs/content`](../../../docs/content).
+
 ## Problem
 
 All fields in returned objects were being typed as `string | HashedPassword` instead of only the password field being typed as `HashedPassword`.
