@@ -4,8 +4,8 @@
 >
 > The complete, maintained Keystone → OpenSaaS Stack migration guide now lives in the docs and is the single source of truth:
 >
-> - **Published guide:** <https://stack.opensaas.au/docs/guides/migrating-from-keystone>
-> - **Source:** [`docs/content/guides/migrating-from-keystone.md`](../docs/content/guides/migrating-from-keystone.md)
+> - **Published guide:** <https://stack.opensaas.au/docs/how-to/migrate-from-keystone>
+> - **Source:** [`docs/content/how-to/migrate-from-keystone.md`](../docs/content/how-to/migrate-from-keystone.md)
 >
 > The recipes that previously lived here (config translation, field-type / hook /
 > access mapping, `context.graphql.run` → `context.db.*` with fragments, M2M

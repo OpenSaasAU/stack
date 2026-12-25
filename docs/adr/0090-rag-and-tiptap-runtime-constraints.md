@@ -13,7 +13,7 @@ These were comments in `packages/rag`, `packages/tiptap` and the RAG examples un
 - **The MCP search tool checks its own arguments.** `handleCustomTool` only validates Zod schemas, so the tool's JSON Schema is not enforced for it. The handler narrows each argument and refuses a wrong type by name rather than substituting a default.
 - **Built-in provider configs are intersected.** `EmbeddingProviderConfig`'s custom member is an open `{ type: string }`, so `{ type: 'ollama' }` with no `dimensions` is assignable through it. TypeScript cannot subtract `'ollama'` from `string`, so `createEmbeddingProvider` intersects literals naming a built-in type with that type's config, and helpers annotate their literals with the specific config type.
 - **`openai` is an optional peer**, its client shape mirrored locally, so apps that do not install it still build.
-- **Declared vector indexes are not created yet.** `@prisma/orm-extension-pgvector@8.0.0-rc.8` registers no index types, so a declared `hnsw` index never becomes `CREATE INDEX` and search is an exact scan (#1265).
+- **Declared vector indexes are not created yet.** The plugin does not lower a declared `hnsw` or `ivfflat` index to `CREATE INDEX`, so search is an exact scan (#1265). The release candidates gave it nothing to lower to. `@prisma/orm-extension-pgvector@8.0.1` registers both index types, so the block is gone and the work is not done.
 - **Seeding a create-denied list** uses `sudo()`, which skips access control but still runs hooks, so seeds still get embeddings.
 - **CI proves the pgvector path with a fake provider.** `examples/rag-ollama-demo/test-e2e.ts` registers a deterministic provider under the `ollama` name so the plugin's generation hook uses it instead of an HTTP call (#1395).
 

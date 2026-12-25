@@ -638,8 +638,8 @@ contentEmbedding: embedding({
   fails `pnpm generate` rather than building an index the search cannot use.
 
 No index is actually built today, so every search is an exact scan — correct,
-but unindexed. [Search exactness](/docs/reference/rag) has the pack limit behind
-that, and what a built index would change about how many rows come back.
+but unindexed. [Search exactness](/docs/reference/rag) has the known limit
+behind that, and what a built index would change about how many rows come back.
 
 ### 2. Batch Embedding Generation
 

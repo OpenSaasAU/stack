@@ -108,8 +108,8 @@ export type EmbeddingField<
    * one caps the dimension: over 2,000 the column becomes `halfvec`, and over
    * 4,000 generation fails, because no pgvector index can be built there.
    *
-   * Known limits: the pgvector pack registers no index types yet, so a declaration
-   * is NOT lowered to a `CREATE INDEX` and `nearest()` scans sequentially; see
+   * Known limits: a declaration is NOT lowered to a `CREATE INDEX` yet, so
+   * `nearest()` scans sequentially; see
    * https://github.com/OpenSaasAU/stack/issues/1265. `pnpm generate` warns.
    */
   index?: EmbeddingIndexConfig

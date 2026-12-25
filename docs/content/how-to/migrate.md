@@ -886,7 +886,7 @@ Can't reach database server
 - Verify database is running
 - Test connection with Prisma:
   ```bash
-  npx prisma db pull
+  npx prisma db schema
   ```
 - Check firewall/network settings
 

@@ -144,7 +144,7 @@ See [`examples/composable-dashboard`](./examples/composable-dashboard) and the [
 - **[Building with Claude Code](https://stack.opensaas.au/docs/how-to/claude-code)** — the AI-assisted workflow
 - **[Access Control](https://stack.opensaas.au/docs/concepts/access-control)** · **[Field Types](https://stack.opensaas.au/docs/concepts/field-types)** · **[Hooks](https://stack.opensaas.au/docs/concepts/hooks)**
 - **[Authentication](https://stack.opensaas.au/docs/how-to/authentication)** · **[Storage](https://stack.opensaas.au/docs/how-to/storage)** · **[RAG](https://stack.opensaas.au/docs/reference/rag)**
-- **[Deployment](https://stack.opensaas.au/docs/how-to/deploy)** — ship to production on Vercel + Postgres with `prisma migrate`
+- **[Deployment](https://stack.opensaas.au/docs/how-to/deploy)** — ship to production on Vercel + Postgres with `prisma db migrate`
 
 ## Contributing & monorepo development
 

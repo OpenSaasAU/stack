@@ -272,8 +272,8 @@ The field:
 - Is write-denied to application code: an ordinary create or update naming it
   throws, because the vector is the plugin's output
 
-**Known limit:** `@prisma/orm-extension-pgvector@8.0.0-rc.8` registers no index
-types, so that `index` declaration derives the column type and operator class
+**Known limit:** the RAG plugin does not build vector indexes yet, so that
+`index` declaration derives the column type and operator class
 and is **not** yet lowered to a `CREATE INDEX`
 ([#1265](https://github.com/OpenSaasAU/stack/issues/1265)). Every search is an
 exact scan — `EXPLAIN` reports a sequential scan and a sort. At 18 articles that
@@ -453,8 +453,7 @@ contentEmbedding: embedding({
 })
 ```
 
-Known limits: the pgvector pack this example ships against registers no index
-types, so the declaration derives the column type and the operator class and is
+Known limits: the declaration derives the column type and the operator class and is
 not yet lowered to a real index ([#1265](https://github.com/OpenSaasAU/stack/issues/1265)).
 
 ### Change Detection
@@ -505,7 +504,7 @@ contentEmbedding: embedding({
 
 Dropping `index` is not optional at this dimension. pgvector indexes `vector` to
 2,000 dimensions, so an **indexed** field above that resolves to a `halfvec`
-column — and `@prisma/orm-extension-pgvector@8.0.0-rc.8` registers only `Vector`.
+column — and `@prisma/orm-extension-pgvector@8.0.1` has no `halfvec` column type.
 Keeping the `index` this example's config declares therefore fails `pnpm generate`
 outright, before any migration is planned:
 

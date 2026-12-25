@@ -164,7 +164,7 @@ _Avoid_: orphan write, detached write
 ### Migration & schema generation
 
 **Schema parity**:
-The property that the generator's Prisma schema diffs clean — an empty `prisma migrate diff` in both directions — against a pre-existing (typically Keystone-generated) database, so a project can adopt the stack without a destructive migration. It is the go/no-go gate for every migration phase.
+The property that the generated contract matches a pre-existing (typically Keystone-generated) database — `prisma db update --dry-run` plans no destructive change, so a project can adopt the stack without a destructive migration. It is the go/no-go gate for every migration phase.
 _Avoid_: schema match, clean diff, byte-compatibility
 
 **Keystone-compat mode**:
