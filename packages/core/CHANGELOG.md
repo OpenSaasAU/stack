@@ -1,5 +1,9 @@
 # @opensaas/stack-core
 
+## 0.44.2
+
+No changes in this release.
+
 ## 0.44.1
 
 No changes in this release.

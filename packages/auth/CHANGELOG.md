@@ -1,5 +1,12 @@
 # @opensaas/stack-auth
 
+## 0.44.2
+
+### Patch Changes
+
+- [#2984](https://github.com/OpenSaasAU/stack/pull/2984) [`e2277a8`](https://github.com/OpenSaasAU/stack/commit/e2277a8f9b01d4d05fede6fc3b190cb1fe1c4e71) Thanks [@borisno2](https://github.com/borisno2)! - Fix sign-in for users whose ids better-auth created, when the auth lists use `idField: 'cuid'`.
+  Every lookup by id missed those users, so social sign-in failed and other sessions ended early.
+
 ## 0.44.1
 
 No changes in this release.
