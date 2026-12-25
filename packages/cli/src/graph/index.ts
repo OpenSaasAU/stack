@@ -41,6 +41,14 @@ export type {
   PublishRuleThresholds,
   PublishRules,
 } from './publish.js'
+export { readAccessReport } from './access-report.js'
+export type { AccessPerson } from './access-people.js'
+export type {
+  AccessAnswerKind,
+  AccessAnswerRow,
+  AccessOperation,
+  AccessReport,
+} from './access-report.js'
 export { formatCheckedBy, parseRulesEntries, readRulesFile } from './rules-file.js'
 export {
   countTotals,

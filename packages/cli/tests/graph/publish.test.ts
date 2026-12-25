@@ -14,6 +14,7 @@ import {
   buildPublishRules,
   collapseAppliesTo,
   repositoryFanIn,
+  type AccessReport,
   type EslintConfig,
   type Graph,
   type GraphEdge,
@@ -542,6 +543,107 @@ describe('opensaas graph publish', () => {
     )
     expect(result.stdout).toBe('')
     expect(received).toHaveLength(0)
+  })
+
+  describe('--access', () => {
+    const REPORT = {
+      version: 1,
+      people: [
+        { name: 'Member', description: 'Signed in' },
+        { name: 'Visitor', description: 'Signed out' },
+      ],
+      answers: [
+        { list: 'Post', field: null, operation: 'query', person: 'Visitor', answer: 'no' },
+        {
+          list: 'Post',
+          field: null,
+          operation: 'query',
+          person: 'Member',
+          answer: 'filter',
+          filter: { authorId: { equals: '<me>' } },
+        },
+        {
+          list: 'Post',
+          field: 'title',
+          operation: 'read',
+          person: 'Member',
+          answer: 'needs data',
+          reason: "reads the row's authorId",
+        },
+      ],
+    }
+
+    function accessFile(contents: unknown): string {
+      const file = path.join(scratch, 'access.json')
+      fs.writeFileSync(file, JSON.stringify(contents))
+      return file
+    }
+
+    test('sends the answers under access, and only then', async () => {
+      const sent = await publish(['--access', accessFile(REPORT)], publishEnv())
+      expect(withoutSkipped(sent.stderr)).toBe('')
+      expect(sent.status).toBe(0)
+      expect(JSON.parse(received[0].body).access).toEqual(REPORT)
+      expect(sent.stdout).toContain(' and 3 access answers for acme/widgets@')
+
+      await publish([], publishEnv())
+      const { access, ...rest } = JSON.parse(received[0].body)
+      expect(access).toEqual(REPORT)
+      expect(JSON.parse(received[1].body)).toEqual(rest)
+    })
+
+    const [first] = REPORT.answers
+    test.each([
+      [
+        'a graph',
+        { version: 1, nodes: [], edges: [] },
+        'is not a file `opensaas graph access` wrote',
+      ],
+      ['a rules file', [], 'is not a file `opensaas graph access` wrote'],
+      ['another version', { ...REPORT, version: 2 }, 'is not a file `opensaas graph access` wrote'],
+      [
+        'a person with a session',
+        { ...REPORT, people: [{ ...REPORT.people[0], session: { userId: 'secret' } }] },
+        'person 0: session is not a known field',
+      ],
+      [
+        'an unlisted person',
+        { ...REPORT, answers: [{ ...first, person: 'Nobody' }] },
+        'answer 0: person must be one of the people listed',
+      ],
+      [
+        'an unknown answer',
+        { ...REPORT, answers: [{ ...first, answer: 'maybe' }] },
+        'answer 0: answer must be one of yes, no, filter, no rule, needs data',
+      ],
+      [
+        'an unknown operation',
+        { ...REPORT, answers: [{ ...first, operation: 'read' }] },
+        'answer 0: operation must be one of query, create, update, delete',
+      ],
+      [
+        'a filter answer without its filter',
+        { ...REPORT, answers: [{ ...first, answer: 'filter' }] },
+        'answer 0: filter must be an object when answer is filter, and absent otherwise',
+      ],
+      [
+        'a reason on a yes',
+        { ...REPORT, answers: [{ ...first, answer: 'yes', reason: 'x' }] },
+        'answer 0: reason must be a non-empty string when answer is needs data, and absent otherwise',
+      ],
+    ])('refuses %s, naming the file, and posts nothing', async (_what, contents, message) => {
+      const file = accessFile(contents)
+      const result = await publish(['--access', file], publishEnv())
+      expect(result.status).toBe(1)
+      expect(withoutSkipped(result.stderr)).toBe(`${file} ${message}\n`)
+      expect(received).toHaveLength(0)
+    })
+
+    test('names a file that is missing', async () => {
+      const result = await publish(['--access', 'nowhere.json'], publishEnv())
+      expect(result.status).toBe(1)
+      expect(withoutSkipped(result.stderr)).toBe('nowhere.json could not be read\n')
+    })
   })
 
   describe('--rules with ESLint checks', () => {
@@ -1546,6 +1648,7 @@ describe('opensaas graph publish', () => {
       }[]
       graph: Graph
       rules?: GraphPublishRule[]
+      access?: AccessReport
     }>()
   })
 })

@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { gzipSync } from 'node:zlib'
+import type { AccessReport } from './access-report.js'
 import { eslintRuleFiles, matchesAnyGlob, type EslintConfig } from './eslint-config.js'
 import type { Graph } from './index-repo.js'
 import { edgeHitsGuard, type Guard, type PatternReport, type Violation } from './pattern.js'
@@ -25,7 +26,8 @@ export interface GraphPublishRule {
 
 /**
  * The JSON body `opensaas graph publish` posts to the results store. `graph.edges` includes
- * type-only imports, marked `typeOnly`. `rules` is present only with `--rules`.
+ * type-only imports, marked `typeOnly`. `rules` is present only with `--rules`, and
+ * `access` only with `--access`.
  */
 export interface GraphPublishPayload {
   repository: string
@@ -33,6 +35,7 @@ export interface GraphPublishPayload {
   patterns: GraphPublishPattern[]
   graph: Graph
   rules?: GraphPublishRule[]
+  access?: AccessReport
 }
 
 const UNPUBLISHED_RESOLUTIONS: ReadonlySet<string> = new Set(['package', 'builtin'])
@@ -48,6 +51,7 @@ export function buildPublishPayload(
   reports: PatternReport[],
   graph: Graph,
   rules?: GraphPublishRule[],
+  access?: AccessReport,
 ): GraphPublishPayload {
   const guards = reports.flatMap((report) => report.guards)
   const published = (edge: Graph['edges'][number]) =>
@@ -75,7 +79,11 @@ export function buildPublishPayload(
       edges: graph.edges.filter(published),
     },
   }
-  return rules === undefined ? payload : { ...payload, rules }
+  return {
+    ...payload,
+    ...(rules === undefined ? {} : { rules }),
+    ...(access === undefined ? {} : { access }),
+  }
 }
 
 const APPLIES_TO_LIMIT = 2000
