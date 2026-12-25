@@ -1,5 +1,14 @@
 # create-opensaas-app
 
+## 0.4.0
+
+### Minor Changes
+
+- [#2841](https://github.com/OpenSaasAU/stack/pull/2841) [`28ff927`](https://github.com/OpenSaasAU/stack/commit/28ff9277f97110193d389d62eeb29111a272838c) Thanks [@borisno2](https://github.com/borisno2)! - Scaffolds 0.44 projects: the Prisma 8 contract, the Dev database loop and, in the auth template, procedures. See [Upgrading from 0.43](https://stack.opensaas.au/docs/how-to/migrate#upgrading-from-043).
+
+  - The auth template writes its post actions as procedures, and `pnpm lint` stops other modules from building a context of their own.
+  - Projects are ES modules and need Node.js 22.18 or later.
+
 ## 0.4.0-rc.27
 
 ### Patch Changes
