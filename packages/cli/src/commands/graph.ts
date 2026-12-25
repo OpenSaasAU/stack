@@ -129,7 +129,8 @@ export interface GraphAccessOptions {
 
 /**
  * `opensaas graph access <people>`: ask every access rule of the project's config about each
- * person the module at `peopleFile` lists, and write the answers as JSON. Opens no connection.
+ * person the module at `peopleFile` lists, and write the answers as JSON. Opens no connection,
+ * and leaves the process in UTC, so local dates in a rule do not depend on the machine.
  */
 export async function graphAccessCommand(
   peopleFile: string,
@@ -141,6 +142,7 @@ export async function graphAccessCommand(
   const configPath = path.join(cwd, 'opensaas.config.ts')
   if (!existsSync(configPath)) throw new GraphCommandError(`No opensaas.config.ts in ${cwd}`)
 
+  process.env.TZ = 'UTC'
   const [
     { executeBeforeGenerateHooks },
     { loadOpenSaasConfig, loadProjectEnvFile },

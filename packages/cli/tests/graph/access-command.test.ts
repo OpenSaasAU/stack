@@ -33,11 +33,11 @@ export default [
 ]
 `
 
-function graphAccess(args: string[], cwd = app) {
+function graphAccess(args: string[], cwd = app, env: Record<string, string> = {}) {
   return spawnSync(process.execPath, [cliEntry, 'graph', 'access', ...args], {
     cwd,
     encoding: 'utf-8',
-    env: { ...process.env, DATABASE_URL: '' },
+    env: { ...process.env, DATABASE_URL: '', ...env },
     timeout: 20_000,
   })
 }
@@ -88,6 +88,43 @@ describe('opensaas graph access', { timeout: 30_000 }, () => {
     expect(result.stdout).toBe('')
     expect(result.stderr).toBe(`10 answers about 2 people and 1 list -> ${out}\n`)
     expect(fs.readFileSync(out, 'utf-8')).toBe(graphAccess(['people.ts']).stdout)
+  })
+
+  test('gives the same bytes in any time zone, wherever the zone was set', () => {
+    const zoned = fs.mkdtempSync(path.join(app, 'zoned-'))
+    fs.writeFileSync(path.join(zoned, 'people.ts'), PEOPLE)
+    fs.writeFileSync(
+      path.join(zoned, 'opensaas.config.ts'),
+      `
+const zoneOnLoad = Intl.DateTimeFormat().resolvedOptions().timeZone
+export default {
+  db: { provider: 'postgresql' },
+  lists: {
+    Post: {
+      fields: { title: { type: 'text' } },
+      access: {
+        operation: {
+          query: () => {
+            const midnight = new Date()
+            midnight.setHours(0, 0, 0, 0)
+            return { publishedAt: { gte: midnight }, zone: { equals: zoneOnLoad } }
+          },
+        },
+      },
+    },
+  },
+}
+`,
+    )
+    const inMelbourne = graphAccess(['people.ts'], zoned, { TZ: 'Australia/Melbourne' })
+    expect(inMelbourne.stderr).toBe('')
+    expect(JSON.parse(inMelbourne.stdout).answers[0].filter).toEqual({
+      publishedAt: { gte: 'today' },
+      zone: { equals: 'UTC' },
+    })
+    fs.writeFileSync(path.join(zoned, '.env'), 'TZ=America/New_York\n')
+    const inNewYork = graphAccess(['people.ts'], zoned)
+    expect(inNewYork.stdout).toBe(inMelbourne.stdout)
   })
 
   test('refuses a missing config or people file by name', () => {

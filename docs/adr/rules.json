@@ -4887,6 +4887,16 @@
   },
   {
     "adr": "packages/cli/CLAUDE.md",
+    "rule": "`opensaas graph access` sets the process to UTC before it loads the config. Why: a rule on local midnight gives a different filter on a laptop than in CI, so unchanged rules look changed",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/graph/access-command.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "packages/cli/CLAUDE.md",
     "rule": "`opensaas graph access` reports `needs data` whenever a rule reached for a row, input, database or connection, even when the rule caught the failure and answered. Why: such an answer is a guess that reads as a fact",
     "class": "lint-test",
     "checks": [
