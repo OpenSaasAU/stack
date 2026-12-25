@@ -307,6 +307,83 @@ reports only what the change itself breaks. A violation is new when no violation
 of the same pattern on the base has the same file and reason. The first line is
 `<!-- opensaas-graph-diff -->`, so a workflow can find and update its own comment.
 
+### `opensaas graph access`
+
+Ask every access rule in `opensaas.config.ts` about each kind of person your app
+has, and write the answers as JSON. It runs the rules, so it sees through helpers,
+plugins and `ownedBy`, and it needs no database: a connection the config or a rule
+tries to open is refused.
+
+List the people in a module of your own. `session` is what your rules receive, so give
+it every key they read, and `null` for someone signed out:
+
+```typescript
+import type { AccessPerson } from '@opensaas/stack-cli/graph'
+
+const people: AccessPerson[] = [
+  {
+    name: 'Editor',
+    description: 'Signed in and may publish',
+    session: { userId: '<me>', role: 'editor' },
+  },
+  { name: 'Visitor', description: 'Signed out', session: null },
+]
+
+export default people
+```
+
+```bash
+opensaas graph access access-people.ts --out access.json
+```
+
+Run it where `opensaas.config.ts` is. Without `--out` it prints to stdout, after anything the config itself logs there. The file is an
+`AccessReport` from `@opensaas/stack-cli/graph`:
+
+```json
+{
+  "version": 1,
+  "people": [{ "name": "Editor", "description": "Signed in and may publish" }],
+  "answers": [
+    {
+      "list": "Post",
+      "field": null,
+      "operation": "update",
+      "person": "Editor",
+      "answer": "filter",
+      "filter": { "authorId": { "equals": "<me>" } }
+    }
+  ]
+}
+```
+
+There is one entry for each list's `query`, `create`, `update` and `delete` and each
+person, then one for each `read`, `create` and `update` rule a field declares.
+
+| `answer`     | Meaning                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------- |
+| `yes`, `no`  | The rule answered for every row                                                              |
+| `filter`     | Only the rows `filter` matches                                                               |
+| `no rule`    | The list declares no rule for the operation, so it is denied                                 |
+| `needs data` | The rule cannot be answered in general, or failed. `reason` says why, and nothing is guessed |
+
+Three limits to know when reading it:
+
+- **A rule that looks at the row, the input or the database is `needs data`**, even if it
+  catches the failure and answers anyway. So is one that throws, does not settle within a second,
+  or returns something the stack refuses, such as a filter with an undefined value.
+- **A `yes` on a list can still be narrowed by a field rule**, which is why field rules are
+  listed. A field with no entry has no rule. Hooks are not run or reported.
+- **The filter holds the session values the rule used.** Write placeholders such as `<me>`
+  in the people file, not a real person's ids.
+
+The same code gives the same bytes on any day. Rules run under fixed clocks, and a date that
+moves is written relative to the run: `now-14d`, or `today-14d` when it falls on a day or a
+whole minute, counted from midnight UTC. A fixed date stays an ISO string. A rule whose
+yes or no depends on the date is `needs data`.
+
+A rule sees the `actor` you write in the session as it is. In a request, only a host such as
+the MCP endpoint can set it.
+
 ### `opensaas graph publish`
 
 Run pattern modules over a graph written by `opensaas graph index`, and POST the
@@ -399,6 +476,16 @@ No files listed for <adr> (<rule>): applies to <covered> of <indexed> indexed fi
 `--repo-wide-threshold <fraction>` sets the share, default `0.5`; `1` sends
 every rule with its files. A value that is not a number greater than 0 and at most 1 exits 1
 before anything runs or is posted.
+
+With `--access <file>`, the body also carries the file `opensaas graph access` wrote, under
+`access`. It describes who can do what in your app, so send it only to a store you trust
+with that; it goes nowhere but the publish URL. Without the flag the body has no `access`
+key. A file that is not access output exits 1 naming the file, and nothing is posted.
+
+```bash
+opensaas graph access access-people.ts --out access.json
+opensaas graph publish graph.json patterns --access access.json
+```
 
 A rules file of `[]` sends `rules: []`, which replaces the store's rules for the
 repository with none. The publish prints `<file>: no rules; the store's rules for

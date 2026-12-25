@@ -17,6 +17,28 @@ export interface AccessRuleRefusal {
   message: string
 }
 
+export type RuleSettlement =
+  { kind: 'answered'; answer: unknown } | { kind: 'threw'; error: unknown } | { kind: 'unsettled' }
+
+/** What an access rule came to when asked outside a request, giving up on one that has not settled in a second. */
+export async function settleRule(ask: () => unknown): Promise<RuleSettlement> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    const answered = Promise.resolve(ask()).then((answer): RuleSettlement => ({
+      kind: 'answered',
+      answer,
+    }))
+    const limit = new Promise<RuleSettlement>((resolve) => {
+      timer = setTimeout(() => resolve({ kind: 'unsettled' }), RULE_ANSWER_LIMIT_MS)
+    })
+    return await Promise.race([answered, limit])
+  } catch (error) {
+    return { kind: 'threw', error }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 async function askAsOrdinaryUser(
   rule: ((...args: never[]) => unknown) | undefined,
   item?: Record<string, unknown>,
@@ -24,20 +46,10 @@ async function askAsOrdinaryUser(
 ): Promise<unknown> {
   if (rule === undefined) return false
   const session = { userId: ORDINARY_USER_ID }
-  let timer: ReturnType<typeof setTimeout> | undefined
-  try {
-    const answer: unknown = Reflect.apply(rule, undefined, [
-      { session, item, inputData, context: { session } },
-    ])
-    const limit = new Promise<undefined>((resolve) => {
-      timer = setTimeout(() => resolve(undefined), RULE_ANSWER_LIMIT_MS)
-    })
-    return await Promise.race([answer, limit])
-  } catch {
-    return undefined
-  } finally {
-    clearTimeout(timer)
-  }
+  const settled = await settleRule(() =>
+    Reflect.apply(rule, undefined, [{ session, item, inputData, context: { session } }]),
+  )
+  return settled.kind === 'answered' ? settled.answer : undefined
 }
 
 /** Whether an update rule lets a signed-in user with no other claim change the row that is their own. */

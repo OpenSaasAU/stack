@@ -4864,5 +4864,35 @@
         "file": "packages/core/src/context/hook-context.test.ts"
       }
     ]
+  },
+  {
+    "adr": "packages/cli/CLAUDE.md",
+    "rule": "`opensaas graph access` asks access rules one at a time, never in parallel. Why: two rules that lazily import the same module race in the config loader, and one sees it half loaded and throws",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/graph/access.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "packages/cli/CLAUDE.md",
+    "rule": "`opensaas graph access` runs rules under two fixed clocks, never the real one. Why: on the real clock a month or week window gives a different filter on another day, so unchanged rules look changed",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/graph/access.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "packages/cli/CLAUDE.md",
+    "rule": "`opensaas graph access` reports `needs data` whenever a rule reached for a row, input, database or connection, even when the rule caught the failure and answered. Why: such an answer is a guess that reads as a fact",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/graph/access.test.ts"
+      }
+    ]
   }
 ]

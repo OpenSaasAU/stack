@@ -29,6 +29,7 @@ import {
   rewriteTotals,
   sameTotals,
 } from '../graph/rules-table.js'
+import { readAccessReport, serialiseAccessReport } from '../graph/access-report.js'
 import { formatNewViolations, newViolations } from '../graph/diff.js'
 
 class GraphCommandError extends Error {}
@@ -121,12 +122,64 @@ async function runPatternFiles(
   return { graph, reports: runPatterns(graph, patterns) }
 }
 
+/** Options for {@link graphAccessCommand}. */
+export interface GraphAccessOptions {
+  out?: string
+}
+
+/**
+ * `opensaas graph access <people>`: ask every access rule of the project's config about each
+ * person the module at `peopleFile` lists, and write the answers as JSON. Opens no connection.
+ */
+export async function graphAccessCommand(
+  peopleFile: string,
+  options: GraphAccessOptions = {},
+): Promise<void> {
+  const cwd = process.cwd()
+  const peoplePath = path.resolve(cwd, peopleFile)
+  if (!existsSync(peoplePath)) throw new GraphCommandError(`No such people file: ${peopleFile}`)
+  const configPath = path.join(cwd, 'opensaas.config.ts')
+  if (!existsSync(configPath)) throw new GraphCommandError(`No opensaas.config.ts in ${cwd}`)
+
+  const [
+    { executeBeforeGenerateHooks },
+    { loadOpenSaasConfig, loadProjectEnvFile },
+    { loadAccessPeople },
+    { withoutConnections },
+    { reportAccess },
+  ] = await Promise.all([
+    import('@opensaas/stack-core/config/plugin-engine'),
+    import('../generator/config-load.js'),
+    import('../graph/access-people.js'),
+    import('../graph/access-ask.js'),
+    import('../graph/access.js'),
+  ])
+  const report = await withoutConnections(async () => {
+    loadProjectEnvFile(cwd)
+    const people = await loadAccessPeople(cwd, peopleFile, peoplePath)
+    const { config, aliasWarnings } = await loadOpenSaasConfig(cwd, configPath)
+    for (const warning of aliasWarnings) process.stderr.write(`${warning}\n`)
+    return reportAccess(await executeBeforeGenerateHooks(config), people)
+  })
+  const output = serialiseAccessReport(report)
+  if (options.out === undefined) {
+    await new Promise<void>((resolve) => process.stdout.write(output, () => resolve()))
+    return
+  }
+  writeFileSync(options.out, output)
+  const lists = new Set(report.answers.map(({ list }) => list)).size
+  process.stderr.write(
+    `${plural(report.answers.length, 'answer')} about ${report.people.length} ${report.people.length === 1 ? 'person' : 'people'} and ${plural(lists, 'list')} -> ${options.out}\n`,
+  )
+}
+
 /** Options for {@link graphPublishCommand}. A flag wins over its environment variable. */
 export interface GraphPublishOptions {
   url?: string
   token?: string
   repository?: string
   rules?: string
+  access?: string
   eslintConfig?: string
   repoWideThreshold?: string
   hubThreshold?: string
@@ -203,6 +256,7 @@ export async function graphPublishCommand(
   }
   const commit = nonEmpty(process.env.GITHUB_SHA) ?? headCommit()
   const entries = options.rules === undefined ? undefined : readRulesFile(options.rules)
+  const access = options.access === undefined ? undefined : readAccessReport(options.access)
   const eslint =
     entries !== undefined && needsEslintConfig(entries)
       ? await loadEslintConfig(options.eslintConfig, process.cwd())
@@ -232,12 +286,14 @@ export async function graphPublishCommand(
   await postPublishPayload(
     url,
     token,
-    buildPublishPayload(repository, commit, reports, graph, rules),
+    buildPublishPayload(repository, commit, reports, graph, rules, access),
   )
-  const sentRules = rules === undefined ? '' : ` and ${plural(rules.length, 'rule')}`
-  process.stdout.write(
-    `Published ${plural(reports.length, 'pattern')}${sentRules} for ${repository}@${commit}\n`,
-  )
+  const sent = [
+    plural(reports.length, 'pattern'),
+    ...(rules === undefined ? [] : [plural(rules.length, 'rule')]),
+    ...(access === undefined ? [] : [plural(access.answers.length, 'access answer')]),
+  ]
+  process.stdout.write(`Published ${sent.join(' and ')} for ${repository}@${commit}\n`)
 }
 
 /** Options for {@link graphRulesCommand}. */
@@ -415,6 +471,21 @@ export function createGraphCommand(): Command {
     })
 
   graph
+    .command('access')
+    .description(
+      'Ask every access rule in opensaas.config.ts about each kind of person and write the answers as JSON, without a database',
+    )
+    .argument(
+      '<people>',
+      'A module whose default export lists the people, each { name, description, session }',
+    )
+    .option('--out <file>', 'Write the answers to this file instead of stdout')
+    .action(async (peopleFile: string, options: GraphAccessOptions) => {
+      await reportFailure(() => graphAccessCommand(peopleFile, options))
+      process.exit()
+    })
+
+  graph
     .command('publish')
     .description(
       'Run pattern modules over a graph and POST the results and the graph, gzipped, to a results store. Violations alone do not fail it',
@@ -433,6 +504,10 @@ export function createGraphCommand(): Command {
     .option(
       '--rules <file>',
       'A JSON array of rules to send, each { adr, rule, class, checks: [{ eslint: <rule id> } | { file: <repo path> }] }',
+    )
+    .option(
+      '--access <file>',
+      'Also send the answers `opensaas graph access` wrote to this file. They describe who can do what in the app, so they go only to the store the publish URL names',
     )
     .option(
       '--eslint-config <file>',
