@@ -8,6 +8,7 @@ import { fitIdToStrategy } from '../src/adapter/forced-id.js'
 import type { NormalizedAuthConfig } from '../src/config/types.js'
 
 const RESERVATION_ID = 'dGhpcy1pcy1hLTQzLWNoYXJhY3Rlci1iYXNlNjR1cmwtaWQ'
+const ADOPTED_USER_ID = 'Kq7ZbW2xN9mTfR4vLs8HcY1pJd6GaE3u'
 
 describe('fitIdToStrategy', () => {
   it('passes a conforming uuid through and maps anything else deterministically', () => {
@@ -20,6 +21,11 @@ describe('fitIdToStrategy', () => {
 
   it('maps a non-conforming id to a cuid2-shaped one for cuid2 lists', () => {
     expect(fitIdToStrategy('cuid2', RESERVATION_ID)).toMatch(/^[a-z][a-z0-9]{23}$/)
+  })
+
+  it('keeps an id of any shape for cuid lists, whose text column takes them all', () => {
+    expect(fitIdToStrategy('cuid', RESERVATION_ID)).toBe(RESERVATION_ID)
+    expect(fitIdToStrategy('cuid', ADOPTED_USER_ID)).toBe(ADOPTED_USER_ID)
   })
 })
 
