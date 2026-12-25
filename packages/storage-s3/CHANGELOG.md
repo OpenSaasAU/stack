@@ -1,5 +1,15 @@
 # @opensaas/stack-storage-s3
 
+## 0.44.0
+
+### Minor Changes
+
+- [#2841](https://github.com/OpenSaasAU/stack/pull/2841) [`28ff927`](https://github.com/OpenSaasAU/stack/commit/28ff9277f97110193d389d62eeb29111a272838c) Thanks [@borisno2](https://github.com/borisno2)! - Works with 0.44's storage package. See [Upgrading from 0.43](https://stack.opensaas.au/docs/how-to/migrate#upgrading-from-043).
+
+  - Object keys come from `path.extname`, and a filename that is not one plain segment is refused.
+  - Stored filenames are encoded in URLs, so names with spaces, `#`, `?` or `%` load.
+  - With `generateUniqueFilenames: false`, an upload is staged and moved into place once the write commits.
+
 ## 0.44.0-rc.29
 
 No changes in this release.

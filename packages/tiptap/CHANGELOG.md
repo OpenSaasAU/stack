@@ -1,5 +1,16 @@
 # @opensaas/stack-tiptap
 
+## 0.44.0
+
+### Minor Changes
+
+- [#2841](https://github.com/OpenSaasAU/stack/pull/2841) [`28ff927`](https://github.com/OpenSaasAU/stack/commit/28ff9277f97110193d389d62eeb29111a272838c) Thanks [@borisno2](https://github.com/borisno2)! - `richText()` describes its column through 0.44's contract-shaped field builder. See [Upgrading from 0.43](https://stack.opensaas.au/docs/how-to/migrate#upgrading-from-043).
+
+  - `richText({ features })` sets a feature set that the server enforces on writes and the editor is built from.
+  - A document must be a Tiptap `doc` of at most 1,000,000 characters of JSON and 100 levels deep.
+  - `RichTextContent` from `@opensaas/stack-tiptap/render` renders a document on the server, read-only, without `dangerouslySetInnerHTML`.
+  - Enter in the link box applies the link instead of submitting the form.
+
 ## 0.44.0-rc.29
 
 No changes in this release.
