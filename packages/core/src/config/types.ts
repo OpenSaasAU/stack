@@ -43,6 +43,12 @@ export type FieldResolveInputHookArgs<
       hookContext: HookContextOf<TTypeInfo>
     }
 
+/**
+ * Refuses the write with `msg`. A `code` reaches the caller on `ValidationError.codes`,
+ * so server code can tell one refusal from another without reading its message.
+ */
+export type AddValidationError = (msg: string, options?: { code?: string }) => void
+
 /** Arguments for {@link FieldHooks.validate} (and its deprecated `validateInput` alias). */
 export type FieldValidateHookArgs<
   TTypeInfo extends TypeInfo,
@@ -57,7 +63,7 @@ export type FieldValidateHookArgs<
       resolvedData: TTypeInfo['inputs']['create']
       context: import('../access/types.js').AccessContext<HookDb<TTypeInfo>>
       hookContext: HookContextOf<TTypeInfo>
-      addValidationError: (msg: string) => void
+      addValidationError: AddValidationError
     }
   | {
       listKey: string
@@ -68,7 +74,7 @@ export type FieldValidateHookArgs<
       resolvedData: TTypeInfo['inputs']['update']
       context: import('../access/types.js').AccessContext<HookDb<TTypeInfo>>
       hookContext: HookContextOf<TTypeInfo>
-      addValidationError: (msg: string) => void
+      addValidationError: AddValidationError
     }
   | {
       listKey: string
@@ -77,7 +83,7 @@ export type FieldValidateHookArgs<
       item: TTypeInfo['item']
       context: import('../access/types.js').AccessContext<HookDb<TTypeInfo>>
       hookContext: HookContextOf<TTypeInfo>
-      addValidationError: (msg: string) => void
+      addValidationError: AddValidationError
     }
 
 /** Arguments for {@link FieldHooks.beforeOperation}. */
@@ -1973,7 +1979,7 @@ export type ValidateHookArgs<
       item: undefined
       context: import('../access/types.js').AccessContext<TDb>
       hookContext: THookContext
-      addValidationError: (msg: string) => void
+      addValidationError: AddValidationError
     }
   | {
       listKey: string
@@ -1983,7 +1989,7 @@ export type ValidateHookArgs<
       item: TOutput
       context: import('../access/types.js').AccessContext<TDb>
       hookContext: THookContext
-      addValidationError: (msg: string) => void
+      addValidationError: AddValidationError
     }
   | {
       listKey: string
@@ -1991,7 +1997,7 @@ export type ValidateHookArgs<
       item: TOutput
       context: import('../access/types.js').AccessContext<TDb>
       hookContext: THookContext
-      addValidationError: (msg: string) => void
+      addValidationError: AddValidationError
     }
 
 /**

@@ -1,4 +1,4 @@
-import type { Hooks } from '../config/types.js'
+import type { AddValidationError, Hooks } from '../config/types.js'
 import type { AccessContext } from '../access/types.js'
 import type { FieldConfig, ValidationDefaults } from '../config/types.js'
 import { validateWithZod } from '../validation/schema.js'
@@ -90,9 +90,11 @@ export async function executeValidate<
   }
 
   const errors: string[] = []
+  const codes: string[] = []
 
-  const addValidationError = (msg: string) => {
+  const addValidationError: AddValidationError = (msg, { code } = {}) => {
     errors.push(msg)
+    if (code !== undefined) codes.push(code)
   }
 
   await validateHook({
@@ -102,7 +104,7 @@ export async function executeValidate<
   })
 
   if (errors.length > 0) {
-    throw new ValidationError(errors)
+    throw new ValidationError(errors, {}, codes)
   }
 }
 
@@ -593,11 +595,15 @@ export async function executeFieldValidateHooks(
 ): Promise<void> {
   const errors: string[] = []
   const fieldErrors: Record<string, string> = {}
+  const codes: string[] = []
 
-  const addValidationError = (fieldKey: string) => (msg: string) => {
-    errors.push(msg)
-    fieldErrors[fieldKey] = msg
-  }
+  const addValidationError =
+    (fieldKey: string): AddValidationError =>
+    (msg, { code } = {}) => {
+      errors.push(msg)
+      fieldErrors[fieldKey] = msg
+      if (code !== undefined) codes.push(code)
+    }
 
   for (const [fieldKey, fieldConfig] of Object.entries(fields)) {
     const validateHook = fieldConfig.hooks?.validate ?? fieldConfig.hooks?.validateInput
@@ -641,7 +647,7 @@ export async function executeFieldValidateHooks(
   }
 
   if (errors.length > 0) {
-    throw new ValidationError(errors, fieldErrors)
+    throw new ValidationError(errors, fieldErrors, codes)
   }
 }
 

@@ -907,7 +907,7 @@ List-level hooks for data transformation and side effects.
 ```typescript
 hooks: {
   resolveInput?: (args: HookArgs) => Promise<Partial<T>>,
-  validateInput?: (args: HookArgs & { addValidationError: (msg: string) => void }) => Promise<void>,
+  validateInput?: (args: HookArgs & { addValidationError: (msg: string, options?: { code?: string }) => void }) => Promise<void>,
   beforeOperation?: (args: HookArgs) => Promise<void>,
   afterOperation?: (args: HookArgs) => Promise<void>,
 }
