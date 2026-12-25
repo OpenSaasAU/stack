@@ -205,6 +205,14 @@ _Avoid_: escape hatch, DATABASE_URL override, external database, real database
 A real, fully secured context stood up for a test from a config object — the same engine, tripwire and terminals as production, over an in-process database — rather than a fake of the secured surface. It is the only double the stack offers for `context.db`; there is no in-memory imitation of the surface's guarantees (ADR-0057).
 _Avoid_: mock context, mocked db, fake prisma, mock delegate
 
+**Scenario table**:
+A business rule stated as every combination of who acts and which facts hold, each with the one outcome it must have. Rows group combinations for a reader; the table means the combinations, so regrouping its rows changes nothing.
+_Avoid_: test matrix, truth table, test plan
+
+**Case**:
+One combination of a Scenario table: a person and a value for every fact. A case agrees or disagrees with the table once the app's real code has answered it, and one that could not be run does neither.
+_Avoid_: scenario (that is the whole table), example, test case
+
 **Recording middleware**:
 A `beforeCompile` registered beside the engine's stamp in a test, capturing each compiled plan so a test can assert on the query the engine built — the merged Access Filter, the widened selection, the Engine stamp, which it reads from the same ambient origin the tripwire reads — without any seam on the secured surface. It observes and passes through; it never rewrites and never skips the tripwire.
 _Avoid_: plan spy, query interceptor, test seam

@@ -4904,5 +4904,75 @@
         "file": "packages/cli/tests/graph/access.test.ts"
       }
     ]
+  },
+  {
+    "adr": "packages/core/CLAUDE.md",
+    "rule": "`@opensaas/stack-core/scenarios` imports nothing but its own modules and Node builtins. Why: a tool reads an app's tables without starting it, so a config or database import would run app code or fail there",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/scenarios/entry-point.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "packages/core/CLAUDE.md",
+    "rule": "The bytes `scenarioFingerprint` hashes never change. Why: stores keep fingerprints people agreed to, so a new format makes every accepted table look changed",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/scenarios/fingerprint.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "packages/core/CLAUDE.md",
+    "rule": "A case `runScenarios` could not run fails, and removes the table's earlier result file. Why: a stale file would be published as a passing run",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/scenarios/run.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "packages/cli/CLAUDE.md",
+    "rule": "`opensaas graph publish --scenarios` sends a table with no result, or one for another fingerprint, as not run. Why: a store would show an untested rule as proven",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/scenarios/publish.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "packages/cli/CLAUDE.md",
+    "rule": "`opensaas scenarios check` reports `pending` unless the store answers every table it was sent. Why: a store that is down or half answers would let an unaccepted change merge",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/scenarios/check.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "packages/cli/CLAUDE.md",
+    "rule": "`opensaas scenarios check` never reads the publish token. Why: pull request code runs in its process and could publish false results",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/scenarios/check.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "packages/cli/CLAUDE.md",
+    "rule": "Text from a store is escaped in the comment `opensaas scenarios check` writes. Why: a table's words come from a pull request and could forge a link or mention people",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/scenarios/check.test.ts"
+      }
+    ]
   }
 ]

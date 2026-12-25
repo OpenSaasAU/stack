@@ -31,8 +31,15 @@ import {
 } from '../graph/rules-table.js'
 import { readAccessReport, serialiseAccessReport } from '../graph/access-report.js'
 import { formatNewViolations, newViolations } from '../graph/diff.js'
-
-class GraphCommandError extends Error {}
+import {
+  CommandError,
+  REPOSITORY,
+  exitAfterOutput,
+  nonEmpty,
+  plural,
+  reportFailure,
+} from './shared.js'
+import type { ScenarioReport } from '../scenarios/tables.js'
 
 function isDirectory(target: string): boolean {
   try {
@@ -49,7 +56,7 @@ export interface GraphIndexOptions {
 
 /** `opensaas graph index <repo>`: write the repository's module and import graph as JSON. */
 export function graphIndexCommand(repoPath: string, options: GraphIndexOptions = {}): void {
-  if (!isDirectory(repoPath)) throw new GraphCommandError(`Not a directory: ${repoPath}`)
+  if (!isDirectory(repoPath)) throw new CommandError(`Not a directory: ${repoPath}`)
   const graph = indexRepository(repoPath)
   const output = serialiseGraph(graph)
   if (options.out) {
@@ -97,19 +104,19 @@ export async function graphDiffCommand(
 }
 
 function readGraphFile(graphFile: string): Graph {
-  if (!existsSync(graphFile)) throw new GraphCommandError(`No such graph file: ${graphFile}`)
+  if (!existsSync(graphFile)) throw new CommandError(`No such graph file: ${graphFile}`)
   return readGraph(graphFile)
 }
 
 async function loadPatternModules(patternsPath: string): Promise<LoadedPattern[]> {
   if (!existsSync(patternsPath)) {
-    throw new GraphCommandError(`No such patterns path: ${patternsPath}`)
+    throw new CommandError(`No such patterns path: ${patternsPath}`)
   }
   const { patterns, skipped } = await loadPatterns(patternsPath)
   for (const file of skipped) {
     process.stderr.write(`skipped ${file}: exports no name and query\n`)
   }
-  if (patterns.length === 0) throw new GraphCommandError(`No patterns found in ${patternsPath}`)
+  if (patterns.length === 0) throw new CommandError(`No patterns found in ${patternsPath}`)
   return patterns
 }
 
@@ -138,9 +145,9 @@ export async function graphAccessCommand(
 ): Promise<void> {
   const cwd = process.cwd()
   const peoplePath = path.resolve(cwd, peopleFile)
-  if (!existsSync(peoplePath)) throw new GraphCommandError(`No such people file: ${peopleFile}`)
+  if (!existsSync(peoplePath)) throw new CommandError(`No such people file: ${peopleFile}`)
   const configPath = path.join(cwd, 'opensaas.config.ts')
-  if (!existsSync(configPath)) throw new GraphCommandError(`No opensaas.config.ts in ${cwd}`)
+  if (!existsSync(configPath)) throw new CommandError(`No opensaas.config.ts in ${cwd}`)
 
   process.env.TZ = 'UTC'
   const [
@@ -182,22 +189,18 @@ export interface GraphPublishOptions {
   repository?: string
   rules?: string
   access?: string
+  scenarios?: string
+  scenarioResults?: string
   eslintConfig?: string
   repoWideThreshold?: string
   hubThreshold?: string
-}
-
-const REPOSITORY = /^[\w.-]+\/[\w.-]+$/
-
-function nonEmpty(...values: (string | undefined)[]): string | undefined {
-  return values.find((value) => value !== undefined && value !== '')
 }
 
 function repoWideThreshold(value: string | undefined): number {
   if (value === undefined) return DEFAULT_REPO_WIDE_THRESHOLD
   const threshold = Number(value)
   if (value.trim() === '' || !Number.isFinite(threshold) || threshold <= 0 || threshold > 1) {
-    throw new GraphCommandError(
+    throw new CommandError(
       `--repo-wide-threshold must be a number greater than 0 and at most 1, got ${value}`,
     )
   }
@@ -208,9 +211,7 @@ function hubThreshold(value: string | undefined): number {
   if (value === undefined) return DEFAULT_HUB_THRESHOLD
   const threshold = Number(value)
   if (value.trim() === '' || !Number.isInteger(threshold) || threshold < 1) {
-    throw new GraphCommandError(
-      `--hub-threshold must be a whole number of at least 1, got ${value}`,
-    )
+    throw new CommandError(`--hub-threshold must be a whole number of at least 1, got ${value}`)
   }
   return threshold
 }
@@ -222,8 +223,28 @@ function headCommit(): string {
       stdio: ['ignore', 'pipe', 'ignore'],
     }).trim()
   } catch {
-    throw new GraphCommandError('No commit: set GITHUB_SHA or run inside a git repository')
+    throw new CommandError('No commit: set GITHUB_SHA or run inside a git repository')
   }
+}
+
+async function readScenarios(
+  pattern: string | undefined,
+  folder: string | undefined,
+): Promise<ScenarioReport | undefined> {
+  if (pattern === undefined) {
+    if (folder === undefined) return undefined
+    throw new CommandError('--scenario-results needs --scenarios')
+  }
+  const { loadScenarioTables, reportScenarios } = await import('../scenarios/tables.js')
+  const tables = await loadScenarioTables(process.cwd(), [pattern])
+  if (tables.length === 0) {
+    process.stderr.write(
+      `${pattern}: no scenario tables; the store will see every table of this repository as gone\n`,
+    )
+  }
+  const { report, notRun } = reportScenarios(tables, folder)
+  for (const line of notRun) process.stderr.write(`${line}\n`)
+  return report
 }
 
 /**
@@ -239,26 +260,23 @@ export async function graphPublishCommand(
   const hub = hubThreshold(options.hubThreshold)
   const url = nonEmpty(options.url, process.env.OPENSAAS_GRAPH_PUBLISH_URL)
   if (!url) {
-    throw new GraphCommandError('No publish URL: pass --url or set OPENSAAS_GRAPH_PUBLISH_URL')
+    throw new CommandError('No publish URL: pass --url or set OPENSAAS_GRAPH_PUBLISH_URL')
   }
   const token = nonEmpty(options.token, process.env.OPENSAAS_GRAPH_PUBLISH_TOKEN)
   if (!token) {
-    throw new GraphCommandError(
-      'No publish token: set OPENSAAS_GRAPH_PUBLISH_TOKEN or pass --token',
-    )
+    throw new CommandError('No publish token: set OPENSAAS_GRAPH_PUBLISH_TOKEN or pass --token')
   }
   const repository = nonEmpty(options.repository, process.env.GITHUB_REPOSITORY)
   if (!repository) {
-    throw new GraphCommandError(
-      'No repository: pass --repository owner/name or set GITHUB_REPOSITORY',
-    )
+    throw new CommandError('No repository: pass --repository owner/name or set GITHUB_REPOSITORY')
   }
   if (!REPOSITORY.test(repository)) {
-    throw new GraphCommandError(`Not an owner/name repository: ${repository}`)
+    throw new CommandError(`Not an owner/name repository: ${repository}`)
   }
   const commit = nonEmpty(process.env.GITHUB_SHA) ?? headCommit()
   const entries = options.rules === undefined ? undefined : readRulesFile(options.rules)
   const access = options.access === undefined ? undefined : readAccessReport(options.access)
+  const scenarios = await readScenarios(options.scenarios, options.scenarioResults)
   const eslint =
     entries !== undefined && needsEslintConfig(entries)
       ? await loadEslintConfig(options.eslintConfig, process.cwd())
@@ -288,12 +306,13 @@ export async function graphPublishCommand(
   await postPublishPayload(
     url,
     token,
-    buildPublishPayload(repository, commit, reports, graph, rules, access),
+    buildPublishPayload(repository, commit, reports, graph, rules, access, scenarios),
   )
   const sent = [
     plural(reports.length, 'pattern'),
     ...(rules === undefined ? [] : [plural(rules.length, 'rule')]),
     ...(access === undefined ? [] : [plural(access.answers.length, 'access answer')]),
+    ...(scenarios === undefined ? [] : [plural(scenarios.tables.length, 'scenario table')]),
   ]
   process.stdout.write(`Published ${sent.join(' and ')} for ${repository}@${commit}\n`)
 }
@@ -322,10 +341,10 @@ function readTextFile(file: string): string | null {
  */
 export function graphRulesCommand(tableFile: string, options: GraphRulesOptions = {}): boolean {
   if (options.write !== undefined && options.check !== undefined) {
-    throw new GraphCommandError('Pass --write or --check, not both')
+    throw new CommandError('Pass --write or --check, not both')
   }
   const markdown = readTextFile(tableFile)
-  if (markdown === null) throw new GraphCommandError(`No such table file: ${tableFile}`)
+  if (markdown === null) throw new CommandError(`No such table file: ${tableFile}`)
   const { entries, patterns, documents, totals } = parseRuleCoverage(markdown, tableFile)
   const root = options.root ?? process.cwd()
   const missing = [
@@ -340,13 +359,13 @@ export function graphRulesCommand(tableFile: string, options: GraphRulesOptions 
     ),
   ]
   if (missing.length > 0) {
-    throw new GraphCommandError(
+    throw new CommandError(
       `${tableFile}: checks name files that do not exist under ${root}:\n${missing.map((line) => `  ${line}`).join('\n')}`,
     )
   }
   const missingDocuments = documents.filter((document) => !existsSync(path.join(root, document)))
   if (missingDocuments.length > 0) {
-    throw new GraphCommandError(
+    throw new CommandError(
       `${tableFile}: rules name documents that do not exist under ${root}:\n${missingDocuments.map((document) => `  ${document}`).join('\n')}`,
     )
   }
@@ -354,7 +373,7 @@ export function graphRulesCommand(tableFile: string, options: GraphRulesOptions 
     ({ pattern }) => !existsSync(path.join(root, 'patterns', `${pattern}.ts`)),
   )
   if (unbuilt.length > 0) {
-    throw new GraphCommandError(
+    throw new CommandError(
       `${tableFile}: pattern rows name patterns with no module under ${root}:\n${unbuilt
         .map(({ adr, line, pattern }) => `  line ${line} (${adr}): patterns/${pattern}.ts`)
         .join('\n')}`,
@@ -389,20 +408,6 @@ export function graphRulesCommand(tableFile: string, options: GraphRulesOptions 
   }
   process.stdout.write(`${plural(entries.length, 'rule')} in ${options.check} match ${tableFile}\n`)
   return true
-}
-
-function plural(count: number, noun: string): string {
-  return `${count} ${noun}${count === 1 ? '' : 's'}`
-}
-
-async function reportFailure(action: () => Promise<void> | void): Promise<void> {
-  try {
-    await action()
-  } catch (error) {
-    if (!(error instanceof Error)) throw error
-    process.stderr.write(`${error.message}\n`)
-    process.exitCode = 1
-  }
 }
 
 /** The `graph` command group. */
@@ -512,6 +517,14 @@ export function createGraphCommand(): Command {
       'Also send the answers `opensaas graph access` wrote to this file. They describe who can do what in the app, so they go only to the store the publish URL names',
     )
     .option(
+      '--scenarios <glob>',
+      'Also send every scenario table the matching files export. Quote the glob. The files are loaded, and no case is run',
+    )
+    .option(
+      '--scenario-results <folder>',
+      'With --scenarios, the folder OPENSAAS_SCENARIO_RESULTS named when the tests ran. A table with no result there is sent as not run',
+    )
+    .option(
       '--eslint-config <file>',
       'The ESLint flat config an { eslint } check reads, else eslint.config.js, .mjs or .cjs in the working directory',
     )
@@ -531,6 +544,7 @@ export function createGraphCommand(): Command {
     )
     .action(async (graphFile: string, patternsPath: string, options: GraphPublishOptions) => {
       await reportFailure(() => graphPublishCommand(graphFile, patternsPath, options))
+      if (options.scenarios !== undefined) await exitAfterOutput()
     })
 
   return graph

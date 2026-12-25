@@ -7,6 +7,7 @@ import { createDbCommand } from './commands/db.js'
 import { createMCPCommand } from './commands/mcp.js'
 import { createMigrateCommand } from './commands/migrate.js'
 import { createGraphCommand } from './commands/graph.js'
+import { createScenariosCommand } from './commands/scenarios.js'
 
 const manifest: { version: string } = JSON.parse(
   readFileSync(new URL('../package.json', import.meta.url), 'utf-8'),
@@ -60,5 +61,7 @@ program.addCommand(createMCPCommand())
 program.addCommand(createMigrateCommand())
 
 program.addCommand(createGraphCommand())
+
+program.addCommand(createScenariosCommand())
 
 program.parse()

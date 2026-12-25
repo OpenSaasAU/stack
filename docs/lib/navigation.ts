@@ -54,6 +54,10 @@ export const navigation: NavItem[] = [
             href: '/docs/how-to/procedures',
           },
           {
+            title: 'Scenario Tables',
+            href: '/docs/how-to/scenarios',
+          },
+          {
             title: 'Bulk Actions',
             href: '/docs/how-to/bulk-actions',
           },
