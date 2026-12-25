@@ -1,5 +1,11 @@
 # create-opensaas-app
 
+## 0.4.3
+
+### Patch Changes
+
+- [#2998](https://github.com/OpenSaasAU/stack/pull/2998) [`6c33784`](https://github.com/OpenSaasAU/stack/commit/6c33784814d8d180bd56b6a790d1d57cd508bb77) Thanks [@borisno2](https://github.com/borisno2)! - Refresh templates for the latest stack release. The auth template has a `pnpm test` that tries who may read and rename a post.
+
 ## 0.4.2
 
 ### Patch Changes
