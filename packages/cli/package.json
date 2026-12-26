@@ -1,6 +1,6 @@
 {
   "name": "@opensaas/stack-cli",
-  "version": "0.45.0",
+  "version": "0.46.0",
   "description": "CLI tools for OpenSaas Stack",
   "type": "module",
   "engines": {
