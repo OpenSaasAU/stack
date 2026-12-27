@@ -1,5 +1,16 @@
 # @opensaas/stack-cli
 
+## 0.47.0
+
+### Minor Changes
+
+- [#3001](https://github.com/OpenSaasAU/stack/pull/3001) [`c1dc93f`](https://github.com/OpenSaasAU/stack/commit/c1dc93f2652fea9535305730f64e92ce8d6dec17) Thanks [@borisno2](https://github.com/borisno2)! - A scenario table can name a fact for its readers: `factLabels: { movedTo: 'New stage' }`. The name is part of the fingerprint and is published with the table. A table that names no fact keeps its fingerprint.
+
+### Patch Changes
+
+- Updated dependencies [[`c1dc93f`](https://github.com/OpenSaasAU/stack/commit/c1dc93f2652fea9535305730f64e92ce8d6dec17)]:
+  - @opensaas/stack-core@0.47.0
+
 ## 0.46.0
 
 ### Minor Changes
