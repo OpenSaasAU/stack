@@ -134,6 +134,7 @@ describe('graph publish --scenarios', { timeout: 60_000 }, () => {
               { value: 'confirmed', label: 'Confirmed' },
             ],
           },
+          factLabels: { state: 'Booking state' },
           outcomes: ['changed', 'refused'],
           rows: [
             { when: { person: ['holder'], state: ['held'] }, then: 'changed' },

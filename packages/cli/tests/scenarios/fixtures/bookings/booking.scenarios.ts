@@ -10,6 +10,7 @@ export const changing = defineScenarios({
     { value: 'nobody', label: 'Signed out' },
   ],
   facts: { state: BOOKING_STATES },
+  factLabels: { state: 'Booking state' },
   outcomes: ['changed', 'refused'],
   rows: [
     { when: { person: 'holder', state: 'held' }, then: 'changed' },

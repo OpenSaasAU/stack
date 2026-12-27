@@ -510,6 +510,7 @@ opensaas graph publish graph.json patterns \
         "action": "cancels the booking",
         "people": [{ "value": "member", "label": "member" }],
         "facts": { "starts": [{ "value": "today", "label": "today" }] },
+        "factLabels": { "starts": "Start day" },
         "outcomes": ["cancelled", "refused"],
         "rows": [{ "when": { "starts": ["today"] }, "then": "refused" }],
         "fingerprint": "…",

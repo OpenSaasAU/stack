@@ -225,4 +225,23 @@ describe('the types of a table', () => {
     ]
     for (const define of misspelt) expect(define).toThrow('Scenario table')
   })
+
+  const rows = [{ when: {}, then: 'cancelled' }] as const
+
+  test('keeps the name a reader sees for a fact, and holds none for a fact left unnamed', () => {
+    expect(defineScenarios({ ...cancelling, rows }).factLabels).toEqual({})
+    const table = defineScenarios({ ...cancelling, factLabels: { starts: 'Start day' }, rows })
+    expect(table.factLabels).toEqual({ starts: 'Start day' })
+  })
+
+  test('refuses a name for something that is not a fact, and an empty name', () => {
+    const named = (factLabels: Record<string, string>) => () =>
+      defineScenarios({ ...cancelling, factLabels, rows })
+    expect(named({ ends: 'End day' })).toThrow(
+      'Scenario table "Cancelling a booking": factLabels names "ends", which is not a fact',
+    )
+    expect(named({ starts: ' ' })).toThrow(
+      'Scenario table "Cancelling a booking": factLabels holds an empty name for "starts"',
+    )
+  })
 })

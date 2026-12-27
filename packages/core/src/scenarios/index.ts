@@ -1,4 +1,4 @@
-export { defineScenarios, isScenarioTable } from './table.js'
+export { defineScenarios, factLabelsOf, isScenarioTable } from './table.js'
 export { runScenarios } from './run.js'
 export { scenarioFingerprint } from './fingerprint.js'
 export type {

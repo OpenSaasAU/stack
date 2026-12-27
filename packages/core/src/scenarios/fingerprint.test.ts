@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { describe, expect, test } from 'vitest'
-import { defineScenarios, scenarioFingerprint } from './index.js'
+import { defineScenarios, isScenarioTable, scenarioFingerprint } from './index.js'
 
 const base = {
   name: 'Cancelling a booking',
@@ -60,5 +60,41 @@ describe('scenarioFingerprint', () => {
     ['an added value', { facts: { ...base.facts, paid: ['yes', 'no'] } }],
   ] as const)('changes with %s', (_, change) => {
     expect(scenarioFingerprint(defineScenarios({ ...base, ...change }))).not.toBe(original)
+  })
+
+  test('is the same for a table that names no fact, and changes with the name of a fact', () => {
+    expect(scenarioFingerprint(defineScenarios({ ...base, factLabels: {} }))).toBe(original)
+    const named = scenarioFingerprint(
+      defineScenarios({ ...base, factLabels: { starts: 'Start day' } }),
+    )
+    const renamed = scenarioFingerprint(defineScenarios({ ...base, factLabels: { starts: 'Day' } }))
+    expect(named).not.toBe(original)
+    expect(renamed).not.toBe(named)
+  })
+
+  test('is the same whatever order the names of facts are given in', () => {
+    const one = defineScenarios({ ...base, factLabels: { starts: 'Start day', paid: 'Deposit' } })
+    const other = defineScenarios({ ...base, factLabels: { paid: 'Deposit', starts: 'Start day' } })
+    expect(scenarioFingerprint(one)).toBe(scenarioFingerprint(other))
+  })
+
+  test('for a table that names facts, appends each fact and its name, sorted by fact', () => {
+    const named = defineScenarios({ ...base, factLabels: { starts: 'Start day', paid: 'Deposit' } })
+    const agreedBytes =
+      '["Cancelling a booking","cancels the booking",[' +
+      '[[["paid","yes","yes"],["person","member","Member"],["starts","today","today"]],"refused"],' +
+      '[[["paid","yes","yes"],["person","member","Member"],["starts","tomorrow","tomorrow"]],"cancelled"],' +
+      '[[["paid","yes","yes"],["person","visitor","visitor"],["starts","today","today"]],"refused"],' +
+      '[[["paid","yes","yes"],["person","visitor","visitor"],["starts","tomorrow","tomorrow"]],"refused"]],' +
+      '[["paid","Deposit"],["starts","Start day"]]]'
+    expect(scenarioFingerprint(named)).toBe(createHash('sha256').update(agreedBytes).digest('hex'))
+  })
+
+  test('reads a table from a copy of core that had no names for facts as naming none', () => {
+    const { factLabels, ...withoutNames } = defineScenarios(base)
+    const older: unknown = withoutNames
+    expect(factLabels).toEqual({})
+    if (!isScenarioTable(older)) throw new Error('not a scenario table')
+    expect(scenarioFingerprint(older)).toBe(original)
   })
 })

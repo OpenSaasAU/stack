@@ -3,6 +3,7 @@ import path from 'node:path'
 import { glob } from 'glob'
 import { createJiti } from 'jiti'
 import {
+  factLabelsOf,
   isScenarioTable,
   scenarioFingerprint,
   type ScenarioDisagreement,
@@ -19,6 +20,8 @@ export interface ScenarioTableRecord {
   action: string
   people: readonly ScenarioValue[]
   facts: Readonly<Record<string, readonly ScenarioValue[]>>
+  /** The name a reader sees for a fact, for each fact given one. */
+  factLabels: Readonly<Record<string, string>>
   outcomes: readonly string[]
   rows: readonly ScenarioRow[]
   fingerprint: string
@@ -58,6 +61,7 @@ function record(table: ScenarioTable): ScenarioTableRecord {
     action,
     people,
     facts,
+    factLabels: factLabelsOf(table),
     outcomes,
     rows,
     fingerprint: scenarioFingerprint(table),
