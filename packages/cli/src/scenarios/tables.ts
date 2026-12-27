@@ -19,6 +19,8 @@ export interface ScenarioTableRecord {
   action: string
   people: readonly ScenarioValue[]
   facts: Readonly<Record<string, readonly ScenarioValue[]>>
+  /** The name a reader sees for a fact, for each fact given one. */
+  factLabels: Readonly<Record<string, string>>
   outcomes: readonly string[]
   rows: readonly ScenarioRow[]
   fingerprint: string
@@ -52,12 +54,13 @@ async function matchFiles(cwd: string, patterns: readonly string[]): Promise<str
 }
 
 function record(table: ScenarioTable): ScenarioTableRecord {
-  const { name, action, people, facts, outcomes, rows } = table
+  const { name, action, people, facts, factLabels, outcomes, rows } = table
   return {
     name,
     action,
     people,
     facts,
+    factLabels,
     outcomes,
     rows,
     fingerprint: scenarioFingerprint(table),

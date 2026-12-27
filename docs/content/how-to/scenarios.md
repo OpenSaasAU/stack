@@ -29,6 +29,7 @@ export const cancelling = defineScenarios({
 - Every combination must match exactly one row. `defineScenarios` throws naming each combination that no row covers, or that several do.
 - A misspelt person, fact, value or outcome doesn't compile.
 - A person or value can be `{ value, label }`, so readers see other words than the code uses. A `select` field's own `options` fit: declare them `as const`, pass the same constant to the field and to the table, and a new option fails until a row covers it.
+- `factLabels` gives a fact the name a reader sees when its key reads badly: `factLabels: { movedTo: 'New stage' }`. A fact left out keeps its key.
 - A table holds at most 1,000 combinations. Split a larger rule into tables that each leave out the facts that don't matter to them.
 
 ## Run it
@@ -83,7 +84,7 @@ A table with many cases can outlast your test runner's timeout. Raise it for tha
 
 ## Agree to a table outside the code
 
-`scenarioFingerprint(table)` is a hash of what the table says: its name, its action, and each combination with its outcome, labels included. Regrouping or reordering rows keeps it. Changing an outcome, a value or a label changes it. A store can keep the fingerprint a person agreed to and notice when the code asks for something else.
+`scenarioFingerprint(table)` is a hash of what the table says: its name, its action, and each combination with its outcome, labels included. Regrouping or reordering rows keeps it. Changing an outcome, a value, a label or the name of a fact changes it. A table that names no fact keeps the fingerprint it had before `factLabels` existed. A store can keep the fingerprint a person agreed to and notice when the code asks for something else.
 
 The CLI has two commands for such a store. Its [README](https://github.com/OpenSaasAU/stack/blob/main/packages/cli/README.md) has the options and what each one sends:
 

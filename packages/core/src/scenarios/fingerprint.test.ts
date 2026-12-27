@@ -61,4 +61,20 @@ describe('scenarioFingerprint', () => {
   ] as const)('changes with %s', (_, change) => {
     expect(scenarioFingerprint(defineScenarios({ ...base, ...change }))).not.toBe(original)
   })
+
+  test('is the same for a table that names no fact, and changes with the name of a fact', () => {
+    expect(scenarioFingerprint(defineScenarios({ ...base, factLabels: {} }))).toBe(original)
+    const named = scenarioFingerprint(
+      defineScenarios({ ...base, factLabels: { starts: 'Start day' } }),
+    )
+    const renamed = scenarioFingerprint(defineScenarios({ ...base, factLabels: { starts: 'Day' } }))
+    expect(named).not.toBe(original)
+    expect(renamed).not.toBe(named)
+  })
+
+  test('is the same whatever order the names of facts are given in', () => {
+    const one = defineScenarios({ ...base, factLabels: { starts: 'Start day', paid: 'Deposit' } })
+    const other = defineScenarios({ ...base, factLabels: { paid: 'Deposit', starts: 'Start day' } })
+    expect(scenarioFingerprint(one)).toBe(scenarioFingerprint(other))
+  })
 })

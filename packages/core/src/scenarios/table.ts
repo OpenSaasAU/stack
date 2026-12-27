@@ -29,6 +29,8 @@ export interface ScenarioTable<S extends Scenario = Scenario, O extends string =
   readonly action: string
   readonly people: readonly ScenarioValue[]
   readonly facts: Readonly<Record<string, readonly ScenarioValue[]>>
+  /** The name a reader sees for a fact, for each fact given one. */
+  readonly factLabels: Readonly<Record<string, string>>
   readonly outcomes: readonly O[]
   readonly rows: readonly ScenarioRow[]
   /** Marks a table {@link defineScenarios} made. */
@@ -55,6 +57,8 @@ export interface ScenarioDefinition<
   people: readonly ScenarioChoice<P>[]
   /** Everything the outcome depends on besides the person, each with every value it can have. A `select` field's own `options` fit. */
   facts: { readonly [K in keyof F]: readonly ScenarioChoice<F[K]>[] }
+  /** The name a reader sees for a fact when its key reads badly, such as `{ movedTo: 'New stage' }`. Part of the fingerprint. */
+  factLabels?: { readonly [K in keyof NoInfer<F>]?: string }
   outcomes: readonly O[]
   rows: readonly {
     readonly when: { readonly person?: OneOrMore<NoInfer<P>> } & {
@@ -209,6 +213,14 @@ export function defineScenarios<
       readValues(fact, choices, refuse),
     ]),
   )
+  const factLabels = Object.fromEntries(
+    Object.entries<string | undefined>(definition.factLabels ?? {}).flatMap(([fact, label]) => {
+      if (!Object.hasOwn(facts, fact)) refuse(`factLabels names "${fact}", which is not a fact`)
+      if (label === undefined) return []
+      if (label.trim() === '') refuse(`factLabels holds an empty name for "${fact}"`)
+      return [[fact, label]]
+    }),
+  )
   readValues('outcomes', outcomes, refuse)
   const dimensions = dimensionsOf(people, facts)
   const count = dimensions.reduce((product, [, values]) => product * values.length, 1)
@@ -225,7 +237,7 @@ export function defineScenarios<
 
   const covers = (scenario: Scenario): scenario is ScenarioOf<P, F> =>
     dimensions.every(([fact, values]) => values.some(({ value }) => value === scenario[fact]))
-  return { name, action, people, facts, outcomes, rows, [SCENARIO_TABLE]: covers }
+  return { name, action, people, facts, factLabels, outcomes, rows, [SCENARIO_TABLE]: covers }
 }
 
 /** Whether a value is a table {@link defineScenarios} made, by this copy of the package or another. */
