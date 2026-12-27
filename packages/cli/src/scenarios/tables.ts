@@ -3,6 +3,7 @@ import path from 'node:path'
 import { glob } from 'glob'
 import { createJiti } from 'jiti'
 import {
+  factLabelsOf,
   isScenarioTable,
   scenarioFingerprint,
   type ScenarioDisagreement,
@@ -54,13 +55,13 @@ async function matchFiles(cwd: string, patterns: readonly string[]): Promise<str
 }
 
 function record(table: ScenarioTable): ScenarioTableRecord {
-  const { name, action, people, facts, factLabels, outcomes, rows } = table
+  const { name, action, people, facts, outcomes, rows } = table
   return {
     name,
     action,
     people,
     facts,
-    factLabels,
+    factLabels: factLabelsOf(table),
     outcomes,
     rows,
     fingerprint: scenarioFingerprint(table),

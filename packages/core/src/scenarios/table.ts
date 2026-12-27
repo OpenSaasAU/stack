@@ -244,3 +244,7 @@ export function defineScenarios<
 export function isScenarioTable(value: unknown): value is ScenarioTable {
   return typeof value === 'object' && value !== null && SCENARIO_TABLE in value
 }
+
+export function factLabelsOf(table: ScenarioTable): Readonly<Record<string, string>> {
+  return table.factLabels ?? {}
+}

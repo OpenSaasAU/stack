@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { casesOf, type ScenarioTable } from './table.js'
+import { casesOf, factLabelsOf, type ScenarioTable } from './table.js'
 
 /**
  * A hash of what a table says: its name, its action and the outcome of every combination,
@@ -15,7 +15,7 @@ export function scenarioFingerprint(table: ScenarioTable): string {
       return JSON.stringify([facts, expected])
     })
     .sort()
-  const names = Object.entries(table.factLabels).sort(([one], [other]) =>
+  const names = Object.entries(factLabelsOf(table)).sort(([one], [other]) =>
     one < other ? -1 : one > other ? 1 : 0,
   )
   const named = names.length > 0 ? `,${JSON.stringify(names)}` : ''
