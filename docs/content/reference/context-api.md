@@ -332,7 +332,7 @@ A count is a session-relative value, not a property of the table: it is the same
 
 #### Cost: `aggregate`'s count throws beyond ±(2^53 − 1)
 
-The result is a JavaScript `number`. Rather than round silently past the safe-integer boundary, `count()` throws ([ADR-0041](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0041-the-secured-surface-is-an-opaque-wrapper-over-a-prisma-8-collection.md)). A table large enough to reach it needs a different reduction, not a wider float.
+The result is a JavaScript `number`. Rather than round silently past the safe-integer boundary, `count()` throws. A table large enough to reach it needs a different reduction, not a wider float.
 
 ### `nearest()`
 
@@ -363,7 +363,7 @@ const matches = await context.db.Article.nearest(
 
 `all()` returns an array, not a stream. The engine materialises every row it is about to hand back so that Field Visibility, `resolveOutput` and computed fields can be applied to each one — none of which can be expressed as a cursor over the driver's own result.
 
-So **a large read is bounded by the caller**, with `limit()` and `cursor()`, and nothing bounds it if the caller does not ([ADR-0046](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0046-a-secured-read-materialises-and-does-not-stream.md)). A genuinely unbounded scan — an export, a backfill — belongs on [the Unsafe surface](#the-unsafe-surface), whose `query()` streams.
+So **a large read is bounded by the caller**, with `limit()` and `cursor()`, and nothing bounds it if the caller does not ([Reading and writing data](https://github.com/OpenSaasAU/stack/blob/main/docs/topics/reading-and-writing-data.md)). A genuinely unbounded scan — an export, a backfill — belongs on [the Unsafe surface](#the-unsafe-surface), whose `query()` streams.
 
 ---
 
@@ -500,7 +500,7 @@ Because there is no isolation level to raise, an invariant that a stricter level
 
 The shape is always the same: lock the parent **before** you read anything the gate depends on, so neither side of the comparison can go stale under a concurrent racer.
 
-Both reads of `Slot` below are deliberate. The first takes the lock and answers only "may I proceed on this row"; the second fetches `capacity` in a statement that runs after the lock is held, because a locked read's own columns come from the snapshot taken before the lock. The count follows for the same reason.
+The locked row's own columns are safe to compare: `forUpdate()` reads the row again once it holds the lock, so `capacity` below is the current value. The count is a separate statement, and it runs after the lock for the same reason.
 
 <!-- doc-check: excuses="TS2307 '@/.opensaas/types', TS7006 'tx', TS7006 'a'" reason="the reader's own files, the generated bundle and Next.js or Prisma modules, which only exist in a generated app; parameters typed by what the block leaves to the app" -->
 
@@ -512,13 +512,10 @@ async function book(context: Context, slotId: string) {
     const locked = await tx.db.Slot.where({ id: slotId }).forUpdate().first()
     if (!locked) return null
 
-    const slot = await tx.db.Slot.where({ id: slotId }).first()
-    if (!slot) return null
-
     const { taken } = await tx.db.Booking.where({ slotId: { equals: slotId } }).aggregate((a) => ({
       taken: a.count(),
     }))
-    if (taken >= slot.capacity) return null
+    if (taken >= locked.capacity) return null
 
     return tx.db.Booking.create({ data: { slot: { connect: { id: slotId } } } })
   })
@@ -535,13 +532,13 @@ An update that changes a column in a unique index, or a `connect` that changes a
 
 `advisoryLock(key)` takes PostgreSQL's transaction-scoped advisory lock, waiting until it is free and releasing when the transaction ends however it ends. It locks a number rather than rows, which is why it sits on the transaction context and not on `db`.
 
-#### Cost: a row lock is two round trips
+#### Cost: a row lock is three round trips
 
-`forUpdate()` is **two statements**, not one. The scoped read resolves operation access, the Access Filter and Field Visibility exactly as any read does; the engine then locks the identity rows it returned. That is what makes the locked set provably a subset of the readable set — and it costs a second round trip.
+`forUpdate()` is **three statements**, not one. The scoped read resolves operation access, the Access Filter and Field Visibility exactly as any read does. The engine then locks the identity rows it returned, which makes the locked set provably a subset of the readable set. Last, it runs the scoped read again over those rows. A read that matches nothing stops after the first.
 
-Two consequences follow, and both are taken knowingly ([ADR-0047](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0047-a-row-lock-is-an-engine-owned-two-statement-terminal.md), [ADR-0062](https://github.com/OpenSaasAU/stack/blob/f79a8505462edba58cfafbe24097e4c9bb62d083/docs/adr/0062-the-row-lock-statement-is-composed-by-the-engine-over-the-orms-raw-lane.md)):
+Two consequences follow:
 
-- **The row's columns are as of before the lock.** Each statement takes its own snapshot under Read Committed, so a column another transaction committed in between arrives stale. Only the identity is post-lock — the lock is a mutex token on the row, not protection for the row's own data. Read a gate's threshold in its own statement _after_ the lock, which is why the sample above re-reads `Slot` for `capacity` rather than taking it off the locked row.
+- **The row's columns are current as of the lock.** A value another transaction committed while you waited is the value you get. A row that no longer matches your `where`, or that access no longer lets the session see, is dropped: `first()` returns `null` and `all()` leaves it out.
 - **`forUpdate().all()` is bounded** at 1000 keys in one terminal — a fail-closed cost limit, raised rather than silently truncated.
 
 `advisoryLock` hashes its key with `hashtext()`, which is 32-bit, so two distinct keys can collide. A collision costs **spurious serialisation, never a missed lock**.
@@ -700,7 +697,7 @@ These four back a relationship table's row controls. In every one of them **`lis
 
 `{ listKey, action: 'addRelated', field, parentId, targetId }` → `{ added: true, id? }` or `{ added: false, error }`.
 
-The odd one out: unlike the four above, `listKey` here names the **parent** list and `field` its to-many field — this is the action that links two rows across an **explicit junction list** ([ADR-0050](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0050-nested-relation-input-leaves-the-secured-write-surface.md)), which has no single "related row" to write. The junction list, its back-reference field and its far-endpoint field are all resolved from the config on the server from `listKey`/`field` alone — the client sends nothing that names a junction list or a column beyond the two endpoint ids, which is what makes this action safe to expose at all: a caller cannot point it at an edge, or a column of an edge, of their own choosing. The junction row is created under the **junction list's own `create` access**, never the parent's, and both endpoints go through `connect` — so a `parentId` or `targetId` the caller cannot read denies exactly like one that does not exist. Refuses by name, before touching the database, when `listKey`/`field` do not resolve to an edge across an explicit junction list at all (`'Cannot link through "…": it is not an edge across an explicit junction list. Write the related row against its own list instead.'`) — a many-to-many the config expresses some other way is not this action's job.
+The odd one out: unlike the four above, `listKey` here names the **parent** list and `field` its to-many field — this is the action that links two rows across an **explicit junction list** ([Admin screens](https://github.com/OpenSaasAU/stack/blob/main/docs/topics/admin-screens.md)), which has no single "related row" to write. The junction list, its back-reference field and its far-endpoint field are all resolved from the config on the server from `listKey`/`field` alone — the client sends nothing that names a junction list or a column beyond the two endpoint ids, which is what makes this action safe to expose at all: a caller cannot point it at an edge, or a column of an edge, of their own choosing. The junction row is created under the **junction list's own `create` access**, never the parent's, and both endpoints go through `connect` — so a `parentId` or `targetId` the caller cannot read denies exactly like one that does not exist. Refuses by name, before touching the database, when `listKey`/`field` do not resolve to an edge across an explicit junction list at all (`'Cannot link through "…": it is not an edge across an explicit junction list. Write the related row against its own list instead.'`) — a many-to-many the config expresses some other way is not this action's job.
 
 ### `relationshipOptions`
 

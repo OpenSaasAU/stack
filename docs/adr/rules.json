@@ -349,31 +349,6 @@
     "checks": []
   },
   {
-    "adr": "ADR-0014",
-    "rule": "There is no synchronous, framework-provided client accessor; client access is `getContext()` and `rawOpensaasContext`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0014",
-    "rule": "`rawOpensaasContext` is a stable then-able whose construction is memoised only on success, so a boot that races the database retries on the next await",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/tests/bundle-client-construction.test.ts"
-      },
-      {
-        "file": "packages/cli/src/generator/context.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0014",
-    "rule": "A consumer that must construct a client synchronously builds a second raw client from the committed `contract.json`, and says it is a second connection with no access control",
-    "class": "not code",
-    "checks": []
-  },
-  {
     "adr": "ADR-0015",
     "rule": "`ui.theme` compiles to the UI package's CSS custom properties verbatim and accepts any valid CSS colour string. Why: A second theming system beside the CSS variables drifted from them and emitted invalid CSS. Dark mode uses `light-dark()` with `data-theme`, so each token is defined once.",
     "class": "lint-test",
@@ -791,28 +766,6 @@
     "checks": []
   },
   {
-    "adr": "ADR-0038",
-    "rule": "Access enforcement runs in `context.db`'s terminals; the ORM's `beforeCompile` is used only as a tripwire that refuses a query neither surface declared",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/origin.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0038",
-    "rule": "The application-unscoped ORM surface is reachable only under a name that states the bypass",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0038",
-    "rule": "Plugins use core's exported access-filter builder rather than a copy of `checkAccess`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
     "adr": "ADR-0039",
     "rule": "`context.db` is an immutable query value run by engine-owned terminals, and a denied terminal returns its type's empty value rather than throwing. Why: A thrown denial tells the caller the row exists. Prisma's own terminals cannot express that, so every new terminal must keep it.",
     "class": "lint-test",
@@ -864,115 +817,6 @@
     "checks": [
       {
         "file": "packages/cli/tests/contract-equivalence.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0041",
-    "rule": "`context.db.<List>` never hands out a Prisma `Collection`; a method appears only if the engine knows how to scope it",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/secured/read.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0041",
-    "rule": "The secured surface carries no `groupBy`, `upsert`, `*All` or `*AndCount` method",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/generator/types-read-terminals.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0041",
-    "rule": "A terminal's result matches the caller's `.select()` exactly: whatever the engine widened for is stripped before return",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/generator/types-read-select-narrowing.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0041",
-    "rule": "Denial returns the empty value of the terminal's type: `[]` from `all`, `null` from `first`, `create`, `update` and `delete`, `0` from a count",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/context/write-pipeline.test.ts"
-      },
-      {
-        "file": "packages/core/src/secured/aggregate.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0041",
-    "rule": "`context.db` keys lists by their PascalCase config name",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/secured/read.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0042",
-    "rule": "`context.transaction` takes no options; there is no isolation level to select",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/unsafe.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0042",
-    "rule": "A serialization failure or deadlock reaches the caller as `SerializationFailure`, normalised at the terminals and at the transaction owner's commit",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/lib/database-errors.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0042",
-    "rule": "A unique violation maps to field names through the generated constraint map, never by parsing the driver message",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/lib/database-errors.test.ts"
-      },
-      {
-        "file": "packages/core/src/contract/engine.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0042",
-    "rule": "No `P####` Prisma error-code literal appears anywhere in the repository",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "scripts/check-prisma-error-codes.mjs"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0042",
-    "rule": "A unique violation keeps its field-mapped message even though it reveals that some row holds the value; a blocked delete names the blocking list only to a session that may query it",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/lib/database-errors.test.ts"
-      },
-      {
-        "file": "packages/core/src/context/blocked-delete.test.ts"
       }
     ]
   },
@@ -1072,58 +916,6 @@
     "checks": [
       {
         "file": "packages/rag/src/fields/embedding.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0046",
-    "rule": "A secured read materialises: no terminal on the secured surface is an async iterable; a cursor is the Unsafe surface's",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0047",
-    "rule": "`.forUpdate()` is reachable only on a transaction-bound builder; elsewhere it is a compile error",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/generator/types-row-lock.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0047",
-    "rule": "A `forUpdate()` terminal runs the scoped read, then locks exactly the returned primary keys ordered by primary key, and never returns a row it did not lock",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/secured/capacity-gate.test.ts"
-      },
-      {
-        "file": "packages/core/src/secured/lock.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0047",
-    "rule": "Only `forUpdate()` exists: no `forShare`, `NOWAIT` or `SKIP LOCKED`, and `aggregate` and `nearest()` cannot carry it",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/secured/lock.test.ts"
-      },
-      {
-        "file": "packages/core/src/secured/read.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0047",
-    "rule": "`advisoryLock(key)` sits on the transaction context, hashing the key with `hashtext()`",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/secured/lock.test.ts"
       }
     ]
   },
@@ -1232,49 +1024,6 @@
     "checks": [
       {
         "file": "packages/cli/tests/bundle-client-construction.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0050",
-    "rule": "A `create`/`update` payload carries scalars plus `connect`; nested `create`, `update`, `delete`, `connectOrCreate`, `disconnect` and `set` are refused",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/context/relationship-input.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0050",
-    "rule": "`connect` on a field that does not own the foreign key is refused: a compile error in the generated types and a runtime refusal",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/generator/types-write-narrowing.test.ts"
-      },
-      {
-        "file": "packages/core/src/context/relationship-input.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0050",
-    "rule": "`connect` requires query access on the target row and the relationship field's own create/update access; assigning `null` clears the edge",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/context/relation-connect.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0050",
-    "rule": "Every write opens a transaction, so a throwing `afterOperation` rolls its write back",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/context/write-transaction.test.ts"
       }
     ]
   },
@@ -1507,91 +1256,6 @@
     ]
   },
   {
-    "adr": "ADR-0055",
-    "rule": "`where` and `orderBy` take a closed Where vocabulary, and lowering is total or throws a `ValidationError`, sudo included",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/secured/read.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0055",
-    "rule": "`contains` escapes `%`, `_` and `\\` in the value",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/where/like.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0055",
-    "rule": "`contains` lowers to `ILIKE`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0055",
-    "rule": "A relation predicate ANDs the related list's `query` access inside the `EXISTS`; a denied relation is the empty set, and `every` checks only visible rows",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/secured/read.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0055",
-    "rule": "Sorting by a to-many count is unavailable; a `?sort=` naming a to-many is ignored",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/ui/tests/components/ListView.test.tsx"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0055",
-    "rule": "`packages/core/src/filter/` imports nothing from the ORM",
-    "class": "pattern",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0056",
-    "rule": "App-authored SQL, typed or raw, runs only on the Unsafe surface, whose executors enter the unsafe origin; the secured surface has no SQL escape",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/unsafe.test.ts"
-      },
-      {
-        "file": "packages/core/src/secured/read.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0056",
-    "rule": "The Unsafe surface does not expose the bare client's `runtime()` or `prepare`",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/unsafe.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0056",
-    "rule": "The transaction context carries a transaction-bound Unsafe surface",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/unsafe.test.ts"
-      }
-    ]
-  },
-  {
     "adr": "ADR-0057",
     "rule": "Engine tests run through the secured surface against a real in-process Postgres built by `createTestContext`; no test fakes `context.db`",
     "class": "uncovered",
@@ -1636,32 +1300,6 @@
     "checks": [
       {
         "file": "packages/core/src/secured/field-visibility-catalogue.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0059",
-    "rule": "Every statement must run inside an `'engine'` or `'unsafe'` origin scope; the tripwire throws on any other in every environment",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/origin.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0059",
-    "rule": "A terminal enters the origin around exactly the ORM call it issues, so hooks run outside it",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0059",
-    "rule": "The Unsafe surface's ORM lane is a Proxy that enters the unsafe origin around every call, and a lazy result re-enters it on consumption",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/unsafe.test.ts"
       }
     ]
   },
@@ -5133,6 +4771,422 @@
     "checks": [
       {
         "file": "packages/ui/tests/lib/theme.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "There is no synchronous, framework-provided client accessor; client access is `getContext()` and `rawOpensaasContext`. Why: the config and its plugins load asynchronously, so a synchronous client could be used before it exists",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "`rawOpensaasContext` is a stable then-able whose construction is memoised only on success. Why: a boot that races the database retries on the next await instead of failing for good",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/bundle-client-construction.test.ts"
+      },
+      {
+        "file": "packages/cli/src/generator/context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "A consumer that must construct a client synchronously builds a second raw client from the committed `contract.json`. Why: that is a second connection with no access control, and the code has to say so",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "Access enforcement runs in `context.db`'s terminals; the ORM's `beforeCompile` is used only as a tripwire that refuses a query neither surface declared. Why: middleware can refuse a statement but cannot answer a denial with an empty result",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/origin.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "The application-unscoped ORM surface is reachable only under a name that states the bypass. Why: a bypass has to be visible in the code that takes it",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "Plugins use core's exported access-filter builder rather than a copy of `checkAccess`. Why: a copy misses the next access fix",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "`context.db.<List>` never hands out a Prisma `Collection`; a method appears only if the engine knows how to scope it. Why: a collection's own terminals run without access control",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/read.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "The secured surface carries no `groupBy`, `upsert`, `*All` or `*AndCount` method. Why: the engine cannot scope them, so they would touch rows the session cannot see",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types-read-terminals.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "A terminal's result matches the caller's `.select()` exactly: whatever the engine widened for is stripped before return. Why: the widened columns can hold values the caller never asked for and may not read",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types-read-select-narrowing.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/select.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "Denial returns the empty value of the terminal's type: `[]` from `all`, `null` from `first`, `create`, `update` and `delete`, `0` from a count. Why: an error would tell the caller that the row exists",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/write-pipeline.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/aggregate.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/read.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "`context.db` keys lists by their PascalCase config name. Why: one spelling needs no conversion that could name the wrong list",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/read.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "A secured read materialises: no terminal on the secured surface is an async iterable; a cursor is the Unsafe surface's. Why: a stream delivers rows before a later one is refused, and a `resolveOutput` that queries would deadlock a single connection",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/read.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "`where` and `orderBy` take a closed Where vocabulary, and lowering is total or throws a `ValidationError`, sudo included. Why: a condition dropped in silence widens the read",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/read.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "The Where size limits (depth, entries, list elements) hold on a root read, an include, a `combine` branch and under sudo. Why: one oversized filter from a request could exhaust the server",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/where-limits.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/read.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "`contains` escapes `%`, `_` and `\\` in the value. Why: a user's `%` would match every row",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/where/like.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "`contains` lowers to `ILIKE`. Why: a search that misses a different case looks like missing data",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/read.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "A relation predicate ANDs the related list's `query` access inside the `EXISTS`; a denied relation is the empty set, and `every` checks only visible rows. Why: the filter would otherwise reveal what hidden rows hold",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/read.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "Sorting by a to-many count is unavailable; a `?sort=` naming a to-many is ignored. Why: Prisma sorts only by the list's own columns",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/ListView.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "`packages/core/src/filter/` imports nothing from the ORM. Why: client code imports it, and the ORM is server-only",
+    "class": "pattern",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "A `create`/`update` payload carries scalars plus `connect`; nested `create`, `update`, `delete`, `connectOrCreate`, `disconnect` and `set` are refused. Why: a nested write would change another list without its access and hooks",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/relationship-input.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "`connect` on a field that does not own the foreign key is refused: a compile error in the generated types and a runtime refusal. Why: there it would be many writes to another list, hidden in one field",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types-write-narrowing.test.ts"
+      },
+      {
+        "file": "packages/core/src/context/relationship-input.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "`connect`, or the raw foreign-key column, requires query access on the target row and the relationship field's own create/update access; assigning `null` clears the edge. Why: a link would otherwise prove that a hidden row exists",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/relation-connect.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "Every write opens a transaction, so a throwing `afterOperation` rolls its write back. Why: a side effect that failed would otherwise leave half a change behind",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/write-transaction.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "`context.transaction` takes no options; there is no isolation level to select. Why: an option the stack ignored would promise a guarantee it does not give",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/unsafe.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "A read or write that throws inside `context.transaction` rolls the whole transaction back, even when the callback catches it. Why: PostgreSQL has already aborted the transaction, so carrying on would report work that never commits",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/transaction-poison.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "`.forUpdate()` is reachable only on a transaction-bound builder; elsewhere it is a compile error. Why: outside a transaction the lock is released at once and guards nothing",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types-row-lock.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "A `forUpdate()` terminal runs the scoped read, then locks exactly the returned primary keys ordered by primary key, and never returns a row it did not lock. Why: one order everywhere prevents deadlocks, and only readable rows can be locked",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/capacity-gate.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/lock.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "After it holds the lock, a `forUpdate()` terminal reads the rows again under the same predicates and access, and drops a row that moved out of scope. Why: the first read is stale by the time a waiting lock is granted",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/forupdate-refresh.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "Only `forUpdate()` exists: no `forShare`, `NOWAIT` or `SKIP LOCKED`, and `aggregate` and `nearest()` cannot carry it. Why: a skipped row would look like a denied one, and an aggregate has no row to lock",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/lock.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/read.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "`advisoryLock(key)` sits on the transaction context, hashing the key with `hashtext()`. Why: two keys that collide wait for each other, but a lock is never missed",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/lock.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "A serialization failure or deadlock reaches the caller as `SerializationFailure`, normalised at the terminals and at the transaction owner's commit. Why: PostgreSQL can report the conflict only at commit, and a retry loop has to recognise both",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/lib/database-errors.test.ts"
+      },
+      {
+        "file": "packages/core/src/context/interactive-transaction.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "A unique violation maps to field names through the generated constraint map, never by parsing the driver message. Why: a constraint's name does not say which fields it covers",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/lib/database-errors.test.ts"
+      },
+      {
+        "file": "packages/core/src/contract/engine.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "No `P####` Prisma error-code literal appears anywhere in the repository. Why: Prisma 8 raises none, so a test for one never matches",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/check-prisma-error-codes.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "A unique violation keeps its field-mapped message even though it reveals that some row holds the value; a blocked delete names the blocking list only to a session that may query it. Why: the failed write already shows that the value is taken, while the list's name would be new information",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/lib/database-errors.test.ts"
+      },
+      {
+        "file": "packages/core/src/context/blocked-delete.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "App-authored SQL, typed or raw, runs only on the Unsafe surface, whose executors enter the unsafe origin; the secured surface has no SQL escape. Why: SQL cannot be scoped, so the bypass has to be named",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/unsafe.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/read.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "The Unsafe surface does not expose the bare client's `runtime()` or `prepare`. Why: a prepared statement runs without passing the tripwire",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/unsafe.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "The transaction context carries a transaction-bound Unsafe surface. Why: SQL sent through the outer one would commit on its own and wait for a second connection",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/unsafe.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "Every statement must run inside an `'engine'` or `'unsafe'` origin scope; the tripwire throws on any other in every environment. Why: a check that only warned in production would protect nobody",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/origin.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "A terminal enters the origin around exactly the ORM call it issues, so hooks, access rules and computed fields run outside it. Why: a query of theirs would otherwise pass as the engine's",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/hook-origin.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "The Unsafe surface's ORM lane is a Proxy that enters the unsafe origin around every call, and a lazy result re-enters it on consumption. Why: a lazy result runs after its scope has closed and would be refused",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/unsafe.test.ts"
       }
     ]
   }

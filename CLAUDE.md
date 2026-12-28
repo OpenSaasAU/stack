@@ -25,6 +25,7 @@ Read the row that matches your task before you design or edit.
 | Server actions, HTTP endpoints, procedures                               | `docs/content/how-to/procedures.md`; `examples/starter-auth` is the worked example           |
 | Testing a business rule for every kind of person                         | `docs/content/how-to/scenarios.md`                                                           |
 | MCP tools and OAuth                                                      | `docs/content/how-to/mcp.md`                                                                 |
+| How `context.db` and `context.unsafe` work inside core                   | `docs/topics/reading-and-writing-data.md`                                                    |
 | How the admin behaves: filters, tables, saving, customising              | `docs/topics/admin-screens.md`                                                               |
 | Admin UI components, composing or replacing them                         | `docs/content/how-to/composability.md`, `packages/ui/CLAUDE.md`                              |
 | Migrations and deploying                                                 | `docs/content/how-to/deploy.md`                                                              |
