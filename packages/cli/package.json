@@ -64,7 +64,7 @@
     "@prisma/orm-target-postgres": "^8.0.1",
     "@prisma/orm-toolchain": "^8.0.1",
     "chalk": "^6.0.1",
-    "chokidar": "^6.0.0",
+    "chokidar": "^6.0.1",
     "commander": "^15.1.0",
     "fs-extra": "^11.4.1",
     "glob": "^15.0.9",
