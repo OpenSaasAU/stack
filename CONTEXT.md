@@ -330,7 +330,7 @@ The persistent shell the admin UI wraps around list and item content — navigat
 _Avoid_: layout, shell, frame
 
 **Chrome slot**:
-The seam through which a host application supplies its own Admin chrome, replacing the built-in sidebar wholesale while the admin keeps ownership of routing, the page shell, and content rendering. Supplied at the mount site, never through config — host navigation is the host's routing, not shared schema, and config cannot carry React icons (ADR-0021).
+The seam through which a host application supplies its own Admin chrome, replacing the built-in sidebar wholesale while the admin keeps ownership of routing, the page shell, and content rendering. Supplied at the mount site, never through config — host navigation is the host's routing, not shared schema, and config cannot carry React icons.
 _Avoid_: custom nav, chrome override, sidebar prop
 
 **Nav item**:

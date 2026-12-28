@@ -2,7 +2,7 @@
 
 Specification for the admin UI design system: the theming contract, token vocabulary, component customization mechanisms, visual direction, and the scope of the restyle that applies them.
 
-Decisions recorded in [ADR-0015](https://github.com/OpenSaasAU/stack/blob/f79a8505462edba58cfafbe24097e4c9bb62d083/docs/adr/0015-css-variables-are-the-theming-contract.md) (theming contract) and [ADR-0016](../docs/adr/0016-component-customization-restyle-or-compose-never-swap.md) (customization ladder). Glossary terms (Theme token, Theme preset, Slot, Admin chrome) live in the root `CONTEXT.md`.
+Decisions recorded in [ADR-0015](https://github.com/OpenSaasAU/stack/blob/f79a8505462edba58cfafbe24097e4c9bb62d083/docs/adr/0015-css-variables-are-the-theming-contract.md) (theming contract) and [Admin screens](../docs/topics/admin-screens.md) (customization ladder). Glossary terms (Theme token, Theme preset, Slot, Admin chrome) live in the root `CONTEXT.md`.
 
 > **Status:** This spec replaces the previous THEMING.md, which documented a pipeline that emitted bare HSL triplets into variables consumed as direct CSS colors — i.e. every configured theme produced invalid CSS. The value-format change below is therefore a clean break with ~zero blast radius.
 
@@ -71,7 +71,7 @@ ui: {
 
 ## Component customization ladder
 
-Per ADR-0016, in increasing power:
+Per [Admin screens](../docs/topics/admin-screens.md), in increasing power:
 
 1. **Tokens** — restyle everything consistently (this spec's main body).
 2. **`className` / `classNames` slot props** on every exported component, merged via `tailwind-merge`. Composites take structured slots, e.g. `<ListTable classNames={{ row, header, cell }}>`. _Caveat:_ arbitrary utility classes require the app to run its own Tailwind entry (`@import 'tailwindcss'` + `@source` pointing at the ui package) — documented as the opt-in "customizing" setup, since apps by default consume only the package's precompiled CSS.

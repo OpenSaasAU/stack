@@ -11,7 +11,7 @@ The admin interface and the parts it is made of, on shadcn/ui primitives.
 | A field or cell component, and registering it                    | `docs/content/how-to/custom-fields.md`  |
 | Colours, dark mode, pinning one scheme                           | `docs/content/how-to/theming.md`        |
 | Server actions the admin sends                                   | `docs/content/reference/context-api.md` |
-| Edges, partial saves, stale forms, Radix and browser workarounds | ADR-0102                                |
+| Any behaviour of the admin: customising, filters, tables, saving | `docs/topics/admin-screens.md`          |
 
 ## Entry points
 

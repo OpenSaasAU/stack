@@ -5,6 +5,7 @@ How the engineering skills should consume this repo's domain documentation when 
 ## Before exploring, read these
 
 - **`CONTEXT.md`** at the repo root
+- **`docs/topics/`** — read the page for the area you're about to work in, if it has one. It replaces the ADRs it lists, and new decisions on that area go there.
 - **`docs/adr/`** — read ADRs that touch the area you're about to work in. A number with no file is a retired record: `docs/adr/rule-coverage.md` holds its rules and their reasons, or names what replaced it.
 
 If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The producer skill (`/grill-with-docs`) creates them lazily when terms or decisions actually get resolved.
@@ -16,6 +17,7 @@ Single-context repo:
 ```
 /
 ├── CONTEXT.md
+├── docs/topics/                       ← one page per area
 ├── docs/adr/
 │   ├── 0001-example-decision.md
 │   └── 0002-another-decision.md

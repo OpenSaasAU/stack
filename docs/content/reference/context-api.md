@@ -682,7 +682,7 @@ The handler receives `{ listKey, id, item, context }`, where `id` is parsed thro
 
 ### `removeRelated`, `updateRelated`, `createRelated`, `linkRelated`
 
-These four back a relationship table's row controls. In every one of them **`listKey` and `id` (where present) name the RELATED row, never the parent** ([ADR-0018](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0018-relationship-table-row-removal-disconnects-by-default.md)) — so it is the related list's own access control and hooks that decide the write, not the parent list's. `field` is always the relationship field on the related list that owns the foreign key back to the parent.
+These four back a relationship table's row controls. In every one of them **`listKey` and `id` (where present) name the RELATED row, never the parent** ([Admin screens](https://github.com/OpenSaasAU/stack/blob/main/docs/topics/admin-screens.md)) — so it is the related list's own access control and hooks that decide the write, not the parent list's. `field` is always the relationship field on the related list that owns the foreign key back to the parent.
 
 | Props                                                                              | Success                  | Denial                      |
 | ---------------------------------------------------------------------------------- | ------------------------ | --------------------------- |

@@ -22,7 +22,7 @@ the raw `--color-*-light` / `--color-*-dark` split) is an implementation detail
 that may change. Design decisions are recorded in
 [ADR-0015](https://github.com/OpenSaasAU/stack/blob/f79a8505462edba58cfafbe24097e4c9bb62d083/docs/adr/0015-css-variables-are-the-theming-contract.md)
 and
-[ADR-0016](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0016-component-customization-restyle-or-compose-never-swap.md).
+[Admin screens](https://github.com/OpenSaasAU/stack/blob/main/docs/topics/admin-screens.md).
 {% /callout %}
 
 ## How config and stylesheet share one token set
@@ -369,7 +369,7 @@ and the `ThemeChoice` type.
 Theming tokens restyle everything consistently. When you need to change a
 specific component's design, climb this ladder — reach for the lowest rung that
 solves your problem (per
-[ADR-0016](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0016-component-customization-restyle-or-compose-never-swap.md)).
+[Admin screens](https://github.com/OpenSaasAU/stack/blob/main/docs/topics/admin-screens.md)).
 
 ### Rung 1 — Theme tokens
 
@@ -454,7 +454,7 @@ without forking them.
 ### Not supported: swapping primitives inside `AdminUI`
 
 There is **no** global primitive registry — you cannot swap the `Button`
-implementation everywhere inside the prebuilt `AdminUI`. Per ADR-0016 this was
+implementation everywhere inside the prebuilt `AdminUI`. This was
 explicitly rejected: swapping component _behaviour_ globally is a support
 liability and forces weaker types at every internal use site. The supported
 answers are "restyle it" (rungs 1–3) or "compose your own pages" (rung 4).

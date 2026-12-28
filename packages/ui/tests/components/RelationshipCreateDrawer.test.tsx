@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import type * as React from 'react'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
@@ -73,6 +74,26 @@ describe('RelationshipCreateDrawer', () => {
     expect(mockRefresh).toHaveBeenCalled()
     expect(mockPush).not.toHaveBeenCalled()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('creates without submitting the form it was opened from', async () => {
+    const outerSubmit = vi.fn((event: React.FormEvent) => event.preventDefault())
+    const serverAction = vi.fn(async () => ({ created: true, id: 'p1' }))
+    render(
+      <form onSubmit={outerSubmit}>
+        <RelationshipCreateDrawer {...baseProps()} serverAction={serverAction} />
+      </form>,
+    )
+    const user = userEvent.setup()
+
+    await user.click(screen.getByRole('button', { name: /add post/i }))
+    const dialog = screen.getByRole('dialog')
+    await user.type(within(dialog).getByLabelText(/title/i), 'Hello')
+    await user.type(within(dialog).getByLabelText(/slug/i), 'hello')
+    await user.click(within(dialog).getByRole('button', { name: 'Create' }))
+
+    expect(serverAction).toHaveBeenCalledTimes(1)
+    expect(outerSubmit).not.toHaveBeenCalled()
   })
 
   it('reports an optimistic row (id + submitted scalars) before refreshing (#1376)', async () => {

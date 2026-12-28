@@ -214,6 +214,46 @@ describe('diffEdgeSelections', () => {
   })
 })
 
+describe('edge writes that only partly land', () => {
+  it('sends only the edges still outstanding on the next save', async () => {
+    const fields: Record<string, SerializableFieldConfig> = {
+      posts: {
+        type: 'relationship',
+        many: true,
+        edgeWrite: { relatedListKey: 'Post', backReferenceField: 'author' },
+      },
+    }
+    const onEdgeWrites = vi
+      .fn()
+      .mockResolvedValueOnce({ persisted: { posts: ['p1'] }, errors: ['p2 was refused'] })
+      .mockResolvedValueOnce({ persisted: { posts: ['p1', 'p2'] }, errors: [] })
+    const { result } = renderHook(() =>
+      useItemForm({
+        fields,
+        initialData: { posts: [] },
+        mode: 'update',
+        onSubmit: vi.fn(async () => ({ success: true as const })),
+        onEdgeWrites,
+      }),
+    )
+    const submit = () =>
+      act(async () => {
+        result.current.handleSubmit({ preventDefault: vi.fn(), stopPropagation: vi.fn() })
+      })
+
+    act(() => result.current.handleFieldChange('posts', ['p1', 'p2']))
+    await submit()
+    expect(result.current.formData.posts).toEqual(['p1'])
+
+    act(() => result.current.handleFieldChange('posts', ['p1', 'p2']))
+    await submit()
+
+    expect(onEdgeWrites.mock.calls[1]?.[0]).toEqual([
+      expect.objectContaining({ added: ['p2'], removed: [] }),
+    ])
+  })
+})
+
 describe('a record update that fails after its edges landed', () => {
   const edgeWriting = (): SerializableFieldConfig => ({
     type: 'relationship',
