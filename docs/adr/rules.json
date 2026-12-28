@@ -394,81 +394,6 @@
     ]
   },
   {
-    "adr": "ADR-0016",
-    "rule": "There is no registry that swaps a primitive inside the prebuilt `AdminUI`; customise by tokens, `className`, `data-slot` or composition",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0016",
-    "rule": "`data-slot` attribute names are a public promise kept stable across releases",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0017",
-    "rule": "The filter parser treats unknown syntax as free text, never as an error",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/filter/filter.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0017",
-    "rule": "Filter suggestions are structural only; there is no distinct-values endpoint",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0017",
-    "rule": "A field is filterable only when its builder declares a Filter spec",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0017",
-    "rule": "A to-many count filter is presence only (`:0`, `:>0`); any other count degrades to free text",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/filter/filter.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0018",
-    "rule": "Removing a row from a relationship table disconnects it by default; `removeAction: 'delete'` opts into a delete the user confirms first",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/ui/tests/components/RelationshipTableClient.test.tsx"
-      },
-      {
-        "file": "packages/ui/tests/lib/deriveItemView.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0018",
-    "rule": "The opt-in relationship-table delete is gated on the related list's delete access",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0018",
-    "rule": "Where a required foreign key makes disconnect impossible, the remove control is hidden unless delete is opted into",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0018",
-    "rule": "Across a junction list, removing an edge deletes the junction row and adding one creates it, each gated on the junction list's own access",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
     "adr": "ADR-0019",
     "rule": "Every docs page has exactly one Diátaxis job, and a moved page keeps a permanent redirect from its old URL",
     "class": "not code",
@@ -516,38 +441,6 @@
     "adr": "ADR-0020",
     "rule": "Email auth actions return an `AuthActionResult`; social sign-in redirects server-side to the provider",
     "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0021",
-    "rule": "`AdminUI`'s `navigation` node replaces the built-in sidebar; given with `navItems`, the slot wins and `navItems` is ignored with a development warning",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/ui/tests/components/AdminUINavigationSlot.test.tsx"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0021",
-    "rule": "Host nav entries are supplied at the mount site, never through `UIConfig`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0021",
-    "rule": "`AdminUI` skips `resolveNavCounts` when the `navigation` slot is supplied",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/ui/tests/components/AdminUINavigationSlot.test.tsx"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0021",
-    "rule": "`@opensaas/stack-core` never imports React",
-    "class": "pattern",
     "checks": []
   },
   {
@@ -2442,100 +2335,6 @@
     "checks": []
   },
   {
-    "adr": "ADR-0083",
-    "rule": "An OR group is `(` before its first token, two or more tokens joined by whitespace, uppercase `OR` and whitespace, and `)` after the last; anything else reads as literal words",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/filter/filter.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0083",
-    "rule": "\"Is not\" on a field includes rows where the field is empty",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/filter/filter.test.ts"
-      },
-      {
-        "file": "packages/core/src/filter/engine.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0083",
-    "rule": "A filter token that cannot map is never dropped or negated: in an OR group it stays a free-text alternative, and negated it stays the literal word",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/filter/filter.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0083",
-    "rule": "Unmatched or nested parentheses degrade to literal words",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/filter/filter.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0083",
-    "rule": "Core owns the filter tree, parser and serialiser, and parse-then-serialise is a true inverse",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/filter/serialize.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0083",
-    "rule": "The admin UI carries no filter grammar of its own",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0083",
-    "rule": "A filter query is always ANDed with the Access Filter",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0083",
-    "rule": "The serialiser quotes a group member's value holding a parenthesis and a free-text word that would open a group",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/filter/serialize.test.ts"
-      },
-      {
-        "file": "packages/core/src/filter/filter.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0083",
-    "rule": "The Filter builder never puts a range it cannot write as `a..b` into an OR group",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/filter/filter.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0083",
-    "rule": "In the Filter builder a lowercase `or` between filters stays literal by default and the OR group is a secondary suggestion",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
     "adr": "ADR-0084",
     "rule": "One core module resolves the Session vocabulary per list and context",
     "class": "lint-test",
@@ -3217,54 +3016,6 @@
     "adr": "ADR-0086",
     "rule": "A rule that must always hold goes in list access or a validate hook, not only in a procedure",
     "class": "not code",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0087",
-    "rule": "A preset's plain day on a timestamp field is resolved in the viewer's time zone from the `opensaas-tz` cookie",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/ui/tests/components/ListViewPresetTimeZone.test.tsx"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0087",
-    "rule": "An invalid time zone in the `opensaas-tz` cookie is ignored",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/ui/tests/components/ListViewPresetTimeZone.test.tsx"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0087",
-    "rule": "A `timeZone` prop on `ListView` wins over the cookie",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0087",
-    "rule": "A plain day typed in a URL, or a preset opened before the cookie exists, is the UTC day",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/ui/tests/components/ListViewPresetTimeZone.test.tsx"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0087",
-    "rule": "A plain day resolved as the UTC day shows \"(UTC)\" on its chip",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0087",
-    "rule": "The zone changes which rows a filter names, never which rows the session may see",
-    "class": "uncovered",
     "checks": []
   },
   {
@@ -4500,177 +4251,6 @@
     "checks": []
   },
   {
-    "adr": "ADR-0102",
-    "rule": "Create-and-link sets the back-reference on the server from `field` and `parentId`, never from the client payload",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0102",
-    "rule": "An unlink carries the parent the form believes, and the server refuses it when a concurrent write re-pointed the row",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/ui/tests/components/ItemFormEdgeWrites.test.tsx"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0102",
-    "rule": "A link click is guarded by a ref, not `pending` state",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/ui/tests/components/RelationshipLinkControl.test.tsx"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0102",
-    "rule": "The details card form holds only scalar, to-one and picker fields, so Save is one update",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0102",
-    "rule": "Edge writes go first and a denial stops the submit; a later failure reports the save as partial",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/ui/tests/lib/useItemForm.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0102",
-    "rule": "The edge-diff baseline advances to what the writes persisted",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/ui/tests/lib/useItemForm.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0102",
-    "rule": "An edit form's save is refused when a field it writes is stored differently from what the form opened with",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/context/server-actions.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0102",
-    "rule": "An in-place cell edit is refused when the cell is stored differently from what it held when it was opened",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/context/server-actions.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0102",
-    "rule": "An in-place cell edit compares with what the cell held when it was opened, even when the table refreshes under it",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/ui/tests/components/RelationshipTableCell.test.tsx"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0102",
-    "rule": "The row is locked before a form's opened values are compared",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/context/opened-values-race.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0102",
-    "rule": "A field that reads differently on every read is not compared with what the form opened with",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/context/server-actions.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0102",
-    "rule": "A to-many selection reaching the transform throws `UnwritableRelationshipError`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0102",
-    "rule": "Numeric ids from a custom control are stringified at the id boundary",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0102",
-    "rule": "`handleFieldChange` ignores read-only and virtual fields",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0102",
-    "rule": "`calendarDay` conversions in the admin use local date components, never an ISO parse",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/ui/tests/components/CalendarDayField.test.tsx"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0102",
-    "rule": "A required text field keeps `''` on clear",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/ui/tests/components/ClearToNull.test.tsx"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0102",
-    "rule": "Control ids combine `useId` with the field name",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0102",
-    "rule": "Radix Select receives `''` for a `null` value",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0102",
-    "rule": "Bulk selection clears on a filter change and survives paging and sorting",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/ui/tests/components/RowSelection.test.tsx"
-      },
-      {
-        "file": "packages/ui/tests/components/ListViewTableControls.test.tsx"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0102",
-    "rule": "`COLOR_TOKENS` is a hand-written list checked against the stylesheet",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
     "adr": "ADR-0103",
     "rule": "A plugin's `extendList` `mcp` fills a key the list leaves unset and throws on a different value for a key the list sets",
     "class": "lint-test",
@@ -4972,6 +4552,587 @@
     "checks": [
       {
         "file": "packages/cli/tests/scenarios/check.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "No registry swaps a primitive inside the prebuilt `AdminUI`; an app restyles with tokens, `className` and Slots, or composes its own page. Why: a swapped part changes behaviour everywhere, so every bug report becomes suspect",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "`data-slot` names stay the same across releases. Why: an app's CSS targets them, and a renamed one breaks its styling with no error",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/primitives/data-slot.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "The `navigation` node of `AdminUI` replaces the built-in sidebar. Given with `navItems`, it wins and development warns. Why: the node is already built, so the two cannot be merged",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/AdminUINavigationSlot.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "Host nav entries are passed where `AdminUI` is mounted, never through `UIConfig`. Why: core has no React, so config could only carry icon names",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "`AdminUI` skips `resolveNavCounts` when `navigation` is given. Why: the host's sidebar counts its own lists, so the queries would run twice",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/AdminUINavigationSlot.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "`@opensaas/stack-core` never imports React. Why: the config, the CLI and servers load core without it",
+    "class": "pattern",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "The filter parser reads unknown syntax as free text, never as an error. Why: a saved URL must still open after the grammar changes",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/filter/filter.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "Filter suggestions come from the config, with no endpoint that lists stored values. Why: such an endpoint could show values the session cannot read",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "A field can be filtered only when its builder declares a Filter spec. Why: a guess from the field type would offer filters a third-party field cannot run",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "A to-many count filter is presence only (`:0`, `:>0`, `:>=1`); any other count becomes free text. Why: the engine cannot compare a relation count in a `where`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/filter/filter.test.ts"
+      },
+      {
+        "file": "packages/core/src/filter/engine.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "An OR group is `(` before its first token, two or more tokens joined by whitespace, uppercase `OR` and whitespace, and `)` after the last; anything else reads as literal words. Why: a saved search holding a bracket must keep its meaning",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/filter/filter.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "Unmatched or nested parentheses read as literal words. Why: groups do not nest, and a half-read group would filter by something nobody typed",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/filter/filter.test.ts"
+      },
+      {
+        "file": "packages/core/src/filter/serialize.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "\"Is not\" on a field includes rows where the field is empty. Why: SQL drops them, and someone asking for everything but Product expects them",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/filter/filter.test.ts"
+      },
+      {
+        "file": "packages/core/src/filter/engine.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "A filter token that cannot map is never dropped or negated: in an OR group it stays a free-text alternative, and negated it stays the literal word. Why: dropping it widens the results, and negating it filters by a field the session cannot read",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/filter/filter.test.ts"
+      },
+      {
+        "file": "packages/core/src/filter/engine.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "Core owns the filter tree, parser and serialiser, and parsing what was serialised gives the same tree. Why: the URL is the saved filter, so a lossy step changes someone's bookmark",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/filter/serialize.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "The admin UI has no filter grammar of its own and calls core's parser and serialiser. Why: two grammars would read one URL differently",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "The serialiser quotes a group member's value holding a parenthesis, and a free-text word that would open a group. Why: unquoted, the URL reads back as a different filter",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/filter/serialize.test.ts"
+      },
+      {
+        "file": "packages/core/src/filter/filter.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "The Filter builder never puts a range it cannot write as `a..b` into an OR group. Why: the URL would read back as text, not a range",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/lib/filterBuilderOptions.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "In the Filter builder a lowercase `or` between filters is searched as text by default, and the OR group is the second suggestion. Why: the URL reads it as text, so the first suggestion must agree",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/FilterBuilder.test.tsx"
+      },
+      {
+        "file": "packages/ui/tests/lib/filterBuilderOptions.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "A filter query is always ANDed with the Access Filter, whatever groups it holds and whatever zone its days use. Why: a filter may only narrow what the session can see",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/filter/engine.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "A Preset view's plain day on a timestamp field is the viewer's local day, from the `opensaas-tz` cookie. Why: the builder writes local days, so the same date must name the same rows",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/ListViewPresetTimeZone.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "A value in the `opensaas-tz` cookie that is not a time zone is ignored. Why: anyone can edit a cookie, and a bad zone must not break the list",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/ListViewPresetTimeZone.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "The `timeZone` prop of `ListView` wins over the cookie. Why: the host set it because it knows the zone better",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/ListViewPresetTimeZone.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "A plain day typed in a URL, or in a preset opened before the cookie exists, is the UTC day. Why: a shared link must name the same rows for everyone",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/ListViewPresetTimeZone.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "A plain day read as the UTC day shows \"(UTC)\" on its chip. Why: it can differ from the viewer's own day by several hours",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/FilterBuilder.test.tsx"
+      },
+      {
+        "file": "packages/ui/tests/lib/filterBuilderOptions.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "Removing a row from a Relationship table disconnects it by default; `removeAction: 'delete'` deletes it after a confirmation. Why: the admin cannot know whether other records share the row",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/RelationshipTableClient.test.tsx"
+      },
+      {
+        "file": "packages/ui/tests/lib/deriveItemView.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "The remove control that deletes shows only when the session may delete on the related list. Why: a denied delete is silent, so the control would seem to do nothing",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/RelationshipTableVocabulary.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "Where a required foreign key makes disconnect impossible, the remove control is hidden unless delete is opted into. Why: the click could only fail",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/RelationshipTableVocabulary.test.tsx"
+      },
+      {
+        "file": "packages/ui/tests/lib/deriveItemView.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "Across a junction list, removing an edge deletes the junction row and never the far record, and adding one creates the junction row, each gated on the junction list's own access. Why: the edge is a row of that list, and the far record may belong to others",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/junction-edge.test.ts"
+      },
+      {
+        "file": "packages/core/src/context/related-actions.test.ts"
+      },
+      {
+        "file": "packages/ui/tests/components/RelationshipTableExpectations.test.tsx"
+      },
+      {
+        "file": "packages/ui/tests/lib/deriveItemView.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "Create-and-link sets the back-reference on the server from `field` and `parentId`, never from the client payload. Why: a client could otherwise attach the row to another parent",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/related-actions.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "An unlink carries the parent the form believes, and the server refuses it when the row has been re-pointed since. Why: it would undo another person's change",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/related-actions.test.ts"
+      },
+      {
+        "file": "packages/ui/tests/components/ItemFormEdgeWrites.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "A link click is guarded by a ref, not `pending` state. Why: state is not set before a second click arrives, so a double click links twice",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/RelationshipLinkControl.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "The details card form holds only scalar, to-one and picker fields. Why: Save stays one update, with one run of the hooks",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/lib/deriveItemView.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "Edge writes go first and a denial stops the submit; a later failure reports the save as partial. Why: edges are not rolled back, so a plain failure message would be false",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/lib/useItemForm.test.ts"
+      },
+      {
+        "file": "packages/ui/tests/components/ItemFormEdgeWrites.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "After a partial save, only the edges still outstanding are sent again. Why: sending an edge that landed links it twice, or is refused",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/lib/useItemForm.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "An edit form's save is refused when a field it writes is stored differently from what the form opened with. Why: it would overwrite someone else's change unseen",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/server-actions.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "An in-place cell edit is refused when the cell is stored differently from what it held when it was opened. Why: a table can sit open as long as a form",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/server-actions.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "An in-place cell edit compares with what the cell held when it was opened, even when the table refreshes under it. Why: the refreshed value is one the person never saw",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/RelationshipTableCell.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "The row is locked before a form's opened values are compared. Why: two saves could both compare, then both write",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/opened-values-race.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "A field that reads differently on every read is not compared with what the form opened with. Why: a hook that answers with the time or a signed URL would refuse every save",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/server-actions.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "A to-many selection that reaches the submit transform throws `UnwritableRelationshipError`. Why: dropping it would report a save that lost the links",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/lib/useItemForm.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "Numeric ids from a custom control are turned into strings where ids enter the form. Why: dropped, they look like a deselect and clear a foreign key",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/lib/useItemForm.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "`handleFieldChange` ignores read-only and virtual fields. Why: a control that ignores `mode='read'` would show a value the save then discards",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/lib/useItemForm.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "A form stops its own submit event. Why: React sends a submit through portals, so a create drawer would also submit the form behind it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/RelationshipCreateDrawer.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "A field is empty only when the browser reports `valueMissing` without `badInput`. Why: Chrome reports both for a number it cannot parse, and \"required\" is the wrong message",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/browser/components/SubmitValidity.browser.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "`calendarDay` conversions in the admin use local date parts, never an ISO parse. Why: `new Date('2026-09-11')` is UTC midnight, which is the day before west of Greenwich",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/CalendarDayField.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "A required text field keeps `''` on clear. Why: `''` gets \"is required\", while `null` only gets \"must be text\"",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/ClearToNull.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "Control ids combine `useId` with the field name. Why: a drawer over a form can hold a field of the same name, and its label would point at the wrong input",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/FieldRenderer.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "Radix Select receives `''` for a `null` value. Why: it reads `undefined` as uncontrolled and keeps showing the value that was cleared",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/ClearToNull.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "Bulk selection clears on a filter change and survives paging and sorting. Why: a bulk action must not reach rows the filter now hides",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/RowSelection.test.tsx"
+      },
+      {
+        "file": "packages/ui/tests/components/ListViewTableControls.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "Relationship search counts as searching from the first keystroke until every request has answered. Why: Enter could pick a row found for the text typed before",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/lib/useRelationshipSearch.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "Enter in the combobox ignores key repeat. Why: the press that opened it can still be held, and would pick the first option",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/KeyboardAccess.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "`ConfirmDialog` returns focus to its opener itself. Why: callers open it from state, so Radix has no trigger to return to",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/KeyboardAccess.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "The mobile drawer closes on `popstate` as well as on a new pathname. Why: going back to the same path with another query leaves the pathname alone",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/AdminShell.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "Sign-out reloads the page, and so does a page restored from the back-forward cache. Why: the cached admin would still show the signed-in user",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/components/UserMenu.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "`COLOR_TOKENS` in the theme test is a hand-written list, checked against every preset. Why: a list derived from a preset would drop a token together with it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/lib/theme.test.ts"
       }
     ]
   }

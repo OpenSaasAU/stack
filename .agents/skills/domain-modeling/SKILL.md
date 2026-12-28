@@ -63,9 +63,11 @@ When a term is resolved, update `GLOSSARY.md` right there. Don't batch these up:
 
 `GLOSSARY.md` should be totally devoid of implementation details. Do not treat `GLOSSARY.md` as a spec, a scratch pad, or a repository for implementation decisions. It is a glossary and nothing else.
 
-### Offer ADRs sparingly
+### Record decisions on topic pages
 
-Only offer to create an ADR when all three are true:
+A decision goes on its area's page in `docs/topics/`. Follow [TOPIC-PAGES.md](./TOPIC-PAGES.md).
+
+Write a new ADR only when the user asks for one, or agrees to your offer. Offer one only when all three are true:
 
 1. **Hard to reverse**: the cost of changing your mind later is meaningful
 2. **Surprising without context**: a future reader will wonder "why did they do it this way?"

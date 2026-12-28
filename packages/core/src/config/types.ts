@@ -1371,16 +1371,18 @@ export type RelationshipItemViewConfig = {
   /**
    * How a row's ✕ control removes a related row from this table (ADR-0018).
    *
-   * - `'disconnect'` (default): non-destructively unlinks the related row from
+   * - `'disconnect'` (the default for a foreign key): non-destructively unlinks the related row from
    *   this record — the row itself is untouched and still appears on its own
    *   list. Gated on the related list's update access. Hidden statically when
    *   the schema makes disconnect impossible (a required foreign key on the
    *   related side, i.e. the back-reference declares `db.isNullable: false`).
    * - `'delete'`: opts into truly deleting the related row, behind a
-   *   confirmation, gated on the related list's delete access.
+   *   confirmation, gated on the related list's delete access. Across a
+   *   junction list this is the default: the related row is the junction row,
+   *   so the record at the far end is kept.
    * - `'none'`: hides the removal control entirely.
    *
-   * @default 'disconnect'
+   * @default 'disconnect', or 'delete' across a junction list
    */
   removeAction?: 'disconnect' | 'delete' | 'none'
 }

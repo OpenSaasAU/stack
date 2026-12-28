@@ -148,3 +148,29 @@ describe('useRelationshipSearch — a caller-owned query over a changing field',
     expect(result.current.searchApplied).toBe(true)
   })
 })
+
+describe('useRelationshipSearch between typing and the reply', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('is searching from the first keystroke, so Enter cannot pick from the last results', () => {
+    const { result } = renderHook(() =>
+      useRelationshipSearch({
+        initialItems: [{ id: 'p1', label: 'Owned' }],
+        listKey: 'Post',
+        fieldName: 'author',
+        serverAction: vi.fn(async () => ({ options: [] })),
+      }),
+    )
+    expect(result.current.isSearching).toBe(false)
+
+    act(() => result.current.setSearchQuery('be'))
+
+    expect(result.current.isSearching).toBe(true)
+  })
+})

@@ -51,7 +51,7 @@ Rules while editing:
 **Decision Records.** Search `docs/adr/rule-coverage.md` for each one. If a rule already says it, write nothing. Otherwise:
 
 1. **Check it.** Write a test, lint rule or pattern that fails when the rule is broken, and watch it fail. A rule no check can catch is still recorded, as `uncovered`.
-2. **Add one row** to the table in `docs/adr/rule-coverage.md`. The Rule cell is one sentence an agent can follow, then `Why:` and the bug it prevents. The ADR cell links the ADR that covers the area, or, when none does, the document that owns it, named by its path: `[packages/core/CLAUDE.md](../../packages/core/CLAUDE.md)`.
+2. **Add one row** to the table in `docs/adr/rule-coverage.md`. The Rule cell is one sentence an agent can follow, then `Why:` and the bug it prevents. The ADR cell links the page in `docs/topics/` or the ADR that covers the area, or, when none does, the document that owns it, named by its path: `[packages/core/CLAUDE.md](../../packages/core/CLAUDE.md)`.
 3. **Run `pnpm rules:write`** and commit `docs/adr/rules.json` with it. Once merged to `main` the row is published to the factory, where `recall` returns it to agents, checked or not.
 
 Write a new ADR only when the decision is costly to reverse, and ask the user first.

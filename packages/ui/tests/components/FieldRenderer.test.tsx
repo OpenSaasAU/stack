@@ -166,3 +166,20 @@ describe('FieldRenderer read-only fields', () => {
     expect(screen.getByRole('button', { name: /^Remove/ })).toBeInTheDocument()
   })
 })
+
+describe('FieldRenderer control ids', () => {
+  it('labels each control when two forms on a page share a field name', () => {
+    const fieldConfig: SerializableFieldConfig = { type: 'text', label: 'Title' }
+
+    render(
+      <>
+        <FieldRenderer fieldName="title" fieldConfig={fieldConfig} value="a" onChange={vi.fn()} />
+        <FieldRenderer fieldName="title" fieldConfig={fieldConfig} value="b" onChange={vi.fn()} />
+      </>,
+    )
+
+    const inputs = screen.getAllByLabelText('Title')
+    expect(inputs).toHaveLength(2)
+    expect(inputs[0].id).not.toBe(inputs[1].id)
+  })
+})

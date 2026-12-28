@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { CalendarDayField } from '../../src/components/fields/CalendarDayField.js'
@@ -21,6 +21,10 @@ describe('calendarDay registration', () => {
 })
 
 describe('calendarDay conversions', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   it('parses YYYY-MM-DD to the same day in local time', () => {
     const date = parseCalendarDay('2026-09-11')
     expect(date?.getFullYear()).toBe(2026)
@@ -32,6 +36,13 @@ describe('calendarDay conversions', () => {
     const date = parseCalendarDay(day)
     expect(date).not.toBeNull()
     expect(date && toCalendarDay(date)).toBe(day)
+  })
+
+  it.each(['America/New_York', 'Australia/Sydney'])('keeps the day in %s', (zone) => {
+    vi.stubEnv('TZ', zone)
+    const date = parseCalendarDay('2026-09-11')
+    expect(date?.getDate()).toBe(11)
+    expect(date && toCalendarDay(date)).toBe('2026-09-11')
   })
 
   it('returns null for absent or malformed values', () => {

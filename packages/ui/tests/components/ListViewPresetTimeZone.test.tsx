@@ -112,6 +112,18 @@ describe("a preset's plain date on a timestamp field", () => {
   )
 
   it(
+    'takes the timeZone prop over the recorded zone',
+    async () => {
+      cookieValue = 'UTC'
+
+      const props = await render({ preset: 'aug-4', timeZone: 'Australia/Sydney' })
+
+      expect(titles(props)).toEqual(['early'])
+    },
+    BOOT,
+  )
+
+  it(
     'falls back to the UTC day with no recorded zone',
     async () => {
       const props = await render({ preset: 'aug-4' })

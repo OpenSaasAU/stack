@@ -1,7 +1,7 @@
 # Plain-CSS theming via `data-slot` (no Tailwind pipeline)
 
 This example demonstrates the third rung of the admin UI customization ladder
-(`specs/THEMING.md`, ADR-0016): **restyling primitives from plain CSS by
+(`specs/THEMING.md`, `docs/topics/admin-screens.md`): **restyling primitives from plain CSS by
 targeting stable `data-slot` selectors, in an app that consumes only the
 package's precompiled stylesheet and runs no Tailwind pipeline of its own.**
 

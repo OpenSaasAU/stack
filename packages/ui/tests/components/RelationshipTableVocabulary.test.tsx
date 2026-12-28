@@ -197,6 +197,18 @@ describe('Relationship table reads the related list’s Session vocabulary', () 
     BOOT,
   )
 
+  it(
+    'offers no remove control for a required foreign key, unless delete is opted into',
+    async () => {
+      const required = { disconnectable: false }
+      expect((await tableProps(admin, required)).removeMode).toBeNull()
+      expect((await tableProps(admin, { ...required, removeAction: 'delete' })).removeMode).toBe(
+        'delete',
+      )
+    },
+    BOOT,
+  )
+
   it.each([
     ['null', { userId: 'user-1', role: 'returns-null' }],
     ['undefined', { userId: 'user-1', role: 'returns-undefined' }],

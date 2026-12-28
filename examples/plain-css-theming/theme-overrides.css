@@ -1,7 +1,7 @@
 /*
  * Plain-CSS restyle of the admin UI primitives — NO Tailwind, NO build step.
  *
- * Every rule targets a stable `data-slot` selector. Per ADR-0016 the
+ * Every rule targets a stable `data-slot` selector. Per docs/topics/admin-screens.md the
  * `data-slot` name set is a public compatibility promise, so these selectors
  * keep working in an app that consumes only the package's precompiled CSS
  * (`@opensaas/stack-ui/styles`) and never runs its own Tailwind pipeline.

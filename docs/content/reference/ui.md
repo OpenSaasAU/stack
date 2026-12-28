@@ -230,8 +230,7 @@ inline `<style>` carrying `ui.theme` is allowed.
 ### Admin chrome slot and `navItems`
 
 When `AdminUI` is mounted at a sub-path alongside a host application's own
-navigation, the built-in sidebar has no link back out. Two props address this
-(ADR-0021):
+navigation, the built-in sidebar has no link back out. Two props address this:
 
 **`navItems`** — the smallest change, for adding one or more links to the
 built-in sidebar. Each item renders as a `NavLink` after the Lists and
@@ -595,8 +594,7 @@ admin records the browser's IANA zone in an `opensaas-tz` cookie, and the
 server rewrites those days as offset instants before the read, so "Published
 today" is today wherever the admin is, and the `?search=` a first edit writes
 out keeps the same rows. Until that cookie exists (the very first request) the
-day is the UTC day. `ListView` takes `timeZone` to set the zone itself
-(ADR-0087).
+day is the UTC day. `ListView` takes `timeZone` to set the zone itself.
 
 A key the list does not declare, one whose `hasAccess` denies the session, or
 one whose `search` throws opens the plain list, exactly as a link with no

@@ -4,7 +4,7 @@ import { checkRoots, isPackage, reachesModule, sourcesUnder } from '../scripts/l
 export const name = 'core-no-react'
 
 export const description =
-  'ADR-0021: no import chain from a shipped module of @opensaas/stack-core reaches react or react-dom, or a .tsx or .jsx file, whose JSX compiles to a react import.'
+  'Admin screens: no import chain from a shipped module of @opensaas/stack-core reaches react or react-dom, or a .tsx or .jsx file, whose JSX compiles to a react import.'
 
 const REACT = ['react', 'react-dom']
 const JSX_FILE = /\.[jt]sx$/
