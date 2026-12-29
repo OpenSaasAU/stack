@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { hookPipeline } from './hook-pipeline.js'
 import { ValidationError } from '../hooks/index.js'
 import { text } from '../fields/index.js'
-import type { ListConfig, OpenSaasConfig } from '../config/types.js'
+import type { ListConfig, OpenSaasConfig, TypeInfo } from '../config/types.js'
 import type { AccessContext } from '../access/types.js'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- ListConfig must accept any TypeInfo
@@ -123,6 +123,35 @@ describe('Hook Pipeline — span order', () => {
       'field:validate',
     ])
     expect(resolvedData).toEqual({ title: 'NEW' })
+  })
+})
+
+describe('Hook Pipeline — create defaults', () => {
+  it('fills a default after resolveInput and before validate, so validate sees the stored value', async () => {
+    const seen: Record<string, unknown> = {}
+    const listConfig: ListConfig<TypeInfo> = {
+      fields: { status: text({ defaultValue: 'draft' }) },
+      hooks: {
+        resolveInput: async ({ resolvedData }) => {
+          seen.resolveInput = resolvedData.status
+          return resolvedData
+        },
+        validate: async (args) => {
+          if (args.operation === 'create') seen.validate = args.resolvedData.status
+        },
+      },
+    }
+
+    await hookPipeline.run({
+      operation: 'create',
+      listName: 'Post',
+      ...withConfig('Post', listConfig),
+      inputData: {},
+      item: undefined,
+      context: makeContext(),
+    })
+
+    expect(seen).toEqual({ resolveInput: undefined, validate: 'draft' })
   })
 })
 

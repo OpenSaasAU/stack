@@ -16,7 +16,7 @@ Read the row that matches your task before you design or edit.
 | A rule you are about to change                                           | `docs/adr/rule-coverage.md` for the rule and the check on it, then its ADR                   |
 | Access rules, field visibility, the Actor, uniqueness leaks              | `docs/content/concepts/access-control.md`                                                    |
 | `context.db` reads and writes, transactions, row locks, `sudo`, `unsafe` | `docs/content/reference/context-api.md`                                                      |
-| Hooks: arguments, order, transaction boundaries, `needs`                 | `docs/content/concepts/hooks.md`                                                             |
+| Hooks: arguments, order, transaction boundaries, `needs`                 | `docs/content/concepts/hooks.md`; inside core, `docs/topics/hooks-and-computed-fields.md`    |
 | Config keys, `db.indexes`, plugins, MCP config                           | `docs/content/reference/config-api.md`                                                       |
 | What `opensaas generate` writes, or why it refuses a config              | `docs/content/concepts/generators.md`, `packages/cli/CLAUDE.md`                              |
 | Field types, relationships, virtual fields                               | `docs/content/concepts/field-types.md`, `docs/content/reference/fields-api.md`               |

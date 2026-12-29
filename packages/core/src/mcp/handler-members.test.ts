@@ -39,6 +39,17 @@ function membersConfig(): OpenSaasConfig {
         access: { operation: open },
         mcp: { enabled: false },
       },
+      Ticket: {
+        mcp: { tools: { create: true, update: true } },
+        fields: {
+          subject: text(),
+          number: text({ validation: { isRequired: true }, access: { write: 'hooks' } }),
+        },
+        access: { operation: open },
+        hooks: {
+          resolveInput: ({ resolvedData }) => ({ ...resolvedData, number: 'T-1' }),
+        },
+      },
       Visa: {
         fields: { holder: relationship({ ref: 'Citizen' }) },
         access: { operation: open },
@@ -127,6 +138,21 @@ describe('MCP over the List member resolver', () => {
         properties: { connect: { properties: { id: { type: 'integer' } } } },
       })
       expect(passport.office).toBeUndefined()
+    },
+    BOOT,
+  )
+
+  test(
+    'a required hook-only field is left out of the write schema, and the create tool stays',
+    async () => {
+      for (const tool of ['list_ticket_create', 'list_ticket_update']) {
+        const data = await writeSchema(tool)
+        expect(data.subject).toBeDefined()
+        expect(data.number).toBeUndefined()
+      }
+
+      const created = await callTool('list_ticket_create', { data: { subject: 'a' } })
+      expect(created.isError).toBeFalsy()
     },
     BOOT,
   )

@@ -106,8 +106,9 @@ A `delete` skips steps 1–2 and 5–7: there is no input to shape, so it runs
 `validate` (list, then field), then the `beforeOperation`/`afterOperation`
 brackets around the database call.
 
-Validation is the one failure that is **not** silent: steps 3–5 throw a
-`ValidationError`. Every other refusal on this list answers `null`.
+Two refusals are **not** silent. Steps 3–5 throw a `ValidationError`, and so does
+step 6 when the caller sent a field it may not write. A denied operation or an
+unreachable `connect` target answers `null`.
 
 ### Read Operations (query)
 
@@ -148,34 +149,18 @@ hooks split into two families by where they run relative to that transaction:
     must write past the session's access uses
     [`elevate(context)`](#reading-past-the-callers-access).
 
-  Both fire **per list involved** in the write (the top-level list plus each
-  nested create/update/delete list). The bracket is **symmetric**: a list's
-  `afterTransaction` runs if and only if its `beforeTransaction` ran, so every
-  external action taken has its paired compensator. A throwing
-  `beforeTransaction` aborts the write (the transaction never opens) and triggers
-  `afterTransaction` (`rolled-back`) only for the lists whose `beforeTransaction`
-  already ran. If an `afterTransaction` itself throws, the remaining
-  compensators still run and the error is reported to `onAfterTransactionError`
-  (default `console.error`) — it never changes the write's result. Sudo does not affect these hooks; they always run.
+  The bracket is **symmetric**: once a write's `beforeTransaction` has started, its
+  `afterTransaction` always runs. A throwing `beforeTransaction` aborts the write
+  before the transaction opens, and `afterTransaction` then runs with `rolled-back`,
+  even if the hook threw before it did anything. If an `afterTransaction` itself
+  throws, the other `afterTransaction` hooks still run and the error is reported to
+  `onAfterTransactionError` (default `console.error`). It never changes the write's
+  result. Sudo does not affect these hooks; they always run.
 
   Important caveats for these hooks:
-  - **`item`/`originalItem` are populated only for the TOP-LEVEL record.** On
-    `committed`, the persisted `item` (and `originalItem` for update/delete) is
-    surfaced only for the top-level list; for **nested** lists they are
-    `undefined`. The per-record persisted row is not reliably recoverable outside
-    the transaction, and these hooks fire at list (not record) granularity. For
-    per-record nested compensation use the in-transaction `afterOperation`, which
-    receives the correct nested `item`. Transaction-boundary hooks on nested lists
-    are for external-call compensation keyed off `status`/`inputData`.
-  - **Granularity is per-`(list, operation)`, not strictly per-list.** A list
-    reached under two operations (e.g. a nested `create` _and_ a nested `update`
-    of the same list) fires its boundary hooks **twice** — once per operation —
-    and only the **first** nested record's `inputData` for that operation is
-    surfaced. Many nested records of the same `(list, operation)` fire the bracket
-    once.
-  - **Write your compensators to be idempotent.** A bracket can fire for an
-    involvement that turns out to write no row, so a no-op compensation must be
-    safe to run.
+  - **Write your compensators to be idempotent.** A bracket can fire for a
+    write that turns out to change no row, so a no-op compensation must be safe to
+    run.
   - **`afterTransaction` reports the OUTERMOST transaction, not the write's own
     return (ADR-0028).** A write that joins a transaction it did not open — one
     made inside `context.transaction()`, or a hook's own `context.db` write —
@@ -289,12 +274,10 @@ payload. Two rules decide whether it can do this job at all, and both point the
 same way:
 
 {% callout type="warning" %}
-**A field `resolveInput` only runs when its own key is already in the payload**
-— `if (!(fieldKey in result)) continue`
-(`packages/core/src/hooks/index.ts:468`). On the create this recipe is written
+**A field `resolveInput` only runs when its own key is already in the payload.**
+On the create this recipe is written
 for, where the caller supplies `title` and omits `slug`, a field hook on `slug`
-never fires. And its return value is assigned **unconditionally**
-(`hooks/index.ts:484`), so returning `undefined` does not leave the existing
+never fires. And its return value is assigned **unconditionally**, so returning `undefined` does not leave the existing
 value alone — it writes `undefined`.
 {% /callout %}
 
@@ -529,7 +512,7 @@ one hop and is non-transitive. A value two relations away takes the object form,
 `needs: { post: ['author'] }`, which delivers exactly what it names at each
 level. See [Reaching past one hop](/docs/reference/fields-api#reaching-past-one-hop).
 
-See [ADR-0051](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0051-declared-dependencies-are-an-emitted-one-hop-set.md)
+See [Hooks and computed fields](https://github.com/OpenSaasAU/stack/blob/main/docs/topics/hooks-and-computed-fields.md)
 and [ADR-0052](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0052-the-generated-types-declare-the-contract-remainder-and-instantiate-core-generics.md).
 
 ## Enforcing a state machine
