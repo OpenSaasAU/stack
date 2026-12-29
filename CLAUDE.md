@@ -14,7 +14,7 @@ Read the row that matches your task before you design or edit.
 | What a term means                                                        | `CONTEXT.md`. Use its words in names, issues and tests                                       |
 | How the parts fit together, or a cost that looks like a bug              | `specs/prisma-8/architecture-spec.md`; section 14 lists the costs taken knowingly            |
 | A rule you are about to change                                           | `docs/adr/rule-coverage.md` for the rule and the check on it, then its ADR                   |
-| Access rules, field visibility, the Actor, uniqueness leaks              | `docs/content/concepts/access-control.md`                                                    |
+| Access rules, field visibility, the Actor, uniqueness leaks              | `docs/content/concepts/access-control.md`; inside core, `docs/topics/access-rules.md`        |
 | `context.db` reads and writes, transactions, row locks, `sudo`, `unsafe` | `docs/content/reference/context-api.md`                                                      |
 | Hooks: arguments, order, transaction boundaries, `needs`                 | `docs/content/concepts/hooks.md`; inside core, `docs/topics/hooks-and-computed-fields.md`    |
 | Config keys, `db.indexes`, plugins, MCP config                           | `docs/content/reference/config-api.md`                                                       |

@@ -78,7 +78,7 @@ The `context` object passed to `init()` provides these members:
 
 `extendList` refuses an extension that carries `access.operation` at all —
 throwing, not merging. Access control belongs to whoever created the list, never
-to a plugin extending it ([ADR-0013](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0013-access-control-belongs-to-the-application-not-plugins.md)).
+to a plugin extending it ([Access rules](https://github.com/OpenSaasAU/stack/blob/main/docs/topics/access-rules.md)).
 A list the plugin creates itself with `addList` declares its own access as
 normal.
 

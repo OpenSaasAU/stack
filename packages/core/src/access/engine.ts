@@ -21,7 +21,7 @@ import {
  * visibility.ts`) both build on.
  *
  * Field-level access evaluation is centralized in `field-access.ts`
- * (`checkFieldAccess`). See `docs/adr/0001-access-control-is-a-two-phase-read.md`
+ * (`checkFieldAccess`). See `docs/topics/access-rules.md`
  * and the access-control glossary in `CONTEXT.md`.
  */
 

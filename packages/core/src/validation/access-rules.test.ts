@@ -67,6 +67,14 @@ describe('validateAccessRules', () => {
       expect(refusals[0].message).toContain('no update rule')
     })
 
+    it('is refused when only delete says whose row it is', async () => {
+      const refusals = await validateAccessRules(
+        postWith({ create: signedIn, update: () => false, delete: ownRows('author') }),
+      )
+      expect(refusals.map((refusal) => refusal.reason)).toEqual(['undecided-owner'])
+      expect(refusals[0].message).toContain('has no create rule')
+    })
+
     it('is accepted for create when the list rule compares the new row with the session', async () => {
       const refusals = await validateAccessRules(
         postWith({

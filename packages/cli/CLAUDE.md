@@ -4,14 +4,14 @@ The `opensaas` command: generation, the dev loop, migrations from other stacks, 
 
 ## Where to look
 
-| Task touches                            | Read                                                                                 |
-| --------------------------------------- | ------------------------------------------------------------------------------------ |
-| Command options and output              | `packages/cli/README.md`                                                             |
-| What `generate` writes, or refuses      | `docs/content/concepts/generators.md`; ADR-0040, 0052, 0054, 0100, 0105              |
-| The dev loop, held changes, `db update` | `docs/content/how-to/migrate.md`; ADR-0063, 0101                                     |
-| Production migrations                   | `docs/content/how-to/deploy.md`; ADR-0067                                            |
-| `opensaas graph` and `scenarios`        | `packages/cli/README.md`; `patterns/`                                                |
-| `opensaas migrate`                      | `docs/content/how-to/migrate-from-keystone.md`; `claude-plugins/opensaas-migration/` |
+| Task touches                            | Read                                                                                             |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Command options and output              | `packages/cli/README.md`                                                                         |
+| What `generate` writes, or refuses      | `docs/content/concepts/generators.md`, `docs/topics/access-rules.md`; ADR-0040, 0052, 0054, 0100 |
+| The dev loop, held changes, `db update` | `docs/content/how-to/migrate.md`; ADR-0063, 0101                                                 |
+| Production migrations                   | `docs/content/how-to/deploy.md`; ADR-0067                                                        |
+| `opensaas graph` and `scenarios`        | `packages/cli/README.md`; `patterns/`                                                            |
+| `opensaas migrate`                      | `docs/content/how-to/migrate-from-keystone.md`; `claude-plugins/opensaas-migration/`             |
 
 ## Map of `src/`
 

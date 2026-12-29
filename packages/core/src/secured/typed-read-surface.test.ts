@@ -235,6 +235,12 @@ describe('each promised member answers', () => {
     expect(await db.orderBy({ title: 'asc' }).offset(3).first()).toBeNull()
   })
 
+  test('first() ignores a composed limit', async () => {
+    const db = database.context(ada).db.Post
+    expect((await db.orderBy({ title: 'asc' }).limit(0).first())?.title).toBe('alpha')
+    expect((await db.orderBy({ title: 'asc' }).limit(2).first())?.title).toBe('alpha')
+  })
+
   test('first() pages inside the Access Filter, not around it', async () => {
     const other = await seed('User', { handle: 'bob' })
     await seed('Post', { title: 'delta', kind: 'essay', views: 9, authorId: other.id })

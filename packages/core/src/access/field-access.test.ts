@@ -1211,3 +1211,19 @@ describe('checkRowRead on a rule that structuredClones a nested value', () => {
     ).resolves.toBe(false)
   })
 })
+
+describe('checkRowRead with no rule to run', () => {
+  const row = ruleRowOf({ id: 't1' }, NO_RULE_VIEWS, {}, undefined, undefined)
+  const denied: FieldAccess = { read: () => false }
+
+  it('answers without a promise when the field has no read rule', () => {
+    const args = { session: null, context: nonSudoContext() }
+    expect(checkRowRead(undefined, args, row)).toBe(true)
+    expect(checkRowRead({ update: () => false }, args, row)).toBe(true)
+  })
+
+  it('answers without a promise under sudo', () => {
+    const context = { ...nonSudoContext(), _isSudo: true }
+    expect(checkRowRead(denied, { session: null, context }, row)).toBe(true)
+  })
+})

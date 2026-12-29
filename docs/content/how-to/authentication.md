@@ -1466,7 +1466,7 @@ The auth plugin automatically creates these lists in your database:
 
 ### Access control: closed by default
 
-Per [ADR-0013](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0013-access-control-belongs-to-the-application-not-plugins.md),
+By the stack's [access rules](https://github.com/OpenSaasAU/stack/blob/main/docs/topics/access-rules.md),
 access control belongs to the application, not the plugin. The four Auth
 lists (User/Session/Account/Verification) ship with **no** operation-level
 access — with nothing configured, `context.db` reads/writes against them
