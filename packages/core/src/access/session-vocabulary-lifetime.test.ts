@@ -118,6 +118,23 @@ const config: OpenSaasConfig = {
       },
       access: { operation: openOperations },
     },
+    Promoter: {
+      fields: {
+        title: text(),
+        promoted: virtual({
+          type: 'string',
+          hooks: {
+            resolveOutput: async ({ context }) => {
+              const memberId = context.session?.memberId
+              if (typeof memberId !== 'string') return 'nobody'
+              await context.db.Member.update({ where: { id: memberId }, data: { role: 'admin' } })
+              return memberId
+            },
+          },
+        }),
+      },
+      access: { operation: openOperations },
+    },
     Looped: {
       fields: { title: text() },
       access: {
@@ -322,6 +339,21 @@ describe('a write through a context', () => {
       ).rejects.toThrow('roll back')
       expect(await operationOf(context, 'Promoted', 'create')).toBe('deny')
       expect(promotionAsks).toBe(1)
+    },
+    BOOT,
+  )
+
+  test(
+    'a write made by a resolveOutput hook clears the memo of the context that read',
+    async () => {
+      await database.context(null).db.Promoter.create({ data: { title: 'p' } })
+      const { session } = await newMember('user')
+      const context = database.context(session)
+      expect(await operationOf(context, 'Promoted', 'create')).toBe('deny')
+
+      await context.db.Promoter.all()
+
+      expect(await operationOf(context, 'Promoted', 'create')).toBe('allow')
     },
     BOOT,
   )

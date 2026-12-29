@@ -1,17 +1,5 @@
 [
   {
-    "adr": "ADR-0001",
-    "rule": "Field-level access is evaluated after the query against the fetched item and is never folded into the pre-query access filter",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0001",
-    "rule": "One shared evaluator, `checkFieldAccess`, decides field-level access on both the read and the write path",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
     "adr": "ADR-0002",
     "rule": "The coverage gate holds only core's `src/access`, `src/context` and `src/validation` to per-file thresholds; other packages report coverage without gating",
     "class": "uncovered",
@@ -313,42 +301,6 @@
     ]
   },
   {
-    "adr": "ADR-0013",
-    "rule": "A plugin's `extendList` carrying `access.operation` for a list that already exists is a config-time error naming the plugin and the list",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/config/plugin-engine.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0013",
-    "rule": "A plugin-created list ships closed; the application authors its access through that plugin's own config passthrough",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/lists.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0013",
-    "rule": "The auth plugin's `getUser`/`getCurrentUser` read through `sudo()` so they do not depend on the application's user access",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/plugin-derived-keys.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0013",
-    "rule": "A pre-1.0 breaking behaviour change is named in its changeset text, because a minor bump does not signal it",
-    "class": "not code",
-    "checks": []
-  },
-  {
     "adr": "ADR-0015",
     "rule": "`ui.theme` compiles to the UI package's CSS custom properties verbatim and accepts any valid CSS colour string. Why: A second theming system beside the CSS variables drifted from them and emitted invalid CSS. Dark mode uses `light-dark()` with `data-theme`, so each token is defined once.",
     "class": "lint-test",
@@ -417,22 +369,6 @@
     "rule": "Email auth actions return an `AuthActionResult`; social sign-in redirects server-side to the provider",
     "class": "uncovered",
     "checks": []
-  },
-  {
-    "adr": "ADR-0022",
-    "rule": "An engine that cannot compute an access scope denies; a caller include it cannot scope throws rather than passing through",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0022",
-    "rule": "Field Visibility has no depth cap: everything a read fetched is field-filtered",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/secured/field-visibility.test.ts"
-      }
-    ]
   },
   {
     "adr": "ADR-0023",
@@ -528,26 +464,6 @@
     "rule": "A field has at most two representations: the typed value and one serialised form",
     "class": "uncovered",
     "checks": []
-  },
-  {
-    "adr": "ADR-0030",
-    "rule": "A field access rule returning anything but a strict boolean throws `InvalidFieldAccessResultError`; `FieldAccessControl` returns `boolean` only",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/access/field-access.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0030",
-    "rule": "A sudo context short-circuits field access before any field rule is called",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/access/field-access.test.ts"
-      }
-    ]
   },
   {
     "adr": "ADR-0031",
@@ -1821,180 +1737,6 @@
     ]
   },
   {
-    "adr": "ADR-0082",
-    "rule": "A read rule is handed a guarded item: reaching for a withheld relation key, or writing through the row, denies that rule whatever it returns",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/secured/rule-evidence.test.ts"
-      },
-      {
-        "file": "packages/core/src/access/rule-item.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0082",
-    "rule": "A `TypeError` a rule raises after a trip becomes a denial, even when the rule catches it",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/access/rule-item.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0082",
-    "rule": "Any error other than a `TypeError` propagates from a rule even after a trip",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0084",
-    "rule": "One core module resolves the Session vocabulary per list and context",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/access/session-vocabulary.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0084",
-    "rule": "Every consumer reads the Session vocabulary instead of deriving its own",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0084",
-    "rule": "In the vocabulary no rule, `null` and `undefined` deny an operation; `true` or a filter means potentially allowed",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/access/session-vocabulary.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0084",
-    "rule": "A rule that throws for a reason other than reaching into the row answers deny in the vocabulary and is logged",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/access/session-vocabulary-for-item.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0084",
-    "rule": "Under `sudo()` the vocabulary allows everything except writes to a Hook-only field",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/access/session-vocabulary.test.ts"
-      },
-      {
-        "file": "packages/core/src/access/session-vocabulary-for-item.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0084",
-    "rule": "A vocabulary entry for a relationship names its target and says nothing about the target's access",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/access/session-vocabulary.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0084",
-    "rule": "A vocabulary answer is kept on the context that asked and cleared when a secured write through it succeeds",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/access/session-vocabulary-lifetime.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0084",
-    "rule": "A transaction that commits with at least one successful secured write clears its opener's vocabulary memo before `afterTransaction` hooks run",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/access/session-vocabulary-lifetime.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0084",
-    "rule": "The process-lifetime context (`rawOpensaasContext`) keeps no vocabulary memo and answers every ask afresh",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/access/session-vocabulary-lifetime.test.ts"
-      },
-      {
-        "file": "packages/cli/src/generator/context.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0084",
-    "rule": "Field configs cannot be serialised for a client without the vocabulary",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/ui/tests/lib/serializeFieldConfigs.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0084",
-    "rule": "The admin never calls access rules or the field-access evaluator itself",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/ui/tests/admin-access-boundary.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0084",
-    "rule": "A consumer holding one row resolves its row-dependent write answers through core by id, never by handing in its own copy of the row",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/access/session-vocabulary-for-item.test.ts"
-      },
-      {
-        "file": "packages/core/src/access/session-vocabulary-row-parity.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0084",
-    "rule": "Framework control flow thrown from a rule propagates; core's recognition and the config's `isFrameworkControlFlow` are OR'ed",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/access/control-flow-injection.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0084",
-    "rule": "The generated context injects Next.js's `unstable_rethrow` when the project's `package.json` declares `next`, importing `next/navigation` lazily",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/generator/context.test.ts"
-      }
-    ]
-  },
-  {
     "adr": "ADR-0085",
     "rule": "The array form of `needs` reaches one hop; the object form reaches exactly as deep as it is written. Why: A declaration that is written out cannot cycle, and it replaces one privileged read per row.",
     "class": "lint-test",
@@ -2889,143 +2631,6 @@
     "checks": []
   },
   {
-    "adr": "ADR-0094",
-    "rule": "Operation access resolves before the Where vocabulary, so a denied caller never learns a field exists",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0094",
-    "rule": "Plan dispositions are refused after operation access, so a denied caller gets the Silent failure",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0094",
-    "rule": "A malformed nested predicate is refused whether or not the session may query the related list",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0094",
-    "rule": "A refinement naming an undeclared key is refused before omission is decided",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0094",
-    "rule": "`orderBy` checks read access before \"scalar columns only\", so a read-denied relationship and an undeclared key answer alike",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0094",
-    "rule": "An `undefined` condition is refused, not dropped",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/access/access-control.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0094",
-    "rule": "A read-denied relation is omitted from an include, while an undeclared one is refused",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/secured/include.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0094",
-    "rule": "Every terminal states whether it applies, refuses or ignores each `ReadPlan` member",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0094",
-    "rule": "`distinct` and `distinctOn` do not accumulate: a second call is refused",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/secured/aggregate.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0094",
-    "rule": "`distinctOn` must lead the sort, and the engine refuses before the database does",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/secured/aggregate.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0094",
-    "rule": "`first()` honours `offset`",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/secured/typed-read-surface.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0094",
-    "rule": "`first()` ignores `limit`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0094",
-    "rule": "`aggregate()` refuses `distinct`, `cursor` and `offset`",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/secured/aggregate.test.ts"
-      },
-      {
-        "file": "packages/core/src/secured/typed-read-surface.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0094",
-    "rule": "`aggregate()` refuses `limit`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0094",
-    "rule": "`nearest()` refuses `cursor`, `distinct` and `offset`",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/secured/nearest.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0094",
-    "rule": "A relation both reduced and named in a sibling's `needs` carries both the reduction and the rows",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/secured/include.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0094",
-    "rule": "Dates are encoded as UTC ISO text when lowered",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
     "adr": "ADR-0096",
     "rule": "A failed MCP tool call is a successful JSON-RPC response with the failure in its result",
     "class": "lint-test",
@@ -3725,96 +3330,6 @@
     "rule": "The merge covers exactly the keys `ListMcpConfig` declares, typed so a new key fails to compile until given a rule",
     "class": "uncovered",
     "checks": []
-  },
-  {
-    "adr": "ADR-0104",
-    "rule": "A list with `ownedBy` scopes `query`, `update` and `delete` to the signed-in user and fills the owner in on create",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/config/owned-by.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0104",
-    "rule": "Naming another owner, by relationship or foreign key, is refused on create and update",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/config/owned-by.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0104",
-    "rule": "A rule the application writes on an owned list replaces that slot only",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/config/owned-by.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0104",
-    "rule": "An `ownedBy` on the side of a one-to-one without the foreign key is refused at generate",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/validation/relations.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0104",
-    "rule": "A generated create type lets a caller leave out a required owner",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/generator/types-owned-by.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0105",
-    "rule": "`opensaas generate` refuses a relationship that scopes `update` or `delete` to the signed-in user and has no write rule of its own",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/validation/access-rules.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0105",
-    "rule": "`opensaas generate` refuses a session field the application added to the user list that users can change on their own row",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/session-field-writes.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0105",
-    "rule": "`opensaas generate` refuses a field with no `read` rule whose `needs` names a field that has one",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/validation/access-rules.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0105",
-    "rule": "An operation rule that throws, reads the database or does not settle is skipped by the access checks",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/validation/access-rules.test.ts"
-      }
-    ]
   },
   {
     "adr": "packages/cli/CLAUDE.md",
@@ -5248,6 +4763,621 @@
     "checks": [
       {
         "file": "packages/core/src/context/hook-context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "Field access is evaluated after the query, on the fetched row, and is never folded into the access filter. Why: a field rule reads the row, which does not exist until the query has run",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/withheld-key-rule.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "One evaluator, `checkFieldAccess`, decides field access on the read and the write path. Why: a second one would drift from it",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "An operation with no rule, and a rule that answers `null` or `undefined`, denies. Why: a list nobody thought about stays closed",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/null-access-rule.test.ts"
+      },
+      {
+        "file": "packages/core/src/access/access-control.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "An engine that cannot compute an access scope denies or throws; it never passes the read through. Why: past the old depth cap an include returned every row, unfiltered",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/include.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/read.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/access-filter-depth.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "Field Visibility has no depth cap: everything a read fetched is field-filtered. Why: a cap here returned columns the session may not read",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/field-visibility.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "A field access rule returning anything but a strict boolean throws `InvalidFieldAccessResultError`; `FieldAccessControl` returns `boolean` only. Why: a filter returned there used to grant the whole field",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/field-access.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "A sudo context short-circuits field access before any field rule is called. Why: a rule written for a session could throw or deny when there is none",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/field-access.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "A `read` rule is handed a guarded item: reaching for a withheld relation key, or writing through the row, denies that rule whatever it returns. Why: the answer would otherwise change with what the caller asked for, and a write would change the row the next rule reads",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/rule-evidence.test.ts"
+      },
+      {
+        "file": "packages/core/src/access/rule-item.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/withheld-key-rule.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "A to-one hidden by the related list is withheld from a rule. On the inverse side of a one-to-one it is withheld whenever that list can leave a row out. Why: its `null` looks like no row at all",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/rule-evidence.test.ts"
+      },
+      {
+        "file": "packages/core/src/access/rule-item.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "Enumerating the row denies a rule while the row withholds a relation, and enumerating a related row does not. Why: a copy of the row would hide the gap from the check",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/rule-item.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "A `TypeError` a rule raises after a trip becomes a denial, and a rule that catches it is denied too. Why: it comes from the engine withholding the relation, not from a mistake in the rule",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/withheld-key-rule.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/withheld-key-write-rule.test.ts"
+      },
+      {
+        "file": "packages/core/src/access/rule-item.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "A `DataCloneError` from a rule denies. Why: cloning a guarded value always throws it, so it says nothing about the rule",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/field-access.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "Any other error propagates from a rule even after a trip. Why: it is the rule's own failure, and hiding it as a denial would leave it unfound",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/withheld-key-rule.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/withheld-key-write-rule.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "An `update` or `delete` rule runs on the same guarded item. Why: a write fetches no relations, so a rule that reads one would grant on nothing",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/withheld-key-write-rule.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "`checkRowRead` answers without a promise when there is no rule to run. Why: it runs for every field of every row, and a promise there slowed a sudo read by about 10%",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/field-access.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "Operation access resolves before the Where vocabulary, so a denied caller never learns a field exists. Why: the refusal of a bad key names the key",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/read.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/refusal-order.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "Plan dispositions are refused after operation access, so a denied caller gets the Silent failure. Why: an error would tell the caller something about a list they may not read",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/typed-read-surface.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/nearest.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "A malformed nested predicate is refused whether or not the session may query the related list. Why: the refusal would otherwise show which lists the session may query",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/read.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "A refinement naming an undeclared key is refused before omission is decided. Why: the refusal would otherwise show which relations the session may read",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/refusal-order.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "`orderBy`, `distinct` and `distinctOn` check read access before \"scalar columns only\", so a read-denied relationship and an undeclared key answer alike. Why: the second message would show that the relation exists",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/read.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/refusal-order.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "An `undefined` condition is refused, not dropped. Why: `{ authorId: session?.userId }` would match every row for a signed-out caller",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/access-control.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/read.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "A read-denied relation is omitted from an include, while an undeclared one is refused. Why: the relation's name is configuration, and hiding it would mean fetching every denied relation",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/include.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "Every terminal states whether it applies, refuses or ignores each `ReadPlan` member, through the `PlanDispositions` mapped type. Why: a member nobody handled would be dropped in silence and widen the read",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "`distinct` and `distinctOn` do not accumulate: a second call is refused. Why: neither answer the pair could give is safe to pick in silence",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/aggregate.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "`distinctOn` must lead the sort, and the engine refuses before the database does. Why: PostgreSQL raises its own error, which names columns",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/aggregate.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "`first()` honours `offset`. Why: dropping it would return a different row from the one asked for",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/typed-read-surface.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "`first()` ignores `limit`. Why: it already returns one row at most",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/typed-read-surface.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "`aggregate()` refuses `distinct`, `cursor`, `offset` and `limit`. Why: each would change the count, and none can be applied beside one",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/aggregate.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/typed-read-surface.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "`nearest()` refuses `cursor`, `distinct` and `offset`. Why: distance is its order, so there is nothing for them to page along",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/nearest.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "A relation both reduced and named in a sibling's `needs` carries both the reduction and the rows. Why: the computed field needs rows the caller did not ask for",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/include.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "Dates are encoded as UTC ISO text when lowered. Why: Prisma's timestamp codecs refuse a `Date`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/system-fields.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "One core module resolves the Session vocabulary per list and context. Why: two derivations once disagreed about what a session may see",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/session-vocabulary.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "Every consumer except MCP reads the Session vocabulary instead of deriving its own. MCP asks the same classifiers itself. Why: a consumer that works it out again misses the next fix",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "In the vocabulary no rule, `null` and `undefined` deny an operation; `true` or a filter means potentially allowed. Why: that is how the operation itself decides",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/session-vocabulary.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "A rule that throws for a reason other than reaching into the row answers deny in the vocabulary and is logged. Why: one broken rule must not take down a whole screen or go unseen",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/session-vocabulary-for-item.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "Under `sudo()` the vocabulary allows everything except writes to a Hook-only field. Why: those writes are refused for every caller",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/session-vocabulary.test.ts"
+      },
+      {
+        "file": "packages/core/src/access/session-vocabulary-for-item.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "A vocabulary entry for a relationship names its target and says nothing about the target's access. Why: that answer belongs to the target's own entry",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/session-vocabulary.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "A vocabulary answer is kept on the context that asked and cleared when a secured write through it succeeds. Why: a rule may read what the write changed, and the write's own hooks may ask next",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/session-vocabulary-lifetime.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "A transaction that commits with at least one successful secured write clears its opener's vocabulary memo before `afterTransaction` hooks run. Why: the opener may still hold an answer from before it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/session-vocabulary-lifetime.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "The process-lifetime context (`rawOpensaasContext`) keeps no vocabulary memo and answers every ask afresh. Why: it outlives every data change a rule reads",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/session-vocabulary-lifetime.test.ts"
+      },
+      {
+        "file": "packages/cli/src/generator/context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "Field configs cannot be serialised for a client without the vocabulary. Why: a new screen then withholds by construction",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/lib/serializeFieldConfigs.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "The admin never calls access rules or the field-access evaluator itself. Why: it would be a second derivation of the same answer",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/admin-access-boundary.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "A consumer holding one row resolves its row-dependent write answers through core by id, never by handing in its own copy of the row. Why: its copy has columns stripped and values computed, so it can answer differently from the write",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/session-vocabulary-for-item.test.ts"
+      },
+      {
+        "file": "packages/core/src/access/session-vocabulary-row-parity.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "Framework control flow thrown from a rule propagates; core's recognition and the config's `isFrameworkControlFlow` are OR'ed. Why: a swallowed `redirect()` would read as a denial",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/control-flow-injection.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "The generated context injects Next.js's `unstable_rethrow` when the project's `package.json` declares `next`, importing `next/navigation` lazily. Why: plain Node cannot resolve that module",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "A plugin's `extendList` carrying `access.operation` for a list that already exists is a config-time error naming the plugin and the list. Why: it would replace the application's rules without a word",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/config/plugin-engine.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "A plugin-created list ships closed; the application authors its access through that plugin's own config passthrough. Why: an open default once exposed every user and session",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/lists.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "The auth plugin's `getUser`/`getCurrentUser` read through `sudo()`. Why: they must not depend on the application's user access",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/plugin-derived-keys.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "A pre-1.0 breaking behaviour change is named in its changeset text. Why: a minor bump does not signal it",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "A list with `ownedBy` scopes `query`, `update` and `delete` to the signed-in user and fills the owner in on create, before the list's own `resolveInput`. Why: hand-written owner rules were copied with holes in them",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/config/owned-by.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "Naming another owner, by relationship or foreign key, is refused on create and update. Why: a row could otherwise be planted in someone else's account",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/config/owned-by.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "A rule the application writes on an owned list replaces that slot only. Why: opening `query` must not open `update`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/config/owned-by.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "An `ownedBy` on the side of a one-to-one without the foreign key is refused at generate. Why: that side has no column to scope by",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/validation/relations.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "A generated create type lets a caller leave out a required owner. Why: the stack fills it in",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types-owned-by.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "`opensaas generate` refuses a relationship that scopes `update` or `delete` to the signed-in user and has no write rule of its own. Why: a user could put someone else's id there",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/validation/access-rules.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "`opensaas generate` refuses a session field the application added to the user list that users can change on their own row. Why: rules trust the session, so a user could give themselves a role",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/session-field-writes.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "`opensaas generate` refuses a field with no `read` rule whose `needs` names a field that has one. Why: it shows a value made from one the reader may not see",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/validation/access-rules.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "An operation rule that throws, reads the database or does not settle is skipped by the access checks. Why: generate has no database, so that is no evidence of a mistake",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/validation/access-rules.test.ts"
       }
     ]
   }

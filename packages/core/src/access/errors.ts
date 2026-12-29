@@ -26,7 +26,7 @@ function renderConditionSample(path: readonly string[]): string {
  * row/field scoped (ADR-0022, issue #830); a request naming anything at this
  * depth is now scoped exactly like every other named relation; the cap
  * exists solely to bound how deep a request may cost the engine to serve. See
- * ADR-0043 and `docs/adr/0022-access-control-fails-closed-when-it-cannot-scope.md`.
+ * ADR-0043 and `docs/topics/access-rules.md`.
  */
 export class AccessScopeDepthExceededError extends Error {
   public listKey: string

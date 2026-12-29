@@ -47,7 +47,7 @@ The second pass of a read, run on the returned rows. Removes fields the session 
 _Avoid_: result filter, output filter, field stripper
 
 **Withheld key**:
-A relation key of a row's list that holds no value under what a `read` rule is shown: the read never named it, the caller shaped it, or a count stands in for it. A rule that reaches for one denies, whatever it returns or throws. `null` is not withheld, because it is a relation that was fetched and found empty; a scalar column never is (ADR-0082).
+A relation key of a row's list that holds no value under what a `read` rule is shown: the read never named it, the caller shaped it, or a count stands in for it. A rule that reaches for one denies, whatever it returns or throws. So is a to-one whose related row the session cannot see, although it reads as `null`. The `null` of a to-one that links to nothing is not withheld, because it was fetched and found empty; a scalar column never is.
 _Avoid_: missing relation, unloaded relation
 
 **Resolve chain**:

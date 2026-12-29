@@ -358,19 +358,38 @@ including the rows it would have granted. The admin item view pages every
 Relationship table, so such a rule leaves that table showing it can't be shown,
 and the list view shows no count for it.
 
-**A rule cannot depend on rows the session cannot see.** Every way of looking at a
-related row runs as the session: an `include()`, a declared dependency, a
-`context.db` read inside the rule, and a relation predicate in an Access Filter.
-The rule's `context` has no `sudo` and no `unsafe`. So where the related list is
-scoped, finding nothing proves nothing: a rule granting on "no private notes" passes
-for the session that cannot see the private note, and denies its author. Never
-grant on an absence there. Two shapes hold.
+**Finding nothing proves nothing.** A rule looks at related rows as the session: through
+an `include()`, a declared dependency, a `context.db` read inside the rule, and a
+relation predicate in an Access Filter. So where the related list is scoped, a rule
+granting on "no private notes" passes for the session that cannot see the private
+note, and denies its author. Never grant on an absence there. Three shapes hold.
 
 **Grant on a row the session can see.** Hiding the row can then only deny, so the
 filter on the related list works with the rule rather than against it. This is the
 shape of [Cross-List Access Checks](#cross-list-access-checks).
 
-**Keep the fact in a column on the row.** A column reads the same for every
+**Ask past the session.** [`elevate(context)`](/docs/concepts/hooks#reading-past-the-callers-access)
+sees every row, so there an absence is real:
+
+<!-- doc-check: excuses="TS2339 'Note'" reason="`Note` is not a list the prelude models" -->
+
+```typescript
+fields: {
+  summary: text({
+    access: {
+      read: async ({ item, context }) =>
+        (await elevate(context)
+          .db.Note.where({ ticketId: { equals: item.id }, private: { equals: true } })
+          .first()) === null,
+    },
+  }),
+}
+```
+
+It runs one query for every row the read returns, so it suits a page of rows, not an
+export.
+
+**Keep the fact in a column on the row.** A column costs no query. It reads the same for every
 session and on every read. The session writing the related row needs `update` on
 this row, so the column has to refuse that same session lowering it, or the flag
 is undone by whoever it hides from. Let it only rise:
@@ -408,11 +427,12 @@ things follow from the shape:
 - **The flag only rises.** Deleting the note, moving it or making it public leaves
   the flag set, which is stale but safe. Any session with `update` on the ticket
   can raise the flag directly, and so hide the summary for good.
-- **Lowering it is not something a session does.** No rule, and no other list's hook, can: the
-  field refuses every session (`Ticket`'s own `resolveInput` can, as hook output is
-  trusted, ADR-0075), any value other than `true` is refused, `false` on an unflagged row included, so a client echoing the whole row fails, and a hook's `context` has no `sudo`. It belongs to trusted
-  server code, under `context.sudo()`, that recounts the rows first, inside a
-  `context.transaction` holding `.forUpdate()` on the ticket.
+- **Lowering it is not something a session does.** The field refuses every session any
+  value other than `true`. That includes `false` on an unflagged row, so a client echoing
+  the whole row fails. `Ticket`'s own `resolveInput` can lower it, as hook output is
+  trusted, and so can `sudo()` or `elevate(context)`. Leave it to trusted server code
+  under `context.sudo()` that recounts the rows first, inside a `context.transaction`
+  holding `.forUpdate()` on the ticket.
 - **Rows that predate the column read as unflagged,** so backfill it before the rule
   ships. It also tells anyone who can read it that a private note exists, as the
   stripped `summary` does; give it a `read` rule if that matters.
@@ -424,8 +444,8 @@ through `item`, at any depth, denies and changes nothing, so use `toSorted()` ra
 than `sort()` on a relation. A rule that throws because of a withheld relation denies
 if the throw is the `TypeError` of reading it; any other error fails the read, which
 includes passing a withheld value on, such as `undefined` into the rule's own `where`.
-See
-[ADR-0082](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0082-a-read-rule-that-reaches-for-a-withheld-key-denies.md).
+The reasons are in
+[Access rules](https://github.com/OpenSaasAU/stack/blob/main/docs/topics/access-rules.md).
 
 ## Access Functions
 
@@ -595,7 +615,7 @@ try {
 }
 ```
 
-This only affects a caller-supplied `include` that explicitly reaches past the cap. An ordinary read with no `include` — or one that stays within the limit — is unaffected: the cap never turns a normal, shallow read into an error, and a schema deeper than the cap is still perfectly readable one hop at a time. See ADR-0022 for the full rationale.
+This only affects a caller-supplied `include` that explicitly reaches past the cap. An ordinary read with no `include` — or one that stays within the limit — is unaffected: the cap never turns a normal, shallow read into an error, and a schema deeper than the cap is still perfectly readable one hop at a time.
 
 ## System Fields
 

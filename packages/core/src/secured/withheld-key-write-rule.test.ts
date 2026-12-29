@@ -10,6 +10,14 @@ type Locks = readonly { active: boolean }[] | undefined
 const unlocked = ({ item }: { item?: Record<string, unknown> }): boolean =>
   !(item?.locks as Locks)?.some((lock) => lock.active)
 
+const everyLockOpen = ({ item }: { item?: Record<string, unknown> }): boolean =>
+  (item?.locks as Locks)!.every((lock) => !lock.active)
+
+const failsAfterReaching = ({ item }: { item?: Record<string, unknown> }): boolean => {
+  if (item?.locks === undefined) throw new Error('the rule failed for its own reason')
+  return true
+}
+
 const config: OpenSaasConfig = {
   db: { provider: 'postgresql' },
   lists: {
@@ -31,6 +39,8 @@ const config: OpenSaasConfig = {
       fields: {
         name: text(),
         status: text({ access: { update: unlocked } }),
+        dereferenced: text({ access: { update: everyLockOpen } }),
+        broken: text({ access: { update: failsAfterReaching } }),
         locks: relationship({ ref: 'Lock.gated', many: true }),
       },
       access: { operation: { query: () => true, create: () => true, update: () => true } },
@@ -86,6 +96,22 @@ describe('a write rule that reaches for an undelivered relation denies', () => {
     await expect(
       ctx.db.Gated.update({ where: { id: gated!.id }, data: { status: 'x' } }),
     ).rejects.toThrow('field-level access denied')
+  })
+
+  test('a field update rule that dereferences the missing relation denies', async () => {
+    const ctx = db.context({ userId: 'u' })
+    const gated = await ctx.sudo().db.Gated.create({ data: { name: 'd' } })
+    await expect(
+      ctx.db.Gated.update({ where: { id: gated!.id }, data: { dereferenced: 'x' } }),
+    ).rejects.toThrow('field-level access denied')
+  })
+
+  test("a field update rule's own error is thrown, even after it reached", async () => {
+    const ctx = db.context({ userId: 'u' })
+    const gated = await ctx.sudo().db.Gated.create({ data: { name: 'b' } })
+    await expect(
+      ctx.db.Gated.update({ where: { id: gated!.id }, data: { broken: 'x' } }),
+    ).rejects.toThrow('the rule failed for its own reason')
   })
 
   test('rules reading only scalars behave as before', async () => {

@@ -78,7 +78,7 @@ type FieldRuleSlots = {
  * read-time (Field Visibility, see `field-visibility.ts`) and write-time paths
  * evaluate field access through `checkFieldAccess` — there is intentionally no
  * second, parallel field-access evaluator. See
- * `docs/adr/0001-access-control-is-a-two-phase-read.md` and the access-control
+ * `docs/topics/access-rules.md` and the access-control
  * glossary in `CONTEXT.md` for the two-phase read model that motivates this.
  */
 
