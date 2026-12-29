@@ -11,7 +11,7 @@ const EDITOR: AccessPerson = {
   session: { userId: '<me>', role: 'editor', teams: ['<team>'] },
 }
 
-function library(rules: Record<string, AccessControl>): Promise<OpenSaasConfig> {
+async function library(rules: Record<string, AccessControl>): Promise<OpenSaasConfig> {
   const access = (name: string) => ({ operation: { query: rules[name] ?? (() => true) } })
   return config({
     db: { provider: 'postgresql' },
@@ -155,13 +155,11 @@ describe('declared routes', () => {
 
   test('are not asked for when the rule can be answered', async () => {
     let asked = 0
-    const declared = withRoutes(
-      () => ({ body: '<me>' }),
-      () => {
-        asked += 1
-        return []
-      },
-    )
+    const answerable: AccessControl = () => ({ body: '<me>' })
+    const declared = withRoutes(answerable, () => {
+      asked += 1
+      return []
+    })
     const [editor] = await commentAnswers(declared)
     expect(editor.routes).toEqual([{ steps: [{ list: 'Comment' }], declared: false }])
     expect(asked).toBe(0)
