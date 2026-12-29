@@ -5,11 +5,13 @@ import {
   mergeFilters,
   UndefinedAccessFilterError,
 } from '@opensaas/stack-core'
+import { declaredRoutesOf } from '@opensaas/stack-core/internal'
 import type { OpenSaasConfig } from '@opensaas/stack-core'
 import { askRule, Unanswerable, withoutConnections, type RuleQuestion } from './access-ask.js'
 import { UnwritableAnswerError, underBothClocks, writeOverClocks } from './access-clock.js'
 import type { AccessPerson } from './access-people.js'
 import { isRecord } from './access-report.js'
+import { routesInto } from './access-routes.js'
 import type { AccessAnswerRow, AccessOperation, AccessReport } from './access-report.js'
 
 interface Question {
@@ -18,9 +20,11 @@ interface Question {
   operation: AccessOperation
   person: AccessPerson
   rule: RuleQuestion | undefined
+  declared?: ReturnType<typeof declaredRoutesOf>
 }
 
 type Verdict = Pick<AccessAnswerRow, 'answer' | 'filter' | 'reason'>
+type Routed = Pick<AccessAnswerRow, 'routes'>
 
 const byName = ([a]: [string, unknown], [b]: [string, unknown]) => (a < b ? -1 : a > b ? 1 : 0)
 
@@ -47,14 +51,18 @@ function listRule(
   }
 }
 
-async function constrained(asked: ReturnType<typeof checkAccess>): Promise<unknown> {
-  const answer = await asked
+function assertConstrains(filter: Awaited<ReturnType<typeof checkAccess>>): void {
   try {
-    mergeFilters(undefined, answer)
+    mergeFilters(undefined, filter)
   } catch (error) {
     if (!(error instanceof UndefinedAccessFilterError)) throw error
     throw new Unanswerable(`returns a filter with no value at ${error.path.join('.')}`)
   }
+}
+
+async function constrained(asked: ReturnType<typeof checkAccess>): Promise<unknown> {
+  const answer = await asked
+  assertConstrains(answer)
   return answer
 }
 
@@ -96,7 +104,9 @@ function questionsAbout(config: OpenSaasConfig, people: readonly AccessPerson[])
     .flatMap(([list, { access, fields }]) => [
       ...ROW_OPERATIONS.flatMap((operation) => {
         const rule = listRule(list, access?.operation, operation)
-        return people.map((person) => ({ list, field: null, operation, person, rule }))
+        const declared =
+          operation === 'create' ? undefined : declaredRoutesOf(access?.operation?.[operation])
+        return people.map((person) => ({ list, field: null, operation, person, rule, declared }))
       }),
       ...Object.entries(fields)
         .sort(byName)
@@ -128,6 +138,41 @@ async function verdictOn({ rule, person }: Question): Promise<Verdict> {
   }
 }
 
+async function filtersDeclared(
+  declared: (args: { session: unknown }) => unknown,
+  session: AccessPerson['session'],
+): Promise<unknown[]> {
+  const asked = await askRule(
+    { ask: ({ session }) => declared({ session }), withholds: [] },
+    session,
+  )
+  if ('needs' in asked) throw new Unanswerable(asked.needs)
+  if (!Array.isArray(asked.answer) || !asked.answer.every(isRecord)) {
+    throw new Unanswerable('must be a list of filters')
+  }
+  for (const filter of asked.answer) assertConstrains(filter)
+  return asked.answer
+}
+
+async function routed(
+  { list, operation, person, declared }: Question,
+  { answer, filter }: Verdict,
+  { lists }: OpenSaasConfig,
+): Promise<Routed> {
+  const { name, session } = person
+  if (filter !== undefined) return { routes: routesInto(lists, list, [filter], session, false) }
+  if (answer !== 'needs data' || declared === undefined) return {}
+  try {
+    const filters = await filtersDeclared(declared, session)
+    return filters.length === 0 ? {} : { routes: routesInto(lists, list, filters, session, true) }
+  } catch (error) {
+    if (!(error instanceof Unanswerable)) throw error
+    throw new Error(`The routes declared for ${list}, ${operation}, as ${name}: ${error.message}`, {
+      cause: error,
+    })
+  }
+}
+
 /**
  * What each person can do on every list, by asking the config's access rules. A rule that
  * cannot be answered without a row, an input or the database is reported as `needs data`.
@@ -140,7 +185,9 @@ export async function reportAccess(
     const rows: AccessAnswerRow[] = []
     for (const question of questionsAbout(config, people)) {
       const { list, field, operation, person } = question
-      rows.push({ list, field, operation, person: person.name, ...(await verdictOn(question)) })
+      const verdict = await verdictOn(question)
+      const routes = await routed(question, verdict, config)
+      rows.push({ list, field, operation, person: person.name, ...verdict, ...routes })
     }
     return rows
   })

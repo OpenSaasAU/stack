@@ -350,7 +350,8 @@ Run it where `opensaas.config.ts` is. Without `--out` it prints to stdout, after
       "operation": "update",
       "person": "Editor",
       "answer": "filter",
-      "filter": { "authorId": { "equals": "<me>" } }
+      "filter": { "authorId": { "equals": "<me>" } },
+      "routes": [{ "steps": [{ "list": "Post" }], "declared": false }]
     }
   ]
 }
@@ -365,6 +366,40 @@ person, then one for each `read`, `create` and `update` rule a field declares.
 | `filter`     | Only the rows `filter` matches                                                               |
 | `no rule`    | The list declares no rule for the operation, so it is denied                                 |
 | `needs data` | The rule cannot be answered in general, or failed. `reason` says why, and nothing is guessed |
+
+#### How a person gets there
+
+`routes` says how the person reaches the rows, one entry for each way in. `steps` runs from the
+person to the answer's own list. A comment you may read because you wrote its post is reached
+through `Post`, and `through` names the field that points back to it:
+
+```json
+{
+  "steps": [{ "list": "Post" }, { "list": "Comment", "through": "post" }],
+  "declared": false
+}
+```
+
+A route starts at the list whose filter compares a column with a value from the person's session.
+An empty `routes` means the rows are limited but tied to nobody, such as published ones. A
+`filter` answer always has `routes`; a `yes`, a `no` and a `create` never do.
+
+A rule that loads ids from the database is `needs data` and shows no route. Say how the person
+gets in with `withRoutes` from `@opensaas/stack-core`, and the answer carries your routes with
+`"declared": true`:
+
+```typescript
+query: withRoutes(
+  async ({ session, context }) => ({ postId: { in: await myPostIds(session, context) } }),
+  ({ session }) => (session ? [{ post: { some: { authorId: { equals: session.userId } } } }] : []),
+)
+```
+
+A declared route never decides access. It gets the session alone, and one that reads anything else,
+throws or holds a filter with no value stops the command and names the rule. Return `[]` for a
+person it doesn't describe. Test it with
+[`checkRoutes`](https://stack.opensaas.au/docs/concepts/access-control#4-test-access-control), which
+fails when it and the real rule disagree.
 
 Three limits to know when reading it:
 

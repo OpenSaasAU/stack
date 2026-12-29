@@ -3857,6 +3857,19 @@
     ]
   },
   {
+    "adr": "packages/cli/CLAUDE.md",
+    "rule": "A route declared with `withRoutes` never decides access, and `opensaas graph access` marks it `declared`. Why: it is what the author says, so read as fact or used as a filter it could open rows the rule keeps closed",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/routes.test.ts"
+      },
+      {
+        "file": "packages/cli/tests/graph/access-routes.test.ts"
+      }
+    ]
+  },
+  {
     "adr": "packages/core/CLAUDE.md",
     "rule": "`@opensaas/stack-core/scenarios` imports nothing but its own modules and Node builtins. Why: a tool reads an app's tables without starting it, so a config or database import would run app code or fail there",
     "class": "lint-test",
