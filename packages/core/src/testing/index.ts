@@ -1,3 +1,4 @@
+export { checkRoutes, type RouteCheck } from './check-routes.js'
 export {
   createTestContext,
   createTestDatabase,

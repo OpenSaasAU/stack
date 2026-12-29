@@ -62,6 +62,8 @@ export type { TransactionId, TransactionPoisonOrigin } from './access/transactio
 export type { UnsafeCapableClient, UnsafeSurface, UnsafeTransactionScope } from './unsafe.js'
 
 export { checkAccess, checkCreateAccess, mergeFilters } from './access/index.js'
+export { withRoutes } from './access/routes.js'
+export type { DeclaredRoutes } from './access/routes.js'
 export { isSudo } from './access/is-sudo.js'
 
 export { BULK_ACTION_ID_LIMIT, getContext } from './context/index.js'

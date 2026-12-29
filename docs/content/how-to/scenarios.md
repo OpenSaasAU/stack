@@ -81,6 +81,7 @@ A table with many cases can outlast your test runner's timeout. Raise it for tha
 
 - **Whether the setup is right.** The function that sets up a case is ordinary code. If it builds the wrong booking for `today`, the case can still pass, so review that function as closely as the table.
 - **What happens on another day.** A table should give the same answer whenever it runs. Pin the clock where a rule reads it.
+- **How a person reaches a row.** A table says who may, not by which list. A rule that reads the database can declare that with `withRoutes`, and [`checkRoutes`](/docs/concepts/access-control#4-test-access-control) tests it.
 
 ## Agree to a table outside the code
 

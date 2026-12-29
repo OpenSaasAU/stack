@@ -854,6 +854,41 @@ test.each(['admin', 'teacher', 'parent'])('a %s can read every list', async (rol
 It finds rules that throw, not rules that hide too much, and a field rule runs only on
 the rows the test has written.
 
+A rule that loads ids first can say how the person gets to its rows with `withRoutes`, for the
+report `opensaas graph access` writes. The rule still decides alone:
+
+```typescript
+import { elevate, withRoutes } from '@opensaas/stack-core'
+
+const readableComments = withRoutes(
+  async ({ session, context }) => {
+    if (!session) return false
+    const posts = await elevate(context)
+      .db.Post.where({ authorId: { equals: session.userId } })
+      .all()
+    return { postId: { in: posts.map((post) => post.id) } }
+  },
+  ({ session }) => (session ? [{ post: { some: { authorId: { equals: session.userId } } } }] : []),
+)
+```
+
+`checkRoutes(context, list)` compares those routes with the real rule over the rows in the test
+database. `undeclared` holds the ids the rule lets through by a way nobody declared, and `unused`
+the routes no such row came by. Write a row for each way in and one the person must not reach:
+
+```typescript
+import { checkRoutes, createTestDatabase } from '@opensaas/stack-core/testing'
+
+const database = await createTestDatabase(config)
+
+test('comments say how an editor reaches them', async () => {
+  const editor = database.context({ userId: 'u1' })
+  expect(await checkRoutes(editor, 'Comment')).toEqual({ undeclared: [], unused: [] })
+})
+```
+
+It checks the `query` rule. Pass `'update'` or `'delete'` as a third argument for those.
+
 ## Advanced Patterns
 
 ### Conditional Field Access
