@@ -381,7 +381,8 @@ through `Post`, and `through` names the field that points back to it:
 ```
 
 A route starts at the list whose filter compares a column with a value from the person's session.
-An empty `routes` means the rows are limited but tied to nobody, such as published ones. A
+Every value in the session counts, a role or a small number too, so a filter that compares a column
+with one of those publishes a route. An empty `routes` means the rows are limited but tied to nobody, such as published ones. A
 `filter` answer always has `routes`; a `yes`, a `no` and a `create` never do.
 
 A rule that loads ids from the database is `needs data` and shows no route. Say how the person

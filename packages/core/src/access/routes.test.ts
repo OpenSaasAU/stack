@@ -3,7 +3,7 @@ import { config as defineConfig } from '../config/index.js'
 import { text } from '../fields/index.js'
 import { createTestDatabase } from '../testing/context.js'
 import { declaredRoutesOf, withRoutes } from './routes.js'
-import type { AccessControl, PrismaFilter } from './types.js'
+import type { AccessControl } from './types.js'
 
 type Post = { id: string; title: string; authorId: string | null }
 
@@ -48,7 +48,8 @@ describe('withRoutes', () => {
     const rule: AccessControl<Post, 'author'> = () => true
     const declared = withRoutes(rule, ({ session }) => [{ authorId: { equals: session?.userId } }])
     expectTypeOf(declared).toEqualTypeOf<AccessControl<Post, 'author'>>()
-    const misspelt = { authrId: { equals: 'me' } }
-    expectTypeOf(misspelt).not.toExtend<PrismaFilter<Post, 'author'>>()
+    const misspelt = () => [{ authrId: { equals: 'me' } }]
+    // @ts-expect-error -- a misspelt column
+    withRoutes(rule, misspelt)
   })
 })

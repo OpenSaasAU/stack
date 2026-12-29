@@ -1,3 +1,4 @@
+import { connect } from 'node:net'
 import { config, list, withRoutes } from '@opensaas/stack-core'
 import type { AccessControl, OpenSaasConfig } from '@opensaas/stack-core'
 import { relationship, text } from '@opensaas/stack-core/fields'
@@ -168,6 +169,16 @@ describe('declared routes', () => {
   test('that name nobody say so', async () => {
     const declared = withRoutes(unknowable, () => [{ body: { equals: 'pinned' } }])
     expect((await commentAnswers(declared)).map(({ routes }) => routes)).toEqual([[], []])
+  })
+
+  test('that open a connection stop the report', async () => {
+    const declared = withRoutes(unknowable, () => {
+      connect({ host: '127.0.0.1', port: 1 }).on('error', () => {})
+      return []
+    })
+    await expect(commentAnswers(declared)).rejects.toThrow(
+      'The routes declared for Comment, query, as Editor: opens a connection',
+    )
   })
 
   test.each<[string, () => never[], string]>([
