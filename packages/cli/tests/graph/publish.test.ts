@@ -562,6 +562,18 @@ describe('opensaas graph publish', () => {
           person: 'Member',
           answer: 'filter',
           filter: { authorId: { equals: '<me>' } },
+          routes: [{ steps: [{ list: 'Post' }], declared: false }],
+        },
+        {
+          list: 'Comment',
+          field: null,
+          operation: 'update',
+          person: 'Member',
+          answer: 'needs data',
+          reason: 'reads the database',
+          routes: [
+            { steps: [{ list: 'Post' }, { list: 'Comment', through: 'post' }], declared: true },
+          ],
         },
         {
           list: 'Post',
@@ -585,7 +597,7 @@ describe('opensaas graph publish', () => {
       expect(withoutSkipped(sent.stderr)).toBe('')
       expect(sent.status).toBe(0)
       expect(JSON.parse(received[0].body).access).toEqual(REPORT)
-      expect(sent.stdout).toContain(' and 3 access answers for acme/widgets@')
+      expect(sent.stdout).toContain(' and 4 access answers for acme/widgets@')
 
       await publish([], publishEnv())
       const { access, ...rest } = JSON.parse(received[0].body)
@@ -594,6 +606,11 @@ describe('opensaas graph publish', () => {
     })
 
     const [first] = REPORT.answers
+    const limited = { ...first, answer: 'filter', filter: {} }
+    const routes = (steps: unknown, declared: unknown = false) => ({
+      ...REPORT,
+      answers: [{ ...limited, routes: [{ steps, declared }] }],
+    })
     test.each([
       [
         'a graph',
@@ -631,6 +648,42 @@ describe('opensaas graph publish', () => {
         'a reason on a yes',
         { ...REPORT, answers: [{ ...first, answer: 'yes', reason: 'x' }] },
         'answer 0: reason must be a non-empty string when answer is needs data, and absent otherwise',
+      ],
+      [
+        'routes on a yes',
+        { ...REPORT, answers: [{ ...first, answer: 'yes', routes: [] }] },
+        'answer 0: routes must be absent unless the answer is filter or needs data on a list',
+      ],
+      [
+        'routes on a create',
+        { ...REPORT, answers: [{ ...limited, operation: 'create', routes: [] }] },
+        'answer 0: routes must be absent unless the answer is filter or needs data on a list',
+      ],
+      [
+        'routes that are not a list',
+        { ...REPORT, answers: [{ ...limited, routes: {} }] },
+        'answer 0: routes must be a list',
+      ],
+      ['a route with no steps', routes([]), 'answer 0 route 0: steps must be a non-empty list'],
+      [
+        'a route that ends elsewhere',
+        routes([{ list: 'Comment' }]),
+        "answer 0 route 0: steps must end at the answer's own list",
+      ],
+      [
+        'a first step through a field',
+        routes([{ list: 'Post', through: 'author' }]),
+        'answer 0 route 0 step 0: through must be absent on the first step',
+      ],
+      [
+        'a later step through nothing',
+        routes([{ list: 'User' }, { list: 'Post' }]),
+        'answer 0 route 0 step 1: through must be a non-empty string',
+      ],
+      [
+        'a route that does not say who stated it',
+        routes([{ list: 'Post' }], 'yes'),
+        'answer 0 route 0: declared must be true or false',
       ],
     ])('refuses %s, naming the file, and posts nothing', async (_what, contents, message) => {
       const file = accessFile(contents)

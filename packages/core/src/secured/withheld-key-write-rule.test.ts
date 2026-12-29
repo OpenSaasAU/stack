@@ -5,13 +5,16 @@ import { createTestDatabase, type TestDatabase } from '../testing/context.js'
 
 const BOOT = 120_000
 
-type Locks = readonly { active: boolean }[] | undefined
+const isActive = (lock: unknown): boolean =>
+  typeof lock === 'object' && lock !== null && 'active' in lock && Boolean(lock.active)
 
 const unlocked = ({ item }: { item?: Record<string, unknown> }): boolean =>
-  !(item?.locks as Locks)?.some((lock) => lock.active)
+  !(Array.isArray(item?.locks) && item.locks.some(isActive))
 
-const everyLockOpen = ({ item }: { item?: Record<string, unknown> }): boolean =>
-  (item?.locks as Locks)!.every((lock) => !lock.active)
+const everyLockOpen = ({ item }: { item?: Record<string, unknown> }): boolean => {
+  if (!Array.isArray(item?.locks)) throw new TypeError('locks is not a list')
+  return !item.locks.some(isActive)
+}
 
 const failsAfterReaching = ({ item }: { item?: Record<string, unknown> }): boolean => {
   if (item?.locks === undefined) throw new Error('the rule failed for its own reason')

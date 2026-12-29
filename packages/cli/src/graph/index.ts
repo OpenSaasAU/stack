@@ -48,6 +48,8 @@ export type {
   AccessAnswerRow,
   AccessOperation,
   AccessReport,
+  AccessRoute,
+  AccessRouteStep,
 } from './access-report.js'
 export { formatCheckedBy, parseRulesEntries, readRulesFile } from './rules-file.js'
 export {

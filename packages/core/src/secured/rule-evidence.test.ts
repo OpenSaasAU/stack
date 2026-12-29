@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import type { Session } from '../access/types.js'
 import type { OpenSaasConfig } from '../config/types.js'
+import { elevate } from '../context/elevate.js'
 import { checkbox, relationship, text, virtual } from '../fields/index.js'
 import { ValidationError } from '../hooks/index.js'
 import { createTestDatabase, type TestDatabase } from '../testing/context.js'
@@ -125,6 +126,17 @@ const config: OpenSaasConfig = {
               }).aggregate((aggregate) => ({ hidden: aggregate.count() }))
               return hidden === 0
             },
+          },
+        }),
+        fromElevatedRead: text({
+          access: {
+            read: async ({ item, context }) =>
+              (await elevate(context)
+                .db.Remark.where({
+                  dossierId: { equals: String(item.id) },
+                  private: { equals: true },
+                })
+                .first()) === null,
           },
         }),
         fromInclude: text({
@@ -489,7 +501,7 @@ describe('what a read rule can rest on', () => {
   describe('a rule about rows the session may not be able to see', () => {
     const fields = async (userId: string) => {
       const row = await db.context({ userId }).db.Dossier.include('remarks').first()
-      return ['fromOwnRead', 'fromInclude', 'fromEvidence'].filter(
+      return ['fromOwnRead', 'fromElevatedRead', 'fromInclude', 'fromEvidence'].filter(
         (key) => row !== null && key in row,
       )
     }
@@ -500,6 +512,7 @@ describe('what a read rule can rest on', () => {
         data: {
           name: 'd',
           fromOwnRead: 'x',
+          fromElevatedRead: 'x',
           fromInclude: 'x',
           fromEvidence: 'x',
         },
@@ -518,6 +531,24 @@ describe('what a read rule can rest on', () => {
           expect.arrayContaining(['fromOwnRead', 'fromInclude']),
         )
         expect(await fields('author')).not.toEqual(expect.arrayContaining(['fromOwnRead']))
+      },
+      BOOT,
+    )
+
+    test(
+      'an elevated read sees the hidden row, so an absence there is real',
+      async () => {
+        const admin = db.context({}).sudo()
+        await admin.db.Dossier.create({ data: { name: 'empty', fromElevatedRead: 'x' } })
+        const rows = await db
+          .context({ userId: 'stranger' })
+          .db.Dossier.orderBy({ name: 'asc' })
+          .all()
+
+        expect(rows.map((row) => [row.name, 'fromElevatedRead' in row])).toEqual([
+          ['d', false],
+          ['empty', true],
+        ])
       },
       BOOT,
     )
