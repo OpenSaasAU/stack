@@ -1,5 +1,37 @@
 # @opensaas/stack-core
 
+## 0.48.0
+
+### Minor Changes
+
+- [#3020](https://github.com/OpenSaasAU/stack/pull/3020) [`a390dba`](https://github.com/OpenSaasAU/stack/commit/a390dba41bbc6a5e0ad9e5a9840bec8d52e09c8d) Thanks [@borisno2](https://github.com/borisno2)! - `opensaas graph access` says how each person reaches a list
+
+  A `filter` answer now carries `routes`: the lists from the person to the rows, step by step, read from the filter.
+
+  A rule that loads ids from the database shows no route, so declare it beside the rule. It never decides access:
+
+  ```typescript
+  import { withRoutes } from '@opensaas/stack-core'
+
+  query: withRoutes(
+    async ({ session, context }) => ({ postId: { in: await myPostIds(session, context) } }),
+    ({ session }) =>
+      session ? [{ post: { some: { authorId: { equals: session.userId } } } }] : [],
+  )
+  ```
+
+  `checkRoutes(context, 'Comment')` from `@opensaas/stack-core/testing` fails when the declared routes and the real rule disagree.
+
+### Patch Changes
+
+- [#3019](https://github.com/OpenSaasAU/stack/pull/3019) [`ef6fb1d`](https://github.com/OpenSaasAU/stack/commit/ef6fb1d17d43725cbad95fcc30914db8d0f227fd) Thanks [@borisno2](https://github.com/borisno2)! - Correct the access control guide: a field's `read` rule can ask past the session with `elevate(context)`, so it may safely grant when a related row is absent
+
+- [#3003](https://github.com/OpenSaasAU/stack/pull/3003) [`8e74439`](https://github.com/OpenSaasAU/stack/commit/8e744393840fb829fea19ea4614b47218a94931b) Thanks [@borisno2](https://github.com/borisno2)! - Document that removing a row across a junction list deletes the junction row by default, and test seven admin behaviours that had no test
+
+- [#3015](https://github.com/OpenSaasAU/stack/pull/3015) [`59dc97f`](https://github.com/OpenSaasAU/stack/commit/59dc97f961dcb21a9c999c46ba830d4c47cbbf3a) Thanks [@borisno2](https://github.com/borisno2)! - Correct the hooks guide: transaction-boundary hooks run for the one list a write names, since nested writes no longer exist, and a field the caller may not write throws a `ValidationError` instead of answering `null`
+
+- [#3014](https://github.com/OpenSaasAU/stack/pull/3014) [`9ee71c0`](https://github.com/OpenSaasAU/stack/commit/9ee71c076d27333d8fb5b686060dde3ebd6fd22d) Thanks [@borisno2](https://github.com/borisno2)! - Correct the row lock documentation: a row read with `.forUpdate()` carries its current values, so a capacity check can use the locked row
+
 ## 0.47.0
 
 ### Minor Changes
