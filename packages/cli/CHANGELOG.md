@@ -1,5 +1,32 @@
 # @opensaas/stack-cli
 
+## 0.48.0
+
+### Minor Changes
+
+- [#3020](https://github.com/OpenSaasAU/stack/pull/3020) [`a390dba`](https://github.com/OpenSaasAU/stack/commit/a390dba41bbc6a5e0ad9e5a9840bec8d52e09c8d) Thanks [@borisno2](https://github.com/borisno2)! - `opensaas graph access` says how each person reaches a list
+
+  A `filter` answer now carries `routes`: the lists from the person to the rows, step by step, read from the filter.
+
+  A rule that loads ids from the database shows no route, so declare it beside the rule. It never decides access:
+
+  ```typescript
+  import { withRoutes } from '@opensaas/stack-core'
+
+  query: withRoutes(
+    async ({ session, context }) => ({ postId: { in: await myPostIds(session, context) } }),
+    ({ session }) =>
+      session ? [{ post: { some: { authorId: { equals: session.userId } } } }] : [],
+  )
+  ```
+
+  `checkRoutes(context, 'Comment')` from `@opensaas/stack-core/testing` fails when the declared routes and the real rule disagree.
+
+### Patch Changes
+
+- Updated dependencies [[`a390dba`](https://github.com/OpenSaasAU/stack/commit/a390dba41bbc6a5e0ad9e5a9840bec8d52e09c8d), [`ef6fb1d`](https://github.com/OpenSaasAU/stack/commit/ef6fb1d17d43725cbad95fcc30914db8d0f227fd), [`8e74439`](https://github.com/OpenSaasAU/stack/commit/8e744393840fb829fea19ea4614b47218a94931b), [`59dc97f`](https://github.com/OpenSaasAU/stack/commit/59dc97f961dcb21a9c999c46ba830d4c47cbbf3a), [`9ee71c0`](https://github.com/OpenSaasAU/stack/commit/9ee71c076d27333d8fb5b686060dde3ebd6fd22d)]:
+  - @opensaas/stack-core@0.48.0
+
 ## 0.47.0
 
 ### Minor Changes

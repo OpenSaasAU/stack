@@ -1,5 +1,12 @@
 # @opensaas/stack-storage-vercel
 
+## 0.48.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @opensaas/stack-storage@0.48.0
+
 ## 0.47.0
 
 ### Patch Changes
