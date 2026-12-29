@@ -117,7 +117,7 @@
     "@testing-library/user-event": "^14.6.15",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
-    "@types/react": "^19.2.18",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@typescript/native": "npm:typescript@^7.0.2",
     "@vitejs/plugin-react": "^6.3.1",
