@@ -1369,7 +1369,7 @@ export type RelationshipItemViewConfig = {
    */
   sum?: string[]
   /**
-   * How a row's ✕ control removes a related row from this table (ADR-0018).
+   * How a row's ✕ control removes a related row from this table.
    *
    * - `'disconnect'` (the default for a foreign key): non-destructively unlinks the related row from
    *   this record — the row itself is untouched and still appears on its own

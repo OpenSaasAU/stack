@@ -6,6 +6,7 @@ import { withOrigin } from '../origin.js'
 import { createTestDatabase, type TestDatabase } from '../testing/context.js'
 import { createPlanRecorder } from '../testing/plans.js'
 import { ValidationError } from '../hooks/index.js'
+import { WHERE_RELATION_MAX_DEPTH } from '../access/depth-limits.js'
 import { AccessFilterRecursionError, type Where } from './vocabulary.js'
 import type { VisibleRow, visibleWrittenRow } from './field-visibility.js'
 import type { runWritePipeline } from '../context/write-pipeline.js'
@@ -874,6 +875,59 @@ describe('context.db is keyed by the PascalCase list name', () => {
       const core: Record<string, unknown> = await import('../index.js')
       expect('getDbKey' in core).toBe(false)
       expect(typeof core.getUrlKey).toBe('function')
+    },
+    BOOT,
+  )
+})
+
+describe('a predicate over the size limits', () => {
+  function tooDeep(): Where {
+    let where: Where = { title: { equals: 'x' } }
+    for (let level = 0; level <= WHERE_RELATION_MAX_DEPTH; level++) {
+      where = level % 2 === 0 ? { posts: { some: where } } : { author: { some: where } }
+    }
+    return where
+  }
+
+  const refusal = /nests relations more than/
+
+  test(
+    'is refused on the read itself, sudo included',
+    async () => {
+      const context = database.context(null)
+      await expect(context.db.User.where(tooDeep()).all()).rejects.toThrow(refusal)
+      await expect(context.sudo().db.User.where(tooDeep()).first()).rejects.toThrow(refusal)
+    },
+    BOOT,
+  )
+
+  test(
+    'is refused inside an include and inside a combine branch',
+    async () => {
+      const { db } = database.context(null).sudo()
+      await expect(
+        db.User.include('posts', (posts) => posts.where(tooDeep())).all(),
+      ).rejects.toThrow(refusal)
+      await expect(
+        db.User.include('posts', (posts) => posts.combine({ rows: posts.where(tooDeep()) })).all(),
+      ).rejects.toThrow(refusal)
+    },
+    BOOT,
+  )
+})
+
+describe('a secured read materialises', () => {
+  test(
+    'neither the composed read nor a terminal can be streamed',
+    async () => {
+      const { db } = database.context(null)
+      const read = db.Post.where({ published: { equals: true } })
+      const running = [read.all(), read.first(), read.aggregate((a) => ({ total: a.count() }))]
+
+      for (const value of [read, ...running]) {
+        expect(Symbol.asyncIterator in value).toBe(false)
+      }
+      await Promise.all(running)
     },
     BOOT,
   )

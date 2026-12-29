@@ -509,7 +509,7 @@ The action is a value in the config, not a string spliced into a schema file. Th
 
 ##### Cost: a required-foreign-key cycle is unwritable
 
-Two lists that each hold a **non-nullable** foreign key to the other cannot be created through the secured surface at all. The first `create` has no id to `connect` to, and there is no nested-write form that would let both rows come into existence in one statement — nested `create` left the secured write surface deliberately ([ADR-0050](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0050-nested-relation-input-leaves-the-secured-write-surface.md)), because a nested write cannot be gated per row.
+Two lists that each hold a **non-nullable** foreign key to the other cannot be created through the secured surface at all. The first `create` has no id to `connect` to, and there is no nested-write form that would let both rows come into existence in one statement — nested `create` left the secured write surface deliberately ([Reading and writing data](https://github.com/OpenSaasAU/stack/blob/main/docs/topics/reading-and-writing-data.md)), because a nested write cannot be gated per row.
 
 The fix is a modelling one: make one side nullable, create both rows, then connect. If the cycle is genuinely required at the database level, the pair has to be written on [the Unsafe surface](/docs/reference/context-api#the-unsafe-surface) inside a transaction with the constraint deferred — and every access rule you would have relied on is yours to apply by hand there.
 
@@ -815,7 +815,7 @@ No entry is ever silently dropped or emitted as an invalid constraint.
 
 A unique violation raised by a constraint **the generator emitted** is resolved through the generated constraint map: `UniqueConstraintViolation` arrives carrying `list`, `fields` and a per-field `fieldErrors` a form can render directly.
 
-A constraint you added by hand — in a migration, or adopted from a live database and never declared here — is not in that map. The violation still surfaces as a `UniqueConstraintViolation`, but with a generic message and an **empty `fields`** ([ADR-0042](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0042-transactions-lose-isolation-levels-and-errors-become-stack-owned.md)).
+A constraint you added by hand — in a migration, or adopted from a live database and never declared here — is not in that map. The violation still surfaces as a `UniqueConstraintViolation`, but with a generic message and an **empty `fields`** ([Reading and writing data](https://github.com/OpenSaasAU/stack/blob/main/docs/topics/reading-and-writing-data.md)).
 
 Declaring the constraint here is what buys the message. That is the reason `db.indexes` accepts a `name`: an existing live constraint can be adopted under the name it already has, and from then on it resolves like any other.
 

@@ -59,7 +59,7 @@ export interface RelationshipTableSection {
   /** Numeric columns to sum in the totals footer (explicit opt-in only). */
   sumColumns: string[]
   /**
-   * The configured row-removal semantics (ADR-0018, issue #739): `'disconnect'`
+   * The configured row-removal semantics (issue #739): `'disconnect'`
    * nulls the back-reference, `'delete'` truly deletes the related row
    * (confirmed), `'none'` hides the control. Defaults to `'delete'` when the
    * section resolves as a junction edge (#1339) — the related row exists only
