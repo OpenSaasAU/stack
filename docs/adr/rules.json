@@ -498,32 +498,6 @@
     ]
   },
   {
-    "adr": "ADR-0027",
-    "rule": "A field with a `resolveOutput` hook is computed only when it is going to be returned, and its `needs` are fetched on the same condition",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/secured/field-visibility-catalogue.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0027",
-    "rule": "A `resolveOutput` hook never sees another computed field's output",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/validation/needs-closure.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0027",
-    "rule": "A computed field that is not computed has its key absent, never holding its pre-hook value",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
     "adr": "ADR-0028",
     "rule": "An afterTransaction hook reports the outermost transaction's outcome: a write that joins a transaction it did not open defers its afterTransaction until the transaction owner settles. Why: Otherwise an email or payment goes out for a write that the outer transaction then rolls back.",
     "class": "lint-test",
@@ -1026,71 +1000,6 @@
         "file": "packages/cli/tests/bundle-client-construction.test.ts"
       }
     ]
-  },
-  {
-    "adr": "ADR-0051",
-    "rule": "`pnpm generate` emits each field's declared dependency set into `.opensaas/`",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/generator/tables.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0051",
-    "rule": "The engine reads the emitted dependency-set table instead of walking the config",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0051",
-    "rule": "Generation fails when the emitted contract's relations disagree with the config the dependency sets were derived from",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/contract/fixtures.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0051",
-    "rule": "`needs` names stored columns as well as relations, and a hook's `item` holds its declared dependencies plus the list's system fields and nothing else",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/secured/select.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0051",
-    "rule": "The array form of `needs` reaches one hop: no computed field runs on a branch fetched only for a declaration",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/validation/needs-closure.test.ts"
-      },
-      {
-        "file": "packages/core/src/secured/needs-object-form.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0051",
-    "rule": "`needs` on a field with no `resolveOutput` fails generation",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/validation/needs-closure.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0051",
-    "rule": "The declaration widening is exempt from `READ_INCLUDE_MAX_DEPTH`",
-    "class": "uncovered",
-    "checks": []
   },
   {
     "adr": "ADR-0052",
@@ -1766,16 +1675,6 @@
     ]
   },
   {
-    "adr": "ADR-0074",
-    "rule": "A throwing `afterTransaction` hook never changes the write's result; its error goes to `onAfterTransactionError` (default `console.error`), and every hook still runs",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/context/transaction-boundary.test.ts"
-      }
-    ]
-  },
-  {
     "adr": "ADR-0075",
     "rule": "Field write access is checked over the keys the caller supplied, and keys a `resolveInput` hook introduced are trusted. Why: Gating hook output made a hook-set `createdBy` or `status` impossible. A hook that copies a caller's value cannot launder it, because the caller's own key is still checked.",
     "class": "lint-test",
@@ -1814,28 +1713,6 @@
         "file": "packages/core/src/access/create-rule-input.test.ts"
       }
     ]
-  },
-  {
-    "adr": "ADR-0076",
-    "rule": "A field declared `access: { write: 'hooks' }` is refused in any caller's `inputData`, sudo included; only the owning list's `resolveInput` or `defaultValue` sets it",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/context/hook-only-field.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0076",
-    "rule": "A hooks-only field is refused when another list's hook writes it",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0076",
-    "rule": "The admin form renders a hooks-only field read-only, and MCP omits it from its write vocabulary",
-    "class": "uncovered",
-    "checks": []
   },
   {
     "adr": "ADR-0077",
@@ -3149,87 +3026,6 @@
     "checks": []
   },
   {
-    "adr": "ADR-0095",
-    "rule": "A write that ends as `null` after its hooks ran throws `WriteAbandonedSignal` so the hooks' writes roll back",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/context/abandoned-write-rollback.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0095",
-    "rule": "Multi-column splitting runs after validation",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/access/multi-column-read-write.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0095",
-    "rule": "A context with no Prisma 8 client writes without a transaction and warns once per list and operation",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0095",
-    "rule": "`serverAction` returns a result object and never throws",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/context/server-actions.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0095",
-    "rule": "Bulk delete deletes row by row, reports \"N of M\" and never says which rows were denied",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "e2e/starter-auth/05-bulk-delete.spec.ts"
-      },
-      {
-        "file": "packages/core/src/context/server-actions.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0095",
-    "rule": "A custom bulk action's handler is looked up by key on the server and its `hasAccess` re-checked there",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/context/server-actions.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0095",
-    "rule": "A singleton `get()` auto-creates only for a strict `true` query rule or under `sudo()`",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/context/singleton.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0095",
-    "rule": "A singleton `get()` auto-creates under an advisory lock",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0095",
-    "rule": "Every Prisma 8 namespace lookup goes through `Reflect.get`, never `in`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
     "adr": "ADR-0096",
     "rule": "A failed MCP tool call is a successful JSON-RPC response with the failure in its result",
     "class": "lint-test",
@@ -4017,69 +3813,6 @@
     "checks": [
       {
         "file": "packages/core/src/validation/access-rules.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0106",
-    "rule": "`elevate(context)` in a hook reads and writes in that hook's own transaction, with its session and row lock lane",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/context/elevate.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0106",
-    "rule": "`elevate` refuses the `StackContext` an application holds",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/context/elevate.test.ts"
-      },
-      {
-        "file": "packages/cli/src/generator/types-hook-context.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0107",
-    "rule": "Every list and field hook of a write receives the `hookContext` the write sent, frozen, and `{}` when it sent none",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/context/hook-context.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0107",
-    "rule": "A write made inside a hook does not inherit `hookContext`",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/context/hook-context.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0107",
-    "rule": "A `hookContext` key the list does not declare, or a value of another type, is refused before any hook runs",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/context/hook-context.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0107",
-    "rule": "An MCP write tool refuses a call that sends `hookContext`",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/context/hook-context.test.ts"
       }
     ]
   },
@@ -5187,6 +4920,334 @@
     "checks": [
       {
         "file": "packages/core/src/unsafe.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "A field with a `resolveOutput` hook is computed only when it is going to be returned, and its `needs` are fetched on the same condition. Why: the hook and its queries are wasted work otherwise",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/field-visibility-catalogue.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/select.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "A `resolveOutput` hook never sees another computed field's output. Why: the result would depend on the order of the fields",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/validation/needs-closure.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "A computed field that is not computed has its key absent, never holding its pre-hook value. Why: a password's pre-hook value is its hash",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/select.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "`pnpm generate` emits each field's declared dependency set into `.opensaas/`. Why: generation already walks the graph to check it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/tables.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "The engine reads the emitted dependency-set table instead of walking the config. Why: two walks of one graph drift apart",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/declared-dependencies.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "Generation fails when the emitted contract's relations disagree with the config the dependency sets were derived from. Why: the disagreement would otherwise appear as a failed query in production",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/contract/fixtures.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "`needs` names stored columns as well as relations, and a hook's `item` holds its declared dependencies plus the list's system fields and nothing else. Why: a field's value must not change with what the caller selected",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/select.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "The array form of `needs` reaches one hop and the object form as deep as it is written; no computed field runs on a branch fetched only for a declaration. Why: that field's own `needs` were not fetched",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/validation/needs-closure.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/needs-object-form.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "`needs` outranks a caller-facing `read` denial: the hook gets the value and the caller does not. Why: a `read` rule on one field would otherwise change another field's value in silence",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/include.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/field-visibility-catalogue.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "`needs` on a field with no `resolveOutput` fails generation. Why: nothing can use it, so it is a mistake",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/validation/needs-closure.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "The declaration widening is exempt from `READ_INCLUDE_MAX_DEPTH`. Why: a caller's legal read must not fail because of a field's config",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/include.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "Create defaults are filled after `resolveInput` and before `validate`. Why: `validate` has to check the value that will be stored",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/hook-pipeline.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "A throwing `afterTransaction` hook never changes the write's result; its error goes to `onAfterTransactionError` (default `console.error`), and every hook still runs. Why: the write is already saved, so an error makes the caller retry and duplicate it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/transaction-boundary.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "A field declared `access: { write: 'hooks' }` is refused in any caller's `inputData`, sudo included; only the owning list's `resolveInput` or `defaultValue` sets it. Why: the list's rule for the value has to run every time",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/hook-only-field.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "A hooks-only field is refused when another list's hook writes it, elevated or not. Why: that hook is a caller like any other",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/hook-only-field.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "The admin form renders a hooks-only field read-only, and MCP omits it from its write vocabulary. Why: offering a field that is always refused wastes the person's work",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/ui/tests/lib/serializeFieldConfig.test.ts"
+      },
+      {
+        "file": "packages/core/src/mcp/handler-members.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "A write that ends as `null` after its hooks ran throws `WriteAbandonedSignal` so the hooks' writes roll back. Why: they would otherwise describe a write that never happened",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/abandoned-write-rollback.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "Multi-column splitting runs after validation. Why: split earlier, a bad value becomes empty columns instead of an error",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/multi-column-read-write.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "A context with no Prisma 8 client writes without a transaction and warns once per list and operation. Why: tests build such a double, and a silent one would hide the missing rollback",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/interactive-transaction.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "`serverAction` returns a result object and never throws. Why: Next.js hides a thrown error's message in production",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/server-actions.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "Bulk delete deletes row by row, reports \"N of M\" and never says which rows were denied. Why: one failure must not stop the rest, and naming a denied row shows that it exists",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "e2e/starter-auth/05-bulk-delete.spec.ts"
+      },
+      {
+        "file": "packages/core/src/context/server-actions.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "A custom bulk action's handler is looked up by key on the server and its `hasAccess` re-checked there. Why: the browser can send any key",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/server-actions.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "A singleton `get()` auto-creates only for a strict `true` query rule or under `sudo()`. Why: an empty read cannot tell denied from missing",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/singleton.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "A singleton `get()` auto-creates under an advisory lock and reads again once it holds it. Why: two first reads would otherwise both create the row",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/singleton-get-race.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "Every Prisma 8 namespace lookup goes through `Reflect.get`, never `in`. Why: Prisma's proxies answer `false` to `in` for a collection that exists",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/interactive-transaction.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "`elevate(context)` in a hook reads and writes in that hook's own transaction, with its session and row lock lane. Why: a second context misses uncommitted rows, and its writes survive a rollback",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/elevate.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "`elevate` refuses the `StackContext` an application holds. Why: that one has `sudo()`, and one name per place keeps a bypass easy to find",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/elevate.test.ts"
+      },
+      {
+        "file": "packages/cli/src/generator/types-hook-context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "Every list and field hook of a write receives the `hookContext` the write sent, frozen, and `{}` when it sent none. Why: one hook could otherwise change what the next one is told",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/hook-context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "A write made inside a hook does not inherit `hookContext`. Why: a list would be told something its own caller never said",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/hook-context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "A `hookContext` key the list does not declare, or a value of another type, is refused before any hook runs. Why: an ignored misspelling would run a side effect twice",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/hook-context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "An MCP write tool refuses a call that sends `hookContext`. Why: a hook trusts it as coming from server code",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/hook-context.test.ts"
       }
     ]
   }

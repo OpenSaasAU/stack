@@ -107,7 +107,7 @@ Post: list({
 This is what keeps a field's value the same from every call site. A hook that
 reads something it did not declare finds nothing there — declaring it is what
 earns the data. See [`needs`](/docs/reference/fields-api#needs-1) and
-[ADR-0051](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0051-declared-dependencies-are-an-emitted-one-hop-set.md).
+[Hooks and computed fields](https://github.com/OpenSaasAU/stack/blob/main/docs/topics/hooks-and-computed-fields.md).
 
 ### The cost: a declaration outranks a caller's `read` denial
 
@@ -119,10 +119,11 @@ cannot silently change a computed field's value.
 The price is the other direction of the same rule. `needs: ['passwordHash']` is
 a deliberate, greppable way to surface a denied column's derived value: the
 column's own `read` rule does not stop the hook from seeing it, and whatever the
-hook returns is a field of its own, subject only to _that_ field's rules. The
-stack does not try to guess which derivations are safe, so this is a cost you
-own — grep your `needs` declarations when you audit a `read` denial. See
-[ADR-0051](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0051-declared-dependencies-are-an-emitted-one-hop-set.md).
+hook returns is a field of its own, subject only to _that_ field's rules. So
+`opensaas generate` refuses a field made from one with a `read` rule until it has a
+`read` rule of its own. `read: () => true` is accepted, and the stack cannot tell
+whether that value is safe to show, so check it when you audit a `read` denial. See
+[Hooks and computed fields](https://github.com/OpenSaasAU/stack/blob/main/docs/topics/hooks-and-computed-fields.md).
 
 ## A read with no projection
 

@@ -11,6 +11,7 @@ import { ValidationError } from '../hooks/index.js'
 const BOOT = 120_000
 
 let ada: Session = {}
+let couponCodeRuns = 0
 
 const shopConfig: OpenSaasConfig = {
   db: { provider: 'postgresql', timestamps: true },
@@ -109,6 +110,24 @@ const shopConfig: OpenSaasConfig = {
       },
       access: { operation: { query: () => true } },
     },
+    Coupon: {
+      fields: {
+        code: text({
+          hooks: {
+            resolveOutput: () => {
+              couponCodeRuns += 1
+              return 'shown code'
+            },
+          },
+        }),
+        hint: virtual({
+          type: 'string',
+          needs: ['code'],
+          hooks: { resolveOutput: ({ item }) => String(item.code).slice(0, 2) },
+        }),
+      },
+      access: { operation: { query: () => true } },
+    },
     Vault: {
       fields: { code: text({ validation: { isRequired: true } }) },
     },
@@ -197,6 +216,7 @@ async function seedShop(): Promise<void> {
   await seed('Line', { price: 4, orderId: order.id })
   await seed('Profile', { avatar_filename: 'ada.png', avatar_filesize: 12 })
   await seed('Ticket', { subject: 'open one', open: 'yes', detail: 'visible' })
+  await seed('Coupon', { code: 'SAVE20' })
   await seed('Ticket', { subject: 'shut one', open: 'no', detail: 'hidden' })
 }
 
@@ -336,6 +356,19 @@ describe('Projection', () => {
       ])
       expect(rows[0].buyerId).toBe(ada.userId)
       expect(rows[0]).not.toHaveProperty('title')
+    },
+    BOOT,
+  )
+
+  test(
+    'a column with its own hook, fetched only for a declaration, is absent and its hook does not run',
+    async () => {
+      couponCodeRuns = 0
+      const [row] = await database.context(ada).db.Coupon.select('hint').all()
+
+      expect(row.hint).toBe('SA')
+      expect(row).not.toHaveProperty('code')
+      expect(couponCodeRuns).toBe(0)
     },
     BOOT,
   )

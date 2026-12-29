@@ -762,6 +762,26 @@ describe('transaction-boundary hooks', () => {
     )
 
     test(
+      'field-level compensators run when the list-level one throws',
+      async () => {
+        const fired: string[] = []
+        const context = contextAt({
+          ...withHooks(
+            { User: { afterTransaction: throwing } },
+            {
+              User: { name: text({ hooks: { afterTransaction: () => void fired.push('name') } }) },
+            },
+          ),
+          onAfterTransactionError: vi.fn(),
+        })
+
+        await context.db.User.create({ data: { name: 'jane' } })
+        expect(fired).toEqual(['name'])
+      },
+      BOOT,
+    )
+
+    test(
       'every field-level compensator runs when an earlier one throws',
       async () => {
         const fired: string[] = []
