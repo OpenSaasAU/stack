@@ -97,6 +97,16 @@ describe('authPlugin - schema placement (adopt existing auth-schema install)', (
     expect(result.db.schemas).toContain('auth')
     expect(result.db.schemas).toContain('auth_internal')
   })
+
+  it("keeps the app's own schemas beside the auth schema", async () => {
+    const result = await generationConfig({
+      db: { provider: 'postgresql', schemas: ['billing'] },
+      plugins: [authPlugin({ schema: 'auth' })],
+      lists: {},
+    })
+
+    expect(result.db.schemas).toEqual(['public', 'billing', 'auth'])
+  })
 })
 
 describe('authPlugin - RateLimit list schema placement', () => {

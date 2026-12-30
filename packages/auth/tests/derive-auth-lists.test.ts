@@ -33,6 +33,36 @@ const defaultModels: NormalizedAuthModels = {
 }
 
 describe('deriveAuthLists - default behaviour (no overrides)', () => {
+  it('keeps every field in a fixed order, so an upgrade does not reshuffle the generated files', () => {
+    const { lists } = deriveAuthLists({
+      ...defaultModels,
+      rateLimit: { modelName: 'RateLimit', fields: {} },
+    })
+
+    expect(
+      Object.fromEntries(
+        Object.entries(lists).map(([listKey, { fields }]) => [listKey, Object.keys(fields)]),
+      ),
+    ).toEqual({
+      User: ['name', 'email', 'emailVerified', 'image', 'sessions', 'accounts'],
+      Session: ['token', 'expiresAt', 'ipAddress', 'userAgent', 'user'],
+      Account: [
+        'accountId',
+        'providerId',
+        'user',
+        'accessToken',
+        'refreshToken',
+        'accessTokenExpiresAt',
+        'refreshTokenExpiresAt',
+        'scope',
+        'idToken',
+        'password',
+      ],
+      Verification: ['identifier', 'value', 'expiresAt'],
+      RateLimit: ['key', 'count', 'lastRequest'],
+    })
+  })
+
   it('keeps the historical User/Session/Account/Verification keys', () => {
     const { keys, lists } = deriveAuthLists(defaultModels)
 
@@ -616,6 +646,7 @@ describe('deriveAuthLists - credential fields on plugin tables (issue #1014)', (
       ['OauthClient', 'clientSecret'],
       ['OauthAccessToken', 'token'],
       ['OauthRefreshToken', 'token'],
+      ['OauthRefreshToken', 'rotationReplayResponse'],
     ]
 
     for (const [listKey, fieldKey] of denied) {
@@ -779,6 +810,7 @@ describe('deriveAuthLists - credential fields on plugin tables (issue #1014)', (
 
     const { lists } = deriveAuthLists(defaultModels, {}, {}, [plugin], { widget: ['owner'] })
 
+    expect(lists.Widget.fields.owner.type).toBe('text')
     expect(await lists.Widget.fields.owner.access!.read!({} as never)).toBe(false)
   })
 })
@@ -960,13 +992,12 @@ describe('deriveAuthLists - fieldAccess override (issue #1618)', () => {
       [admin()],
       {},
       {
-        user: { role: { update: undefined } },
+        user: { role: { create: undefined, update: undefined } },
       },
     )
 
-    const field = lists.User.fields.role
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- minimal field-access call fixture
-    expect(await field.access!.update!({} as any)).toBe(false)
+    expect(await lists.User.fields.role.access?.create?.({} as never)).toBe(false)
+    expect(await lists.User.fields.role.access?.update?.({} as never)).toBe(false)
   })
 
   it('throws, naming the model and field, when fieldAccess names a field missing from a derived model', () => {

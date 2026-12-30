@@ -179,7 +179,7 @@ function buildFieldAccessOverrideRegistry(
       if ('read' in access && credentialRegistry[modelKey]?.has(fieldKey)) {
         throw new Error(
           `deriveAuthLists: fieldAccess sets "read" on "${modelKey}.${fieldKey}", which is a credential ` +
-            `field (ADR-0036) — its read-deny cannot be reopened`,
+            `field — its read-deny cannot be reopened`,
         )
       }
       resolvedFields[fieldKey] = access

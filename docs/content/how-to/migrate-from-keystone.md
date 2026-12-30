@@ -531,7 +531,7 @@ The auth plugin auto-injects the **Auth lists** (User, Session, Account, Verific
 
 ### Already running Better Auth?
 
-If you are migrating a project that **already has live Better Auth tables** (typically in a separate `auth` schema, with an app `User` that is distinct from the auth identity), do **not** recreate them. Adopt the live tables in place with the `adoptBetterAuthTables()` recipe — it models them for runtime and types with **no destructive auth migration** and keeps your domain `User` separate from the Auth identity ([ADR-0007](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0007-auth-plugin-mirrors-better-auth-and-adopts-existing-tables.md)).
+If you are migrating a project that **already has live Better Auth tables** (typically in a separate `auth` schema, with an app `User` that is distinct from the auth identity), do **not** recreate them. Adopt the live tables in place with the `adoptBetterAuthTables()` recipe — it models them for runtime and types with **no destructive auth migration** and keeps your domain `User` separate from the Auth identity ([Sign-in](https://github.com/OpenSaasAU/stack/blob/main/docs/topics/sign-in.md)).
 
 The full recipe (defaults, customising schema/model names/column renames, and how to link your app `User` to the Auth identity) is in [Adopting an Existing Better Auth Installation](/docs/how-to/authentication#adopting-an-existing-better-auth-installation).
 
