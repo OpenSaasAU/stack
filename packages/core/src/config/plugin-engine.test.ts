@@ -1157,6 +1157,39 @@ describe('Plugin Engine', () => {
       expect(result.lists.Post.mcp?.scopes).toEqual({ read: 'p:read', write: 'app:write' })
     })
 
+    test("every mcp key a plugin sets reaches the list, its custom tools after the list's own", async () => {
+      const toolNamed = (name: string) => ({
+        name,
+        description: name,
+        inputSchema: { type: 'object' as const, properties: {} },
+        handler: async () => ({ success: true }),
+      })
+      const listTool = toolNamed('publishPost')
+      const pluginTool = toolNamed('auditPost')
+      const everyKey: Required<ListMcpConfig> = {
+        enabled: true,
+        tools: { read: false, create: true, update: true, delete: true },
+        scopes: { read: 'p:read', write: 'p:write' },
+        customTools: [pluginTool],
+      }
+      const result = await executePlugins({
+        db: { provider: 'postgresql' },
+        lists: {
+          Post: {
+            fields: { title: text() },
+            mcp: { tools: {}, scopes: {}, customTools: [listTool] },
+          },
+        },
+        plugins: [
+          {
+            name: 'filling-plugin',
+            init: async (context) => context.extendList('Post', { mcp: everyKey }),
+          },
+        ],
+      })
+      expect(result.lists.Post.mcp).toEqual({ ...everyKey, customTools: [listTool, pluginTool] })
+    })
+
     test('a plugin custom tool whose name the list already uses is refused', async () => {
       const tool = {
         name: 'publishPost',
@@ -1177,6 +1210,27 @@ describe('Plugin Engine', () => {
           plugins: [plugin],
         }),
       ).rejects.toThrow('tried to add MCP custom tool "publishPost" to list "Post"')
+    })
+
+    test("a plugin adding a scope to the list's own is refused", async () => {
+      await expect(
+        executePlugins({
+          db: { provider: 'postgresql' },
+          lists: {
+            Post: { fields: { title: text() }, mcp: { scopes: { write: ['a:write'] } } },
+          },
+          plugins: [
+            {
+              name: 'adding-plugin',
+              init: async (context) => {
+                context.extendList('Post', {
+                  mcp: { scopes: { write: ['a:write', 'b:write'] } },
+                })
+              },
+            },
+          ],
+        }),
+      ).rejects.toThrow('tried to set "mcp.scopes.write" on list "Post"')
     })
 
     test('a plugin restating scopes in another order is the same scopes', async () => {

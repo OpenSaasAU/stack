@@ -472,7 +472,7 @@ The optional `fields` argument lets the assistant select relation data in the sa
 
 The generated tool schema enumerates exactly **two levels** of each list's own vocabulary — the list's own fields, and for each relation, the related list's own scalar/virtual fields. A relation named at that second level is not itself selectable further; reaching past it is a second `query` call, the same round-trip the bare-read default already assumes. This is what keeps the schema finite against a self-referential relationship (e.g. a `Category` with `parent`/`children`) and what makes an unadvertised request rare: naming a field the schema doesn't enumerate, or nesting a relation a third level deep, is refused as an `isError` tool result naming what was asked for — never served on a best-effort basis, and never a JSON-RPC protocol error.
 
-The schema is generated **per session**: a relation whose related list denies this session's operation-level `query` access, or has `mcp.enabled: false`, is omitted from the vocabulary entirely — the same rule that governs whether a list gets tools at all (see "Access Control" below). Field-level `read` access cannot be evaluated at schema-generation time (it needs a fetched row), so it still applies only when the read actually runs, exactly as it does everywhere else.
+The schema is generated **per session**: a relation whose related list denies this session's operation-level `query` access, or has `mcp.enabled: false`, is omitted from the vocabulary entirely — the same rule that governs whether a list gets tools at all (see "Access Control" below). A field is omitted too when its `read` rule denies the session without looking at the row, such as `({ session }) => session?.role === 'admin'` for anyone else, and naming it anyway is refused exactly as a name that does not exist. A rule that looks at the row stays in the schema, because it may pass for some rows, and applies when the read runs.
 
 ### Create Tool
 
@@ -483,7 +483,11 @@ The schema is generated **per session**: a relation whose related list denies th
 **Input Schema:**
 
 The tool derives one property per writable field, so `data` is checked against
-the list's own schema rather than accepting anything:
+the list's own schema rather than accepting anything. A field whose `create`
+rule denies the session without looking at the row or the payload is left out.
+When that field is required and no `defaultValue` fills it, the whole tool is
+left out, because every call would fail. The update tool leaves out fields by
+their `update` rule in the same way.
 
 ```typescript
 {

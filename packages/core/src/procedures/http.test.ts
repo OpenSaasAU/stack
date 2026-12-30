@@ -398,6 +398,12 @@ describe('createProcedureHandler', () => {
     expect(rows[0]).toMatchObject({ title: 'Hello', authorId: 'ada' })
   })
 
+  test('no answer may be cached, since each one is for one caller', async () => {
+    for (const response of [await call('ping', {}), await call('doesNotExist', {})]) {
+      expect(response.headers.get('cache-control')).toBe('no-store')
+    }
+  })
+
   test('undeclared output keys are removed', async () => {
     const response = await call('createPost', { title: 'Hello' }, { cookie: 'session=ada' })
     const body = await bodyOf(response)

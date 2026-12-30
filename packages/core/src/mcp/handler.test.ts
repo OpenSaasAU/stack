@@ -98,7 +98,7 @@ function schemaConfig(): OpenSaasConfig {
       },
       Unread: {
         fields: { code: text() },
-        access: { operation: { query: () => true } },
+        access: { operation: { query: () => true, create: () => true } },
         mcp: { tools: { read: false } },
       },
       Memo: {
@@ -199,6 +199,10 @@ function schemaConfig(): OpenSaasConfig {
           label: text(),
           hidden: text({ access: { read: () => false } }),
           memo: relationship({ ref: 'Memo.notes' }),
+          reviewer: relationship({
+            ref: 'User',
+            access: { read: ({ item }) => item.label === 'open' },
+          }),
         },
         access: { operation: { query: () => true } },
       },
@@ -1331,6 +1335,19 @@ describe('the MCP surface', () => {
     )
 
     test(
+      'the second level offers a foreign key only when its relation is readable without a row',
+      async () => {
+        const fields = await fieldsSchemaFor(author, 'list_memo_query')
+        const nested = (fields.notes as { properties: Record<string, unknown> }).properties
+        const level2 = (nested.fields as { properties: Record<string, unknown> }).properties
+
+        expect(level2.memoId).toBeDefined()
+        expect(level2.reviewerId).toBeUndefined()
+      },
+      BOOT,
+    )
+
+    test(
       'the create and update data schemas drop what the session can never write',
       async () => {
         const authorCreate = await dataSchemaFor(author, 'list_memo_create')
@@ -1534,6 +1551,29 @@ describe('the MCP surface', () => {
           expect(result.isError).toBeUndefined()
           expect(JSON.parse(result.content[0].text)).toMatchObject({ item: { total: 'unposted' } })
         }
+      },
+      BOOT,
+    )
+
+    test(
+      'a malformed id for a foreign key the session cannot filter on is refused as an unknown key is',
+      async () => {
+        const refusal = async (key: string) => {
+          const { body } = await rpc(
+            'tools/call',
+            {
+              name: 'list_memoed_query',
+              arguments: { where: { [key]: { equals: 'not-a-uuid' } } },
+            },
+            schemaConfig(),
+            author,
+          )
+          const result = body?.result as { isError?: boolean; content: Array<{ text: string }> }
+          expect(result.isError).toBe(true)
+          return result.content[0].text
+        }
+        const unknown = await refusal('nothingId')
+        expect((await refusal('reviewerId')).replaceAll('reviewerId', 'nothingId')).toBe(unknown)
       },
       BOOT,
     )
@@ -2430,6 +2470,20 @@ describe('the MCP surface', () => {
       BOOT,
     )
 
+    test(
+      'a write returns only the id when the list has no query tool',
+      async () => {
+        const { body } = await rpc('tools/call', {
+          name: 'list_unread_create',
+          arguments: { data: { code: 'hidden' } },
+        })
+        const answer = JSON.parse(resultText(body)) as Record<string, unknown>
+        expect(answer).toHaveProperty('id')
+        expect(answer).not.toHaveProperty('item')
+      },
+      BOOT,
+    )
+
     describe('across a relation', () => {
       const base = schemaConfig()
       const config: OpenSaasConfig = {
@@ -2751,6 +2805,20 @@ describe('the MCP surface', () => {
         )
         expect(JSON.stringify(safe.body)).toContain('Try a smaller range')
         vi.restoreAllMocks()
+      },
+      BOOT,
+    )
+
+    test(
+      'a bigint in a custom tool result is sent as its decimal text',
+      async () => {
+        const { body } = await callTool(
+          'ct',
+          {},
+          withTool(async () => ({ total: 9007199254740993n })),
+        )
+        const result = body?.result as { content: Array<{ text: string }> }
+        expect(JSON.parse(result.content[0].text)).toEqual({ total: '9007199254740993' })
       },
       BOOT,
     )
@@ -3342,6 +3410,20 @@ describe('the MCP surface', () => {
         expect(
           await query({ orderBy: { title: 'asc' }, take: 1, skip: 1, fields: { title: true } }),
         ).toMatchObject([{ title: 'beta' }])
+      },
+      BOOT,
+    )
+
+    test(
+      'the root page is 10 rows when no take is given, and never more than 100',
+      async () => {
+        const context = await contextFor(schemaConfig())()
+        for (let n = 0; n < 101; n++) {
+          await context.db.Post.create({ data: { title: `post ${n}` } })
+        }
+
+        expect(await query({ fields: { title: true } })).toHaveLength(10)
+        expect(await query({ take: 101, fields: { title: true } })).toHaveLength(100)
       },
       BOOT,
     )

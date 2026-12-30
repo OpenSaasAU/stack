@@ -749,7 +749,7 @@ jobs:
       # (Session.token, Verification.value, Account.password/accessToken/
       # refreshToken/idToken) are stripped from an opened context.db read,
       # remain readable under sudo(), and that sign-up/sign-in/session-refresh/
-      # password-reset are unaffected (issue #981, ADR-0036). Same offline
+      # password-reset are unaffected (issue #981). Same offline
       # toolchain/pattern as the guards above. Opt-in via
       # RUN_CREDENTIAL_DENY_E2E. See
       # packages/auth/tests/credential-field-read-deny-e2e.test.ts.

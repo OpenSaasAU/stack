@@ -4,7 +4,7 @@ import { checkRoots } from '../scripts/lib/import-rules.ts'
 export const name = 'procedure-client-no-registry'
 
 export const description =
-  'ADR-0086: the procedure browser client imports types only, apart from the codes module, and the codes module has no runtime import at all. Every other runtime import, of any kind, is a breach.'
+  'MCP and procedures: the procedure browser client imports types only, apart from the codes module, and the codes module has no runtime import at all. Every other runtime import, of any kind, is a breach.'
 
 const CLIENT = 'packages/core/src/procedures/client.ts'
 const CODES = 'packages/core/src/procedures/codes.ts'

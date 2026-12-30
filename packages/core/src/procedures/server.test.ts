@@ -678,6 +678,37 @@ describe('createServerCaller', () => {
   })
 
   describe('the registry snapshot', () => {
+    test(
+      'a host in one loaded copy of core knows a procedure, and its declared failure, defined in another',
+      async () => {
+        vi.resetModules()
+        const other = await import('./procedure.js')
+        expect(other.createProcedureBuilder).not.toBe(createProcedureBuilder)
+        const fullElsewhere = other.createProcedureBuilder<Ctx>()({
+          description: 'Fail with a declared failure',
+          input: z.object({}),
+          output: z.object({}),
+          failures: { SLOT_FULL: 'The slot is full' },
+          access: () => true,
+          expose: ['web'],
+          run: ({ fail }) => {
+            throw fail('SLOT_FULL')
+          },
+        })
+        const caller = createServerCaller({
+          procedures: { fullElsewhere },
+          getContext: async (session?: Session) => database.context(session),
+          getSession,
+          onUnexpectedError,
+        })
+        expect(await asRequest({ userId: 'ada' }, () => caller.call('fullElsewhere', {}))).toEqual({
+          success: false,
+          error: { code: 'SLOT_FULL', message: 'The slot is full' },
+        })
+      },
+      BOOT,
+    )
+
     test('a procedure added to the registry after the caller is created is not callable', async () => {
       const late: Record<string, ProcedureRegistry<Ctx>[string]> = {}
       Object.defineProperty(late, 'hidden', { value: whoAmI, enumerable: false })

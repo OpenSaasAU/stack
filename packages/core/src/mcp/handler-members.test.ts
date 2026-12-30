@@ -50,6 +50,14 @@ function membersConfig(): OpenSaasConfig {
           resolveInput: ({ resolvedData }) => ({ ...resolvedData, number: 'T-1' }),
         },
       },
+      Desk: {
+        mcp: { tools: { create: true, update: true } },
+        fields: {
+          label: text(),
+          office: relationship({ ref: 'Office', db: { isNullable: false } }),
+        },
+        access: { operation: open },
+      },
       Visa: {
         fields: { holder: relationship({ ref: 'Citizen' }) },
         access: { operation: open },
@@ -118,6 +126,11 @@ describe('MCP over the List member resolver', () => {
     return body.result as ToolResult
   }
 
+  async function toolNames(): Promise<string[]> {
+    const body = await rpc('tools/list')
+    return (body.result as { tools: Tool[] }).tools.map((tool) => tool.name)
+  }
+
   async function writeSchema(tool: string): Promise<Record<string, unknown>> {
     const body = await rpc('tools/list')
     const tools = (body.result as { tools: Tool[] }).tools
@@ -138,6 +151,16 @@ describe('MCP over the List member resolver', () => {
         properties: { connect: { properties: { id: { type: 'integer' } } } },
       })
       expect(passport.office).toBeUndefined()
+    },
+    BOOT,
+  )
+
+  test(
+    'a required relation into an unreachable list removes the create tool, and only that one',
+    async () => {
+      const names = await toolNames()
+      expect(names).toContain('list_desk_update')
+      expect(names).not.toContain('list_desk_create')
     },
     BOOT,
   )

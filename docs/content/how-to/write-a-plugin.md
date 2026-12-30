@@ -90,7 +90,7 @@ naming the plugin, the list and the key; restating the same value is fine, and
 scopes in a different order are the same scopes. `mcp.customTools` is appended
 to the list's own, and a tool name used twice, on the list or in the plugin's
 own extension, throws
-([ADR-0103](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0103-a-plugin-fills-a-lists-mcp-settings-it-never-changes-them.md)).
+([MCP and procedures](https://github.com/OpenSaasAU/stack/blob/main/docs/topics/mcp-and-procedures.md)).
 
 ```typescript
 import type { Plugin } from '@opensaas/stack-core/extend'

@@ -145,6 +145,16 @@ describe('a procedure that overrides list access', () => {
     })
   })
 
+  test('leaves the other operations of a list open when it names only one of them', async () => {
+    const readOnly: AccessOverrides<Ctx> = { Account: { update: () => false } }
+    const { renamed, names } = await runAs(readOnly, async ({ db }) => ({
+      renamed: await db.Account.update({ where: { id: ownId }, data: { name: 'Changed' } }),
+      names: (await db.Account.all()).map(({ name }) => name),
+    }))
+    expect(renamed).toBeNull()
+    expect(new Set(names)).toEqual(new Set(['Mine', 'Theirs']))
+  })
+
   test('compares the new row with the session', async () => {
     const theirs = { total: 5, account: { connect: { id: otherId } } }
     expect(await runAs(raisesInvoices, ({ db }) => db.Invoice.create({ data: theirs }))).toBeNull()
@@ -290,6 +300,32 @@ describe('a procedure that overrides list access', () => {
         ({ db }) => db.Invoice.create({ data: ownInvoice() }),
       )
       expect(seen).toEqual([0])
+    })
+
+    test('its own access rule, which decides before the overrides apply', async () => {
+      const seen: number[] = []
+      await runProcedure<Ctx>({
+        name: 'underTest',
+        procedure: procedure({
+          description: 'Count invoices in the access rule and in the run',
+          input: z.object({}),
+          output: z.object({}),
+          expose: ['web'],
+          accessOverrides: { Invoice: { query: () => true } },
+          access: async ({ context }) => {
+            seen.push((await context.db.Invoice.all()).length)
+            return true
+          },
+          run: async ({ context }) => {
+            seen.push((await context.db.Invoice.all()).length)
+            return {}
+          },
+        }),
+        context: async () => database.context({ accountId: ownId }),
+        readInput: () => ({ ok: true, value: {} }),
+        onUnexpectedError: () => undefined,
+      })
+      expect(seen).toEqual([0, 1])
     })
 
     test('a procedure it calls, which keeps to its own overrides', async () => {

@@ -43,7 +43,7 @@ function mergeSetting<T extends boolean | Scope>(
       `${show(extension)}, but the list already sets it to ${show(existing)}. What a list exposes ` +
       `over MCP belongs to whoever set it first, the application or an earlier plugin; a plugin ` +
       `may set a key the list leaves unset, never change one. Remove "${path}" from this ` +
-      `extension, or set it on the list itself. See ADR-0103.`,
+      `extension, or set it on the list itself.`,
   )
 }
 
@@ -77,7 +77,7 @@ function mergeCustomTools(
       throw new Error(
         `Plugin "${site.pluginName}" tried to add MCP custom tool "${tool.name}" to list ` +
           `"${site.listName}", but the list already has a custom tool of that name. Rename the ` +
-          `plugin's tool. See ADR-0103.`,
+          `plugin's tool.`,
       )
     }
     taken.add(tool.name)
