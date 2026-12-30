@@ -58,6 +58,35 @@ async function startAndFindChild() {
 }
 
 describe('opensaas mcp start', () => {
+  it('writes nothing but protocol messages to stdout', async () => {
+    const { parent } = await startAndFindChild()
+    let stdout = ''
+    let stderr = ''
+    parent.stdout!.on('data', (chunk) => (stdout += chunk))
+    parent.stderr!.on('data', (chunk) => (stderr += chunk))
+
+    parent.stdin!.write(
+      `${JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'initialize',
+        params: {
+          protocolVersion: '2025-06-18',
+          capabilities: {},
+          clientInfo: { name: 'test', version: '0.0.0' },
+        },
+      })}\n`,
+    )
+    for (let i = 0; i < 100 && !stdout.includes('"id":1'); i++) {
+      await new Promise((r) => setTimeout(r, 100))
+    }
+
+    const lines = stdout.split('\n').filter((line) => line.length > 0)
+    expect(lines.length).toBeGreaterThan(0)
+    for (const line of lines) expect(JSON.parse(line)).toMatchObject({ jsonrpc: '2.0' })
+    expect(stderr).toContain('Starting OpenSaaS Stack MCP server')
+  }, 30000)
+
   it('leaves no server process after SIGTERM to the parent', async () => {
     const { parent, child } = await startAndFindChild()
     parent.kill('SIGTERM')

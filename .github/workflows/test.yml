@@ -369,7 +369,7 @@ jobs:
     # The escape belongs to the job, not to the steps that happen to need it: a
     # suite whose guarantee PGlite cannot exercise skips itself by name when the
     # variable is absent, and a skip that reads as coverage is what this guards
-    # against (ADR-0063). It names the service container below.
+    # against. It names the service container below.
     #
     # Setting it here is necessary but not sufficient: turbo's strict env mode
     # (the default since 2.x) strips any variable a task does not declare, so
@@ -380,7 +380,7 @@ jobs:
       DATABASE_URL: 'postgres://postgres:postgres@localhost:5432/postgres'
       OPENSAAS_DEV_YES: '1'
 
-    # The real Postgres the test harness runs against (ADR-0057's
+    # The real Postgres the test harness runs against (the
     # `DATABASE_URL` escape, #1143). pgvector's image rather than the plain
     # one, so a pack-declaring contract's `CREATE EXTENSION vector` has
     # something to install — ADR-0065 makes provisioning the deployment's job,
@@ -591,14 +591,14 @@ jobs:
   # Narrow smoke test for #1219: proves `opensaas dev`'s app-child spawn
   # actually works on Windows, where the project's `.bin` is written to
   # `Path` (not `PATH`) and `next` resolves to a `.cmd` shim Node cannot
-  # spawn without a shell. This is the verification ADR-0063 leaves open —
+  # spawn without a shell. Windows is otherwise unverified —
   # a unit-tested fix with nothing that runs it on Windows closes nothing.
   #
   # Deliberately not a second full matrix: no lint/format/regeneration/
   # coverage here, just install, build the CLI, and confirm `next dev`
   # answers under `opensaas dev` with no command named. Service containers
   # don't run on Windows runners, so this starts the runner image's own
-  # PostgreSQL service (ADR-0063's Database escape) instead of a container.
+  # PostgreSQL service (the Database escape) instead of a container.
   windows-dev-loop:
     runs-on: windows-latest
     timeout-minutes: 20
@@ -646,7 +646,7 @@ jobs:
   # The job runs twice, and the two legs differ in exactly one variable. On the
   # `dev-database` leg no `DATABASE_URL` is set: the Playwright harness and the
   # auth guards call the same lookup the app does, and with nothing set they
-  # start the Dev database in-process (ADR-0063) — naming a URL would take the
+  # start the Dev database in-process — naming a URL would take the
   # escape branch and the sidecar this leg exists to exercise would never
   # start. On the `postgres` leg the variable names the service container
   # below, which is story 25 of #1125: the same suites on the parity server CI

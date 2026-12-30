@@ -30,34 +30,6 @@
     "checks": []
   },
   {
-    "adr": "ADR-0003",
-    "rule": "PostgreSQL is the only provider: `db.provider` accepts `'postgresql'` and nothing else",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/validation/database-config.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0003",
-    "rule": "Dev reconciles with `db update`; production migrates from the committed `migrations/` directory",
-    "class": "not code",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0003",
-    "rule": "The pooled/direct URL split is an environment convention; the generator emits no `datasource` block",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0003",
-    "rule": "Production deployment is verified by a manual maintainer runbook, not a CI deploy job",
-    "class": "not code",
-    "checks": []
-  },
-  {
     "adr": "ADR-0005",
     "rule": "The stack ships no GraphQL server, schema or typed-document runtime; `context.db` is the data surface",
     "class": "uncovered",
@@ -491,34 +463,6 @@
     ]
   },
   {
-    "adr": "ADR-0057",
-    "rule": "Engine tests run through the secured surface against a real in-process Postgres built by `createTestContext`; no test fakes `context.db`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0057",
-    "rule": "Core adds no test-only seam to the secured wrapper: no Collection accessor, no state getter, no tripwire-skip flag",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0057",
-    "rule": "The test harness always installs the tripwire from the same core module the generator emits",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/testing/context.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0057",
-    "rule": "PGlite and its socket packages are optional peer dependencies of core, imported lazily by the testing subpath",
-    "class": "pattern",
-    "checks": []
-  },
-  {
     "adr": "ADR-0058",
     "rule": "An included to-one is typed `Row<Target> | null` whatever its column's nullability, and a to-many `Row<Target>[]`. Why: Access can scope away the target of a required column, and only the type warns the caller.",
     "class": "lint-test",
@@ -595,91 +539,6 @@
     "checks": [
       {
         "file": "packages/core/src/secured/lock.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0063",
-    "rule": "`opensaas dev` starts the Dev database, generates, reconciles and spawns the app, handing the child no `DATABASE_URL`",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/commands/dev.test.ts"
-      },
-      {
-        "file": "packages/cli/tests/dev-loop.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0063",
-    "rule": "`resolveDatabaseUrl()` returns `DATABASE_URL` if set, else the running Dev database's state file, else throws naming both remedies",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/db/url.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0063",
-    "rule": "Generation is staged behind reconciliation: a destructive plan mid-session promotes nothing and prints the plan id",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/tests/staged-reconcile.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0063",
-    "rule": "`pnpm db:update` requires the dev loop to be running and fails clearly otherwise",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/tests/staged-reconcile.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0063",
-    "rule": "On the Dev database the generated runtime binds a single-connection pool and disables the contract-marker read",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0063",
-    "rule": "Under `NODE_ENV=production`, state discovery accepts only an absolute state-file path, never the working-directory default",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/tests/dev-loop.test.ts"
-      },
-      {
-        "file": "packages/core/src/db/url.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0063",
-    "rule": "`DATABASE_URL` is read from Next's env files in Next's precedence, and one from a file other than `.env` takes the escape with a warning",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/generator/config-load.test.ts"
-      },
-      {
-        "file": "packages/cli/src/commands/dev.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0063",
-    "rule": "The dev loop restarts the app child after a destructive promote",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/tests/staged-reconcile.test.ts"
       }
     ]
   },
@@ -1234,48 +1093,6 @@
     "checks": []
   },
   {
-    "adr": "ADR-0097",
-    "rule": "The dev database's stale-pid detection splits `/proc/<pid>/stat` after the last `)` and runs `ps` under `LC_ALL=C`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0097",
-    "rule": "Stale-lock replacement checks ownership on release, so the loser never deletes the winner's lock",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0097",
-    "rule": "`pglite.close()` is registered for teardown before awaiting readiness",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0097",
-    "rule": "A hand-built dev-database pool sets `connectionTimeoutMillis` to 20 seconds",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0097",
-    "rule": "The test harness maps known extension packs to PGlite extensions ahead of time",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0097",
-    "rule": "A missing optional module is detected anywhere in the error's cause chain",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0097",
-    "rule": "PGlite, the dev-database module and `pg` are reached only through dynamic `import()` from the testing entry point",
-    "class": "pattern",
-    "checks": []
-  },
-  {
     "adr": "ADR-0098",
     "rule": "A value is a lazy `AsyncIterableResult` only when all five of its members are present",
     "class": "uncovered",
@@ -1391,140 +1208,6 @@
         "file": "packages/core/src/context/created-at-order.test.ts"
       }
     ]
-  },
-  {
-    "adr": "ADR-0101",
-    "rule": "Config saves are debounced 200 ms",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0101",
-    "rule": "The watcher skips a save whose config and resolved-module bytes match the last generation",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0101",
-    "rule": "An edit landing during generation or planning still reads as unreconciled",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/commands/dev.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0101",
-    "rule": "The watcher starts only after the boot generate and reconcile",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0101",
-    "rule": "A refused staged generation leaves the app on its current contract",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/tests/staged-reconcile.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0101",
-    "rule": "`snapshotMigrationRefs` runs before staging",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0101",
-    "rule": "The SIGINT and SIGTERM handlers are registered before the Dev database starts",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/commands/dev.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0101",
-    "rule": "On Windows the app child's tree is killed with `taskkill /t`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0101",
-    "rule": "The control token file is written with mode `0600`",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/dev/control.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0101",
-    "rule": "The control token file is written with flag `wx`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0101",
-    "rule": "An exchange that ends without a result line is reported as the loop going away mid-exchange",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/dev/control.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0101",
-    "rule": "The stdio MCP server writes its status to stderr",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0101",
-    "rule": "`generateCommand` reports a refusal by throwing `GenerationFailedError` and never calls `process.exit`",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/commands/generate.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0101",
-    "rule": "Declared extension packs are resolved before `prisma.config.ts` and the Contract module are written",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0101",
-    "rule": "`prisma contract emit` runs after plugin `afterGenerate` hooks",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/tests/after-generate-ordering.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0101",
-    "rule": "The last generate gate compares the emitted contract's relation graph with the config's",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/contract/fixtures.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0101",
-    "rule": "The staged-reconcile test waits for the promotion line, not for the app",
-    "class": "not code",
-    "checks": []
   },
   {
     "adr": "packages/cli/CLAUDE.md",
@@ -3657,9 +3340,16 @@
   },
   {
     "adr": "docs/topics/what-generate-writes.md",
-    "rule": "`pnpm generate` compares the emitted contract's relations with the config's and refuses a difference. Why: access rules follow the config's relations. The comparison itself is tested in `fixtures.test.ts`; that `generate` calls it is not",
-    "class": "uncovered",
-    "checks": []
+    "rule": "`pnpm generate` compares the emitted contract's relations with the config's and refuses a difference. Why: access rules follow the config's relations",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/contract/fixtures.test.ts"
+      },
+      {
+        "file": "packages/cli/tests/after-generate-ordering.test.ts"
+      }
+    ]
   },
   {
     "adr": "docs/topics/what-generate-writes.md",
@@ -4187,6 +3877,16 @@
     "checks": [
       {
         "file": "packages/cli/tests/migration-generator.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "`prisma contract emit` runs after plugin `afterGenerate` hooks. Why: otherwise the committed contract disagrees with the module a plugin rewrote",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/after-generate-ordering.test.ts"
       }
     ]
   },
@@ -5824,6 +5524,436 @@
     "checks": [
       {
         "file": "packages/tiptap/tests/rich-text-field.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "`db.provider` accepts `'postgresql'` and nothing else. Why: one provider in dev, CI and production means one behaviour",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/validation/database-config.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "Dev applies the config with `prisma db update`; production applies the committed `migrations/`. Why: a production schema change has to be reviewed first",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "The pooled and direct URLs are an environment convention; the generator writes neither into a file. Why: each host names them its own way, and the app and the CLI need different ones",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "A maintainer checks a production deploy by hand; CI has no deploy job. Why: it would need hosting and database secrets",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "`resolveDatabaseUrl()` returns `DIRECT_DATABASE_URL` or `DATABASE_URL` if set, else the running Dev database's state file, else throws naming both remedies. Why: a deploy that forgot the variable must fail, not start a database",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/db/url.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "`opensaas dev` starts the Dev database, generates, reconciles and starts the app with blank database variables. Why: with a URL the app would look like it runs on a real Postgres, and without blanks Next fills them from `.env`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/commands/dev.test.ts"
+      },
+      {
+        "file": "packages/cli/src/dev/app-runner.test.ts"
+      },
+      {
+        "file": "packages/cli/tests/dev-loop.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "Under `NODE_ENV=production`, state discovery accepts only an absolute state file path. Why: a lookup from the working directory makes a bundler trace the whole project",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/db/url.test.ts"
+      },
+      {
+        "file": "packages/cli/tests/dev-loop.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "The loop names its state file in `OPENSAAS_DEV_DATABASE_STATE_FILE` while it runs, and puts the old value back after. Why: a production build started by the loop finds the database no other way",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/commands/dev.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "`DATABASE_URL` is read from Next's env files in Next's order, and one from any file but `.env` is used with a warning. Why: the loop then changes that database",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/config-load.test.ts"
+      },
+      {
+        "file": "packages/cli/src/commands/dev.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "On the Dev database the runtime uses a pool of one and turns the first-use contract check off. Why: all its connections share one Postgres session, and a second corrupts prepared statements and transactions",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/db/client.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "The test harness uses a pool of one on the in-process database. Why: all its connections share one Postgres session",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/testing/context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "The Dev database's pool waits 20 seconds for its connection. Why: `pg` waits forever by default, and there is only one connection to wait for",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/db/client.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "Stale-pid detection splits `/proc/<pid>/stat` after the last `)` and runs `ps` under `LC_ALL=C`. Why: a program's name may hold a bracket, and the date is parsed as English",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/db/process-identity.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "Stopping the Dev database removes the data directory lock only if this process still owns it. Why: another loop may have claimed it since",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/db/dev-database.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "`pglite.close()` is registered for teardown before waiting for readiness. Why: a failed start must still close the handle",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/db/dev-database.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "The Dev database listens on `127.0.0.1` unless told otherwise. Why: it is not meant for other machines",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/db/dev-database.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "The loop and the harness each map a known extension pack to its PGlite extension. Why: PGlite loads extensions only when it starts",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/testing/context.test.ts"
+      },
+      {
+        "file": "packages/cli/src/commands/dev.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "The watcher starts only after the boot reconcile. Why: an earlier save would run a second `db update` at the same time",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/commands/dev.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "The watcher waits 200 ms for a save to settle. Why: one write can arrive as two events",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/commands/dev.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "The watcher skips a save only when the config and every module it imports have the bytes last generated from. Why: a config split over files changes without its own bytes changing",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/commands/dev.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "An edit made during generation or planning still reads as new. Why: it is not in the database yet",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/commands/dev.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "A failed or refused reconcile, and any `db update`, clears the skip. Why: the same bytes are then not what the database holds",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/commands/dev.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "The watched files change only once a generation is applied or held back. Why: until then the bundle and the database belong to the generation before",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/commands/dev.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "Reconciles and `db update` requests run one at a time. Why: two would plan against the same database at once",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/commands/dev.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "Generation is staged: a plan that loses data promotes nothing and prints its id, and a refused generation leaves the app on its current contract. Why: the app must never load a contract the database lacks",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/staged-reconcile.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "`snapshotMigrationRefs` runs before staging. Why: generating writes into `migrations/`, so a later snapshot restores the wrong refs",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/commands/dev.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "The plan id covers the operations, the SQL, the data lost and the access opened. Why: an old id must not approve a new plan",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/dev/staged-reconcile.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "`opensaas db update` needs the loop running and says so otherwise. Why: only one process may open the data directory",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/dev/control.test.ts"
+      },
+      {
+        "file": "packages/cli/tests/staged-reconcile.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "The loop restarts the app after a drop or a rename. Why: its cached client still queries the old column",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/staged-reconcile.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "The SIGINT and SIGTERM handlers are installed before the Dev database starts, and a stop before the app starts never starts it. Why: Ctrl-C is how people refuse a plan, and the default leaves the database open",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/commands/dev.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "The `exit` listener stops the app and removes the state and control files. Why: `process.exit` skips `finally`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/commands/dev.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "`generateCommand` refuses by throwing `GenerationFailedError` and never calls `process.exit`. Why: the loop has a database to close",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/commands/generate.test.ts"
+      },
+      {
+        "file": "packages/cli/src/commands/dev.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "On Windows the app is stopped with `taskkill /t`. Why: the child the loop holds is only the shell around it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/dev/app-runner.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "The control token file is created with flag `wx` and mode `0600`. Why: `mode` does nothing to a file that exists, and a plain write follows a planted symlink",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/dev/control.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "The control channel listens on `127.0.0.1` only. Why: it can apply a change that loses data",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/dev/control.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "An exchange that ends without a result is reported as the loop stopping, not as no loop running. Why: the change may be half applied",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/dev/control.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "`opensaas mcp start` writes its status to stderr. Why: stdout carries the protocol",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/mcp-start-orphan.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "Engine tests run through the secured surface on a real Postgres from `createTestContext`; no test fakes `context.db`. Why: a fake drifts from the real surface",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "Core has no test-only way past the secured surface. Why: a second way in is a hole, whatever it is called",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "The test harness always installs the tripwire. Why: a lost origin stamp should fail a test, not a login",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/testing/context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "PGlite, its socket and pgvector packages, `pg` and the dev-database module are reached only through `import()`. Why: a production install carries no Postgres",
+    "class": "pattern",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "A missing optional package is looked for anywhere in the error's cause chain. Why: loaders, Vitest's included, wrap the error",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/testing/pglite-absence.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "The data directory lock and the state file name their owner by pid and start time. Why: a pid alone can belong to another program after a reboot",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/db/dev-database.test.ts"
+      },
+      {
+        "file": "packages/core/src/db/process-identity.test.ts"
       }
     ]
   }

@@ -8,7 +8,7 @@ The `opensaas` command: generation, the dev loop, migrations from other stacks, 
 | --------------------------------------- | ------------------------------------------------------------------------------------------- |
 | Command options and output              | `packages/cli/README.md`                                                                    |
 | What `generate` writes, or refuses      | `docs/topics/what-generate-writes.md`; for its access checks, `docs/topics/access-rules.md` |
-| The dev loop, held changes, `db update` | `docs/content/how-to/migrate.md`; ADR-0063, 0101                                            |
+| The dev loop, held changes, `db update` | `docs/content/how-to/migrate.md`; `docs/topics/dev-database-and-dev-loop.md`                |
 | Production migrations                   | `docs/content/how-to/deploy.md`                                                             |
 | `opensaas graph` and `scenarios`        | `packages/cli/README.md`; `patterns/`                                                       |
 | `opensaas migrate`                      | `docs/content/how-to/migrate-from-keystone.md`; `claude-plugins/opensaas-migration/`        |

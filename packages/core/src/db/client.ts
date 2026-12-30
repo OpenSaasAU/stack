@@ -65,7 +65,7 @@ export function resolveRuntimeConnection(
     if (findDatabaseConnection(options)?.provenance === 'dev-database') {
       console.warn(
         'opensaas: db.client.pg is bound while the dev database is running, so this pool ' +
-          'replaces the single-connection binding that database needs (ADR-0063). Expect ' +
+          'replaces the single-connection binding that database needs. Expect ' +
           'corrupted session state and a deadlock on the contract marker; unset db.client.pg ' +
           'to run against `opensaas dev`, or point DATABASE_URL at your own Postgres.',
       )

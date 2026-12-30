@@ -241,7 +241,7 @@ function refuseUnsupportedProvider(config: OpenSaasConfig): ConfigRefusal[] {
     refusals.push({
       entry: 'db.provider',
       reason: 'unsupported-provider',
-      message: `db.provider is ${JSON.stringify(db.provider)}, but 'postgresql' is the only supported provider (ADR-0063). Set db.provider to 'postgresql'.`,
+      message: `db.provider is ${JSON.stringify(db.provider)}, but 'postgresql' is the only supported provider. Set db.provider to 'postgresql'.`,
     })
   }
   if (db.url !== undefined) {
@@ -249,7 +249,7 @@ function refuseUnsupportedProvider(config: OpenSaasConfig): ConfigRefusal[] {
       entry: 'db.url',
       reason: 'unsupported-provider',
       message:
-        'db.url is not a config key: the runtime resolves the connection from DATABASE_URL or the Dev database (ADR-0063). Remove db.url and set DATABASE_URL instead.',
+        'db.url is not a config key: the runtime resolves the connection from DATABASE_URL or the Dev database. Remove db.url and set DATABASE_URL instead.',
     })
   }
   return refusals

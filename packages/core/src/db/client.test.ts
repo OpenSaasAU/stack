@@ -116,7 +116,7 @@ describe('resolveRuntimeConnection', () => {
       resolveRuntimeConnection({ pg: () => new Pool({ max: 7 }) }, { cwd: projectRoot })
 
       expect(warn).toHaveBeenCalledTimes(1)
-      expect(warn.mock.calls[0]?.[0]).toMatch(/ADR-0063/)
+      expect(warn.mock.calls[0]?.[0]).toContain('unset db.client.pg')
     } finally {
       warn.mockRestore()
     }

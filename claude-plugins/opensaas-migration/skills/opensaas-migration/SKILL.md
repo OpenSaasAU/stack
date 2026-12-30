@@ -148,7 +148,7 @@ operation: {
 
 ### 6. Database Configuration
 
-OpenSaaS Stack supports **PostgreSQL only** — `db.provider` is `'postgresql'` and nothing else. There is no SQLite provider, no `url` key, and no `prismaClientConstructor`: the connection URL is not part of the config. The runtime resolves it from `DATABASE_URL`, or — when that's unset — from the running Dev database's own state file during `opensaas dev` (ADR-0063). A KeystoneJS project on SQLite has no direct equivalent here; point `DATABASE_URL` at a Postgres instance, or rely on `opensaas dev`'s own in-process Postgres, which needs no `DATABASE_URL` at all.
+OpenSaaS Stack supports **PostgreSQL only** — `db.provider` is `'postgresql'` and nothing else. There is no SQLite provider, no `url` key, and no `prismaClientConstructor`: the connection URL is not part of the config. The runtime resolves it from `DATABASE_URL`, or — when that's unset — from the running Dev database's own state file during `opensaas dev`. A KeystoneJS project on SQLite has no direct equivalent here; point `DATABASE_URL` at a Postgres instance, or rely on `opensaas dev`'s own in-process Postgres, which needs no `DATABASE_URL` at all.
 
 **Default:**
 
@@ -563,7 +563,7 @@ List names are PascalCase, exactly as declared in config: `Post` → `context.db
 - [ ] Analyze existing schema
 - [ ] Design access control patterns
 - [ ] Create `opensaas.config.ts` with `db: { provider: 'postgresql' }`
-- [ ] Set `DATABASE_URL`, or let `opensaas dev` run its own Dev database (ADR-0063)
+- [ ] Set `DATABASE_URL`, or let `opensaas dev` run its own Dev database
 - [ ] Run `pnpm dev` (or `npx opensaas dev`) — starts the Dev database, generates, reconciles the schema, and runs the app in one loop
 - [ ] Test access control
 - [ ] Verify admin UI (if using @opensaas/stack-ui)

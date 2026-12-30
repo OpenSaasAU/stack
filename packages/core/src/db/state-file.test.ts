@@ -1,4 +1,12 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  closeSync,
+  existsSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import * as path from 'node:path'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
@@ -47,6 +55,21 @@ describe('state-file', () => {
     expect(devDatabaseStatePath({ cwd: projectRoot, stateFile: relative })).toBe(
       path.resolve(relative),
     )
+  })
+
+  test('a rewrite replaces the file, so a reader part way through keeps a whole record', () => {
+    const file = devDatabaseStatePath({ cwd: projectRoot })
+    writeDevDatabaseState(file, { url: 'postgres://first', pid: 4242 })
+    const reader = openSync(file, 'r')
+
+    writeDevDatabaseState(file, { url: 'postgres://second', pid: 4242 })
+
+    try {
+      expect(JSON.parse(readFileSync(reader, 'utf8'))).toMatchObject({ url: 'postgres://first' })
+      expect(readDevDatabaseState({ cwd: projectRoot })?.url).toBe('postgres://second')
+    } finally {
+      closeSync(reader)
+    }
   })
 
   test('writing stamps startedAt from the recorded pid, when this platform can supply one', () => {

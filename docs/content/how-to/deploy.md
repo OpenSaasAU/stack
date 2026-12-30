@@ -2,7 +2,7 @@
 
 This guide walks you through deploying your Stack application to production using Vercel and Neon PostgreSQL.
 
-Locally, `pnpm dev` runs the **Dev database** — a Postgres the stack starts for your project — and reconciles it with your config as you edit. Production runs on a PostgreSQL server you provision, migrated from a committed `migrations/` directory with **`prisma db migrate`**. These are deliberately two different workflows (see [ADR-0003](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0003-deployment-uses-postgres-and-prisma-migrate.md) and [ADR-0063](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0063-the-dev-database-is-a-stack-run-in-process-postgres-shared-with-the-test-harness.md)). This guide covers the production loop.
+Locally, `pnpm dev` runs the **Dev database** — a Postgres the stack starts for your project — and reconciles it with your config as you edit. Production runs on a PostgreSQL server you provision, migrated from a committed `migrations/` directory with **`prisma db migrate`**. These are deliberately two different workflows ([why](https://github.com/OpenSaasAU/stack/blob/main/docs/topics/dev-database-and-dev-loop.md)). This guide covers the production loop.
 
 ## Prerequisites
 
@@ -40,8 +40,7 @@ That lookup — `resolveDatabaseUrl()` — reads, in order:
 4. otherwise it throws `DatabaseUrlUnresolvedError`, naming both remedies
 
 `DIRECT_DATABASE_URL` wins deliberately, so a schema command reaches a direct
-connection rather than a pooler that cannot run DDL
-([ADR-0003](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0003-deployment-uses-postgres-and-prisma-migrate.md)).
+connection rather than a pooler that cannot run DDL.
 Two functions are exported from `@opensaas/stack-core`: `resolveDatabaseUrl`,
 which throws, and `findDatabaseUrl`, which does not — the latter is what the
 generated `prisma.config.ts` calls, because that file is evaluated for every

@@ -105,7 +105,7 @@ are first-class options on the config (a relationship's `db.onDelete`,
 
 ## Generator Limitations
 
-- ✅ Migration support: `pnpm dev` reconciles the Dev database directly; production migrates from the committed `migrations/` directory with `prisma db migrate` (see ADR-0003 and ADR-0063).
+- ✅ Migration support: `pnpm dev` reconciles the Dev database directly; production migrates from the committed `migrations/` directory with `prisma db migrate` (see [Deploy to production](/docs/how-to/deploy)).
 - ❌ No introspection support
 
 ## Best Practices

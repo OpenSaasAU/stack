@@ -145,7 +145,7 @@ jobs:
 
   # (c) The COLD CLONE: `create` then `dev` on a runner with no database
   # installed. This is the one place CI exercises the Dev database sidecar, and
-  # that is its whole purpose (ADR-0063) — so this job deliberately sets no
+  # that is its whole purpose — so this job deliberately sets no
   # `DATABASE_URL`. Setting one is the Database escape and no Dev database
   # would start, which is precisely the property under test.
   #

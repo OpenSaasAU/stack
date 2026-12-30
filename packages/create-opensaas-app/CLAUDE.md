@@ -9,7 +9,7 @@
 | Flags and prompts                              | `packages/create-opensaas-app/README.md`                                       |
 | What a new user is told                        | `docs/content/how-to/installation.md`, `docs/content/tutorials/quick-start.md` |
 | Constraints on the examples                    | ADR-0093                                                                       |
-| The Dev database a new app starts with         | ADR-0063                                                                       |
+| The Dev database a new app starts with         | `docs/topics/dev-database-and-dev-loop.md`                                     |
 | Why the contract and migrations are not copied | `docs/topics/what-generate-writes.md`                                          |
 
 ## Map of `src/`

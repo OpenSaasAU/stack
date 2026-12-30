@@ -126,6 +126,31 @@ describe('the test database stands a blog-shaped config up', () => {
   )
 
   test(
+    'forty writes at once share the one session without corrupting it',
+    async () => {
+      const names = Array.from({ length: 40 }, (_, index) => `Person ${index}`)
+
+      await Promise.all(
+        names.map((name, index) =>
+          withOrigin('unsafe', () =>
+            database.client.transaction(async (tx) => {
+              const users: unknown = Reflect.get(Reflect.get(tx.orm, 'public'), 'User')
+              if (!isRecord(users) || typeof users.create !== 'function') {
+                throw new Error('no User collection')
+              }
+              await users.create({ name, email: `${index}@example.test` })
+            }),
+          ),
+        ),
+      )
+
+      const stored = await rows(database, 'User')
+      expect(stored.map((row) => row.name).sort()).toEqual([...names].sort())
+    },
+    BOOT,
+  )
+
+  test(
     'the previous test left nothing behind',
     async () => {
       expect(await rows(database, 'User')).toEqual([])

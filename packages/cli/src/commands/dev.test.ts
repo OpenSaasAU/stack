@@ -1272,6 +1272,66 @@ describe('devCommand', () => {
       expect(fs.readFileSync(live.contractModule, 'utf-8')).toContain('late')
     })
 
+    it('follows a config put back to its boot text after a request applied another', async () => {
+      const booted = fs.readFileSync(configFile(), 'utf-8')
+      saveFields(['title', 'body'])
+      await pastClockTick()
+      expect(await requestDatabaseUpdate(tempDir, undefined, () => {})).toBe(true)
+      expect(fs.readFileSync(live.contractModule, 'utf-8')).toContain('body')
+
+      await save(() => fs.writeFileSync(configFile(), booted))
+
+      expect(fs.readFileSync(live.contractModule, 'utf-8')).not.toContain('body')
+    })
+
+    it('retries an identical re-save after the loop itself threw', async () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+      vi.mocked(runPrismaCli).mockRejectedValueOnce(new Error('could not spawn prisma'))
+      saveFields(['title', 'body'])
+      watcherHandlers.get('change')?.()
+      await until(() => error.mock.calls.flat().join('\n').includes('Staged reconcile failed'))
+      error.mockRestore()
+
+      await save(() => {})
+
+      expect(fs.readFileSync(live.contractModule, 'utf-8')).toContain('body')
+    })
+
+    it('watches a module first reached by a save the watcher parked', async () => {
+      saveLists(['body'])
+      await save(() => fs.writeFileSync(configFile(), splitConfigSource))
+
+      expect(parkedId()).toBeDefined()
+      expect(watcherApi.add).toHaveBeenCalledWith([listsFile()])
+    })
+
+    it('plans a request only once the save before it has finished', async () => {
+      const order: string[] = []
+      let release: () => void = () => {}
+      const gate = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      vi.mocked(runPrismaCli).mockImplementationOnce(async () => {
+        order.push('save planning')
+        await gate
+        order.push('save planned')
+        const stdout = planFor([])
+        return { exitCode: 0, signal: null, output: stdout, stdout }
+      })
+      duringApply = () => order.push('save applied')
+      saveFields(['title', 'body'])
+      watcherHandlers.get('change')?.()
+      await until(() => order.length === 1)
+
+      beforeLoad = () => order.push('request generating')
+      const request = requestDatabaseUpdate(tempDir, undefined, () => {})
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      release()
+
+      expect(await request).toBe(true)
+      expect(order).toEqual(['save planning', 'save planned', 'save applied', 'request generating'])
+    })
+
     it('reconciles a module save that lands during a watched generation', async () => {
       await splitTheConfig()
       duringGeneration = () => saveLists(['title', 'late'])
@@ -1654,7 +1714,10 @@ describe('devCommand', () => {
     await pendingLoop
   })
 
-  it('retries an identical re-save after a reconcile that failed', async () => {
+  it.each([
+    ['plan', 2],
+    ['apply', 3],
+  ])('retries an identical re-save after the %s failed', async (_step, failingCall) => {
     child.hold = true
 
     const { paths: live } = resolveOutputPaths(tempDir)
@@ -1682,7 +1745,7 @@ describe('devCommand', () => {
     let prismaCalls = 0
     vi.mocked(runPrismaCli).mockImplementation(async () => {
       prismaCalls += 1
-      if (prismaCalls === 2) {
+      if (prismaCalls === failingCall) {
         return { exitCode: 1, signal: null, output: 'database is not reachable', stdout: '' }
       }
       const plan = JSON.stringify({
@@ -1699,12 +1762,12 @@ describe('devCommand', () => {
     const change = watcherHandlers.get('change')
     editConfig()
     change?.()
-    await until(() => prismaCalls === 2)
+    await until(() => prismaCalls === failingCall)
     expect(stagedGenerations).toBe(1)
 
     change?.()
     await until(() => stagedGenerations === 2)
-    expect(prismaCalls).toBeGreaterThan(2)
+    await until(() => prismaCalls > failingCall)
 
     child.emit('exit', 0, null)
     await pendingLoop
@@ -1749,6 +1812,153 @@ describe('devCommand', () => {
 
     child.emit('exit', 0, null)
     await pendingLoop
+  })
+
+  describe('a refused generation that touched the migration refs', () => {
+    let refsDir: string
+
+    beforeEach(() => {
+      child.hold = true
+      refsDir = path.join(tempDir, 'migrations', 'app', 'refs')
+      fs.mkdirSync(refsDir, { recursive: true })
+      fs.writeFileSync(path.join(refsDir, 'db.json'), JSON.stringify({ hash: 'before' }))
+
+      const { paths: live } = resolveOutputPaths(tempDir)
+      vi.mocked(generateCommand).mockImplementation(async (options = {}) => {
+        if (options.stagingDir === undefined) {
+          return {
+            paths: live,
+            livePaths: live,
+            prismaConfig: live.prismaConfig,
+            resolvedModules: [],
+          }
+        }
+        fs.writeFileSync(path.join(refsDir, 'db.json'), JSON.stringify({ hash: 'after' }))
+        throw new GenerationFailedError('config surface invalid')
+      })
+    })
+
+    const dbRef = (): unknown => JSON.parse(fs.readFileSync(path.join(refsDir, 'db.json'), 'utf-8'))
+
+    it('leaves them as they were when `db update` asked for it', async () => {
+      startLoop({ appCommand: ['node', 'server.mjs'] })
+      await until(() => fs.existsSync(path.join(tempDir, CONTROL_FILE)))
+
+      expect(await requestDatabaseUpdate(tempDir, undefined, () => {})).toBe(false)
+      expect(dbRef()).toEqual({ hash: 'before' })
+    })
+
+    it('leaves them as they were at a boot with no terminal', async () => {
+      process.stdin.isTTY = false
+
+      await startLoop({ appCommand: ['node', 'server.mjs'] })
+
+      expect(process.exitCode).toBe(1)
+      expect(dbRef()).toEqual({ hash: 'before' })
+    })
+  })
+
+  it('watches the config only after the boot reconcile, and lets a write settle first', async () => {
+    child.hold = true
+    let releaseReconcile: () => void = () => {}
+    const reconcileGate = new Promise<void>((resolve) => {
+      releaseReconcile = resolve
+    })
+    let reconciling = false
+    vi.mocked(runPrismaCli).mockImplementationOnce(async () => {
+      reconciling = true
+      await reconcileGate
+      return { exitCode: 0, signal: null, output: '', stdout: '' }
+    })
+
+    startLoop({ appCommand: ['node', 'server.mjs'] })
+    await until(() => reconciling)
+    expect(watchCalls).toHaveLength(0)
+
+    releaseReconcile()
+    await until(() => watchCalls.length > 0)
+    expect(watchCalls[0]?.[1]).toMatchObject({ awaitWriteFinish: { stabilityThreshold: 200 } })
+  })
+
+  it('names the Dev database for its own children while it runs, and not after', async () => {
+    vi.stubEnv('OPENSAAS_DEV_DATABASE_STATE_FILE', 'an-earlier-one.json')
+    child.hold = true
+
+    startLoop({ appCommand: ['node', 'server.mjs'] })
+    await until(() => spawned.length > 0)
+    expect(process.env.OPENSAAS_DEV_DATABASE_STATE_FILE).toBe('dev-db.json')
+    expect(spawned[0]?.env.OPENSAAS_DEV_DATABASE_STATE_FILE).toBe('dev-db.json')
+
+    child.emit('exit', 0, null)
+    await pendingLoop
+    expect(process.env.OPENSAAS_DEV_DATABASE_STATE_FILE).toBe('an-earlier-one.json')
+  })
+
+  it('stops the app and takes its files down when the process exits without unwinding', async () => {
+    child.hold = true
+    const kill = vi.spyOn(child, 'kill')
+    const before = process.listeners('exit')
+    const stateFile = path.join(tempDir, 'dev-db.json')
+    fs.writeFileSync(stateFile, '{}')
+
+    startLoop({ appCommand: ['node', 'server.mjs'] })
+    await until(() => spawned.length > 0)
+    expect(fs.existsSync(path.join(tempDir, CONTROL_FILE))).toBe(true)
+
+    for (const listener of process.listeners('exit')) {
+      if (!before.includes(listener)) listener(1)
+    }
+
+    expect(kill).toHaveBeenCalledWith('SIGTERM')
+    expect(fs.existsSync(path.join(tempDir, CONTROL_FILE))).toBe(false)
+    expect(fs.existsSync(stateFile)).toBe(false)
+  })
+
+  describe('stopped before the app has started', () => {
+    const interrupt = (before: ReturnType<typeof process.listeners>): void => {
+      for (const listener of process.listeners('SIGINT')) {
+        if (!before.includes(listener)) listener('SIGINT')
+      }
+    }
+
+    it.each([
+      ['generating', true],
+      ['generating with no terminal', false],
+    ])('starts nothing after a stop while %s', async (_when, isTTY) => {
+      process.stdin.isTTY = isTTY
+      const before = process.listeners('SIGINT')
+      const { paths: live } = resolveOutputPaths(tempDir)
+      vi.mocked(generateCommand).mockImplementationOnce(async () => {
+        interrupt(before)
+        return {
+          paths: live,
+          livePaths: live,
+          prismaConfig: live.prismaConfig,
+          resolvedModules: [],
+        }
+      })
+
+      await startLoop({ appCommand: ['node', 'server.mjs'] })
+
+      expect(runPrismaCli).not.toHaveBeenCalled()
+      expect(spawned).toHaveLength(0)
+      expect(process.exitCode).toBe(1)
+      expect(stop).toHaveBeenCalled()
+    })
+
+    it('starts nothing after a stop while reconciling', async () => {
+      const before = process.listeners('SIGINT')
+      vi.mocked(runPrismaCli).mockImplementationOnce(async () => {
+        interrupt(before)
+        return { exitCode: 0, signal: null, output: '', stdout: '' }
+      })
+
+      await startLoop({ appCommand: ['node', 'server.mjs'] })
+
+      expect(spawned).toHaveLength(0)
+      expect(process.exitCode).toBe(1)
+      expect(stop).toHaveBeenCalled()
+    })
   })
 
   it('does not start the app when reconciliation does not apply', async () => {

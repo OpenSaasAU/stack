@@ -14,7 +14,7 @@ The config DSL, the access control engine, hooks, field builders, contract deriv
 | MCP, procedures and their hosts, the Actor                                    | `docs/topics/mcp-and-procedures.md`                                                |
 | Contract derivation and generated types                                       | `docs/topics/what-generate-writes.md`                                              |
 | A field value JSON can't carry, such as `bigint`                              | `docs/topics/files-search-and-field-formats.md`                                    |
-| Dev database, Test context                                                    | ADR-0057, 0063                                                                     |
+| Dev database, Test context                                                    | `docs/topics/dev-database-and-dev-loop.md`                                         |
 
 ## Map of `src/`
 

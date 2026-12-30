@@ -417,13 +417,17 @@ describe('loadProjectEnvFile', () => {
     },
   )
 
-  it('applies Next precedence between files', () => {
-    fs.writeFileSync(path.join(tempDir, '.env'), 'LOAD_PROJECT_ENV_FILE_TEST=base\n')
-    fs.writeFileSync(path.join(tempDir, '.env.local'), 'LOAD_PROJECT_ENV_FILE_TEST=local\n')
+  it.each([
+    ['.env.local', '.env.development.local'],
+    ['.env.development', '.env.local'],
+    ['.env', '.env.development'],
+  ])('reads %s only where %s leaves a variable unset, as Next does', (loser, winner) => {
+    fs.writeFileSync(path.join(tempDir, loser), 'LOAD_PROJECT_ENV_FILE_TEST=loser\n')
+    fs.writeFileSync(path.join(tempDir, winner), 'LOAD_PROJECT_ENV_FILE_TEST=winner\n')
 
     loadProjectEnvFile(tempDir)
 
-    expect(process.env.LOAD_PROJECT_ENV_FILE_TEST).toBe('local')
+    expect(process.env.LOAD_PROJECT_ENV_FILE_TEST).toBe('winner')
   })
 
   it('does nothing when the project has no .env', () => {

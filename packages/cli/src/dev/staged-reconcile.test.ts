@@ -334,6 +334,16 @@ describe('reading a plan out of the CLI envelope', () => {
     expect(planId(withChange!)).not.toBe(planId(without!))
   })
 
+  it.each([
+    ['the SQL it would run', { preview: { statements: [{ body: 'DROP TABLE "Post"' }] } }],
+    ['the data it would lose', { dataLoss: [{ argument: 'Post.title' }] }],
+  ])('changes the plan id when %s changes', (_what, change) => {
+    const base = { mode: 'plan', dataLoss: [], accessChanges: [], operations: [] }
+    const before = readPlan(envelope({ ...base, preview: { statements: [] } }))
+    const after = readPlan(envelope({ ...base, preview: { statements: [] }, ...change }))
+    expect(planId(after!)).not.toBe(planId(before!))
+  })
+
   it('reads the previewed statements of a planned run', () => {
     const plan = readPlan(
       envelope({
