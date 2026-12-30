@@ -1079,7 +1079,7 @@ async function handleCrudTool(
         id,
       )
     }
-    assertKnownArguments(`list_${toolKey}_${operation}`, operation as CrudOperation, args)
+    const toolName = `list_${toolKey}_${operation}`
     const writeResult = (row: { id: unknown }) =>
       mayReadBack
         ? { success: true, item: defaultItem(config, listKey, row) }
@@ -1087,6 +1087,7 @@ async function handleCrudTool(
 
     switch (operation) {
       case 'query': {
+        assertKnownArguments(toolName, 'query', args)
         const take = pageBound(args.take, `${listKey}.take`) ?? 10
         const skip = pageBound(args.skip, `${listKey}.skip`)
 
@@ -1166,6 +1167,7 @@ async function handleCrudTool(
       }
 
       case 'create': {
+        assertKnownArguments(toolName, 'create', args)
         if (!isPlainObject(args.data)) {
           return createErrorResultResponse('`data` must be an object of field values.', id)
         }
@@ -1188,6 +1190,7 @@ async function handleCrudTool(
       }
 
       case 'update': {
+        assertKnownArguments(toolName, 'update', args)
         const parsed = parseListId(config, listKey, args.where?.id)
         if (!parsed.ok) {
           return createErrorResultResponse(idBoundaryRefusal('update record'), id)
@@ -1211,6 +1214,7 @@ async function handleCrudTool(
       }
 
       case 'delete': {
+        assertKnownArguments(toolName, 'delete', args)
         const parsed = parseListId(config, listKey, args.where?.id)
         if (!parsed.ok) {
           return createErrorResultResponse(idBoundaryRefusal('delete record'), id)
