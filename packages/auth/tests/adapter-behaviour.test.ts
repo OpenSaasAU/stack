@@ -598,6 +598,14 @@ describe('one-row operations refuse an empty where', () => {
     expect(row?.name).toBe('A')
   })
 
+  test('delete refuses an empty where inside a transaction', async () => {
+    await plain.adapter.create({ model: 'user', data: { email: 'a@example.com', name: 'A' } })
+    await expect(
+      plain.adapter.transaction((tx) => tx.delete({ model: 'user', where: [] })),
+    ).rejects.toThrow(AuthWhereError)
+    expect(await plain.adapter.count({ model: 'user' })).toBe(1)
+  })
+
   test('alternatives in a typed-SQL guard match either value', async () => {
     await plain.adapter.create({
       model: 'rateLimit',

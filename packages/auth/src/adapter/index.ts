@@ -27,13 +27,18 @@ import { applyOrmWhere, AuthWhereError, sqlWhere, type AuthFieldResolution } fro
 export { AuthModelUnreachableError } from './surface.js'
 export { AuthWhereError } from './where.js'
 
-function refuseEmptyUpdate(adapter: DBAdapter): DBAdapter {
+function refuseEmptyWhere(adapter: DBAdapter): DBAdapter {
   const update = adapter.update.bind(adapter)
+  const remove = adapter.delete.bind(adapter)
   return {
     ...adapter,
     update: async (args) => {
       requirePredicate('update', args.model, args.where)
       return await update(args)
+    },
+    delete: async (args) => {
+      requirePredicate('delete', args.model, args.where)
+      await remove(args)
     },
   }
 }
@@ -428,7 +433,6 @@ export function opensaasAuthAdapter(
           },
 
           async delete({ model, where }) {
-            requirePredicate('delete', model, where)
             await narrow(model, where).deleteFirst()
           },
 
@@ -529,12 +533,12 @@ export function opensaasAuthAdapter(
   return (betterAuthOptions) => {
     const keepsForcedUuids =
       supportsUUIDs && betterAuthOptions.advanced?.database?.generateId === 'uuid'
-    const boundAdapter = refuseEmptyUpdate(bound(keepsForcedUuids)(betterAuthOptions))
+    const boundAdapter = refuseEmptyWhere(bound(keepsForcedUuids)(betterAuthOptions))
     const rootBracket: AuthTransactionBracket = (body) => {
       const lane = boundLane.getStore()
       return lane === undefined ? transaction(body) : body(lane)
     }
-    return refuseEmptyUpdate(
+    return refuseEmptyWhere(
       factoryOn(keepsForcedUuids, laneOf, rootBracket, (callback) =>
         transaction(async (lane) => await boundLane.run(lane, () => callback(boundAdapter))),
       )(betterAuthOptions),

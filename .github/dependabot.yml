@@ -53,6 +53,13 @@ updates:
           - 'playwright-core'
           - '@playwright/*'
 
+      # @tiptap/* packages peer-depend on the exact matching core and pm version.
+      # Bumped individually they install a second core copy, and the editor
+      # commands and extension types stop lining up.
+      tiptap:
+        patterns:
+          - '@tiptap/*'
+
   - package-ecosystem: 'github-actions'
     directory: '/'
     schedule:
