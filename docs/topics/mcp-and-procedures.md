@@ -10,6 +10,7 @@ Read this before you change `packages/core/src/mcp` or `packages/core/src/proced
 - A `defaultValue` keeps the create tool when the required field is denied, because a default is not a caller's write. `evaluateCreateWhenOmitted` takes that away.
 - Refuse a field you left out with the same words as a field that does not exist. A "denied" message would tell the session what leaving it out hid.
 - `fields` lists two levels, and anything else is refused. A list can relate to itself, so a full schema would never end. A third level is a second call.
+- A generated tool refuses an argument it does not declare, and any key beside `id` in the `where` of an update or delete. If a condition beside the `id` were dropped, the write would run whatever the row holds.
 - A page is 10 rows and at most 100. Inside a relation it is 5 and at most 50, because the two multiply in one answer.
 - A field too large to send every time sets `mcp: { defaultField: false }`. It is a default, not an access rule.
 
@@ -92,7 +93,7 @@ Read this before you change `packages/core/src/mcp` or `packages/core/src/proced
 
 The full text of each record is in Git history:
 
-- [ADR-0037](https://github.com/OpenSaasAU/stack/blob/b9980dfdc46b566e171006aebe187e0f78bb69e8/docs/adr/0037-mcp-tools-advertise-a-bounded-projection.md): the two-level `fields` schema
+- [ADR-0037](https://github.com/OpenSaasAU/stack/blob/0e394feb98db5f72bb4ccf62344ab6bcdbb1cfdd/docs/adr/0037-mcp-tools-advertise-a-bounded-projection.md): the two-level `fields` schema
 - [ADR-0053](https://github.com/OpenSaasAU/stack/blob/b9980dfdc46b566e171006aebe187e0f78bb69e8/docs/adr/0053-the-mcp-vocabulary-omits-what-a-row-independent-rule-denies.md): what the tool list leaves out
 - [ADR-0086](https://github.com/OpenSaasAU/stack/blob/b9980dfdc46b566e171006aebe187e0f78bb69e8/docs/adr/0086-a-procedure-is-a-named-action-its-surfaces-expose-by-opt-in.md): procedures and their hosts
 - [ADR-0096](https://github.com/OpenSaasAU/stack/blob/b9980dfdc46b566e171006aebe187e0f78bb69e8/docs/adr/0096-mcp-answers-are-results-and-reveal-no-more-than-a-missing-row.md): answers, ids and tool names

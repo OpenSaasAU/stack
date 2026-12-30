@@ -4986,6 +4986,16 @@
   },
   {
     "adr": "docs/topics/mcp-and-procedures.md",
+    "rule": "A generated MCP tool refuses an argument it does not declare, and an `update` or `delete` `where` key other than `id`, before anything is read or written. Why: a dropped condition beside the `id` would run as an unconditional write",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/mcp/handler.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/mcp-and-procedures.md",
     "rule": "A list whose `query` access denies the session outright has no MCP tools and is no relation target. Why: advertising a tool that is refused on every call wastes the call and names the list",
     "class": "lint-test",
     "checks": [
