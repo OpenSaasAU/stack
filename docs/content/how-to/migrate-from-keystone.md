@@ -144,7 +144,7 @@ For the complete option reference on every built-in field, see [Field Types](/do
 
 ## 3. Generator parity (matching your live schema)
 
-The generator's defaults are deliberately tuned so a Keystone database migrates without destructive schema changes (**Schema parity**; see [ADR-0004](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0004-generator-emits-keystone-compatible-defaults.md)). Understanding these knobs is the difference between a clean `prisma db update --dry-run` and an accidental column drop.
+The generator's defaults are deliberately tuned so a Keystone database migrates without destructive schema changes (**Schema parity**). Understanding these knobs is the difference between a clean `prisma db update --dry-run` and an accidental column drop.
 
 ### `defaultValue` is honoured
 

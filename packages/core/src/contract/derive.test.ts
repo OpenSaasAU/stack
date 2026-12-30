@@ -244,6 +244,11 @@ describe('deriveContract — columns', () => {
     ).toThrow(/Enum "Kind" is declared with different values/)
   })
 
+  test('a list gets no createdAt or updatedAt unless db.timestamps is set', () => {
+    const data = single({ A: { fields: { name: text() } } })
+    expect(data.models[0].timestamps).toEqual({ createdAt: false, updatedAt: false })
+  })
+
   test('list db.map and db.schema carry through; timestamps follow the per-list override', () => {
     const data = single(
       {

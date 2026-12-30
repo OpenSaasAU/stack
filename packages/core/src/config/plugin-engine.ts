@@ -199,7 +199,7 @@ export async function executePlugins(config: OpenSaasConfig): Promise<OpenSaasCo
           throw new Error(
             `Plugin "${plugin.name}" tried to set operation-level access while extending list "${name}", ` +
               `but access control belongs to the application (or whichever party created the list), never a ` +
-              `plugin extending it. Remove "access" from this extension — see ADR-0013.`,
+              `plugin extending it. Remove "access" from this extension.`,
           )
         }
 
@@ -210,7 +210,7 @@ export async function executePlugins(config: OpenSaasConfig): Promise<OpenSaasCo
             throw new Error(
               `Plugin "${plugin.name}" tried to redeclare field "${fieldKey}" on list "${name}", but that field ` +
                 `was introduced by plugin "${owner}". A field belongs to the plugin that introduced it — ` +
-                `redeclaring it would silently discard its access, hooks and options. See ADR-0013.`,
+                `redeclaring it would silently discard its access, hooks and options.`,
             )
           }
         }

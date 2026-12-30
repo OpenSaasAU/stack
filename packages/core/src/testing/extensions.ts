@@ -40,7 +40,7 @@ export class ExtensionPackUnavailableError extends Error {
   ) {
     super(
       `The test harness could not load extension pack "${pack}" from "${specifier}": ${reason}. ` +
-        `A declared pack must publish /pack, /control and /runtime (ADR-0065) and must be ` +
+        `A declared pack must publish /pack, /control and /runtime and must be ` +
         `resolvable from @opensaas/stack-core. Install the package, or load the three subpaths ` +
         `in your test and pass them to createTestDatabase as options.packs["${pack}"].`,
     )

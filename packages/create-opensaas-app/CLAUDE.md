@@ -10,7 +10,7 @@
 | What a new user is told                        | `docs/content/how-to/installation.md`, `docs/content/tutorials/quick-start.md` |
 | Constraints on the examples                    | ADR-0093                                                                       |
 | The Dev database a new app starts with         | ADR-0063                                                                       |
-| Why the contract and migrations are not copied | ADR-0067                                                                       |
+| Why the contract and migrations are not copied | `docs/topics/what-generate-writes.md`                                          |
 
 ## Map of `src/`
 

@@ -30,7 +30,7 @@ export class ExtensionSubpathError extends Error {
     super(
       `Extension pack "${pack}" does not publish "${subpath}". A declared pack must export ` +
         `/pack (the Contract module), /control (prisma.config.ts and the migration seed) and ` +
-        `/runtime (the generated client) — ADR-0065. Check the package is installed and that ` +
+        `/runtime (the generated client). Check the package is installed and that ` +
         `its "exports" map carries that subpath.`,
     )
     this.name = 'ExtensionSubpathError'
@@ -53,7 +53,7 @@ export class ExtensionDescriptorError extends Error {
     super(
       `Extension pack "${pack}" exports no control descriptor from "${subpath}". The /control ` +
         `subpath must default-export the pack's control descriptor — an object carrying a string ` +
-        `"id" (ADR-0065). Check the installed pack version matches the toolchain this project ` +
+        `"id". Check the installed pack version matches the toolchain this project ` +
         `generates against.`,
     )
     this.name = 'ExtensionDescriptorError'

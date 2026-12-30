@@ -287,7 +287,7 @@ A `Timestamp` column needs a UTC database session. Otherwise `createdAt` and `up
 
 Separately, `new Date(row.at)` parses a zoneless string as process-local time, even on a UTC session. For a UTC-valued column, parse it with a `Z` appended: `new Date(`${row.at}Z`)`.
 
-Adopting a database whose `updatedAt` columns carry a `now()` default drops that default, because `updatedAt` is application-side ([ADR-0048](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0048-the-deleted-psl-constructs-become-config-defaults-not-ddl.md)). A raw `INSERT` that omits the `NOT NULL` column then fails instead of taking `now()`. On a `Timestamp` column the ORM writes `updatedAt` in UTC while `createdAt`'s `clock_timestamp()` default uses the session's timezone, so the two differ on a non-UTC session.
+Adopting a database whose `updatedAt` columns carry a `now()` default drops that default, because `updatedAt` is application-side ([What generate writes](https://github.com/OpenSaasAU/stack/blob/main/docs/topics/what-generate-writes.md)). A raw `INSERT` that omits the `NOT NULL` column then fails instead of taking `now()`. On a `Timestamp` column the ORM writes `updatedAt` in UTC while `createdAt`'s `clock_timestamp()` default uses the session's timezone, so the two differ on a non-UTC session.
 
 ##### `foreignKeyNaming` and `indexNaming`
 
@@ -407,7 +407,7 @@ Both columns are then **system fields**: always readable, never writable through
 
 ###### Cost: `updatedAt` is application-side
 
-`createdAt` takes a database `clock_timestamp()` default: the time the row was written, not the time its transaction began. `updatedAt` does not have a database backstop — it is maintained by the write pipeline, in the application ([ADR-0048](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0048-the-deleted-psl-constructs-become-config-defaults-not-ddl.md)).
+`createdAt` takes a database `clock_timestamp()` default: the time the row was written, not the time its transaction began. `updatedAt` does not have a database backstop — it is maintained by the write pipeline, in the application ([What generate writes](https://github.com/OpenSaasAU/stack/blob/main/docs/topics/what-generate-writes.md)).
 
 Two consequences, both taken knowingly:
 
@@ -697,7 +697,7 @@ type ListIndex = {
 Field-level [`isIndexed`](/docs/reference/fields-api#isindexed) is the sugar for the unnamed single-column case. `db.indexes` is the full form — reach for it when a constraint needs a `name` (for adopting an existing live constraint under a name the generator would not derive) or spans more than one column. Arity is incidental: an entry names **one or more** of the list's own OpenSaaS field names (not raw database column names). The generator resolves each to its column — a scalar field's own name (unaffected by `db.map`), or a relationship field's foreign key column (`<field>Id`) when this side owns it.
 
 {% callout type="warning" %}
-An index column carries **no sort direction**. `ListIndexFieldRef` has no `sort` key, so `{ field, sort }` fails at `pnpm generate` time, naming the list and the entry ([ADR-0040](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0040-the-generator-emits-a-typescript-contract-module-not-psl.md)) — the index keeps its column order.
+An index column carries **no sort direction**. `ListIndexFieldRef` has no `sort` key, so `{ field, sort }` fails at `pnpm generate` time, naming the list and the entry ([What generate writes](https://github.com/OpenSaasAU/stack/blob/main/docs/topics/what-generate-writes.md)) — the index keeps its column order.
 {% /callout %}
 
 **Example — composite unique (a database-level backstop a hook's existence check can't close on its own):**

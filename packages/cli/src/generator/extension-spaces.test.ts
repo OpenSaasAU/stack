@@ -283,9 +283,9 @@ describe('seedExtensionContractSpaces', () => {
       '@fake/dual',
       {
         exports: {
-          './pack': { import: './pack.mjs', require: './pack.cjs' },
-          './control': { import: './control.mjs', require: './control.cjs' },
-          './runtime': { import: './runtime.mjs', require: './runtime.cjs' },
+          './pack': { require: './pack.cjs', import: './pack.mjs' },
+          './control': { require: './control.cjs', import: './control.mjs' },
+          './runtime': { require: './runtime.cjs', import: './runtime.mjs' },
         },
       },
       {
@@ -329,6 +329,26 @@ describe('seedExtensionContractSpaces', () => {
     await expect(seedExtensionContractSpaces(cwd, declaration)).rejects.toThrow(
       /"namedOnly".*"@fake\/named-only\/control"/s,
     )
+  })
+
+  it('refuses a /control whose default export carries no id, naming the pack', async () => {
+    const cwd = scratchProject()
+    fakePack(
+      cwd,
+      '@fake/no-id',
+      {
+        exports: { './pack': './pack.mjs', './control': './control.mjs', './runtime': './rt.mjs' },
+      },
+      {
+        'pack.mjs': 'export default {}\n',
+        'control.mjs': 'export default {}\n',
+        'rt.mjs': 'export default {}\n',
+      },
+    )
+
+    await expect(
+      seedExtensionContractSpaces(cwd, contract([{ name: 'noId', from: '@fake/no-id' }])),
+    ).rejects.toThrow(/"noId".*"@fake\/no-id\/control"/s)
   })
 
   it('refuses a pack with no exports map whose subpaths are directories', async () => {
@@ -450,6 +470,16 @@ const patternCases: readonly PatternCase[] = [
       'a/runtime.mjs': inert,
       'a/control.mjs': markerModule(marker, 'a'),
       'b/x.mjs': markerModule(marker, 'b'),
+    }),
+  },
+  {
+    label: 'a shorter pattern whose fixed part before the star is longer',
+    exports: { './cont*': './b/*.mjs', './c*trol': './a/*.mjs', './*': './a/*.mjs' },
+    files: (marker) => ({
+      'a/pack.mjs': inert,
+      'a/runtime.mjs': inert,
+      'a/on.mjs': markerModule(marker, 'a'),
+      'b/rol.mjs': markerModule(marker, 'b'),
     }),
   },
   {

@@ -130,6 +130,11 @@ type Info = Lists.Model0.TypeInfo
 
 assertType<Exact<Info['key'], 'Model0'>>()
 assertType<Exact<Info['output'], Model0>>()
+declare const stored: Info['item']
+void stored.title
+// @ts-expect-error a hook runs before a computed value exists, so its row has none
+void stored.summary
+void row.summary
 assertType<Exact<Info['inputs']['create'], Model0CreateInput>>()
 assertType<Exact<Info['inputs']['update'], Model0UpdateInput>>()
 
@@ -401,6 +406,15 @@ const listLevel = list<Lists.Model10.TypeInfo>({
 
       // @ts-expect-error 'Model99' is not a list on this app's db
       void context.db.Model99
+
+      // @ts-expect-error a hook cannot leave the secured surface
+      void context.unsafe
+      // @ts-expect-error a hook cannot elevate itself
+      void context.sudo
+      // @ts-expect-error a hook cannot change who is asking
+      void context.withSession
+      // @ts-expect-error a hook cannot start a transaction
+      void context.transaction
     },
   },
 })

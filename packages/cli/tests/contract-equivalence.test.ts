@@ -14,6 +14,7 @@ import {
   type PrismaContractPacks,
 } from '../../core/src/contract/index.js'
 import type { OpenSaasConfig } from '../../core/src/config/types.js'
+import { validateDatabaseConfig } from '../../core/src/validation/database-config.js'
 import { bigInt, integer, text } from '../../core/src/fields/index.js'
 import {
   allCuidConfig,
@@ -28,6 +29,7 @@ import {
 } from '../../core/src/contract/fixtures/contract-configs.js'
 import { fieldPackageConfig } from './fixtures/field-package-configs.js'
 import { renderContractModule } from '../src/generator/contract-module.js'
+import { generatePrismaConfig } from '../src/generator/prisma-config.js'
 
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const scratchRoot = fs.mkdtempSync(path.join(packageRoot, 'tests', 'tmp-'))
@@ -332,6 +334,35 @@ describe('renderContractModule — the rendered module is valid TypeScript for t
     expect(`${result.stdout ?? ''}${result.stderr ?? ''}`.trim()).toBe('')
     expect(result.status).toBe(0)
   }, 120_000)
+})
+
+describe('extension pack names', () => {
+  const namesBoundBy = (source: string): string[] =>
+    [...source.matchAll(/^import (?:type )?\{([^}]*)\}/gm)].flatMap(([, names]) =>
+      names.split(',').map((name) => name.trim()),
+    )
+
+  const bound = new Set(
+    fixtures.flatMap(({ config }) => {
+      const data = deriveContract(config)
+      return [
+        ...namesBoundBy(renderContractModule(data)),
+        ...namesBoundBy(generatePrismaConfig(data, './prisma/contract.ts', './prisma')),
+      ]
+    }),
+  )
+
+  test.each([...bound])(
+    'a pack cannot take the name %s, which a generated file imports',
+    (name) => {
+      const refusals = validateDatabaseConfig({
+        db: { provider: 'postgresql', extensions: [{ name, from: '@acme/pack' }] },
+        lists: {},
+      })
+
+      expect(refusals.map(({ reason }) => reason)).toEqual(['invalid-extension-name'])
+    },
+  )
 })
 
 describe('renderContractModule — names and values the renderer has to survive', () => {

@@ -8,8 +8,10 @@ The generator system reads your declarative config and creates:
 
 1. **Contract module** (`prisma/contract.ts`), with the artifacts Prisma emits beside it (`prisma/contract.json`, `prisma/contract.d.ts`)
 2. **Prisma CLI configuration** (`prisma.config.ts`)
-3. **TypeScript Types** (`.opensaas/types.ts`)
-4. **Context Factory** (`.opensaas/context.ts`)
+3. **TypeScript types** (`.opensaas/types.ts`), and the types your config's own hooks use (`.opensaas/lists.ts`)
+4. **Context factory** (`.opensaas/context.ts`)
+5. **Procedure builder** (`.opensaas/procedures.ts`), typed to your context
+6. **Supporting files** (`.opensaas/plugin-types.ts` and `tables.ts`), which you do not import yourself
 
 ## Running the Generator
 
@@ -40,27 +42,27 @@ Post: list({
 ```
 
 The generator derives a contract — the `Post` model with a `uuid7` id, a
-non-null `title` column, an `authorId` foreign key with its relation to `User`,
-and `createdAt`/`updatedAt` — renders it as `prisma/contract.ts`, and has
+non-null `title` column, and an `authorId` foreign key with its relation to
+`User` — renders it as `prisma/contract.ts`, and has
 Prisma emit `prisma/contract.json` and `prisma/contract.d.ts` from it. The
 runtime executes the emitted contract; `pnpm dev` applies it to the Dev
 database and `prisma db migrate` applies committed migrations in production.
 
+`createdAt` and `updatedAt` are added only when you set `db.timestamps: true`.
+
 ### 2. TypeScript Types
 
-Type-safe types for all your lists:
+Named types for every list:
 
-```typescript
-export type Lists = {
-  Post: {
-    fields: {
-      title: string
-      author: User
-    }
-  }
-  // ... more lists
-}
-```
+| Type              | What it is                                                |
+| ----------------- | --------------------------------------------------------- |
+| `Post`            | A row as a read returns it, computed fields included      |
+| `PostStoredRow`   | The row as it is stored, which is what a hook's `item` is |
+| `PostCreateInput` | The `data` of a create                                    |
+| `PostUpdateInput` | The `data` of an update                                   |
+
+Each one extends a generic from `@opensaas/stack-core`, keyed by the emitted
+contract, so column types come from the contract and are not copied here.
 
 ### 3. Context Factory
 

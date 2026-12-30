@@ -13,6 +13,45 @@ describe('renderContractModule', () => {
 
     expect(renderContractModule(data)).toContain("import pack from '@acme/it\\'s/pack'")
   })
+
+  describe('a type argument with no JSON form', () => {
+    const renderArgs = (args: unknown[]) =>
+      renderContractModule({
+        models: [
+          {
+            name: 'Place',
+            singleton: false,
+            id: { strategy: 'uuid7', type: { pack: 'pg', type: 'text' } },
+            columns: [
+              // @ts-expect-error: a config can hold values its type refuses
+              { name: 'shape', type: { pack: 'geo', type: 'Shape', args }, nullable: true },
+            ],
+            foreignKeys: [],
+            indexes: [],
+            relations: [],
+            timestamps: { createdAt: false, updatedAt: false },
+          },
+        ],
+        namespaces: [],
+        enums: [],
+        extensions: [{ name: 'geo', from: '@acme/geo' }],
+      })
+
+    it.each([
+      ['undefined', undefined],
+      ['a function', () => 1],
+      ['a symbol', Symbol('s')],
+    ])('is refused when it is %s, alone or inside an array', (_, value) => {
+      expect(() => renderArgs([value, 2])).toThrow(/a JSON literal is required/)
+      expect(() => renderArgs([[value, 2]])).toThrow(/a JSON literal is required/)
+    })
+
+    it('is left out when it is an undefined object member', () => {
+      expect(renderArgs([{ srid: 4326, dims: undefined }])).toContain(
+        'type.geo.Shape({ srid: 4326 })',
+      )
+    })
+  })
 })
 
 describe('renderContractModule Postgres extensions', () => {

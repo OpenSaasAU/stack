@@ -13,7 +13,7 @@ function resolveAuthIdField(
   if (resolved === 'int autoincrement') {
     throw new Error(
       "[@opensaas/stack-auth] the Auth lists cannot use `db.idField: 'int autoincrement'` — " +
-        "better-auth's adapter treats every id as a string (ADR-0048, ADR-0060), and the app's " +
+        "better-auth's adapter treats every id as a string (ADR-0060), and the app's " +
         `own \`db.idField\` default resolves to "int autoincrement". Pass ` +
         "`authPlugin({ idField: 'uuid7' })`, `'cuid2'` or `'cuid'` to pick a " +
         'string strategy for just the Auth lists.',

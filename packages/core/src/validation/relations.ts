@@ -151,7 +151,7 @@ function refuseRelationshipField(config: OpenSaasConfig, end: RelationshipEnd): 
       message:
         `List "${end.listKey}": ${entry} points at list "${targetListKey}", whose db.idField declares a ` +
         `composite primary key. A relationship cannot target a composite-keyed list — composite primary keys ` +
-        `are out of scope (ADR-0048); give "${targetListKey}" a single-column id.`,
+        `are out of scope; give "${targetListKey}" a single-column id.`,
     })
   }
 
@@ -188,7 +188,7 @@ function refuseRelationshipField(config: OpenSaasConfig, end: RelationshipEnd): 
         reason: 'many-to-many',
         message:
           `List "${end.listKey}": ${entry} is many: true with the list-only ref "${end.field.ref}" — an ` +
-          `implicit many-to-many, which the contract cannot carry (ADR-0048). ${junctionFix([end])}`,
+          `implicit many-to-many, which the contract cannot carry. ${junctionFix([end])}`,
       })
       return refusals
     }
@@ -218,7 +218,7 @@ function refuseRelationshipField(config: OpenSaasConfig, end: RelationshipEnd): 
         reason: 'many-to-many',
         message:
           `List "${end.listKey}": ${entry} and list "${other.listKey}": fields.${other.fieldKey} are both ` +
-          `many: true — an implicit many-to-many, which the contract cannot carry (ADR-0048). ` +
+          `many: true — an implicit many-to-many, which the contract cannot carry. ` +
           junctionFix([end, other]),
       })
     }

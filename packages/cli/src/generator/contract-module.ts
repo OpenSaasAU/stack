@@ -50,7 +50,7 @@ function literal(value: unknown): string {
   if (rendered === undefined) {
     throw new Error(
       `A contract descriptor carries a ${typeof value} where a JSON literal is required. ` +
-        'Contract values are JSON (ADR-0040).',
+        'Contract values are JSON.',
     )
   }
   return rendered

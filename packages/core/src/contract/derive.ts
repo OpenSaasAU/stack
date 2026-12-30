@@ -193,7 +193,7 @@ function assertRelationEnds(
   if (descriptor.many && descriptor.inverse.synthetic) {
     throw new Error(
       `${from} is many: true with the list-only ref "${field.ref}" — an implicit many-to-many, which the ` +
-        `contract cannot carry (ADR-0048). Author the junction as its own list.`,
+        `contract cannot carry. Author the junction as its own list.`,
     )
   }
   if (!descriptor.inverse.synthetic) {
@@ -212,7 +212,7 @@ function assertRelationEnds(
     if (descriptor.many && inverseField.many) {
       throw new Error(
         `${from} and list "${descriptor.target}": fields.${descriptor.inverse.field} are both many: true — ` +
-          `an implicit many-to-many, which the contract cannot carry (ADR-0048).`,
+          `an implicit many-to-many, which the contract cannot carry.`,
       )
     }
   }
