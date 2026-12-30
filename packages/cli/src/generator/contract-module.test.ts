@@ -21,8 +21,9 @@ describe('renderContractModule', () => {
           {
             name: 'Place',
             singleton: false,
-            id: { strategy: 'uuid7' },
+            id: { strategy: 'uuid7', type: { pack: 'pg', type: 'text' } },
             columns: [
+              // @ts-expect-error: a config can hold values its type refuses
               { name: 'shape', type: { pack: 'geo', type: 'Shape', args }, nullable: true },
             ],
             foreignKeys: [],

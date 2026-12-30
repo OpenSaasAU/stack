@@ -18,7 +18,7 @@ Read the row that matches your task before you design or edit.
 | `context.db` reads and writes, transactions, row locks, `sudo`, `unsafe` | `docs/content/reference/context-api.md`                                                      |
 | Hooks: arguments, order, transaction boundaries, `needs`                 | `docs/content/concepts/hooks.md`; inside core, `docs/topics/hooks-and-computed-fields.md`    |
 | Config keys, `db.indexes`, plugins, MCP config                           | `docs/content/reference/config-api.md`                                                       |
-| What `opensaas generate` writes, or why it refuses a config              | `docs/content/concepts/generators.md`, `packages/cli/CLAUDE.md`                              |
+| What `opensaas generate` writes, or why it refuses a config              | `docs/content/concepts/generators.md`; to change it, `docs/topics/what-generate-writes.md`   |
 | Field types, relationships, virtual fields                               | `docs/content/concepts/field-types.md`, `docs/content/reference/fields-api.md`               |
 | A new field type, or registering an admin field component                | `docs/content/how-to/custom-fields.md`; `packages/tiptap/` is the worked third-party package |
 | Writing a plugin                                                         | `docs/content/how-to/write-a-plugin.md`                                                      |

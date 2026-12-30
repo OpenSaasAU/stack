@@ -620,7 +620,7 @@ This only affects a caller-supplied `include` that explicitly reaches past the c
 ## System Fields
 
 `id` is the only column the generator adds on its own. `createdAt`/`updatedAt`
-are **off by default** ([ADR-0004](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0004-generator-emits-keystone-compatible-defaults.md)):
+are **off by default** ([What generate writes](https://github.com/OpenSaasAU/stack/blob/main/docs/topics/what-generate-writes.md)):
 a list opts in by declaring the two fields itself or by setting
 `db: { timestamps: true }`, per list or on `db` for every list at once.
 

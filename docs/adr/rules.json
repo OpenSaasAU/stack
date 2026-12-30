@@ -58,58 +58,6 @@
     "checks": []
   },
   {
-    "adr": "ADR-0004",
-    "rule": "`text()`, `integer()` and `json()` emit their `defaultValue` as the column default",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/fields/contract-descriptors.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0004",
-    "rule": "Auto-timestamps are off by default; only `db.timestamps: true` adds the system-managed `createdAt`/`updatedAt` pair",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0004",
-    "rule": "A list's own declared `createdAt`/`updatedAt` are ordinary fields: writable, and subject to their field access",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/access/field-access.test.ts"
-      },
-      {
-        "file": "packages/core/src/context/system-fields.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0004",
-    "rule": "`id` or an auto-pair timestamp in a `create`/`update` payload throws `ValidationError`, sudo included",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/context/system-fields.test.ts"
-      },
-      {
-        "file": "packages/core/src/access/access-control.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0004",
-    "rule": "`select()` with a `defaultValue` is `NOT NULL` unless `db.isNullable: true`, and `db.enumName` names its native enum",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/fields/contract-descriptors.test.ts"
-      }
-    ]
-  },
-  {
     "adr": "ADR-0005",
     "rule": "The stack ships no GraphQL server, schema or typed-document runtime; `context.db` is the data surface",
     "class": "uncovered",
@@ -198,38 +146,6 @@
         "file": "packages/auth/tests/generated-fk-shape.test.ts"
       }
     ]
-  },
-  {
-    "adr": "ADR-0008",
-    "rule": "The generated bundle's relative imports carry explicit `.ts` extensions",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/generator/context.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0008",
-    "rule": "A consuming project sets `allowImportingTsExtensions`, and the scaffolder templates set it by default",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/create-opensaas-app/tests/template-tsconfig.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0008",
-    "rule": "The host statically imports the generated bundle; a `webpackIgnore`d dynamic import is not a supported path",
-    "class": "not code",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0008",
-    "rule": "The generated bundle imports only relative paths and npm packages, never a path alias",
-    "class": "uncovered",
-    "checks": []
   },
   {
     "adr": "ADR-0009",
@@ -672,45 +588,6 @@
     ]
   },
   {
-    "adr": "ADR-0040",
-    "rule": "`pnpm generate` emits a standalone, fully literal TypeScript Contract module that imports nothing from the config, then shells to `prisma contract emit`; no PSL is emitted",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/tests/contract-equivalence.test.ts"
-      },
-      {
-        "file": "packages/cli/tests/contract-emission.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0040",
-    "rule": "A `sort` key on a `db.indexes` field reference fails generation, naming the list and the entry",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/validation/database-config.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0040",
-    "rule": "The contract artifacts are committed and CI fails when regeneration leaves a dirty tree",
-    "class": "not code",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0040",
-    "rule": "The rendered Contract module and core's `deriveContract(config)` emit identical contract JSON",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/tests/contract-equivalence.test.ts"
-      }
-    ]
-  },
-  {
     "adr": "ADR-0043",
     "rule": "`READ_INCLUDE_MAX_DEPTH` is a cost limit over the caller's own include tree and refuses loudly when exceeded. Why: It caps cost, not access, so a field's `needs` never uses up the caller's allowance.",
     "class": "lint-test",
@@ -810,55 +687,6 @@
     ]
   },
   {
-    "adr": "ADR-0048",
-    "rule": "`uuid7` is the default id, and `db.idField` names a list's strategy (`uuid7`, `cuid2`, `cuid`, `int autoincrement`)",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/contract/derive.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0048",
-    "rule": "A singleton's id is `Int` defaulting to 1, and `db.idField` on a singleton is a generation error",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/validation/database-config.test.ts"
-      },
-      {
-        "file": "packages/core/src/contract/derive.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0048",
-    "rule": "One contract-driven boundary coercion parses an id from the wire; a parse failure is a 404 or a validation error, never `NaN`",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/ui/tests/components/AdminUIIdCoercion.test.tsx"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0048",
-    "rule": "`updatedAt` is maintained application-side with no database backstop, and an empty update does not move it",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0048",
-    "rule": "`many: true` on both sides of a relationship is a generation error; a many-to-many is a junction list with a unique pair index",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/contract/derive.test.ts"
-      }
-    ]
-  },
-  {
     "adr": "ADR-0049",
     "rule": "`db.extensions` holds import descriptors, and one declaration drives the contract module, `prisma.config.ts`, the runtime client and the extension space. Why: Several hand-kept declarations of one pack drift apart.",
     "class": "lint-test",
@@ -918,74 +746,6 @@
     ]
   },
   {
-    "adr": "ADR-0052",
-    "rule": "`.opensaas/types.ts` declares only each list's contract remainder and instantiates core generics keyed by `Contract` as named interfaces",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/generator/types.test.ts"
-      },
-      {
-        "file": "packages/cli/tests/bundle-typecheck.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0052",
-    "rule": "Every generic the generated bundle instantiates resolves to an object type, never a top-level conditional",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0052",
-    "rule": "A typed `resolveOutput` hook's `item` is `Pick<StoredRow, needs | system fields>`, so reading an undeclared key is a compile error",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/generator/types-large-schema.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0052",
-    "rule": "A field states its TypeScript face with `outputType`/`inputType` descriptors; a virtual field must declare `outputType`",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/tests/field-packages-contract.test.ts"
-      },
-      {
-        "file": "packages/core/src/validation/field-config.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0052",
-    "rule": "A multi-column field's part columns leave `Row`, `CreateInput` and `UpdateInput`, and its logical key is an optional input",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/generator/types-field-packages.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0052",
-    "rule": "Every hook's `context.db` is keyed to the app's `DB`",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/generator/types-large-schema.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0052",
-    "rule": "A hook's `AccessContext<DB>` carries no `unsafe`, `sudo`, `withSession` or `transaction`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
     "adr": "ADR-0053",
     "rule": "The MCP `fields` projection and `create`/`update` `data` schemas omit a field whose row-independent rule denies the session",
     "class": "lint-test",
@@ -1020,65 +780,6 @@
     "rule": "MCP's `fields` argument lowers onto `.select()`, `.include()` refinements and `combine`, with no post-query trim",
     "class": "uncovered",
     "checks": []
-  },
-  {
-    "adr": "ADR-0054",
-    "rule": "The generated bundle is erasable-only TypeScript (no enum, no runtime namespace, no parameter properties, import type for every type-only import) so plain Node loads it natively",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/tests/bundle-typecheck.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0054",
-    "rule": "Plain `node` with no flag or loader imports the generated `.opensaas/context.ts`",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/tests/bundle-node-load.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0054",
-    "rule": "`.opensaas/context.ts` constructs the runtime from the committed `contract.json`, not from the Contract module's builder value",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/commands/generate.test.ts"
-      },
-      {
-        "file": "packages/cli/src/generator/context.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0054",
-    "rule": "The generated bundle's relative imports carry explicit `.ts` extensions",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/generator/context.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0054",
-    "rule": "The generated bundle's value imports are alias-free",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0054",
-    "rule": "The scaffolder templates set `allowImportingTsExtensions`, `erasableSyntaxOnly` and `verbatimModuleSyntax`",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/create-opensaas-app/tests/template-tsconfig.test.ts"
-      }
-    ]
   },
   {
     "adr": "ADR-0057",
@@ -1370,64 +1071,6 @@
     ]
   },
   {
-    "adr": "ADR-0065",
-    "rule": "`pnpm generate` declares each pack's Postgres extension in the contract, and writes the contract space of a pack that ships one, byte-identically on a rerun",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/generator/extension-spaces.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0065",
-    "rule": "`db.extensions` names the package and the generator derives `/pack`, `/control` and `/runtime`, failing generation when one is missing",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/generator/extension-spaces.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0065",
-    "rule": "Once `migrations/app` holds a migration package, a dev-loop reconcile restores the committed refs it would otherwise move",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/dev/staged-reconcile.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0065",
-    "rule": "Prisma runs `CREATE EXTENSION` on every path; the deployment only provisions the extension and the privilege",
-    "class": "not code",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0067",
-    "rule": "Every database-backed example commits `prisma.config.ts`, `prisma/contract.*` and `migrations/`, and leaves `.opensaas/` ignored",
-    "class": "not code",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0067",
-    "rule": "CI regenerates converted examples and fails on a diff",
-    "class": "not code",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0067",
-    "rule": "The scaffolder strips `prisma.config.ts`, `prisma/contract.*` and `migrations/` from its templates",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/create-opensaas-app/tests/templates.test.ts"
-      }
-    ]
-  },
-  {
     "adr": "ADR-0068",
     "rule": "A plugin writes a column it owns through writePluginOwnedField, which runs no hook, never through sudo().db. Why: An update through `sudo().db` reruns the list's hooks over a payload of one field, which overwrote application data without an error.",
     "class": "lint-test",
@@ -1457,46 +1100,6 @@
       },
       {
         "file": "packages/core/src/secured/foreign-key-named-after-relation.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0070",
-    "rule": "The generated client's identity is a processGlobal registry entry written in every environment, with no globalForClient and no NODE_ENV branch",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/generator/context.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0070",
-    "rule": "Two copies of the generated context in one production process construct one pool",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/tests/bundle-client-construction.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0070",
-    "rule": "The process-wide client slot carries the contract's `storageHash`; a bundle over a different contract replaces the client rather than adopting it",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/tests/bundle-client-construction.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0070",
-    "rule": "A `ParamRef` built from a bundle's own copy of Prisma is never interpolated into the process-wide client's raw SQL; only plain values and client-issued objects are",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/adapter-second-prisma-copy.test.ts"
       }
     ]
   },
@@ -3048,112 +2651,6 @@
         "file": "packages/auth/tests/adapter-behaviour.test.ts"
       }
     ]
-  },
-  {
-    "adr": "ADR-0100",
-    "rule": "A config load evicts the config path and only the cache entries it added, on the failure path too",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0100",
-    "rule": "jiti's async default export is awaited explicitly",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0100",
-    "rule": "`literal()` refuses `undefined`, a function or a symbol as an array element or argument",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0100",
-    "rule": "Contract module bindings are prefixed `model_` and enums sit in an `...Enum` namespace",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/tests/contract-equivalence.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0100",
-    "rule": "Pack subpaths resolve under Node's import conditions and `PATTERN_KEY_COMPARE`, tested against a real `import`",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/generator/extension-spaces.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0100",
-    "rule": "Orphaned contract-space directories are refused, never removed",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/generator/extension-spaces.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0100",
-    "rule": "Seeding an extension space is byte-identical on a second run",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/src/generator/extension-spaces.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0100",
-    "rule": "Imported generics in `types.ts` are aliased `Stack$<Name>`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0100",
-    "rule": "`claimNames` refuses a config whose lists and computed fields would declare one name twice",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0100",
-    "rule": "Only the core types actually used are imported into `types.ts`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0100",
-    "rule": "A hook's `item` type is the stored row without computed keys",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0100",
-    "rule": "The MCP feature generator puts an explanatory comment above a field entry, never after it",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0100",
-    "rule": "When introspection fails, the migration generator falls back to an example config without saying so",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0100",
-    "rule": "The emitted `prisma.config.ts` is evaluated in tests with CI connection variables removed",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0100",
-    "rule": "Prisma CLI runs are async, never `spawnSync`",
-    "class": "uncovered",
-    "checks": []
   },
   {
     "adr": "ADR-0101",
@@ -4786,6 +4283,9 @@
     "checks": [
       {
         "file": "packages/core/src/secured/withheld-key-rule.test.ts"
+      },
+      {
+        "file": "packages/core/src/secured/rule-evidence.test.ts"
       }
     ]
   },
@@ -5115,7 +4615,7 @@
   },
   {
     "adr": "docs/topics/access-rules.md",
-    "rule": "Dates are encoded as UTC ISO text when lowered. Why: Prisma's timestamp codecs refuse a `Date`",
+    "rule": "A `Date` is accepted in a write and a `where` filter, and keeps its instant. Why: Prisma's timestamp codecs refuse a `Date`",
     "class": "lint-test",
     "checks": [
       {
@@ -5391,6 +4891,604 @@
     "checks": [
       {
         "file": "packages/core/src/validation/access-rules.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "A config load evicts the config path and only the cache entries it added, on the failure path too. Why: jiti's cache is Node's process-wide `require.cache`, and other code owns the rest",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/config-load.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "A config load evicts the modules it loaded from `node_modules` too. Why: a workspace link is still source, and an edit to it would be missed",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/config-load.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "The config's default export is awaited explicitly. Why: jiti does not unwrap an async one",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/config-load.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "Prisma CLI runs are async, never `spawnSync`. Why: it blocks the event loop the Dev database is served on, and the two deadlock",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/prisma-cli.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "`pnpm generate` emits a standalone, fully literal TypeScript Contract module that imports nothing from the config, then shells to `prisma contract emit`; no PSL is emitted. Why: Prisma's builder allows no env, clock or side effects",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/contract-equivalence.test.ts"
+      },
+      {
+        "file": "packages/cli/tests/contract-emission.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "The rendered Contract module and core's `deriveContract(config)` emit identical contract JSON. Why: core's tests build from the derivation, so a difference would mean they test another schema",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/contract-equivalence.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "`pnpm generate` compares the emitted contract's relations with the config's and refuses a difference. Why: access rules follow the config's relations. The comparison itself is tested in `fixtures.test.ts`; that `generate` calls it is not",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "`literal()` leaves out an `undefined` object member, and refuses `undefined`, a function or a symbol as an array element or argument. Why: dropping one would move the values after it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/contract-module.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "Contract module bindings are prefixed `model_` and `enum_`. Why: a list may be named `field` or `models`, which the builder callback also uses",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/contract-equivalence.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "Every relation target is a thunk through the `models` record. Why: the target may be declared later, or be the same model",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/contract-equivalence.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "An extension pack may not take a name that a generated file imports. Why: the file would declare it twice and fail to load",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/contract-equivalence.test.ts"
+      },
+      {
+        "file": "packages/core/src/validation/database-config.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "`uuid7` is the default id, and `db.idField` names a list's strategy (`uuid7`, `cuid2`, `cuid`, `int autoincrement`). Why: it sorts by time, so inserts do not fragment the index",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/contract/derive.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "A singleton's id is `Int` defaulting to 1, and `db.idField` on a singleton is a generation error. Why: a setting that did nothing would mislead",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/validation/database-config.test.ts"
+      },
+      {
+        "file": "packages/core/src/contract/derive.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "An id from the wire is parsed once, by the list's id type in the contract; a parse failure is a 404 or a validation error, never `NaN`. Why: ids are strings in URLs and tool calls, and the type varies by list",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/contract/id-boundary.test.ts"
+      },
+      {
+        "file": "packages/ui/tests/components/AdminUIIdCoercion.test.tsx"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "Auto-timestamps are off by default; only `db.timestamps: true` adds the system-managed `createdAt`/`updatedAt` pair. Why: a generator should not add columns nobody declared",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/contract/derive.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "A list's own declared `createdAt`/`updatedAt` are ordinary fields: writable, and subject to their field access. Why: only the automatic pair belongs to the system",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/field-access.test.ts"
+      },
+      {
+        "file": "packages/core/src/context/system-fields.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "`id` or an auto-pair timestamp in a `create`/`update` payload throws `ValidationError`, sudo included. Why: dropping it in silence would hide that the value was not saved",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/system-fields.test.ts"
+      },
+      {
+        "file": "packages/core/src/access/access-control.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "`updatedAt` is maintained application-side with no database backstop, and an empty update does not move it. Why: a backstop would need a trigger, so raw SQL leaves the column stale",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/system-fields.test.ts"
+      },
+      {
+        "file": "packages/cli/tests/contract-equivalence.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "`many: true` on both sides of a relationship is a generation error; a many-to-many is a junction list with a unique pair index. Why: the contract cannot carry it, and a real list gets its own access rules",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/contract/derive.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "A `sort` key on a `db.indexes` field reference fails generation, naming the list and the entry. Why: an index column cannot carry it, and dropping it would be silent",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/validation/database-config.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "`text()`, `integer()` and `json()` emit their `defaultValue` as the column default. Why: it was once dropped in silence",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/fields/contract-descriptors.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "`select()` with a `defaultValue` is `NOT NULL` unless `db.isNullable: true`, and `db.enumName` names its native enum. Why: an existing database's column and enum must be matchable from the config",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/fields/contract-descriptors.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "`.opensaas/types.ts` declares only each list's contract remainder and instantiates core generics keyed by `Contract`. Why: a second copy of what the contract holds would drift from it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types.test.ts"
+      },
+      {
+        "file": "packages/cli/tests/bundle-typecheck.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "The app-facing types are named interfaces over core's generics, never type aliases. Why: a list-keyed alias once made large schemas fail to type-check",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types.test.ts"
+      },
+      {
+        "file": "packages/cli/src/generator/types-large-schema.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "An empty remainder entry is `Record<never, never>`. Why: `keyof Record<string, never>` is `string`, which removes every column from the row",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types.test.ts"
+      },
+      {
+        "file": "packages/cli/src/generator/types-large-schema.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "Imported generics in `types.ts` are aliased `Stack$<Name>`. Why: a list called `Row` would shadow the generic its own type extends",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "`claimNames` refuses a config whose lists and computed fields would declare one name twice. Why: the emitted file would not compile, and nothing in it says why",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "Only the core types actually used are imported into `types.ts`. Why: an app under `noUnusedLocals` cannot fix generated code",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "A typed `resolveOutput` hook's `item` is `Pick<StoredRow, needs | system fields>`, so reading an undeclared key is a compile error. Why: the runtime hands over only those keys",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types-large-schema.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "A hook's `item` type is the stored row without computed keys. Why: hooks run before computed fields exist",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types-large-schema.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "Every hook's `context.db` is keyed to the app's `DB`. Why: a misspelt list or field in a hook must fail to compile",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types-large-schema.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "A hook's `AccessContext<DB>` carries no `unsafe`, `sudo`, `withSession` or `transaction`. Why: the runtime does not pass them",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types-large-schema.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "A field states its TypeScript face with `outputType`/`inputType` descriptors; a virtual field must declare `outputType`. Why: it has no column to take a type from",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/field-packages-contract.test.ts"
+      },
+      {
+        "file": "packages/core/src/validation/field-config.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "A multi-column field's part columns leave `Row`, `CreateInput` and `UpdateInput`, and its logical key is an optional input. Why: callers read and write the one value, never its parts",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types-field-packages.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "The generated bundle's relative imports carry explicit `.ts` extensions. Why: plain Node refuses a specifier without one",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/context.test.ts"
+      },
+      {
+        "file": "packages/cli/tests/bundle-node-load.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "The generated bundle imports only relative paths and npm packages, never a path alias. Why: plain Node cannot resolve one",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/bundle-node-load.test.ts"
+      },
+      {
+        "file": "packages/cli/tests/bundle-client-construction.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "The generated bundle is erasable-only TypeScript (no enum, no runtime namespace, no parameter properties, `import type` for every type-only import). Why: Node strips types and does not compile",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/bundle-typecheck.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "Plain `node` with no flag or loader imports the generated `.opensaas/context.ts`. Why: there is no compiled copy for scripts to use",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/bundle-node-load.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "The scaffolder templates set `allowImportingTsExtensions`, `erasableSyntaxOnly` and `verbatimModuleSyntax`. Why: the first is needed to type-check the bundle, the others keep the app's own config loadable by Node",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/create-opensaas-app/tests/template-tsconfig.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "The host statically imports the generated bundle; a `webpackIgnore`d dynamic import is not a supported path. Why: the host's bundler would not trace the bundle into the deployed output",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "`.opensaas/context.ts` constructs the runtime from the committed `contract.json`, not from the Contract module's builder value. Why: it is the file Prisma signs and verifies",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/commands/generate.test.ts"
+      },
+      {
+        "file": "packages/cli/src/generator/context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "The generated client's identity is a `processGlobal` registry entry written in every environment, with no `NODE_ENV` branch. Why: a bundler can copy `context.ts`, and production is where a second pool costs most",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "Two copies of the generated context in one production process construct one pool. Why: each copy has its own module scope, so a module-level memo is not shared",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/bundle-client-construction.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "The process-wide client slot carries a hash of the contract's storage, roots and domain; a bundle over a different contract replaces the client and closes the old one. Why: a changed relation leaves the storage hash alone, and an adopted client would run the old contract",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/bundle-client-construction.test.ts"
+      },
+      {
+        "file": "packages/cli/src/generator/context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "A `ParamRef` built from a bundle's own copy of Prisma is never interpolated into the process-wide client's raw SQL; only plain values and client-issued objects are. Why: it fails the client's `instanceof` check and the statement is refused",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/adapter-second-prisma-copy.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "The emitted `prisma.config.ts` is evaluated in tests with CI connection variables removed. Why: an unguarded `.env` load breaks every Prisma command, and reading the text does not show it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/prisma-config.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "`db.extensions` names the package and the generator derives `/pack`, `/control` and `/runtime`, failing generation when one is missing. Why: each generated file needs a different one",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/extension-spaces.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "A pack's subpaths are checked before any file is written. Why: a refusal would otherwise leave a config that imports a missing pack",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/commands/generate.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "Pack subpaths resolve under Node's `node`, `import` and `default` conditions and its `PATTERN_KEY_COMPARE`, tested against a real `import`. Why: the check would otherwise pass a file the loader does not load",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/extension-spaces.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "`pnpm generate` declares each pack's Postgres extension in the contract, and writes the contract space of a pack that ships one, byte-identically on a rerun. Why: any other output fails CI's diff check on unrelated pull requests",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/contract-module.test.ts"
+      },
+      {
+        "file": "packages/cli/src/generator/extension-spaces.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "A contract-space directory of a pack the config no longer declares is refused, never removed. Why: it is committed migration history, so removing it is the app's choice",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/extension-spaces.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "Prisma runs `CREATE EXTENSION` on every path; the deployment only provisions the extension and the privilege. Why: a second owner of the same statement would drift",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "Once `migrations/app` holds a migration package, a dev-loop reconcile restores the committed refs it would otherwise move. Why: a moved ref makes the next migration plan start from the wrong place",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/dev/staged-reconcile.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "The contract artifacts are committed and CI fails when regeneration leaves a dirty tree, examples included. Why: production migrates from the committed files",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "Every database-backed example commits `prisma.config.ts`, `prisma/contract.*` and `migrations/`, and leaves `.opensaas/` ignored. Why: a fresh clone must be able to migrate without generating first",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "The scaffolder strips `prisma.config.ts`, `prisma/contract.*` and `migrations/` from its templates. Why: they describe the example, not the app being created",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/create-opensaas-app/tests/templates.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "A Prisma schema the migration generator cannot read is an error, and a missing one gives an empty config with a warning. Why: it once wrote an example config without saying so",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/migration-generator.test.ts"
       }
     ]
   }

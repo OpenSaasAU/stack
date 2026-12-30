@@ -104,7 +104,7 @@ function refuseReservedName(
       reason: 'reserved-field-name',
       message:
         `List "${listKey}": fields.id is reserved — every list's id column is derived from db.idField ` +
-        `(ADR-0048) and cannot be declared as a field. Rename the field, or remove it and set ` +
+        `and cannot be declared as a field. Rename the field, or remove it and set ` +
         `db.idField on "${listKey}" if it was meant to shape the primary key.`,
     },
   ]

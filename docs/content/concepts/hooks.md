@@ -513,7 +513,7 @@ one hop and is non-transitive. A value two relations away takes the object form,
 level. See [Reaching past one hop](/docs/reference/fields-api#reaching-past-one-hop).
 
 See [Hooks and computed fields](https://github.com/OpenSaasAU/stack/blob/main/docs/topics/hooks-and-computed-fields.md)
-and [ADR-0052](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0052-the-generated-types-declare-the-contract-remainder-and-instantiate-core-generics.md).
+and [What generate writes](https://github.com/OpenSaasAU/stack/blob/main/docs/topics/what-generate-writes.md).
 
 ## Enforcing a state machine
 

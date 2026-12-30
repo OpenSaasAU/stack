@@ -352,14 +352,17 @@ describe('extension pack names', () => {
     }),
   )
 
-  test.each([...bound])('a pack cannot take the name %s, which a generated file imports', (name) => {
-    const refusals = validateDatabaseConfig({
-      db: { provider: 'postgresql', extensions: [{ name, from: '@acme/pack' }] },
-      lists: {},
-    })
+  test.each([...bound])(
+    'a pack cannot take the name %s, which a generated file imports',
+    (name) => {
+      const refusals = validateDatabaseConfig({
+        db: { provider: 'postgresql', extensions: [{ name, from: '@acme/pack' }] },
+        lists: {},
+      })
 
-    expect(refusals.map(({ reason }) => reason)).toEqual(['invalid-extension-name'])
-  })
+      expect(refusals.map(({ reason }) => reason)).toEqual(['invalid-extension-name'])
+    },
+  )
 })
 
 describe('renderContractModule — names and values the renderer has to survive', () => {

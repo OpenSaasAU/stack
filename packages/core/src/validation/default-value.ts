@@ -50,7 +50,7 @@ export function validateDefaultValues(config: OpenSaasConfig): ConfigRefusal[] {
         message:
           `List "${listKey}": fields.${fieldKey} declares defaultValue ${describeDefaultValue(field.defaultValue)}, ` +
           `which its own validation refuses on create: ${rule}. A column default drops the field from the ` +
-          `required half of the generated create input (ADR-0052), so omitting "${fieldKey}" on create would ` +
+          `required half of the generated create input, so omitting "${fieldKey}" on create would ` +
           `type-check and then throw ValidationError once the default is filled in. Choose a defaultValue for ` +
           `"${listKey}.${fieldKey}" that its own validation accepts, or relax that validation.`,
       })

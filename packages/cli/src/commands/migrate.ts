@@ -386,7 +386,7 @@ export function createMigrateCommand(): Command {
   migrate
     .command('junction-ids')
     .description(
-      'Add and backfill the surrogate id on existing tables a list is mapped onto that have none (ADR-0048 junction lists)',
+      'Add and backfill the surrogate id on existing tables a list is mapped onto that have none (junction lists)',
     )
     .option('--apply', 'Run the changes in one transaction instead of printing them')
     .option('--out <file>', 'Write the SQL to a file instead of printing it')

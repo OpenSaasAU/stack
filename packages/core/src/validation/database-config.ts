@@ -20,7 +20,7 @@ function refuseIndexSort(listKey: string, listConfig: ListConfig<TypeInfo>): Con
         reason: 'index-sort',
         message:
           `List "${listKey}": db.indexes[${i}] gives field "${fieldRef.field}" a sort direction, ` +
-          `which an index column cannot carry (ADR-0040). Remove "sort" from that entry — the index keeps its column order.`,
+          `which an index column cannot carry. Remove "sort" from that entry — the index keeps its column order.`,
       })
     }
   })
@@ -42,7 +42,7 @@ function refuseIdFieldOnSingleton(
       reason: 'id-field-on-singleton',
       message:
         `List "${listKey}": db.idField is "${idField}" on a singleton list, but a singleton's id is derived ` +
-        `from isSingleton (ADR-0048). Remove db.idField from "${listKey}".`,
+        `from isSingleton. Remove db.idField from "${listKey}".`,
     },
   ]
 }
@@ -58,16 +58,14 @@ function refuseUnknownIdField(entry: string, value: unknown, listKey?: string): 
   const subject = listKey === undefined ? 'db.idField' : `List "${listKey}": db.idField`
   const composite =
     typeof value === 'object' && value !== null && 'fields' in value
-      ? ' Composite primary keys are out of scope (ADR-0048); declare a surrogate id and a unique index instead.'
+      ? ' Composite primary keys are out of scope; declare a surrogate id and a unique index instead.'
       : ''
   return [
     {
       ...(listKey === undefined ? {} : { listKey }),
       entry,
       reason: 'unknown-id-field',
-      message:
-        `${subject} is ${describeIdField(value)}, but it must be one of 'uuid7' | 'cuid2' | 'cuid' | 'int autoincrement' ` +
-        `(ADR-0048).${composite}`,
+      message: `${subject} is ${describeIdField(value)}, but it must be one of 'uuid7' | 'cuid2' | 'cuid' | 'int autoincrement'.${composite}`,
     },
   ]
 }

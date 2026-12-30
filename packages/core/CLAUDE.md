@@ -13,7 +13,7 @@ The config DSL, the access control engine, hooks, field builders, contract deriv
 | Write Pipeline order and transaction boundaries                               | `docs/content/concepts/hooks.md`, `docs/topics/hooks-and-computed-fields.md`       |
 | Sessions and the Actor, procedures and their hosts                            | `docs/content/how-to/procedures.md`; ADR-0086                                      |
 | MCP handlers and what they advertise                                          | `docs/content/how-to/mcp.md`; ADR-0053, 0096, 0103                                 |
-| Contract derivation and generated types                                       | ADR-0040, 0052                                                                     |
+| Contract derivation and generated types                                       | `docs/topics/what-generate-writes.md`                                              |
 | Dev database, Test context                                                    | ADR-0057, 0063                                                                     |
 
 ## Map of `src/`
