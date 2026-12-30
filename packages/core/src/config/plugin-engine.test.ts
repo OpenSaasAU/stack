@@ -1212,6 +1212,27 @@ describe('Plugin Engine', () => {
       ).rejects.toThrow('tried to add MCP custom tool "publishPost" to list "Post"')
     })
 
+    test("a plugin adding a scope to the list's own is refused", async () => {
+      await expect(
+        executePlugins({
+          db: { provider: 'postgresql' },
+          lists: {
+            Post: { fields: { title: text() }, mcp: { scopes: { write: ['a:write'] } } },
+          },
+          plugins: [
+            {
+              name: 'adding-plugin',
+              init: async (context) => {
+                context.extendList('Post', {
+                  mcp: { scopes: { write: ['a:write', 'b:write'] } },
+                })
+              },
+            },
+          ],
+        }),
+      ).rejects.toThrow('tried to set "mcp.scopes.write" on list "Post"')
+    })
+
     test('a plugin restating scopes in another order is the same scopes', async () => {
       const plugin: Plugin = {
         name: 'reordering-plugin',

@@ -302,6 +302,32 @@ describe('a procedure that overrides list access', () => {
       expect(seen).toEqual([0])
     })
 
+    test('its own access rule, which decides before the overrides apply', async () => {
+      const seen: number[] = []
+      await runProcedure<Ctx>({
+        name: 'underTest',
+        procedure: procedure({
+          description: 'Count invoices in the access rule and in the run',
+          input: z.object({}),
+          output: z.object({}),
+          expose: ['web'],
+          accessOverrides: { Invoice: { query: () => true } },
+          access: async ({ context }) => {
+            seen.push((await context.db.Invoice.all()).length)
+            return true
+          },
+          run: async ({ context }) => {
+            seen.push((await context.db.Invoice.all()).length)
+            return {}
+          },
+        }),
+        context: async () => database.context({ accountId: ownId }),
+        readInput: () => ({ ok: true, value: {} }),
+        onUnexpectedError: () => undefined,
+      })
+      expect(seen).toEqual([0, 1])
+    })
+
     test('a procedure it calls, which keeps to its own overrides', async () => {
       await runAs(raisesInvoices, async (context) => {
         const nested = await runAs(undefined, async ({ db }) => ({
