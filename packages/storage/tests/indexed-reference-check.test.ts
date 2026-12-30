@@ -122,6 +122,7 @@ describe.each([
       await context.db[list].delete({ where: { id: first?.id } })
       expect(await readdir(uploadDir)).toEqual([])
 
+      expect(check.sql).not.toMatch(/\blimit\b/i)
       const plan = await planOf(check)
       expect(plan).toMatch(/Index Cond/)
       expect(plan).not.toMatch(/Seq Scan/)

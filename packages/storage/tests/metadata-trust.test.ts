@@ -199,6 +199,52 @@ describe('image()/file() metadata trust and cleanup provider (issue #1619)', () 
       ).rejects.toThrow()
     })
 
+    const variantOf = (metadata: ImageMetadata) => ({
+      thumb: { filename: metadata.filename, url: metadata.url, width: 1, height: 1, size: 1 },
+    })
+
+    it('throws for a variant added to the stored value, aimed at another row’s file', async () => {
+      const victim = present(
+        await harness.context.db.Doc.create({ data: { avatar: pngFile('a.png') } }),
+        'create victim',
+      )
+      const own = present(
+        await harness.context.db.Doc.create({ data: { avatar: pngFile('b.png') } }),
+        'create own',
+      )
+      const theirs = present(victim.avatar, 'victim.avatar') as ImageMetadata
+      const stored = present(own.avatar, 'own.avatar') as ImageMetadata
+
+      await expect(
+        harness.context.db.Doc.update({
+          where: { id: idOf(own) },
+          data: { avatar: { ...stored, transformations: variantOf(theirs) } },
+        }),
+      ).rejects.toThrow(/does not match its own currently stored value/)
+    })
+
+    it('throws for the stored value with its variants left out', async () => {
+      const created = present(
+        await harness.context.db.Doc.create({ data: { avatar: pngFile('a.png') } }),
+        'create',
+      )
+      const stored = present(created.avatar, 'Doc.avatar') as ImageMetadata
+      present(
+        await harness.context.sudo().db.Doc.update({
+          where: { id: idOf(created) },
+          data: { avatar: { ...stored, transformations: variantOf(stored) } },
+        }),
+        'sudo update',
+      )
+
+      await expect(
+        harness.context.db.Doc.update({
+          where: { id: idOf(created) },
+          data: { avatar: stored },
+        }),
+      ).rejects.toThrow(/does not match its own currently stored value/)
+    })
+
     it('throws for a changed storageProvider', async () => {
       const created = present(
         await harness.context.db.Doc.create({ data: { attachment: pdfFile('a.pdf') } }),
@@ -247,27 +293,52 @@ describe('image()/file() metadata trust and cleanup provider (issue #1619)', () 
   })
 
   describe('cleanup uses the field’s configured provider, never the stored value’s', () => {
-    it('deletes the real file through "files" even after the stored storageProvider is tampered to "other"', async () => {
-      const created = present(
-        await harness.context.db.Doc.create({ data: { attachment: pdfFile('keep.pdf') } }),
-        'create',
-      )
-      const stored = present(created.attachment, 'Doc.attachment') as FileMetadata
-      expect(await exists(join(uploadDir, stored.filename))).toBe(true)
+    const uploads = [
+      ['file()', 'attachment', () => pdfFile('keep.pdf')],
+      ['image()', 'avatar', () => pngFile('keep.png')],
+    ] as const
 
-      await present(
-        await harness.context.sudo().db.Doc.update({
-          where: { id: idOf(created) },
-          data: { attachment: { ...stored, storageProvider: 'other' } },
-        }),
-        'sudo tamper',
-      )
+    describe.each(uploads)(
+      '%s with a stored storageProvider tampered to "other"',
+      (_, key, make) => {
+        async function tamperedRow(): Promise<{ id: string; path: string }> {
+          const created = present(
+            await harness.context.db.Doc.create({ data: { [key]: make() } }),
+            'create',
+          )
+          const stored = present(created[key], `Doc.${key}`) as FileMetadata
+          present(
+            await harness.context.sudo().db.Doc.update({
+              where: { id: idOf(created) },
+              data: { [key]: { ...stored, storageProvider: 'other' } },
+            }),
+            'sudo tamper',
+          )
+          const path = join(uploadDir, stored.filename)
+          expect(await exists(path)).toBe(true)
+          return { id: idOf(created), path }
+        }
 
-      const deleted = await harness.context.db.Doc.delete({ where: { id: idOf(created) } })
-      expect(deleted).not.toBeNull()
+        it('deletes the real file through "files" on delete', async () => {
+          const { id, path } = await tamperedRow()
 
-      expect(await exists(join(uploadDir, stored.filename))).toBe(false)
-    })
+          present(await harness.context.db.Doc.delete({ where: { id } }), 'delete')
+
+          expect(await exists(path)).toBe(false)
+        })
+
+        it('deletes the real file through "files" on replace', async () => {
+          const { id, path } = await tamperedRow()
+
+          present(
+            await harness.context.db.Doc.update({ where: { id }, data: { [key]: make() } }),
+            'replace',
+          )
+
+          expect(await exists(path)).toBe(false)
+        })
+      },
+    )
   })
 })
 

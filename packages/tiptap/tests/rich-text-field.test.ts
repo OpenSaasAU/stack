@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import type { OpenSaasConfig } from '@opensaas/stack-core'
+import type { JSONContent } from '../src/index.js'
 import { richText } from '../src/fields/richText.js'
 
 function asKey(fieldName: string, schema: z.ZodType) {
@@ -225,5 +226,13 @@ describe('richText() contract field', () => {
   it('reports the Tiptap document as its output type, nullable when optional', () => {
     expect(richText({ validation: { isRequired: true } }).outputType).not.toContain('| null')
     expect(richText().outputType).toContain('| null')
+  })
+
+  it('names its document type through this package, which an app can always resolve', () => {
+    const document: JSONContent = DOC
+    expect(document.type).toBe('doc')
+    expect(richText({ validation: { isRequired: true } }).outputType).toBe(
+      "import('@opensaas/stack-tiptap').JSONContent",
+    )
   })
 })

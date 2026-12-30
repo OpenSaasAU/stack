@@ -13,6 +13,7 @@ The config DSL, the access control engine, hooks, field builders, contract deriv
 | Write Pipeline order and transaction boundaries                               | `docs/content/concepts/hooks.md`, `docs/topics/hooks-and-computed-fields.md`       |
 | MCP, procedures and their hosts, the Actor                                    | `docs/topics/mcp-and-procedures.md`                                                |
 | Contract derivation and generated types                                       | `docs/topics/what-generate-writes.md`                                              |
+| A field value JSON can't carry, such as `bigint`                              | `docs/topics/files-search-and-field-formats.md`                                    |
 | Dev database, Test context                                                    | ADR-0057, 0063                                                                     |
 
 ## Map of `src/`

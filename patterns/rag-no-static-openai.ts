@@ -4,7 +4,7 @@ import { isPackage, sourcesUnder } from '../scripts/lib/import-rules.ts'
 export const name = 'rag-no-static-openai'
 
 export const description =
-  'ADR-0090: openai is an optional peer of @opensaas/stack-rag, so a shipped rag module reaches it only through a dynamic import(). Exemplars are the modules that load it that way.'
+  'docs/topics/files-search-and-field-formats.md: openai is an optional peer of @opensaas/stack-rag, so a shipped rag module reaches it only through a dynamic import(). Exemplars are the modules that load it that way.'
 
 function isOpenai(edge: GraphEdge): boolean {
   return isPackage(edge, ['openai'])

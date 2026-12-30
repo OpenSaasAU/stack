@@ -6,7 +6,7 @@ This guide covers migrating KeystoneJS `image()` and `file()` fields to OpenSaaS
 
 Keystone stores image and file metadata across **several physical columns** per field. OpenSaaS Stack's `image()` / `file()` fields default to a single `Json?` column for greenfield projects, but they also ship a **non-destructive multi-column mode** that maps directly onto the existing Keystone columns in place.
 
-**The recommended migration path is the non-destructive multi-column mode.** It reaches a clean schema diff and a fully functional field with **no data migration, no dropped columns, and no re-upload of existing assets** — honouring the **Schema parity** guardrail (see [ADR-0006](../docs/adr/0006-image-file-migration-prefers-multi-column-parity.md)). Consolidating the columns into a single JSON column is still possible, but it is a **destructive** operation that drops the original columns and requires a verified backup, so it is documented here only as an explicitly-flagged opt-in.
+**The recommended migration path is the non-destructive multi-column mode.** It reaches a clean schema diff and a fully functional field with **no data migration, no dropped columns, and no re-upload of existing assets** — honouring the **Schema parity** guardrail (see [files, search and field formats](../docs/topics/files-search-and-field-formats.md)). Consolidating the columns into a single JSON column is still possible, but it is a **destructive** operation that drops the original columns and requires a verified backup, so it is documented here only as an explicitly-flagged opt-in.
 
 ## The Two Storage Layouts
 
@@ -144,7 +144,7 @@ The generated contract declares one nullable column per part, under the live Key
 
 - **Reads:** Existing rows assemble into `ImageMetadata` / `FileMetadata`. Partially-populated legacy rows (e.g. only `avatar_url` set) still produce a valid object — missing scalar parts default to `0`, and an absent `contentType` defaults to `application/octet-stream`. Keystone's `contentDisposition` is preserved under `metadata.contentDisposition` so a round-trip back to columns does not lose it.
 - **Writes:** New uploads split the metadata back into the same per-part columns.
-- **No re-upload guarantee:** An existing metadata value (or populated columns) is authoritative and is **never** re-uploaded. Only a `File`-like input triggers a storage upload. This behaviour is locked by a test (see ADR-0006), so it cannot silently regress.
+- **No re-upload guarantee:** An existing metadata value (or populated columns) is authoritative and is **never** re-uploaded. Only a `File`-like input triggers a storage upload. This behaviour is locked by a test, so it cannot silently regress.
 
 ### Verification checklist (multi-column path)
 
@@ -331,7 +331,7 @@ If something goes wrong:
 
 ## Summary
 
-- **Default and recommended:** set `db: { columns: 'keystone' }` on `image()` / `file()` to map onto the existing Keystone columns in place. Clean diff, no data migration, no re-upload. Honours **Schema parity** (ADR-0006).
+- **Default and recommended:** set `db: { columns: 'keystone' }` on `image()` / `file()` to map onto the existing Keystone columns in place. Clean diff, no data migration, no re-upload. Honours **Schema parity**.
 - **Greenfield default:** new projects use a single `Json?` column with no `db.columns` option.
 - **Destructive opt-in:** consolidating the columns into JSON is still possible but drops the originals and requires a verified backup — use it only when you explicitly want the single-column layout.
 - **Storage:** local, S3, and Vercel Blob are all first-class providers; the field reads existing URLs without re-uploading.

@@ -13,6 +13,7 @@ import type { ContractColumnDescriptor, Plugin, PluginContext } from '@opensaas/
 import {
   HandlelessPluginFieldReadError,
   HandlelessPluginFieldWriteError,
+  NoColumnsPluginFieldWriteError,
   UndefinedPluginFieldWriteError,
   UnknownPluginFieldWriteError,
 } from '@opensaas/stack-core/extend'
@@ -601,6 +602,14 @@ describe('ragPlugin', () => {
       expect(calls[0].options).toEqual({ limit: 3, minScore: -0.25 })
     })
 
+    it('caps the limit an assistant asks for', async () => {
+      const { tool, calls, context } = await searchTool()
+
+      await tool.handler({ input: { query: 'anything', limit: 5000 }, context })
+
+      expect(calls[0].options).toEqual({ limit: 100 })
+    })
+
     it('describes minScore on the distance function rather than as a 0-1 score', async () => {
       const harness = pluginContext({
         lists: {
@@ -640,6 +649,14 @@ describe('ragPlugin', () => {
       ['field', { query: 'anything', field: 42 }, '"field" must be a string'],
       ['minScore', { query: 'anything', minScore: '0.8' }, '"minScore" must be a finite number'],
       ['limit', { query: 'anything', limit: '3' }, '"limit" must be a finite number'],
+      ['infinite limit', { query: 'anything', limit: Infinity }, '"limit" must be a finite number'],
+      ['zero limit', { query: 'anything', limit: 0 }, '"limit" must be a positive whole number'],
+      [
+        'fractional limit',
+        { query: 'anything', limit: 1.5 },
+        '"limit" must be a positive whole number',
+      ],
+      ['missing query', {}, '"query" is required and must be a string'],
     ])('refuses a wrongly-typed %s rather than defaulting it', async (_name, input, message) => {
       const { tool, calls, context } = await searchTool()
 
@@ -843,8 +860,9 @@ describe('ragPlugin', () => {
       ])
     })
 
-    it('writes nothing for a rolled-back write', async () => {
+    it('writes nothing, and warns of nothing, for a rolled-back write', async () => {
       const { hook, writes, context } = await generationHook()
+      const warned = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
       await hook!({
         listKey: 'Article',
@@ -857,6 +875,7 @@ describe('ragPlugin', () => {
       })
 
       expect(writes).toEqual([])
+      expect(warned).not.toHaveBeenCalled()
     })
 
     it('embeds the persisted source text an update never named', async () => {
@@ -931,6 +950,7 @@ describe('ragPlugin', () => {
         'a field the config does not declare',
         new UnknownPluginFieldWriteError('Article', 'x', 'y'),
       ],
+      ['a field with no columns', new NoColumnsPluginFieldWriteError('Article', 'x')],
       ['an undefined value', new UndefinedPluginFieldWriteError('Article', 'x')],
       ['an ORM client with no collection', new WriteCollectionMissingError('Article')],
       [

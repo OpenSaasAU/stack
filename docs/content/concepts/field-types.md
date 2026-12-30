@@ -101,7 +101,7 @@ fields: {
 
 Create/update accept a `bigint`, an integer `number`, or a numeric `string`, and always coerce to `bigint`. A `number` above `Number.MAX_SAFE_INTEGER` is rejected rather than coerced — pass a `bigint` or a string for values beyond that range.
 
-TypeScript type is `bigint`; `bigint` isn't JSON-serialisable, so an MCP CRUD tool renders the value as a decimal string instead (see [ADR-0029](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0029-a-field-may-serialise-differently-from-its-typescript-type.md)).
+TypeScript type is `bigint`; `bigint` isn't JSON-serialisable, so an MCP CRUD tool renders the value as a decimal string instead.
 
 ### Decimal Field
 
