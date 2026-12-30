@@ -100,6 +100,15 @@ describe('forced non-uuid ids on a uuid id column', () => {
     expect(await adapter.findOne({ model: 'verification', where })).toBeNull()
   })
 
+  it('lets the ORM create the id when none is forced', async () => {
+    const { id: _forced, ...data } = reservation()
+    const created = await adapter.create({
+      model: 'verification',
+      data: { ...data, identifier: 'default' },
+    })
+    expect(created).toMatchObject({ id: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-7/) })
+  })
+
   it('keeps a database-minted uuid7 id for creates with no forced id under generateId: uuid', async () => {
     const uuidAdapter = factory({ advanced: { database: { generateId: 'uuid' } } })
     const { id: _forced, ...data } = reservation()

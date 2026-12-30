@@ -402,6 +402,39 @@ describe('app-supplied db.indexes on derived auth lists (issue #985)', () => {
     expect(column(data, 'Session', 'userId').index).toBeFalsy()
   })
 
+  it('drops the derived foreign key index when a composite entry starts with the relationship', async () => {
+    const data = await deriveAuthContract({
+      db: { provider: 'postgresql' },
+      plugins: [
+        authPlugin({
+          ...emailAndPassword,
+          session: { indexes: [{ fields: ['user', 'expiresAt'] }] },
+        }),
+      ],
+      lists: {},
+    })
+
+    expect(model(data, 'Session').indexes).toEqual([
+      { columns: ['userId', 'expiresAt'], unique: false },
+    ])
+    expect(column(data, 'Session', 'userId').index).toBeFalsy()
+  })
+
+  it('keeps the unique email when the app adds a partial index on it', async () => {
+    const data = await deriveAuthContract({
+      db: { provider: 'postgresql' },
+      plugins: [
+        authPlugin({
+          ...emailAndPassword,
+          user: { indexes: [{ fields: ['email'], where: '"emailVerified"', name: 'verified' }] },
+        }),
+      ],
+      lists: {},
+    })
+
+    expect(column(data, 'User', 'email').unique).toBe(true)
+  })
+
   it("resolves the entry's field key through the model's own column map", async () => {
     const data = await deriveAuthContract({
       db: { provider: 'postgresql' },

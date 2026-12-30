@@ -313,7 +313,7 @@ the full migrator walkthrough and a Schema-parity (clean-diff) check.
 ## UI Components
 
 Each form takes app-owned server action props (defined in `lib/actions/auth.ts`),
-not an `authClient`. See ADR-0020 and `examples/starter-auth`.
+not an `authClient`. See `examples/starter-auth`.
 
 ### SignInForm
 

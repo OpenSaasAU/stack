@@ -12,10 +12,6 @@ import type {
   ResetPasswordInput,
 } from '@opensaas/stack-auth/ui'
 
-function errorMessage(err: unknown, fallback: string): string {
-  return err instanceof Error && err.message ? err.message : fallback
-}
-
 async function postToAuth(path: string, body: Record<string, unknown>): Promise<AuthActionResult> {
   const cookieStore = await cookies()
   return postAuthEndpoint(auth, {
@@ -52,15 +48,7 @@ export async function requestPasswordResetAction(
 }
 
 export async function resetPasswordAction(input: ResetPasswordInput): Promise<AuthActionResult> {
-  try {
-    await auth.api.resetPassword({
-      body: { newPassword: input.password, token: input.token },
-      headers: await headers(),
-    })
-    return { success: true }
-  } catch (err) {
-    return { success: false, error: errorMessage(err, 'Failed to reset password') }
-  }
+  return postToAuth('/reset-password', { newPassword: input.password, token: input.token })
 }
 
 export async function signOutAction(): Promise<void> {

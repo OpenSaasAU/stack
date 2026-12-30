@@ -25,6 +25,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      '@/lib/auth': path.resolve(__dirname, './tests/helpers/example-auth.ts'),
       '@': path.resolve(__dirname, './src'),
     },
   },

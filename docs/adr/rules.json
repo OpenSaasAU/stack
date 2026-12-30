@@ -99,55 +99,6 @@
     "checks": []
   },
   {
-    "adr": "ADR-0007",
-    "rule": "Auth list keys, table names and field maps come from the better-auth config (`modelName`, `fields`), with no parallel `listKeys` option",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/config.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0007",
-    "rule": "The `RateLimit` list exists only when `rateLimit.storage` is `'database'`, with a `bigInt` `lastRequest` and a unique `key`",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/generated-fk-shape.test.ts"
-      },
-      {
-        "file": "packages/auth/tests/auth-lists-drift.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0007",
-    "rule": "The auth lists can be placed in a non-`public` schema through the plugin's `schema` option, overridable per list",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/plugin-schema-placement.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0007",
-    "rule": "The auth user list is not assumed to be the application's `User`; linking them is the application's concern",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0007",
-    "rule": "The auth user foreign keys are indexed, cascade on delete and use better-auth's `userId` column name",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/generated-fk-shape.test.ts"
-      }
-    ]
-  },
-  {
     "adr": "ADR-0009",
     "rule": "`createStorageProvider` resolves a provider through a registry the host populates, never a hardcoded switch. Why: A switch would make every storage user install the AWS and Vercel SDKs, so do not simplify the registry into one.",
     "class": "lint-test",
@@ -240,50 +191,6 @@
     "adr": "ADR-0019",
     "rule": "Every docs page has exactly one Diátaxis job, and a moved page keeps a permanent redirect from its old URL",
     "class": "not code",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0020",
-    "rule": "The auth forms take one server-action prop per concern and no `authClient` prop",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0020",
-    "rule": "`createAuth` adds better-auth's `nextCookies()` as the last plugin",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/server.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0020",
-    "rule": "A sign-in action POSTs through `auth.handler` with `postAuthEndpoint`, so the rate limiter applies",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/rate-limit-e2e.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0020",
-    "rule": "Sign-up and password-reset actions POST through `auth.handler` with `postAuthEndpoint`, so the rate limiter applies",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0020",
-    "rule": "`DISABLE_RATE_LIMITING` is ignored when `NODE_ENV` is `production`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0020",
-    "rule": "Email auth actions return an `AuthActionResult`; social sign-in redirects server-side to the provider",
-    "class": "uncovered",
     "checks": []
   },
   {
@@ -431,71 +338,6 @@
     ]
   },
   {
-    "adr": "ADR-0033",
-    "rule": "Auth lists derive from better-auth's own getAuthTables output, never hand-transcribed; a deliberate divergence is justified in the drift test",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/auth-lists-drift.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0033",
-    "rule": "Derived auth list keys are PascalCased independently of better-auth's table keys",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/auth-lists-drift.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0033",
-    "rule": "The derived auth lists' field order is pinned",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0034",
-    "rule": "Plugin auth tables derive through the same registry as the base auth models, and deleting a user cascades to their plugin rows",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/mcp-oauth-cascade-e2e.test.ts"
-      },
-      {
-        "file": "packages/auth/tests/plugin-table-derivation.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0034",
-    "rule": "A better-auth reference to a model outside the registry throws, naming the model and field",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/plugin-table-derivation.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0034",
-    "rule": "A plugin table reference to a non-`id` field stays an indexed scalar column, not a relationship",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/generated-fk-shape.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0034",
-    "rule": "A plugin table sets `db.timestamps` only when it declares both `createdAt` and `updatedAt`; a lone `createdAt` is an ordinary required `timestamp()`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
     "adr": "ADR-0035",
     "rule": "On a derived auth list, an application `db.indexes` entry covering a derived index's column suppresses that derived `isIndexed` for that column only. Why: The application knows what its live database holds and a derived index is a guess. Without this an app could not adopt an existing constraint name.",
     "class": "lint-test",
@@ -512,26 +354,6 @@
     "checks": [
       {
         "file": "packages/core/src/contract/derive.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0036",
-    "rule": "A plugin-derived field holding a live credential ships with a field-level `read` deny, so granting the list's `query` does not expose it",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/credential-field-read-deny-e2e.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0036",
-    "rule": "`authPlugin({ credentialFields })` only adds to the seeded credential set, never removes from it",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/derive-auth-lists.test.ts"
       }
     ]
   },
@@ -836,69 +658,6 @@
     "checks": [
       {
         "file": "packages/core/src/secured/field-visibility-catalogue.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0060",
-    "rule": "better-auth runs through the stack-authored Auth adapter over the Unsafe surface, never a second client or better-auth's own adapter",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/adapter-tripwire.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0060",
-    "rule": "The Auth adapter follows better-auth's adapter contract, proven by better-auth's own conformance suites plus the probes they cannot run against a uuid column",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/adapter-conformance.test.ts"
-      },
-      {
-        "file": "packages/auth/tests/adapter-behaviour.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0060",
-    "rule": "The Auth adapter implements `transaction`, so sign-up's user, account and session writes commit or roll back together",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/adapter-signup-atomicity.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0060",
-    "rule": "`consumeOne` answers a row only when its own delete claimed it",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/adapter-behaviour.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0060",
-    "rule": "`advanced.database.joins`, `advanced.database.generateId` and `betterAuthOptions.database` are refused by the passthrough guard",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/passthrough-keys.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0060",
-    "rule": "A plain-Node process creates a user through `createAuth` over the natively loaded generated bundle",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/auth-node-anchor.test.ts"
       }
     ]
   },
@@ -2461,204 +2220,6 @@
       },
       {
         "file": "packages/core/src/context/created-at-order.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0099",
-    "rule": "An auth `fieldAccess` override key is copied only when it is a function, so a seeded deny can be replaced but never unset",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/derive-auth-lists.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0099",
-    "rule": "`read` on a credential field is refused when `'read' in access`, including an explicit `undefined`",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/derive-auth-lists.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0099",
-    "rule": "A `credentialFields` entry on an id-referencing field throws",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/derive-auth-lists.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0099",
-    "rule": "A `fieldAccess` entry on an id-referencing field is applied to the derived relationship field",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/derive-auth-lists.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0099",
-    "rule": "A `credentialFields` entry naming a field the derived model does not declare throws",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/derive-auth-lists.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0099",
-    "rule": "A read-denied credential field is left out of the admin's default table columns",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/derive-auth-lists.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0099",
-    "rule": "A `sessionFields` entry resolving to `undefined` is omitted from the session",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0099",
-    "rule": "The root auth adapter reads its lane from the same `AsyncLocalStorage` store as the transaction-bound instance",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0099",
-    "rule": "A LIKE or ILIKE pattern is always a bound parameter, never template text",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/adapter-behaviour.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0099",
-    "rule": "An empty insensitive `in` or `not_in` falls back to the lanes' own `in([])` and `notIn([])`",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/adapter-behaviour.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0099",
-    "rule": "The auth adapter sets `supportsDates: false`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0099",
-    "rule": "Only columns better-auth declares `bigint` are widened and narrowed",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/adapter-behaviour.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0099",
-    "rule": "Unresolved row keys pass through under their own names",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0099",
-    "rule": "A derived model with only `createdAt` derives it as an ordinary column; `db.timestamps` needs both",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0099",
-    "rule": "The derived email field lowercases on write",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/user-email-lowercase.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0099",
-    "rule": "Suppressing a derived relationship index sets `isIndexed: false` explicitly",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0099",
-    "rule": "An id-referencing field whose key does not end in `Id` stays a scalar",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/derive-auth-lists.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0099",
-    "rule": "A `fields` remap onto another field's default key is refused at generate time",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0099",
-    "rule": "Auth schemas are merged into `db.schemas` with `public`, and lists without `db.schema` default to `public`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0099",
-    "rule": "Session refresh is turned off with `disableSessionRefresh`, not `updateAge: 0`",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/server.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0099",
-    "rule": "The memoised auth instance promise is cleared on rejection",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/server.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0099",
-    "rule": "The derived auth lists track better-auth's tables with no issuer-scoped account column",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/generated-fk-shape.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0099",
-    "rule": "better-auth's not-found probes are rerun with a well-formed uuid",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/auth/tests/adapter-behaviour.test.ts"
       }
     ]
   },
@@ -5499,6 +5060,552 @@
     "checks": [
       {
         "file": "packages/cli/tests/migration-generator.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "Auth lists derive from better-auth's own `getAuthTables` output, never hand-transcribed; a deliberate divergence is justified in the drift test. Why: the hand-written copy drifted, and nobody noticed",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/auth-lists-drift.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "Plugin auth tables derive through the same registry as the base auth models, and deleting a user cascades to their plugin rows. Why: better-auth only removes sessions and accounts itself, so live tokens would outlast their owner",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/mcp-oauth-cascade-e2e.test.ts"
+      },
+      {
+        "file": "packages/auth/tests/plugin-table-derivation.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "A better-auth reference to a model outside the registry throws, naming the model and field. Why: a plain column would lose the cascade",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/plugin-table-derivation.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "A plugin table reference to a non-`id` field stays an indexed scalar column. Why: a relationship can only point at `id`",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/generated-fk-shape.test.ts"
+      },
+      {
+        "file": "packages/auth/tests/plugin-table-derivation.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "An id-referencing field whose key does not end in `Id` stays a scalar. Why: the relationship would share the name of its own foreign-key column",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/derive-auth-lists.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "A derived plugin model uses `db.timestamps` only when it declares both `createdAt` and `updatedAt`; a lone one is an ordinary required `timestamp()`. Why: the option adds both columns, and dropping the lone one broke better-auth's writes",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/plugin-table-derivation.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "A derived field's nullability comes from better-auth's `required` flag. Why: a field builder's default can differ",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/derive-auth-lists.test.ts"
+      },
+      {
+        "file": "packages/auth/tests/auth-lists-drift.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "The derived auth lists' field order is pinned. Why: a better-auth upgrade would reshuffle every app's committed contract",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/derive-auth-lists.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "Derived auth list keys are PascalCased independently of better-auth's table keys, with the table name kept in `db.map`. Why: list names are PascalCase, and better-auth's tables are not",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/auth-lists-drift.test.ts"
+      },
+      {
+        "file": "packages/auth/tests/plugin-table-derivation.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "The `RateLimit` list exists only when `rateLimit.storage` is `'database'`, whatever `enabled` says, with a `bigInt` `lastRequest` and a unique `key`. Why: the schema must not change with an on/off switch, and the limiter relies on the unique clash",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/generated-fk-shape.test.ts"
+      },
+      {
+        "file": "packages/auth/tests/config.test.ts"
+      },
+      {
+        "file": "packages/auth/tests/derive-auth-lists.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "The auth user foreign keys are indexed, cascade on delete and use better-auth's `userId` column name. Why: an adopted database must match without a migration",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/generated-fk-shape.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "The derived auth lists track better-auth's tables with no issuer-scoped account column. Why: better-auth added the column and then took it back",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/generated-fk-shape.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "The derived email field lowercases on write. Why: better-auth looks up the lowercase form, so a mixed-case row could never sign in",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/user-email-lowercase.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "Auth list keys, table names and field maps come from the better-auth config (`modelName`, `fields`), with no parallel `listKeys` option. Why: a second set of options would drift from the first",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/config.test.ts"
+      },
+      {
+        "file": "packages/auth/tests/derive-auth-lists.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "The auth user list is not assumed to be the application's `User`: a renamed user model leaves the app's `User` alone, and helpers read the configured key. Why: an app may keep its own `User` apart from sign-in",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/plugin-derived-keys.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "The auth lists can be placed in a non-`public` schema through the plugin's `schema` option, overridable per list. Why: existing better-auth tables often live in their own schema",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/plugin-schema-placement.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "Auth schemas are merged into `db.schemas` with `public` and the app's own, and lists without `db.schema` default to `public`. Why: Prisma needs every schema declared and every other list to name one",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/plugin-schema-placement.test.ts"
+      },
+      {
+        "file": "packages/auth/tests/adopt-better-auth-tables.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "An app's `db.indexes` entry suppresses the derived index on each column it names, with `isIndexed: false` on a relationship; a partial entry suppresses nothing. Why: a relationship adds an index when the option is left out, and email must stay unique",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/generated-fk-shape.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "A `fields` remap onto another field's default key is refused at generate time. Why: better-auth would read the column as the wrong field",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/derive-auth-lists.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "A plugin-derived field holding a live credential ships with a field-level `read` deny, so granting the list's `query` does not expose it. Why: reading it lets you act as its owner",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/derive-auth-lists.test.ts"
+      },
+      {
+        "file": "packages/auth/tests/credential-field-read-deny-e2e.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "`authPlugin({ credentialFields })` only adds to the seeded credential set, never removes from it. Why: a config line must not expose a live secret",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/derive-auth-lists.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "`read` on a credential field is refused when `'read' in access`, including an explicit `undefined`. Why: the engine reads `undefined` as allowed",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/derive-auth-lists.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "An auth `fieldAccess` override key is copied only when it is set, so a seeded deny can be replaced but never unset. Why: spreading `{ update: undefined }` would remove the deny",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/derive-auth-lists.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "A `credentialFields` entry on an id-referencing field throws. Why: that field becomes a relationship, with no column to protect",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/derive-auth-lists.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "A `credentialFields` entry naming a field the derived model does not declare throws. Why: it would protect nothing, in silence",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/derive-auth-lists.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "A `fieldAccess` entry on an id-referencing field is applied to the derived relationship field. Why: the app names the field as better-auth does",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/derive-auth-lists.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "A read-denied credential field is left out of the admin's default table columns. Why: the column would always be blank",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/derive-auth-lists.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "better-auth runs through the stack-authored Auth adapter over the Unsafe surface, never a second client or better-auth's own adapter. Why: a second client sits outside the app's transactions and the check for unscoped queries",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/adapter-tripwire.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "The Auth adapter follows better-auth's adapter contract, proven by better-auth's own conformance suites. Why: a new required method must fail a test, not a sign-in",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/adapter-conformance.test.ts"
+      },
+      {
+        "file": "packages/auth/tests/adapter-behaviour.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "better-auth's not-found probes are rerun with a well-formed uuid. Why: the suite's own probes use an id that a uuid column rejects",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/adapter-behaviour.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "The Auth adapter implements `transaction`, so sign-up's user, account and session writes commit or roll back together. Why: without it better-auth carries on with no atomicity, and says nothing",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/adapter-signup-atomicity.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "The root auth adapter reads its lane from the same `AsyncLocalStorage` store as the transaction-bound instance. Why: a `databaseHooks` hook during sign-up would otherwise wait for a second connection and hang",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/adapter-databasehooks-transaction.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "`consumeOne` answers a row only when its own delete claimed it. Why: two requests can both read a single-use token before either deletes it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/adapter-behaviour.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "A one-row auth adapter operation refuses an empty `where`. Why: it would act on whichever row came first",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/adapter-behaviour.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "A LIKE or ILIKE pattern is always a bound parameter, never template text. Why: that is what keeps the raw path free of injection",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/adapter-behaviour.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "An empty case-insensitive `in` matches nothing and an empty `not_in` matches every row, on both lanes. Why: an empty list must never match by accident",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/adapter-behaviour.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "The auth adapter sets `supportsDates: false`. Why: Prisma returns timestamps as strings, and better-auth then converts them",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/adapter-databasehooks-transaction.test.ts"
+      },
+      {
+        "file": "packages/auth/tests/adapter-conformance.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "Only columns better-auth declares `bigint` are widened and narrowed. Why: an app's own value may be too large for a JavaScript number",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/adapter-behaviour.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "The adapter accepts a column better-auth does not know, and does not throw. Why: refusing an `extendUserList` column would stop every sign-in",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/session-fields-fill-in.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "`betterAuthOptions.database`, `advanced.database.joins`, and a `generateId` function or `'serial'` are refused by the passthrough guard. Why: each would be ignored in silence, or write ids the column cannot hold",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/passthrough-keys.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "The Auth lists' id strategy is `authPlugin({ idField })`, then the app's `db.idField`, then `uuid7`, never `int autoincrement`; the adapter's id capabilities are read from it. Why: better-auth treats every id as a string",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/config.test.ts"
+      },
+      {
+        "file": "packages/auth/tests/adapter-id-capabilities.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "The ORM creates an auth row's id, with better-auth's own generator off. Why: auth rows would otherwise get ids in a different format from every other row",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/adapter-forced-id.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "A plain-Node process creates a user through `createAuth` over the natively loaded generated bundle. Why: scripts have no compiled copy to load",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/auth-node-anchor.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "`createAuth` adds better-auth's `nextCookies()` as the last plugin. Why: a session started in a server action would be lost",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/server.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "The memoised auth instance promise is cleared on rejection, and the context is awaited again on the next attempt. Why: a start that beat the database would otherwise fail until a restart",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/server.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "Session refresh is turned off with `disableSessionRefresh`, not `updateAge: 0`. Why: better-auth reads 0 as refresh on every request",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/server.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "A `sessionFields` entry resolving to `undefined` is omitted from the session. Why: `getContext` refuses such a key, so every signed-in request would fail",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/src/server/get-session-from-auth.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "The auth forms take one server-action prop per concern and load no better-auth client. Why: the app's browser code never calls the auth API",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/auth-forms.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "Email auth actions return an `AuthActionResult`; the social sign-in action returns nothing and redirects server-side. Why: only social sign-in leaves the app",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/auth-forms.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "The starter's sign-in, sign-up and both password-reset actions POST through `auth.handler` with `postAuthEndpoint`. Why: better-auth's rate limiter only runs there, so `auth.api.*` is not limited",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/auth-actions.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "The starter app ignores `DISABLE_RATE_LIMITING` when `NODE_ENV` is `production`. Why: a setting meant for development must not remove the limit on guessing passwords",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/starter-rate-limit.test.ts"
       }
     ]
   }
