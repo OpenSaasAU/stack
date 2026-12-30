@@ -9,7 +9,7 @@
 | Fields, providers, runtime helpers, custom providers   | `docs/content/reference/storage.md`                   |
 | What is checked on upload, and what the app must do    | `docs/content/reference/storage.md`, section Security |
 | Setting up local, S3 or Vercel Blob storage            | `docs/content/how-to/storage.md`                      |
-| Why a type, path or metadata check is written that way | ADR-0089                                              |
+| Why a type, path or metadata check is written that way | `docs/topics/files-search-and-field-formats.md`       |
 
 ## Map of `src/`
 
@@ -32,7 +32,7 @@
 ### Structure
 
 - **The upload happens in the field's `resolveInput`**, so list access gates it. Do not add an upload endpoint.
-- The upload is not atomic with the write (#1632). Never treat a failed write as proof that nothing was stored.
+- The upload is not atomic with the write. A refused write deletes its upload in `afterTransaction`, so a file can stay behind only when that delete fails or the process stops.
 - **This package never imports `-s3` or `-vercel`.** The host registers the provider it uses with `registerStorageProvider`; the `storage-no-provider-packages` pattern checks it.
 - Reading a row never builds a provider: only an upload, a delete or a URL does.
 - A field stores one JSON column. `db: { columns: 'keystone' }` spreads it over the existing ones, for a migration from Keystone.

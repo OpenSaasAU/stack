@@ -4,12 +4,12 @@ The `richText()` field. It is also the worked example of a third-party field pac
 
 ## Where to look
 
-| Task touches                                          | Read                                   |
-| ----------------------------------------------------- | -------------------------------------- |
-| Options, features, custom extensions, troubleshooting | `docs/content/reference/tiptap.md`     |
-| Writing a field package like this one                 | `docs/content/how-to/custom-fields.md` |
-| What a stored document may contain                    | `docs/content/reference/tiptap.md`     |
-| Runtime constraints                                   | ADR-0090                               |
+| Task touches                                          | Read                                            |
+| ----------------------------------------------------- | ----------------------------------------------- |
+| Options, features, custom extensions, troubleshooting | `docs/content/reference/tiptap.md`              |
+| Writing a field package like this one                 | `docs/content/how-to/custom-fields.md`          |
+| What a stored document may contain                    | `docs/content/reference/tiptap.md`              |
+| Runtime constraints                                   | `docs/topics/files-search-and-field-formats.md` |
 
 ## Map of `src/`
 

@@ -288,7 +288,7 @@ Stated so the build's documentation says them rather than a user discovering the
 
 Ruled beyond the destination; a fresh effort, not a resumption, if any is ever wanted.
 
-- The whole Keystone-migration story: the `opensaas-migration` plugin, ADR-0004's parity defaults, ADR-0006, `joinTableNaming`, `db.relationName`, and `db.indexes` `name:` as a table-adoption mechanism.
+- The whole Keystone-migration story: the `opensaas-migration` plugin, ADR-0004's parity defaults, `image()`/`file()`'s Keystone columns, `joinTableNaming`, `db.relationName`, and `db.indexes` `name:` as a table-adoption mechanism.
 - Prisma 7 support and dual-ORM support.
 - `extendPrismaSchema` as regex over generated PSL, and a typed contract-transform hook as its replacement.
 - Backward-compatibility work of any kind.

@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
+import sharp from 'sharp'
 import type { OpenSaasConfig } from '@opensaas/stack-core'
 import type { ImageMetadata } from '@opensaas/stack-core/internal'
 import {
@@ -96,6 +97,23 @@ describe('createStorageUtils().deleteImage', () => {
     })
 
     expect(deleted).toEqual(['photo.png', 'photo-thumb.webp'])
+  })
+
+  it('deletes a variant by its recorded filename, not by its encoded url', async () => {
+    await createStorageUtils(config).deleteImage({
+      ...VALID,
+      transformations: {
+        thumbnail: {
+          filename: 'my photo.webp',
+          url: '/fake/my%20photo.webp',
+          width: 300,
+          height: 200,
+          size: 64,
+        },
+      },
+    })
+
+    expect(deleted).toEqual(['photo.png', 'my photo.webp'])
   })
 
   it.each(Object.keys(VALID))('rejects metadata missing %s', async (member) => {
@@ -234,6 +252,20 @@ describe('createStorageUtils().uploadImage', () => {
       Buffer.from('data'),
     )
     expect(metadata).toMatchObject({ filename: 'photo.png' })
+  })
+
+  it.each([
+    ['declared', makeFile(5000), Buffer.from('data')],
+    ['real', makeFile(1), Buffer.alloc(5000)],
+  ])('refuses an oversized %s size without decoding the image', async (_label, file, buffer) => {
+    vi.mocked(sharp).mockClear()
+
+    await expect(
+      createStorageUtils(config).uploadImage('fake', file, buffer, {
+        validation: { maxFileSize: 100 },
+      }),
+    ).rejects.toThrow(/exceeds maximum/i)
+    expect(sharp).not.toHaveBeenCalled()
   })
 
   it('uploads and applies a well-typed transformation', async () => {

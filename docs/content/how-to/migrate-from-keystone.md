@@ -484,7 +484,7 @@ Hook arguments are otherwise Keystone-compliant: `inputData`, `resolvedData`, `i
 
 ## 8. Image and file fields
 
-Keystone stores image metadata across **7 columns** per field and file metadata across **3 columns**. Stack's `image()` / `file()` fields (from `@opensaas/stack-storage/fields`) default to a single `Json?` column for greenfield projects, **but** they ship a **non-destructive multi-column parity mode** that maps directly onto the existing Keystone columns in place — no data migration, no dropped columns, no re-upload of existing assets ([ADR-0006](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0006-image-file-migration-prefers-multi-column-parity.md)).
+Keystone stores image metadata across **7 columns** per field and file metadata across **3 columns**. Stack's `image()` / `file()` fields (from `@opensaas/stack-storage/fields`) default to a single `Json?` column for greenfield projects, **but** they ship a **non-destructive multi-column parity mode** that maps directly onto the existing Keystone columns in place — no data migration, no dropped columns, no re-upload of existing assets.
 
 The recommended path is multi-column mode via `db.columns: 'keystone'`:
 

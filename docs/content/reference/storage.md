@@ -680,7 +680,7 @@ What it leaves to you:
 
 - **There is no default size limit.** Set `validation.maxFileSize`.
 - **A public `uploadDir` has no read access control.** Anyone with the URL can read the file. Put private files behind a [route of your own](#private-files) or signed URLs.
-- **An upload is not atomic with the write.** The file is stored before the transaction commits, so a write that is refused later can leave an orphaned file ([#1632](https://github.com/OpenSaasAU/stack/issues/1632)).
+- **An upload is not atomic with the write.** The file is stored before the transaction commits. When the write is refused or rolled back, the field deletes the upload afterwards, and keeps the old file. An orphaned file is left only when that delete fails or the process stops first.
 
 ## Next Steps
 

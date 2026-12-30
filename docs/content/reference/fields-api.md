@@ -341,7 +341,7 @@ if (!event) throw new Error('Not permitted to create an Event')
 
 #### Wire representation over MCP
 
-`bigint` is not JSON-serialisable, so an MCP CRUD tool result renders a `bigInt` field's value as a **decimal string**, not a bare `bigint`. This is deliberate (see [ADR-0029](https://github.com/OpenSaasAU/stack/blob/main/docs/adr/0029-a-field-may-serialise-differently-from-its-typescript-type.md)): the field's TypeScript type stays `bigint` in application code, and the MCP wire form is the closest JSON-compatible representation an MCP client can consume.
+`bigint` is not JSON-serialisable, so an MCP CRUD tool result renders a `bigInt` field's value as a **decimal string**, not a bare `bigint`. This is deliberate: the field's TypeScript type stays `bigint` in application code, and the MCP wire form is the closest JSON-compatible representation an MCP client can consume.
 
 ```json
 { "id": "1", "occurredAtMs": "9007199254740993" }

@@ -28,8 +28,10 @@ function ControlledField({
   initial,
   onChange,
   mode,
+  store = (next) => next,
 }: {
   initial: JSONContent | null
+  store?: (value: JSONContent) => JSONContent
   onChange?: (value: JSONContent) => void
   mode?: 'read' | 'edit'
 }) {
@@ -41,7 +43,7 @@ function ControlledField({
       mode={mode}
       value={value}
       onChange={(next) => {
-        setValue(next)
+        setValue(store(next))
         onChange?.(next)
       }}
     />
@@ -138,6 +140,27 @@ describe('TiptapField', () => {
 
     it('dispatches no transaction of its own for the echo of a keystroke', async () => {
       const { container } = render(<ControlledField initial={null} />)
+      const editor = await mounted(container)
+
+      let transactions = 0
+      const count = () => {
+        transactions += 1
+      }
+      editor.on('transaction', count)
+
+      const typed = 'hello world'
+      for (const char of typed) {
+        await act(async () => {
+          editor.commands.insertContent(char)
+        })
+      }
+      editor.off('transaction', count)
+
+      expect(transactions).toBe(typed.length)
+    })
+
+    it('dispatches no transaction of its own when the parent stores a copy of the value', async () => {
+      const { container } = render(<ControlledField initial={null} store={structuredClone} />)
       const editor = await mounted(container)
 
       let transactions = 0
