@@ -2847,6 +2847,14 @@ describe('the MCP surface', () => {
       return result.isError === true ? result.content[0]?.text : undefined
     }
 
+    async function acceptedBy(tool: string, args: Record<string, unknown>) {
+      const { body } = await callTool(tool, args)
+      return /\(allowed: (.*)\)/
+        .exec(refusalOf(body) ?? '')?.[1]
+        ?.split(', ')
+        .sort()
+    }
+
     test.each(['list_post_query', 'list_settings_query'])(
       '%s refuses one, naming it and the arguments it takes',
       async (tool) => {
@@ -2914,6 +2922,38 @@ describe('the MCP surface', () => {
         )
         const context = await contextFor(schemaConfig())()
         expect(await context.db.Post.all()).toMatchObject([{ title: 'seed' }])
+      },
+      BOOT,
+    )
+
+    test.each(['query', 'create', 'update', 'delete'])(
+      'the %s tool accepts exactly the arguments it advertises',
+      async (operation) => {
+        const name = `list_post_${operation}`
+        const { properties } = z
+          .object({ properties: z.record(z.string(), z.unknown()) })
+          .parse((await listTools()).find((tool) => tool.name === name)?.inputSchema)
+
+        expect(await acceptedBy(name, { undeclared: 1 })).toEqual(Object.keys(properties).sort())
+      },
+      BOOT,
+    )
+
+    test.each(['update', 'delete'])(
+      'the %s tool accepts exactly the where keys it advertises',
+      async (operation) => {
+        const name = `list_post_${operation}`
+        const { properties } = z
+          .object({
+            properties: z.object({
+              where: z.object({ properties: z.record(z.string(), z.unknown()) }),
+            }),
+          })
+          .parse((await listTools()).find((tool) => tool.name === name)?.inputSchema)
+
+        expect(await acceptedBy(name, { where: { undeclared: 1 } })).toEqual(
+          Object.keys(properties.where.properties).sort(),
+        )
       },
       BOOT,
     )
