@@ -74,3 +74,46 @@ describe("a plugin's afterGenerate rewrite of the Contract module", () => {
     expect(emitted).not.toContain('before')
   })
 })
+
+const RELATION_CONFIG = `
+import { config, list } from '@opensaas/stack-core'
+import { relationship, text } from '@opensaas/stack-core/fields'
+import type { Plugin } from '@opensaas/stack-core/extend'
+
+const renameRelation: Plugin = {
+  name: 'rename-relation',
+  version: '0.0.0',
+  init: () => {},
+  afterGenerate: (files) => ({
+    ...files,
+    contractModule: files.contractModule.replace('widgets: rel.', 'gadgets: rel.'),
+  }),
+}
+
+export default config({
+  plugins: [renameRelation],
+  db: { provider: 'postgresql' },
+  lists: {
+    Owner: list({
+      fields: { name: text(), widgets: relationship({ ref: 'Widget.owner', many: true }) },
+    }),
+    Widget: list({ fields: { owner: relationship({ ref: 'Owner.widgets' }) } }),
+  },
+})
+`
+
+test('generate refuses a rewrite whose relations no longer match the config', () => {
+  const projectDir = path.join(scratchRoot, 'relations')
+  fs.mkdirSync(projectDir, { recursive: true })
+  fs.writeFileSync(path.join(projectDir, 'opensaas.config.ts'), RELATION_CONFIG, 'utf-8')
+
+  const result = spawnSync(process.execPath, [cliEntry, 'generate'], {
+    cwd: projectDir,
+    encoding: 'utf-8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    timeout: 120_000,
+  })
+
+  expect(`${result.stdout}${result.stderr}`).toContain('Owner.widgets')
+  expect(result.status).toBe(1)
+}, 180_000)

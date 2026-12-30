@@ -16,6 +16,7 @@ Read this before you change `packages/cli/src/generator`, `packages/cli/src/comm
 - `literal()` leaves out an `undefined` object member, and refuses one in an array or argument, where dropping it would move the values after it.
 - Bindings are prefixed `model_` and `enum_`. A list may be named `field` or `models`, which the builder callback also uses.
 - Relation targets go through a `models` thunk. The model may be declared later, or be the same model.
+- Emit `contract.json` after the plugins' `afterGenerate`, which may rewrite the module. Then compare its relations with the config's, because access rules follow the config's.
 - A pack may not take a name that a generated file imports. A new import there needs its name added to the reserved list.
 
 ## Database defaults

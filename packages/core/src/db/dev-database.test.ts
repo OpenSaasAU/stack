@@ -2,6 +2,7 @@ import {
   chmodSync,
   existsSync,
   mkdirSync,
+  readFileSync,
   statSync,
   mkdtempSync,
   rmSync,
@@ -175,6 +176,7 @@ describe('startDevDatabase', () => {
       const first = await start()
       const second = await start({ cwd: mkdtempSync(path.join(tmpdir(), 'opensaas-dev-db-')) })
 
+      expect([first.host, second.host]).toEqual(['127.0.0.1', '127.0.0.1'])
       expect(first.port).not.toBe(second.port)
       expect((await ask(first.url, 'select 1 as one')).rows).toEqual([{ one: 1 }])
       expect((await ask(second.url, 'select 1 as one')).rows).toEqual([{ one: 1 }])
@@ -406,6 +408,45 @@ describe('startDevDatabase', () => {
       const second = await startDevDatabase({ cwd: projectRoot, dataDir })
       started.push(second)
       expect((await ask(second.url, 'select 1 as one')).rows).toEqual([{ one: 1 }])
+    },
+    BOOT_TIMEOUT,
+  )
+
+  test(
+    'stopping leaves a dataDir lock another process has since claimed',
+    async () => {
+      const dataDir = path.join(projectRoot, 'dev-db')
+      const lockFile = path.join(dataDir, '.opensaas-dev-database.lock')
+      const database = await startDevDatabase({ cwd: projectRoot, dataDir })
+      const successor = JSON.stringify({ pid: process.ppid })
+      writeFileSync(lockFile, successor, 'utf8')
+
+      await database.stop()
+
+      expect(readFileSync(lockFile, 'utf8')).toBe(successor)
+    },
+    BOOT_TIMEOUT,
+  )
+
+  test(
+    'a data directory that fails to open is closed and its lock given up',
+    async () => {
+      const dataDir = path.join(projectRoot, 'dev-db')
+      const first = await startDevDatabase({ cwd: projectRoot, dataDir })
+      await first.stop()
+      writeFileSync(path.join(dataDir, 'global', 'pg_control'), '')
+      const { PGlite } = await import('@electric-sql/pglite')
+      const close = vi.spyOn(PGlite.prototype, 'close')
+
+      try {
+        await expect(startDevDatabase({ cwd: projectRoot, dataDir })).rejects.toThrow(
+          DevDatabaseCorruptError,
+        )
+        expect(close).toHaveBeenCalledOnce()
+        expect(existsSync(path.join(dataDir, '.opensaas-dev-database.lock'))).toBe(false)
+      } finally {
+        close.mockRestore()
+      }
     },
     BOOT_TIMEOUT,
   )

@@ -4,7 +4,7 @@ import { firstBreach, isPackage, reachesModule, sourcesUnder } from '../scripts/
 export const name = 'core-no-static-pglite'
 
 export const description =
-  'ADR-0057 and ADR-0097: no shipped module of @opensaas/stack-core imports PGlite or its socket or pgvector packages except through import(), and no static import chain from the testing entry point reaches PGlite, pg or the dev-database module. Exemplars are the modules that load them through import().'
+  'docs/topics/dev-database-and-dev-loop.md: no shipped module of @opensaas/stack-core imports PGlite or its socket or pgvector packages except through import(), and no static import chain from the testing entry point reaches PGlite, pg or the dev-database module. Exemplars are the modules that load them through import().'
 
 const PGLITE = [
   '@electric-sql/pglite',

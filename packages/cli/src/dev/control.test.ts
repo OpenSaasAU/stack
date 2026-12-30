@@ -3,6 +3,7 @@ import * as os from 'os'
 import * as net from 'net'
 import * as path from 'path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { z } from 'zod'
 import {
   CONTROL_FILE,
   DevLoopUnreachableError,
@@ -166,6 +167,26 @@ describe('the dev loop control channel', () => {
     serving()
     parked.destroy()
   })
+
+  it.skipIf(process.platform !== 'linux')(
+    'listens on the loopback address alone, not on every address of the machine',
+    async () => {
+      channel = await startControlChannel(projectDir, async () => {})
+      const { port } = z
+        .object({ port: z.number() })
+        .parse(JSON.parse(fs.readFileSync(path.join(projectDir, CONTROL_FILE), 'utf-8')))
+
+      const reaches = (host: string): Promise<boolean> =>
+        new Promise((resolve) => {
+          const socket = net.connect({ host, port })
+          socket.once('connect', () => resolve(socket.destroy().destroyed))
+          socket.once('error', () => resolve(false))
+        })
+
+      expect(await reaches('127.0.0.1')).toBe(true)
+      expect(await reaches('127.0.0.2')).toBe(false)
+    },
+  )
 
   it('takes the control file down with the channel', async () => {
     channel = await startControlChannel(projectDir, async () => {})

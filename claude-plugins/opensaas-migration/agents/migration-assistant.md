@@ -86,7 +86,7 @@ export default config({
 })
 ```
 
-**What changed:** imports and the database config — **PostgreSQL is the only supported provider**, and there is no `url` or adapter to configure; the connection resolves from `DATABASE_URL` (or the running Dev database during `opensaas dev` — see ADR-0063). **The lists, fields, access, and hooks are identical.**
+**What changed:** imports and the database config — **PostgreSQL is the only supported provider**, and there is no `url` or adapter to configure; the connection resolves from `DATABASE_URL` (or the running Dev database during `opensaas dev`). **The lists, fields, access, and hooks are identical.**
 
 ### 2. Imports
 
@@ -99,7 +99,7 @@ export default config({
 
 ### 3. Database Config
 
-`db.provider` is `'postgresql'` and nothing else — there is no SQLite provider, no `url` key, and no `prismaClientConstructor`. The connection URL is not part of the config: the runtime resolves it from `DATABASE_URL`, or — when that's unset — from the running Dev database's own state file during `opensaas dev` (ADR-0063). A Keystone project on SQLite has no direct equivalent; point `DATABASE_URL` at a Postgres instance, or use `opensaas dev`'s own in-process Postgres, which needs no `DATABASE_URL` at all.
+`db.provider` is `'postgresql'` and nothing else — there is no SQLite provider, no `url` key, and no `prismaClientConstructor`. The connection URL is not part of the config: the runtime resolves it from `DATABASE_URL`, or — when that's unset — from the running Dev database's own state file during `opensaas dev`. A Keystone project on SQLite has no direct equivalent; point `DATABASE_URL` at a Postgres instance, or use `opensaas dev`'s own in-process Postgres, which needs no `DATABASE_URL` at all.
 
 **Default:**
 

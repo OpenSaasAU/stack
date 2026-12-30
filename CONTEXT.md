@@ -192,17 +192,17 @@ _Avoid_: generated context, output dir, .opensaas folder, node build, dist build
 ### Local development
 
 **Dev database**:
-The Postgres the stack itself runs for a project while `opensaas dev` is running — an in-process PGlite behind a socket on a loopback port, persisted under the Generated bundle's directory and reset by deleting it. It is the same database a Test context stands on, started from the same module; every other process reaches it through its socket, never by opening its data directory (ADR-0063).
+The Postgres the stack itself runs for a project while `opensaas dev` is running — an in-process PGlite behind a socket on a loopback port, persisted under the Generated bundle's directory and reset by deleting it. It is the same database a Test context stands on, started from the same module; every other process reaches it through its socket, never by opening its data directory (`docs/topics/dev-database-and-dev-loop.md`).
 _Avoid_: prisma dev, PGlite loop, local Postgres, dev server database
 
 **Database escape**:
-Any Postgres the stack does not own, selected by setting `DATABASE_URL`, at which point no Dev database starts. It exists for parity with production or for contention the Dev database cannot produce — CI, a Row lock under load — never because the Dev database lacks a capability (ADR-0063).
+Any Postgres the stack does not own, selected by setting `DATABASE_URL`, at which point no Dev database starts. It exists for parity with production or for contention the Dev database cannot produce — CI, a Row lock under load — never because the Dev database lacks a capability (`docs/topics/dev-database-and-dev-loop.md`).
 _Avoid_: escape hatch, DATABASE_URL override, external database, real database
 
 ### Testing
 
 **Test context**:
-A real, fully secured context stood up for a test from a config object — the same engine, tripwire and terminals as production, over an in-process database — rather than a fake of the secured surface. It is the only double the stack offers for `context.db`; there is no in-memory imitation of the surface's guarantees (ADR-0057).
+A real, fully secured context stood up for a test from a config object — the same engine, tripwire and terminals as production, over an in-process database — rather than a fake of the secured surface. It is the only double the stack offers for `context.db`; there is no in-memory imitation of the surface's guarantees (`docs/topics/dev-database-and-dev-loop.md`).
 _Avoid_: mock context, mocked db, fake prisma, mock delegate
 
 **Scenario table**:
