@@ -517,6 +517,8 @@ describe('where lowering', () => {
     expect(await guard('not_in', ['IP:MIXED-CASE'])).toBeNull()
     expect(await guard('not_in', ['ip:other'])).toMatchObject({ count: 3 })
     expect(await guard('in', ['ip:other'])).toBeNull()
+    expect(await guard('in', [])).toBeNull()
+    expect(await guard('not_in', [])).toMatchObject({ count: 4 })
   })
 
   test('a null guard on the typed-SQL lane compares with IS NULL', async () => {

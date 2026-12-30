@@ -5435,7 +5435,7 @@
   },
   {
     "adr": "docs/topics/sign-in.md",
-    "rule": "An empty insensitive `in` or `not_in` falls back to the lanes' own `in([])` and `notIn([])`. Why: `or()` with no arguments is not false",
+    "rule": "An empty case-insensitive `in` matches nothing and an empty `not_in` matches every row, on both lanes. Why: an empty list must never match by accident",
     "class": "lint-test",
     "checks": [
       {
@@ -5496,6 +5496,16 @@
       },
       {
         "file": "packages/auth/tests/adapter-id-capabilities.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "The ORM creates an auth row's id, with better-auth's own generator off. Why: auth rows would otherwise get ids in a different format from every other row",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/adapter-forced-id.test.ts"
       }
     ]
   },

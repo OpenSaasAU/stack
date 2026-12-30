@@ -40,11 +40,11 @@ Read this before you change `packages/auth`. How an app sets sign-in up is in `d
 - `consumeOne` answers a row only when its own delete removed it. Prisma reads the row first and deletes second, so two requests can both find a single-use token.
 - Refuse an empty `where` on any one-row operation. It would act on whichever row came first.
 - Pass a search pattern as a bound parameter, never as SQL text.
-- Turn an empty case-insensitive `in` into the plain `in([])`. `or()` with no arguments is not false.
 - `supportsDates` stays `false`. Prisma returns timestamps as strings, and better-auth then converts them.
 - Turn a `bigint` into a number only for columns better-auth declares `bigint`. An app's own value may be too large for a number.
 - A column better-auth does not know, such as one from `extendUserList`, must not throw. It would stop every sign-in.
 - `authPlugin({ idField })`, then the app's `db.idField`, then `uuid7` decides the id. The adapter reads what it supports from that. better-auth treats every id as a string, so an integer id is refused.
+- The ORM creates each id. Leave better-auth's own generator off, or auth rows get ids in a different format from every other row.
 - Refuse `advanced.database.joins`, a `generateId` function or `'serial'`, and `betterAuthOptions.database`. Each would be ignored in silence, or write ids the column cannot hold.
 - It has no joins and no `createSchema`, so better-auth's own `generate` and `migrate` do not work. Errors arrive as the driver's own.
 
