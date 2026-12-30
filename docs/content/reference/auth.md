@@ -375,7 +375,7 @@ The auth plugin automatically converts Better Auth plugin schemas to OpenSaaS li
 ### `credentialFields`
 
 Mark additional better-auth model fields as credentials, so they ship field-level read-denied
-alongside the stack's own seeded set. See [Credential fields are read-denied](#credential-fields-are-read-denied-adr-0036)
+alongside the stack's own seeded set. See [Credential fields are read-denied](#credential-fields-are-read-denied)
 below for the full contract and the seeded set.
 
 ```typescript
@@ -561,7 +561,7 @@ Stores email verification and password reset tokens:
 - `createdAt` (DateTime, auto)
 - `updatedAt` (DateTime, auto)
 
-### Credential fields are read-denied (ADR-0036)
+### Credential fields are read-denied
 
 `Session.token`, `Verification.identifier`/`value`, and `Account.password`/`accessToken`/`refreshToken`/`idToken`
 hold live, presentable credentials — reading one is equivalent to holding it (session hijack, account
@@ -573,7 +573,7 @@ denial, and the rest of the row is returned normally.
 
 The same deny covers **better-auth plugin table** credential fields for the plugins the stack has
 first-class support for — plugin tables derive through the identical field-derivation pass as the
-base models (ADR-0034):
+base models:
 
 | Model (better-auth key) | Field(s)                 | Plugin                  |
 | ----------------------- | ------------------------ | ----------------------- |
@@ -827,7 +827,7 @@ the plain object a real instance returns synchronously). If your app reads
 ## Known limits of the Auth adapter
 
 better-auth talks to the database through a stack-authored adapter built over
-`context.unsafe` (ADR-0060), deliberately outside the Access Filter — auth's own
+`context.unsafe`, deliberately outside the Access Filter — auth's own
 bookkeeping is not application data. The adapter carries four known limits, and
 this is the whole set.
 
@@ -843,7 +843,7 @@ unsupported against this adapter. Run `pnpm generate` and the stack's own
 migration flow instead.
 
 **A raced unique violation surfaces raw.** The Unsafe surface is excluded from
-the stack's error normalisation (ADR-0042), so an error raised on an auth write
+the stack's error normalisation, so an error raised on an auth write
 arrives as the driver's own — a raw SQLSTATE — rather than as a
 `UniqueConstraintViolation` with `constraintName`/`list`/`fields` populated. Code
 that catches around an auth call (two concurrent sign-ups racing the same email,
@@ -887,8 +887,8 @@ export const {
 
 The auth package includes pre-built UI components. None of them talks to the auth
 API from the browser: each form takes an **auth action** — an app-owned
-`'use server'` function that calls `auth.api.*` on your own auth instance — as a
-prop, one prop per concern (ADR-0020). The package exports the contract types
+`'use server'` function that calls your own auth instance — as a
+prop, one prop per concern. The package exports the contract types
 those actions satisfy; your app owns the implementations, conventionally in
 `lib/actions/auth.ts`.
 
@@ -918,10 +918,6 @@ import type {
   RequestPasswordResetInput,
   ResetPasswordInput,
 } from '@opensaas/stack-auth/ui'
-
-function errorMessage(err: unknown, fallback: string): string {
-  return err instanceof Error && err.message ? err.message : fallback
-}
 
 async function postToAuth(path: string, body: Record<string, unknown>): Promise<AuthActionResult> {
   const cookieStore = await cookies()
@@ -955,15 +951,7 @@ export async function requestPasswordResetAction(
 }
 
 export async function resetPasswordAction(input: ResetPasswordInput): Promise<AuthActionResult> {
-  try {
-    await auth.api.resetPassword({
-      body: { newPassword: input.password, token: input.token },
-      headers: await headers(),
-    })
-    return { success: true }
-  } catch (err) {
-    return { success: false, error: errorMessage(err, 'Failed to reset password') }
-  }
+  return postToAuth('/reset-password', { newPassword: input.password, token: input.token })
 }
 
 export async function signOutAction(): Promise<void> {

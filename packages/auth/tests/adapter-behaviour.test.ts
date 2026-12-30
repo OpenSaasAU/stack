@@ -517,6 +517,8 @@ describe('where lowering', () => {
     expect(await guard('not_in', ['IP:MIXED-CASE'])).toBeNull()
     expect(await guard('not_in', ['ip:other'])).toMatchObject({ count: 3 })
     expect(await guard('in', ['ip:other'])).toBeNull()
+    expect(await guard('in', [])).toBeNull()
+    expect(await guard('not_in', [])).toMatchObject({ count: 4 })
   })
 
   test('a null guard on the typed-SQL lane compares with IS NULL', async () => {
@@ -594,5 +596,22 @@ describe('one-row operations refuse an empty where', () => {
       where: [{ field: 'email', value: 'a@example.com' }],
     })
     expect(row?.name).toBe('A')
+  })
+
+  test('alternatives in a typed-SQL guard match either value', async () => {
+    await plain.adapter.create({
+      model: 'rateLimit',
+      data: { key: 'ip:one', count: 1, lastRequest: 10 },
+    })
+
+    const bumped = await plain.adapter.incrementOne<{ count: number }>({
+      model: 'rateLimit',
+      where: [
+        { field: 'key', value: 'ip:one', connector: 'OR' },
+        { field: 'key', value: 'ip:two', connector: 'OR' },
+      ],
+      increment: { count: 1 },
+    })
+    expect(bumped?.count).toBe(2)
   })
 })

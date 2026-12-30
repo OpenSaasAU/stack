@@ -4,14 +4,14 @@ better-auth for an OpenSaaS app: the Auth lists, sessions, sign-in forms and MCP
 
 ## Where to look
 
-| Task touches                                                      | Read                                                                             |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Every `authPlugin` option, the forms, `createAuth` and its limits | `docs/content/reference/auth.md`                                                 |
-| Setting auth up, or adopting an existing better-auth database     | `docs/content/how-to/authentication.md`                                          |
-| MCP sign-in                                                       | `docs/content/how-to/mcp.md`                                                     |
-| How better-auth's tables become lists                             | ADR-0033, 0034, 0099                                                             |
-| Access, credential fields and `input: false` fields               | `docs/content/how-to/authentication.md`, `docs/topics/access-rules.md`; ADR-0036 |
-| The Auth adapter                                                  | ADR-0060                                                                         |
+| Task touches                                                      | Read                                                                                             |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Every `authPlugin` option, the forms, `createAuth` and its limits | `docs/content/reference/auth.md`                                                                 |
+| Setting auth up, or adopting an existing better-auth database     | `docs/content/how-to/authentication.md`                                                          |
+| MCP sign-in                                                       | `docs/content/how-to/mcp.md`                                                                     |
+| How better-auth's tables become lists                             | `docs/topics/sign-in.md`                                                                         |
+| Access, credential fields and `input: false` fields               | `docs/content/how-to/authentication.md`, `docs/topics/access-rules.md`, `docs/topics/sign-in.md` |
+| The Auth adapter                                                  | `docs/topics/sign-in.md`                                                                         |
 
 ## Map of `src/`
 
@@ -50,7 +50,7 @@ better-auth for an OpenSaaS app: the Auth lists, sessions, sign-in forms and MCP
 
 ### Forms
 
-- A form takes `'use server'` actions as props and never an `authClient` (ADR-0020). `examples/starter-auth` is the worked example.
+- A form takes `'use server'` actions as props and never an `authClient`. Email actions post with `postAuthEndpoint`, because `auth.api.*` skips the rate limiter. `examples/starter-auth` is the worked example.
 
 ## Tests
 

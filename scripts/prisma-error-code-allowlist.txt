@@ -9,6 +9,5 @@
 # code below matches nothing and naming the current spelling. The baseline is what makes that
 # enforcement rather than an exemption — a new literal in a changelog fails this check, and a
 # release that only prepends entries leaves these counts untouched.
-docs/adr/0060-better-auth-is-driven-by-a-stack-authored-auth-adapter-over-the-unsafe-surface.md:3
 packages/cli/CHANGELOG.md:3
 packages/core/CHANGELOG.md:6

@@ -147,6 +147,36 @@ describe('deriveAuthLists — better-auth plugin tables (issue #992)', () => {
     expect(lists.OauthConsent.access).toBeUndefined()
   })
 
+  it.each(['createdAt', 'updatedAt'])(
+    'derives a lone %s as a required column, without turning on timestamps',
+    (fieldKey) => {
+      const plugin = {
+        id: 'test-lone-timestamp',
+        schema: { widget: { fields: { [fieldKey]: { type: 'date', required: true } } } },
+      } satisfies BetterAuthPlugin
+
+      const { Widget } = deriveAuthLists(defaultModels, {}, {}, [plugin]).lists
+
+      expect(Widget.db?.timestamps).toBeUndefined()
+      expect(Widget.fields[fieldKey]).toMatchObject({
+        type: 'timestamp',
+        db: { isNullable: false },
+      })
+    },
+  )
+
+  it('turns on timestamps for a plugin table that declares both columns', () => {
+    const plugin = {
+      id: 'test-both-timestamps',
+      schema: { widget: { fields: { createdAt: { type: 'date' }, updatedAt: { type: 'date' } } } },
+    } satisfies BetterAuthPlugin
+
+    const { Widget } = deriveAuthLists(defaultModels, {}, {}, [plugin]).lists
+
+    expect(Widget.db?.timestamps).toBe(true)
+    expect(Object.keys(Widget.fields)).toEqual([])
+  })
+
   it('sets no db.map when a plugin already declares a PascalCase modelName', () => {
     const plugin = {
       id: 'test-passkey',

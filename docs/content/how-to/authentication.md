@@ -253,7 +253,7 @@ bare `/sign-in` or `/sign-up`:
 
 The pre-built forms never call the auth API from the browser. Each one takes an
 **auth action** — a `'use server'` function in your own app that calls
-`auth.api.*` on the instance from `lib/auth.ts` — as a prop, one prop per concern.
+the instance from `lib/auth.ts` — as a prop, one prop per concern.
 The package ships the forms and the contract types; you own the functions,
 conventionally in `lib/actions/auth.ts`.
 
@@ -279,10 +279,6 @@ import type {
   RequestPasswordResetInput,
   ResetPasswordInput,
 } from '@opensaas/stack-auth/ui'
-
-function errorMessage(err: unknown, fallback: string): string {
-  return err instanceof Error && err.message ? err.message : fallback
-}
 
 async function postToAuth(path: string, body: Record<string, unknown>): Promise<AuthActionResult> {
   const cookieStore = await cookies()
@@ -316,15 +312,7 @@ export async function requestPasswordResetAction(
 }
 
 export async function resetPasswordAction(input: ResetPasswordInput): Promise<AuthActionResult> {
-  try {
-    await auth.api.resetPassword({
-      body: { newPassword: input.password, token: input.token },
-      headers: await headers(),
-    })
-    return { success: true }
-  } catch (err) {
-    return { success: false, error: errorMessage(err, 'Failed to reset password') }
-  }
+  return postToAuth('/reset-password', { newPassword: input.password, token: input.token })
 }
 
 export async function signOutAction(): Promise<void> {
@@ -1515,9 +1503,9 @@ authPlugin({
 
 There is no `fields` block here, and none is needed for the credential columns:
 `Account.accessToken`/`refreshToken`/`password`, `Session.token` and
-`Verification.identifier`/`value` ship field-level read-denied already (ADR-0036), so granting
+`Verification.identifier`/`value` ship field-level read-denied already, so granting
 operation access above does **not** expose them. See [Credential fields are
-read-denied](/docs/reference/auth#credential-fields-are-read-denied-adr-0036) for
+read-denied](/docs/reference/auth#credential-fields-are-read-denied) for
 the full set. To deny a further field, declare the rule on the field itself —
 via `extendUserList.fields` for the `User` list.
 
