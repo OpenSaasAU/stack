@@ -1738,7 +1738,7 @@ addList(name: string, listConfig: ListConfig): void
 
 ##### `extendList()`
 
-Extend an existing list with additional fields, hooks or MCP settings. Fields replace per key (a field another plugin introduced cannot be redeclared), hooks chain, and `access.operation` is refused. `mcp` merges per key: a plugin sets `enabled`, `tools.*` and `scopes.*` keys the list leaves unset, changing a key the list already sets throws, and `customTools` is appended, refusing a name the list already uses (ADR-0103).
+Extend an existing list with additional fields, hooks or MCP settings. Fields replace per key (a field another plugin introduced cannot be redeclared), hooks chain, and `access.operation` is refused. `mcp` merges per key: a plugin sets `enabled`, `tools.*` and `scopes.*` keys the list leaves unset, changing a key the list already sets throws, and `customTools` is appended, refusing a name the list already uses ([MCP and procedures](https://github.com/OpenSaasAU/stack/blob/main/docs/topics/mcp-and-procedures.md)).
 
 **Signature:**
 

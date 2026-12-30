@@ -1,6 +1,6 @@
 # Procedures
 
-A **procedure** is a named action, defined once, that the web and agents call through the same pipeline: the same input parsing, access rule, declared failures, result shape and output redaction. Reads stay on `context.db` in server components; procedures are for actions. The `create-opensaas-app` auth template (`examples/starter-auth`) is wired this way, and its four post mutations are procedures. See ADR-0086 for the decisions behind the design.
+A **procedure** is a named action, defined once, that the web and agents call through the same pipeline: the same input parsing, access rule, declared failures, result shape and output redaction. Reads stay on `context.db` in server components; procedures are for actions. The `create-opensaas-app` auth template (`examples/starter-auth`) is wired this way, and its four post mutations are procedures. The reasons behind the design are in [MCP and procedures](https://github.com/OpenSaasAU/stack/blob/main/docs/topics/mcp-and-procedures.md).
 
 ## Define a procedure
 

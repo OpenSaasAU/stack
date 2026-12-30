@@ -145,6 +145,16 @@ describe('a procedure that overrides list access', () => {
     })
   })
 
+  test('leaves the other operations of a list open when it names only one of them', async () => {
+    const readOnly: AccessOverrides<Ctx> = { Account: { update: () => false } }
+    const { renamed, names } = await runAs(readOnly, async ({ db }) => ({
+      renamed: await db.Account.update({ where: { id: ownId }, data: { name: 'Changed' } }),
+      names: (await db.Account.all()).map(({ name }) => name),
+    }))
+    expect(renamed).toBeNull()
+    expect(new Set(names)).toEqual(new Set(['Mine', 'Theirs']))
+  })
+
   test('compares the new row with the session', async () => {
     const theirs = { total: 5, account: { connect: { id: otherId } } }
     expect(await runAs(raisesInvoices, ({ db }) => db.Invoice.create({ data: theirs }))).toBeNull()

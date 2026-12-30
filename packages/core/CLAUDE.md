@@ -11,8 +11,7 @@ The config DSL, the access control engine, hooks, field builders, contract deriv
 | Field visibility, `select` widening, `needs`, computed fields                 | `docs/content/reference/fields-api.md`, `docs/topics/hooks-and-computed-fields.md` |
 | Access rules, the Session vocabulary, `ownedBy`                               | `docs/topics/access-rules.md`                                                      |
 | Write Pipeline order and transaction boundaries                               | `docs/content/concepts/hooks.md`, `docs/topics/hooks-and-computed-fields.md`       |
-| Sessions and the Actor, procedures and their hosts                            | `docs/content/how-to/procedures.md`; ADR-0086                                      |
-| MCP handlers and what they advertise                                          | `docs/content/how-to/mcp.md`; ADR-0053, 0096, 0103                                 |
+| MCP, procedures and their hosts, the Actor                                    | `docs/topics/mcp-and-procedures.md`                                                |
 | Contract derivation and generated types                                       | `docs/topics/what-generate-writes.md`                                              |
 | Dev database, Test context                                                    | ADR-0057, 0063                                                                     |
 
