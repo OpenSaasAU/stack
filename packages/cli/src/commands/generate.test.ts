@@ -690,6 +690,32 @@ export default {
     })
   })
 
+  describe('generateCommand with a pack it cannot resolve', () => {
+    let originalCwd: string
+
+    beforeEach(() => {
+      originalCwd = process.cwd()
+    })
+
+    afterEach(() => {
+      process.chdir(originalCwd)
+    })
+
+    it('refuses before it writes a file that would import the pack', async () => {
+      fs.writeFileSync(
+        path.join(tempDir, 'opensaas.config.ts'),
+        "export default { db: { provider: 'postgresql', extensions: [{ name: 'missing', from: '@acme/missing' }] }, lists: {} }\n",
+      )
+      process.chdir(tempDir)
+
+      await expect(generateCommand({ output: 'failures' })).rejects.toThrow(
+        'declared extension pack unresolvable',
+      )
+
+      expect(fs.readdirSync(tempDir)).toEqual(['opensaas.config.ts'])
+    })
+  })
+
   describe('generateCommand output', () => {
     const generateWith = async (output: GenerationOutput, config: string): Promise<string> => {
       const originalCwd = process.cwd()

@@ -57,6 +57,21 @@ describe('system fields follow the contract, not the name', () => {
     expect(new Date(String(row?.updatedAt)).getTime()).toBe(date.getTime())
   })
 
+  test('an update moves an automatic updatedAt, and an empty one does not', async () => {
+    const created = await harness.context.db.Auto.create({ data: { name: 'before' } })
+    const where = { id: String(created?.id) }
+    const updatedAtOf = async () =>
+      new Date(String((await harness.context.db.Auto.where(where).first())?.updatedAt)).getTime()
+    const start = await updatedAtOf()
+    await new Promise((resolve) => setTimeout(resolve, 5))
+
+    await harness.context.db.Auto.update({ where, data: {} })
+    expect(await updatedAtOf()).toBe(start)
+
+    await harness.context.db.Auto.update({ where, data: { name: 'after' } })
+    expect(await updatedAtOf()).toBeGreaterThan(start)
+  })
+
   test('a Date is accepted in a timestamp write and a where filter', async () => {
     const date = new Date('2001-02-03T04:05:06.789Z')
     const row = await harness.context.db.Declared.create({

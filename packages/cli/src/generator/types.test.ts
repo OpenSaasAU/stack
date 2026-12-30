@@ -365,6 +365,40 @@ describe('what the generated types refuse to emit', () => {
     expect(withoutNeeds).not.toContain('NeedsRow')
   })
 
+  it('imports no list generic into a project with no lists', () => {
+    const imports = render({ db: { provider: 'postgresql' }, lists: {} }).match(
+      /import type \{([^}]*)\} from '@opensaas\/stack-core'/,
+    )?.[1]
+
+    expect(imports?.match(/^ {2}\w+/gm)?.map((name) => name.trim())).toEqual([
+      'Session',
+      'StackBaseContext',
+      'StackContext',
+      'StackTransactionContext',
+    ])
+  })
+
+  it('refuses a computed field whose needs type would take the name of a list', () => {
+    expect(() =>
+      render({
+        db: { provider: 'postgresql' },
+        lists: {
+          Post: {
+            fields: {
+              title: text(),
+              summary: virtual({
+                type: 'string',
+                needs: ['title'],
+                hooks: { resolveOutput: () => '' },
+              }),
+            },
+          },
+          PostSummaryNeedsItem: { fields: { title: text() } },
+        },
+      }),
+    ).toThrow(/"PostSummaryNeedsItem" twice/)
+  })
+
   it('refuses a virtual field with no declared output type', () => {
     expect(() =>
       render({
