@@ -399,6 +399,12 @@ When Claude Desktop connects to your MCP server:
 
 ## Generated Tools
 
+A generated tool refuses an argument it does not declare, as an `isError` result
+naming the argument and the ones the tool takes. A query sent with `limit` instead
+of `take` fails instead of returning the default 10 rows, and a write that carries
+an unknown argument changes nothing. The advertised schemas say so with
+`additionalProperties: false`.
+
 The MCP handler creates a query tool for each list, and a create, update or delete tool only on a list that enables it in `mcp.tools`. `{dbKey}` is the camelCase form of the list key (`Post` → `list_post_query`, `BlogPost` → `list_blogPost_query`):
 
 ### Query Tool
@@ -506,8 +512,9 @@ the list's own schema rather than accepting anything:
 
 **Input Schema:**
 
-`where` is identity-only — exactly one key, `id`. A secondary unique column is
-refused before the access gate runs.
+`where` is identity-only — exactly one key, `id`. Any other key beside it is
+refused, so a condition such as `{ "id": "…", "status": "draft" }` never runs as an
+unconditional update. The delete tool's `where` works the same way.
 
 ```typescript
 {

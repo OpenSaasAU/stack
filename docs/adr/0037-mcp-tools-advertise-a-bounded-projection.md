@@ -38,6 +38,10 @@ The session filtering is narrower than it first appears, and the type system is 
 
 The same record replaces this record's lowering: `fields` is now a translator onto the secured surface (`.select()`, `.include()` refinements, `combine` for rows plus count), and the `_count` folding and `pickFields` trim are deleted with the fragment API (ADR-0041).
 
+## Amendment — the tools' own arguments are closed too
+
+Strict refusal now covers the arguments of all four generated tools, not only what sits inside `fields`. An argument the tool does not declare, and any key beside `id` in the `where` of `update` and `delete`, is refused by name. They used to be dropped: `limit` returned the default page as if it had been honoured, and a condition beside the `id` ran as an unconditional write. The schemas advertise it with `additionalProperties: false`.
+
 ## Checked by
 
 The rules and their checks are listed under ADR-0037 in [rule-coverage.md](rule-coverage.md).

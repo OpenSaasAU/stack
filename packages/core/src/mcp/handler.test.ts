@@ -2767,6 +2767,108 @@ describe('the MCP surface', () => {
     )
   })
 
+  describe('arguments a generated tool does not declare', () => {
+    async function seedPost(): Promise<string> {
+      const context = await contextFor(schemaConfig())()
+      const created = await context.db.Post.create({ data: { title: 'seed' } })
+      return String(created?.id)
+    }
+
+    const refusalOf = (body: Record<string, unknown> | null): string | undefined => {
+      const result = body?.result as { isError?: boolean; content: { text: string }[] }
+      return result.isError === true ? result.content[0]?.text : undefined
+    }
+
+    test.each(['list_post_query', 'list_settings_query'])(
+      '%s refuses one, naming it and the arguments it takes',
+      async (tool) => {
+        const { body } = await callTool(tool, { limit: 1 })
+
+        expect(refusalOf(body)).toContain(
+          `"${tool}" does not accept "limit" (allowed: where, take, skip, orderBy, fields).`,
+        )
+      },
+      BOOT,
+    )
+
+    test(
+      'every unknown argument is named at once',
+      async () => {
+        const { body } = await callTool('list_post_query', { limit: 1, take: 1, filter: {} })
+
+        expect(refusalOf(body)).toContain('does not accept "limit", "filter"')
+      },
+      BOOT,
+    )
+
+    test(
+      'a write that carries one changes nothing',
+      async () => {
+        const id = await seedPost()
+
+        const created = await callTool('list_post_create', { data: { title: 'new' }, dryRun: true })
+        const updated = await callTool('list_post_update', {
+          where: { id },
+          data: { title: 'renamed' },
+          dryRun: true,
+        })
+        const deleted = await callTool('list_post_delete', { where: { id }, dryRun: true })
+
+        expect(refusalOf(created.body)).toContain(
+          '"list_post_create" does not accept "dryRun" (allowed: data).',
+        )
+        expect(refusalOf(updated.body)).toContain(
+          '"list_post_update" does not accept "dryRun" (allowed: where, data).',
+        )
+        expect(refusalOf(deleted.body)).toContain(
+          '"list_post_delete" does not accept "dryRun" (allowed: where).',
+        )
+        const context = await contextFor(schemaConfig())()
+        expect(await context.db.Post.all()).toMatchObject([{ title: 'seed' }])
+      },
+      BOOT,
+    )
+
+    test(
+      'an update or delete with a condition beside the id changes nothing',
+      async () => {
+        const id = await seedPost()
+        const where = { id, title: { equals: 'something else' } }
+
+        const updated = await callTool('list_post_update', { where, data: { title: 'renamed' } })
+        const deleted = await callTool('list_post_delete', { where })
+
+        expect(refusalOf(updated.body)).toContain(
+          '"list_post_update.where" does not accept "title" (allowed: id).',
+        )
+        expect(refusalOf(deleted.body)).toContain(
+          '"list_post_delete.where" does not accept "title" (allowed: id).',
+        )
+        const context = await contextFor(schemaConfig())()
+        expect(await context.db.Post.all()).toMatchObject([{ title: 'seed' }])
+      },
+      BOOT,
+    )
+
+    test(
+      'the advertised schemas say so',
+      async () => {
+        const tools = (await listTools()).filter((tool) => tool.name.startsWith('list_post_'))
+
+        expect(tools).toHaveLength(4)
+        for (const tool of tools) {
+          expect(tool.inputSchema).toMatchObject({ additionalProperties: false })
+        }
+        for (const name of ['list_post_update', 'list_post_delete']) {
+          expect(tools.find((tool) => tool.name === name)?.inputSchema).toMatchObject({
+            properties: { where: { additionalProperties: false } },
+          })
+        }
+      },
+      BOOT,
+    )
+  })
+
   describe('the writes tools/call dispatches', () => {
     async function seedPost(): Promise<string> {
       const context = await contextFor(schemaConfig())()

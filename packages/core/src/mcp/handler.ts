@@ -57,7 +57,12 @@ import { RELATION_QUANTIFIERS, SCALAR_OPERATORS } from '../secured/operators.js'
 import type { SecuredQuery } from '../secured/read.js'
 import { defaultItem, nonDefaultFieldsNote } from './default-fields.js'
 import { pageBound, pageBoundSchema } from './page-bounds.js'
-import { orderByArgument, whereArgument, type WhereScope } from './arguments.js'
+import {
+  assertKnownArguments,
+  orderByArgument,
+  whereArgument,
+  type WhereScope,
+} from './arguments.js'
 import {
   assertOrderByReachable,
   assertWhereReachable,
@@ -729,6 +734,7 @@ async function handleToolsList(
             },
             fields: fieldsSchema,
           },
+          additionalProperties: false,
         },
       })
     }
@@ -770,6 +776,7 @@ async function handleToolsList(
                 },
               },
               required: ['data'],
+              additionalProperties: false,
             },
           })
         }
@@ -797,6 +804,7 @@ async function handleToolsList(
                 id: listIdJsonSchema(config, listKey),
               },
               required: ['id'],
+              additionalProperties: false,
             },
             data: {
               type: 'object',
@@ -805,6 +813,7 @@ async function handleToolsList(
             },
           },
           required: ['where', 'data'],
+          additionalProperties: false,
         },
       })
     }
@@ -823,9 +832,11 @@ async function handleToolsList(
                 id: listIdJsonSchema(config, listKey),
               },
               required: ['id'],
+              additionalProperties: false,
             },
           },
           required: ['where'],
+          additionalProperties: false,
         },
       })
     }
@@ -1068,6 +1079,7 @@ async function handleCrudTool(
         id,
       )
     }
+    const toolName = `list_${toolKey}_${operation}`
     const writeResult = (row: { id: unknown }) =>
       mayReadBack
         ? { success: true, item: defaultItem(config, listKey, row) }
@@ -1075,6 +1087,7 @@ async function handleCrudTool(
 
     switch (operation) {
       case 'query': {
+        assertKnownArguments(toolName, 'query', args)
         const take = pageBound(args.take, `${listKey}.take`) ?? 10
         const skip = pageBound(args.skip, `${listKey}.skip`)
 
@@ -1154,6 +1167,7 @@ async function handleCrudTool(
       }
 
       case 'create': {
+        assertKnownArguments(toolName, 'create', args)
         if (!isPlainObject(args.data)) {
           return createErrorResultResponse('`data` must be an object of field values.', id)
         }
@@ -1176,6 +1190,7 @@ async function handleCrudTool(
       }
 
       case 'update': {
+        assertKnownArguments(toolName, 'update', args)
         const parsed = parseListId(config, listKey, args.where?.id)
         if (!parsed.ok) {
           return createErrorResultResponse(idBoundaryRefusal('update record'), id)
@@ -1199,6 +1214,7 @@ async function handleCrudTool(
       }
 
       case 'delete': {
+        assertKnownArguments(toolName, 'delete', args)
         const parsed = parseListId(config, listKey, args.where?.id)
         if (!parsed.ok) {
           return createErrorResultResponse(idBoundaryRefusal('delete record'), id)

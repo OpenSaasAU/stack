@@ -132,6 +132,33 @@ function relationHelp(name: string, relation: McpRelation, foreignKeyColumn: str
     : ` "${name}" is a relation: use ${quantifierForm}.`
 }
 
+const TOOL_ARGUMENTS = {
+  query: ['where', 'take', 'skip', 'orderBy', 'fields'],
+  create: ['data'],
+  update: ['where', 'data'],
+  delete: ['where'],
+} as const
+
+function assertOnlyKeys(path: string, raw: unknown, allowed: readonly string[]): void {
+  if (!isPlainObject(raw)) return
+  const unknown = Object.keys(raw).filter((key) => !allowed.includes(key))
+  if (unknown.length === 0) return
+  throw new ValidationError([
+    `"${path}" does not accept ${quoted(unknown)} (allowed: ${allowed.join(', ')}).`,
+  ])
+}
+
+export function assertKnownArguments(
+  toolName: string,
+  operation: keyof typeof TOOL_ARGUMENTS,
+  args: unknown,
+): void {
+  assertOnlyKeys(toolName, args, TOOL_ARGUMENTS[operation])
+  if ((operation === 'update' || operation === 'delete') && isPlainObject(args)) {
+    assertOnlyKeys(`${toolName}.where`, args.where, ['id'])
+  }
+}
+
 function refusedShape(
   path: string,
   name: string,

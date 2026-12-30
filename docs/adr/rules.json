@@ -394,6 +394,16 @@
     "checks": []
   },
   {
+    "adr": "ADR-0037",
+    "rule": "A generated MCP tool refuses an argument it does not declare, and an `update` or `delete` `where` key other than `id`, before anything is read or written",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/mcp/handler.test.ts"
+      }
+    ]
+  },
+  {
     "adr": "ADR-0039",
     "rule": "`context.db` is an immutable query value run by engine-owned terminals, and a denied terminal returns its type's empty value rather than throwing. Why: A thrown denial tells the caller the row exists. Prisma's own terminals cannot express that, so every new terminal must keep it.",
     "class": "lint-test",
