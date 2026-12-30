@@ -57,7 +57,12 @@ import { RELATION_QUANTIFIERS, SCALAR_OPERATORS } from '../secured/operators.js'
 import type { SecuredQuery } from '../secured/read.js'
 import { defaultItem, nonDefaultFieldsNote } from './default-fields.js'
 import { pageBound, pageBoundSchema } from './page-bounds.js'
-import { orderByArgument, whereArgument, type WhereScope } from './arguments.js'
+import {
+  assertKnownArguments,
+  orderByArgument,
+  whereArgument,
+  type WhereScope,
+} from './arguments.js'
 import {
   assertOrderByReachable,
   assertWhereReachable,
@@ -729,6 +734,7 @@ async function handleToolsList(
             },
             fields: fieldsSchema,
           },
+          additionalProperties: false,
         },
       })
     }
@@ -770,6 +776,7 @@ async function handleToolsList(
                 },
               },
               required: ['data'],
+              additionalProperties: false,
             },
           })
         }
@@ -797,6 +804,7 @@ async function handleToolsList(
                 id: listIdJsonSchema(config, listKey),
               },
               required: ['id'],
+              additionalProperties: false,
             },
             data: {
               type: 'object',
@@ -805,6 +813,7 @@ async function handleToolsList(
             },
           },
           required: ['where', 'data'],
+          additionalProperties: false,
         },
       })
     }
@@ -823,9 +832,11 @@ async function handleToolsList(
                 id: listIdJsonSchema(config, listKey),
               },
               required: ['id'],
+              additionalProperties: false,
             },
           },
           required: ['where'],
+          additionalProperties: false,
         },
       })
     }
@@ -1068,6 +1079,7 @@ async function handleCrudTool(
         id,
       )
     }
+    assertKnownArguments(`list_${toolKey}_${operation}`, operation as CrudOperation, args)
     const writeResult = (row: { id: unknown }) =>
       mayReadBack
         ? { success: true, item: defaultItem(config, listKey, row) }
