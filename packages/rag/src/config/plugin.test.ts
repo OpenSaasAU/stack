@@ -957,6 +957,10 @@ describe('ragPlugin', () => {
         'a context with no ORM handle (the privileged read)',
         new HandlelessPluginFieldReadError('Article'),
       ],
+      [
+        'a refusal from a second copy of core',
+        Object.assign(new Error('refused'), { name: 'HandlelessPluginFieldWriteError' }),
+      ],
     ])(
       'reports a write core refused by name — %s — as a standing defect',
       async (_name, refusal) => {
