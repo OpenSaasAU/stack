@@ -148,6 +148,32 @@ describe('ListViewClient bulk delete', () => {
     expect(screen.queryByRole('toolbar', { name: /selection/i })).not.toBeInTheDocument()
   })
 
+  it('keeps the report when the delete empties the last page and an earlier page is shown', async () => {
+    const user = userEvent.setup()
+    const serverAction = vi.fn(async () => ({ deleted: 2, total: 2 }))
+    const requested = { ...baseProps, requestedPage: 2, canDelete: true, serverAction }
+
+    const view = render(<ListViewClient {...requested} items={page2} page={2} />)
+    await user.click(screen.getByRole('checkbox', { name: /select all rows on this page/i }))
+    await user.click(
+      within(screen.getByRole('toolbar', { name: /selection/i })).getByRole('button', {
+        name: 'Delete',
+      }),
+    )
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }),
+    )
+    await screen.findByText('2 of 2 deleted')
+
+    view.rerender(<ListViewClient {...requested} items={page1} page={1} total={2} />)
+    expect(screen.getByText('2 of 2 deleted')).toBeInTheDocument()
+
+    view.rerender(
+      <ListViewClient {...requested} items={page1} page={1} total={2} requestedPage={1} />,
+    )
+    expect(screen.queryByText('2 of 2 deleted')).toBeNull()
+  })
+
   it('does not offer Delete when serverAction is absent', async () => {
     const user = userEvent.setup()
     render(<ListViewClient {...baseProps} items={page1} canDelete />)

@@ -303,6 +303,11 @@ export interface ListViewClientProps {
   urlKey: string
   basePath: string
   page: number
+  /**
+   * The page the URL asks for, when it differs from the `page` shown. A bulk
+   * action's report stays up until this changes. Defaults to `page`.
+   */
+  requestedPage?: number
   pageSize: number
   total: number
   search?: string
@@ -441,6 +446,7 @@ export function ListViewClient({
   urlKey,
   basePath,
   page,
+  requestedPage = page,
   pageSize,
   total,
   search: initialSearch,
@@ -495,7 +501,7 @@ export function ListViewClient({
     keepThroughNextReset,
   } = useBulkStatus(
     listKey,
-    JSON.stringify([initialSort ?? null, initialSearch ?? null, page, pageSize]),
+    JSON.stringify([initialSort ?? null, initialSearch ?? null, requestedPage, pageSize]),
   )
 
   const pageIds = items.map((item) => String(item.id))
