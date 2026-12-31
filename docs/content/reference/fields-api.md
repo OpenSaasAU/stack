@@ -1260,7 +1260,7 @@ user: rel.belongsTo(() => models.User, { from: 'userId', to: 'id' })
 
 ##### `db.suppliedByHook`
 
-Lets a create leave out a required relationship that the list's own hook fills. Every field type takes it. See [A required field a hook fills](/docs/concepts/hooks#a-required-field-a-hook-fills).
+Lets a create leave out a required field, relationships included, that the list's own hook fills. Every field type takes it. See [A required field a hook fills](/docs/concepts/hooks#a-required-field-a-hook-fills).
 
 **Type:** `boolean`
 **Default:** `false`
