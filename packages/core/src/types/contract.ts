@@ -25,6 +25,8 @@ import type {
  *   integer primary key with a default; singleton-ness is a config fact.
  * - `ownedBy` — the relation the list's `ownedBy` names, which a create may
  *   leave out because the signed-in user fills it.
+ * - `suppliedByHook` — the required fields the list's own hooks fill, which a
+ *   create may leave out.
  * - `hookContext` — the values the list's `hookContext` declares, which a write
  *   may send its own hooks. No column holds them.
  * - `synthetic` — the back-relations a list-only `ref` elsewhere adds to this
@@ -38,6 +40,7 @@ export type ListRemainder = {
   needs: Record<string, string>
   singleton?: boolean
   ownedBy?: string
+  suppliedByHook?: string
   hookContext?: Record<string, unknown>
   synthetic?: string
 }
