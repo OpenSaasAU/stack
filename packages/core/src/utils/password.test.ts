@@ -1,5 +1,5 @@
 import { format, inspect } from 'node:util'
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { hashPassword, comparePassword, isHashedPassword, HashedPassword } from './password.js'
 
 function looseEquals(a: unknown, b: unknown): boolean {
@@ -93,6 +93,15 @@ describe('Password Utilities', () => {
     it('should return false for invalid hash format', async () => {
       const result = await comparePassword('test', 'not-a-valid-hash')
       expect(result).toBe(false)
+    })
+
+    it('should return false when bcrypt itself throws on the stored hash', async () => {
+      const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+      expect(await comparePassword('test', 'x'.repeat(60))).toBe(false)
+      expect(logged).toHaveBeenCalledOnce()
+
+      logged.mockRestore()
     })
 
     it('should be case sensitive', async () => {

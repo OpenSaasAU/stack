@@ -2,8 +2,12 @@
   {
     "adr": "ADR-0005",
     "rule": "The stack ships no GraphQL server, schema or typed-document runtime; `context.db` is the data surface",
-    "class": "uncovered",
-    "checks": []
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/repository-rules.test.mjs"
+      }
+    ]
   },
   {
     "adr": "ADR-0005",
@@ -99,12 +103,6 @@
         "file": "packages/ui/tests/lib/theme.test.ts"
       }
     ]
-  },
-  {
-    "adr": "ADR-0019",
-    "rule": "Every docs page has exactly one Diátaxis job, and a moved page keeps a permanent redirect from its old URL",
-    "class": "not code",
-    "checks": []
   },
   {
     "adr": "ADR-0023",
@@ -905,123 +903,6 @@
     ]
   },
   {
-    "adr": "ADR-0098",
-    "rule": "A value is a lazy `AsyncIterableResult` only when all five of its members are present",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0098",
-    "rule": "Unsafe-surface calls read through `Reflect.get` with the target as receiver",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0098",
-    "rule": "`lib/database-errors.ts` imports nothing at runtime",
-    "class": "pattern",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0098",
-    "rule": "A driver error is matched on `kind` alone",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/lib/database-errors.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0098",
-    "rule": "`comparePassword` returns `false` on a malformed hash or any bcrypt error",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/utils/password.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0098",
-    "rule": "Logging, spreading, cloning or serialising a `HashedPassword` never shows the hash",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/utils/password.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0098",
-    "rule": "Only an empty predicate under `every` counts as allow-all when refusing an Access Filter that constrains nothing",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/secured/vacuous-access-filter.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0098",
-    "rule": "An empty filter token (`role:` or `\"\"`) is skipped before the free-text path",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/filter/filter.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0098",
-    "rule": "When the emitted dependency table lacks a list, that list's set is derived from the config",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0098",
-    "rule": "The constraint map is keyed by the name the server stores after clipping to 63 bytes",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/contract/dependencies.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0098",
-    "rule": "`calendarDay` is a string end to end",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/fields/calendar-day.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0098",
-    "rule": "A required json field rejects `undefined` and `null` explicitly",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/validation/schema.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0098",
-    "rule": "`createdAt` keeps a database default, `clock_timestamp()`, so rows created in one transaction do not share it",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/tests/contract-equivalence.test.ts"
-      },
-      {
-        "file": "packages/core/src/context/created-at-order.test.ts"
-      }
-    ]
-  },
-  {
     "adr": "packages/cli/CLAUDE.md",
     "rule": "`opensaas graph access` asks access rules one at a time, never in parallel. Why: two rules that lazily import the same module race in the config loader, and one sees it half loaded and throws",
     "class": "lint-test",
@@ -1726,6 +1607,16 @@
     ]
   },
   {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "A filter token with no value (`role:` or `\"\"`) is skipped. Why: matching on an empty string matches every row",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/filter/filter.test.ts"
+      }
+    ]
+  },
+  {
     "adr": "docs/topics/reading-and-writing-data.md",
     "rule": "There is no synchronous, framework-provided client accessor; client access is `getContext()` and `rawOpensaasContext`. Why: the config and its plugins load asynchronously, so a synchronous client could be used before it exists",
     "class": "uncovered",
@@ -2168,6 +2059,52 @@
     ]
   },
   {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "A value is a lazy result only when all five of its methods are present. Why: a promise has `then` too",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/unsafe.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "The Unsafe surface's proxy reads and calls with the real object as receiver. Why: Prisma's collections have private fields, which throw on a proxy",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/unsafe.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "What a promise resolves to is not stamped, so a connection reached through `ctx.runtime` needs its own origin. Why: the proxy leaves promises alone",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/unsafe.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "`lib/database-errors.ts` imports nothing at runtime. Why: the surfaces that raise its errors import it",
+    "class": "pattern",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "A driver error is matched on `kind` alone. Why: one unexpected field then loses only that field",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/lib/database-errors.test.ts"
+      }
+    ]
+  },
+  {
     "adr": "docs/topics/hooks-and-computed-fields.md",
     "rule": "A field with a `resolveOutput` hook is computed only when it is going to be returned, and its `needs` are fetched on the same condition. Why: the hook and its queries are wasted work otherwise",
     "class": "lint-test",
@@ -2505,6 +2442,16 @@
       },
       {
         "file": "packages/core/src/context/supplied-by-hook.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "When the generated dependency table lacks a list, its row is worked out from the config. Why: the bundle is older than the config, and an empty row would hide columns from their hooks",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/declared-dependencies.test.ts"
       }
     ]
   },
@@ -3127,6 +3074,16 @@
     ]
   },
   {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "An access filter with an empty predicate under `every` is refused; under `some`, `none`, `is` or `isNot` it is allowed. Why: the first limits nothing, and the others ask whether a row exists",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/vacuous-access-filter.test.ts"
+      }
+    ]
+  },
+  {
     "adr": "docs/topics/what-generate-writes.md",
     "rule": "A config load evicts the config path and only the cache entries it added, on the failure path too. Why: jiti's cache is Node's process-wide `require.cache`, and other code owns the rest",
     "class": "lint-test",
@@ -3738,6 +3695,39 @@
     "checks": [
       {
         "file": "packages/cli/tests/after-generate-ordering.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "The constraint map is keyed by the name Postgres stores, cut to 63 bytes. Why: that is the name in the driver's error",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/contract/dependencies.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "`createdAt` defaults to `clock_timestamp()`. Why: with `now()`, rows created in one transaction would tie",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/contract-equivalence.test.ts"
+      },
+      {
+        "file": "packages/core/src/context/created-at-order.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "`db.keystoneCompat` gives a text column the `''` default only when its create schema accepts both no value and `''`. Why: the type would otherwise let you omit a field that validation requires",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/fields/text-keystone-compat.test.ts"
       }
     ]
   },
@@ -5379,6 +5369,46 @@
     ]
   },
   {
+    "adr": "docs/topics/files-search-and-field-formats.md",
+    "rule": "Logging, spreading, cloning or serialising a `HashedPassword` never shows the hash. Why: a whole row often reaches a log",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/utils/password.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/files-search-and-field-formats.md",
+    "rule": "`comparePassword` returns `false` on a malformed hash or any bcrypt error. Why: an error must never sign someone in",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/utils/password.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/files-search-and-field-formats.md",
+    "rule": "`calendarDay` is a string end to end. Why: `pg` writes a `Date` in local time, which can move it a day",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/fields/calendar-day.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/files-search-and-field-formats.md",
+    "rule": "A required json field refuses `undefined` and `null` itself. Why: `z.unknown()` accepts both",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/validation/schema.test.ts"
+      }
+    ]
+  },
+  {
     "adr": "docs/topics/dev-database-and-dev-loop.md",
     "rule": "`db.provider` accepts `'postgresql'` and nothing else. Why: one provider in dev, CI and production means one behaviour",
     "class": "lint-test",
@@ -6017,5 +6047,17 @@
         "file": "docs/tests/search-route.test.ts"
       }
     ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "Each docs page does one job: tutorial, how-to, concept or reference. Why: mixed pages leave a reader no path to follow",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "A moved docs page keeps its old address in `docs/lib/redirects.mjs`, and none is ever removed. Why: links to it are already published",
+    "class": "uncovered",
+    "checks": []
   }
 ]

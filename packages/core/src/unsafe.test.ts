@@ -377,6 +377,31 @@ describe('the Unsafe surface', () => {
       },
       BOOT,
     )
+
+    test(
+      'a promise is handed back untouched, although a lazy result has a then too',
+      () => {
+        const pending = Promise.resolve('saved')
+
+        expect(call(asBag(surfaceOver({ save: () => pending }).orm), 'save')).toBe(pending)
+      },
+      BOOT,
+    )
+
+    test(
+      'a getter that reads a private field runs against the real object, not the proxy',
+      () => {
+        class Collection {
+          readonly #name = 'Post'
+          get name(): string {
+            return this.#name
+          }
+        }
+
+        expect(Reflect.get(surfaceOver(new Collection()).orm, 'name')).toBe('Post')
+      },
+      BOOT,
+    )
   })
 
   describe('what is refused, and what is not', () => {

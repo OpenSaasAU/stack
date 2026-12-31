@@ -15,6 +15,7 @@ A computed field is any field with a `resolveOutput` hook, stored or virtual.
 - `needs` wins over a `read` rule: the hook gets the value and the caller does not. Otherwise a `read` rule on one field would silently change another. `generate` refuses a field made from a guarded one unless it has a `read` rule of its own.
 - What `needs` adds does not count towards the include depth limit. A caller's legal read must not fail because of a field's config.
 - `generate` writes each field's dependency set, and the engine reads that table. Add no second walk of the config: the two would drift.
+- When that table lacks a list, work out its row from the config. The bundle is older than the config, and an empty row would hide the list's columns from their hooks.
 
 ## Hooks around a write
 
@@ -57,3 +58,4 @@ The full text of each record is in Git history:
 - [ADR-0095](https://github.com/OpenSaasAU/stack/blob/9ee71c076d27333d8fb5b686060dde3ebd6fd22d/docs/adr/0095-context-and-write-pipeline-constraints.md): context and write pipeline details
 - [ADR-0106](https://github.com/OpenSaasAU/stack/blob/9ee71c076d27333d8fb5b686060dde3ebd6fd22d/docs/adr/0106-a-hook-or-access-rule-elevates-through-a-function.md): `elevate`
 - [ADR-0107](https://github.com/OpenSaasAU/stack/blob/9ee71c076d27333d8fb5b686060dde3ebd6fd22d/docs/adr/0107-a-write-may-tell-its-own-hooks-what-its-list-declared.md): `hookContext`
+- [ADR-0098](https://github.com/OpenSaasAU/stack/blob/a437825691e8c29ebab0431b87f4d901574c43c8/docs/adr/0098-core-invariants-that-look-like-accidents.md): a bundle older than the config

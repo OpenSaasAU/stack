@@ -10,6 +10,7 @@ Read this before you change `packages/core/src/access`, `secured`, `config/owned
 - A list with no rule for an operation is closed. A field with no rule is open.
 - When the engine cannot work out a scope, it throws or denies. An include past the depth cap once returned every row, unfiltered.
 - Field Visibility has no depth cap: whatever the read fetched is filtered.
+- An access filter that limits nothing is refused. An empty filter under `every` limits nothing. Under `some`, `none`, `is` or `isNot` it asks whether a row exists, so it is allowed.
 
 ## What a field rule is given
 
@@ -74,3 +75,4 @@ The full text of each record is in Git history:
 - [ADR-0094](https://github.com/OpenSaasAU/stack/blob/59dc97f961dcb21a9c999c46ba830d4c47cbbf3a/docs/adr/0094-the-secured-read-refuses-before-it-reveals.md): the order of refusals
 - [ADR-0104](https://github.com/OpenSaasAU/stack/blob/59dc97f961dcb21a9c999c46ba830d4c47cbbf3a/docs/adr/0104-a-list-says-who-owns-its-rows-and-the-stack-writes-the-rules.md): `ownedBy`
 - [ADR-0105](https://github.com/OpenSaasAU/stack/blob/59dc97f961dcb21a9c999c46ba830d4c47cbbf3a/docs/adr/0105-generate-refuses-a-field-whose-access-was-left-undecided.md): what generate refuses
+- [ADR-0098](https://github.com/OpenSaasAU/stack/blob/a437825691e8c29ebab0431b87f4d901574c43c8/docs/adr/0098-core-invariants-that-look-like-accidents.md): empty filters

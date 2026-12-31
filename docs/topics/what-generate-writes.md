@@ -23,9 +23,12 @@ Read this before you change `packages/cli/src/generator`, `packages/cli/src/comm
 
 - Ids default to `uuid7`, which sorts by time, so inserts do not fragment the index. A singleton's id is always the integer 1.
 - `createdAt` and `updatedAt` are off unless `db.timestamps` is set. A generator should not add columns nobody declared.
+- `createdAt` defaults to `clock_timestamp()`. `now()` is when the transaction started, so all its rows would tie when sorted.
+- `db.keystoneCompat` gives a text column the default `''` only if its create schema accepts both no value and `''`. Otherwise the type would let you omit a field that validation requires.
 - `updatedAt` is set by the ORM, with no database backstop. Raw SQL leaves it stale, and an empty update does not move it.
 - An id from a URL or a tool call is parsed by the list's own id type. A bad one is "not found" or a validation error, never `NaN`.
 - `many: true` on both sides, `sort` on an index and `db.idField` on a singleton are refused, because each would otherwise be dropped in silence.
+- Key the constraint map by the name Postgres stores, which it cuts to 63 bytes. Postgres names a primary key and keeps `_pkey`. Prisma names a unique, so a long one loses `_key`.
 
 ## `types.ts` and `lists.ts`
 
@@ -72,3 +75,4 @@ The full text of each record is in Git history:
 - [ADR-0067](https://github.com/OpenSaasAU/stack/blob/4fb0ae9a1383b7dfe1720b81942edbe41d28ea16/docs/adr/0067-generated-prisma-artifacts-are-committed-in-every-example-and-stripped-from-the-scaffolder-templates.md): which generated files are committed
 - [ADR-0070](https://github.com/OpenSaasAU/stack/blob/4fb0ae9a1383b7dfe1720b81942edbe41d28ea16/docs/adr/0070-the-generated-clients-identity-is-a-process-wide-registry-entry.md): one client per process
 - [ADR-0100](https://github.com/OpenSaasAU/stack/blob/4fb0ae9a1383b7dfe1720b81942edbe41d28ea16/docs/adr/0100-the-generator-renders-what-nodes-loader-will-load.md): generator details
+- [ADR-0098](https://github.com/OpenSaasAU/stack/blob/a437825691e8c29ebab0431b87f4d901574c43c8/docs/adr/0098-core-invariants-that-look-like-accidents.md): defaults and constraint names

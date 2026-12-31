@@ -197,3 +197,17 @@ test('the list surface the documentation blocks compile against is the shipped o
   const mirrored = membersOf('scripts/doc-blocks/prelude.d.ts', ['Query', 'Writes'])
   assert.deepEqual([...mirrored, ...UNDOCUMENTED_READS].sort(), [...shipped].sort())
 })
+
+test('no published package depends on a GraphQL library', () => {
+  const graphql = globSync('packages/*/package.json', { cwd: root }).flatMap((file) => {
+    const manifest = JSON.parse(readFileSync(path.join(root, file), 'utf8'))
+    return Object.keys({
+      ...manifest.dependencies,
+      ...manifest.peerDependencies,
+      ...manifest.optionalDependencies,
+    })
+      .filter((name) => /graphql|gql/i.test(name))
+      .map((name) => `${file}: ${name}`)
+  })
+  assert.deepEqual(graphql, [])
+})
