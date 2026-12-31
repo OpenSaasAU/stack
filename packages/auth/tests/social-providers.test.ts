@@ -79,6 +79,12 @@ describe('socialProviders', () => {
     expect(socialProviders).toEqual({ github: credentials })
   })
 
+  it('leaves out a provider set to undefined because its credentials are missing', async () => {
+    const { socialProviders } = await optionsFor({ google: undefined, github: credentials })
+
+    expect(socialProviders).toEqual({ github: credentials })
+  })
+
   it('refuses an option or a provider better-auth does not have', () => {
     const misspeltOption: SocialProvidersConfig = {
       // @ts-expect-error better-auth would ignore a misspelt option in silence

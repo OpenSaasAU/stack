@@ -230,6 +230,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 function enabledProviders(providers: SocialProvidersConfig): Record<string, unknown> {
   const kept: Record<string, unknown> = {}
   for (const [name, provider] of Object.entries(providers)) {
+    if (!provider) continue
     if (typeof provider === 'function') {
       kept[name] = provider
       continue
