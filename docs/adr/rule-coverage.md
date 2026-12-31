@@ -93,10 +93,10 @@ This table is a snapshot. An ADR that changes, or a check that is added or delet
 | Class     | Rules |
 | --------- | ----- |
 | pattern   | 7     |
-| lint-test | 517   |
+| lint-test | 518   |
 | uncovered | 36    |
 | not code  | 22    |
-| **total** | 582   |
+| **total** | 583   |
 
 ## Every rule and its check
 
