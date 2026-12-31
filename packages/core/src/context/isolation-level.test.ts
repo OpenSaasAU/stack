@@ -19,6 +19,7 @@ import {
 } from '../testing/context.js'
 import { ESCAPE_VARIABLES, readDatabaseEscape } from '../testing/escape.js'
 import type { StackBaseContext, StackContext } from '../types/context.js'
+import type { UnsafeTransactionScope } from '../unsafe.js'
 import { getContext, TransactionIsolationError } from './index.js'
 
 const BOOT = 120_000
@@ -104,6 +105,29 @@ describe('context.transaction at a chosen isolation level', () => {
       { isolationLevel: 'Serializable' },
     )
     expect(new Set(levels)).toEqual(new Set(['serializable']))
+  })
+
+  test('a context built on an outside transaction joins at Read Committed only', async () => {
+    const orm = ormClientFor(harness.data, harness.client.orm)
+    await harness.client.transaction(async (scope: UnsafeTransactionScope) => {
+      const context = getContext(
+        config,
+        orm,
+        null,
+        undefined,
+        false,
+        undefined,
+        undefined,
+        harness.client,
+        scope,
+      )
+      const joined = vi.fn(async () => 'joined')
+      await expect(
+        context.transaction(joined, { isolationLevel: 'Serializable' }),
+      ).rejects.toBeInstanceOf(TransactionIsolationError)
+      expect(joined).not.toHaveBeenCalled()
+      expect(await context.transaction(joined, { isolationLevel: 'ReadCommitted' })).toBe('joined')
+    })
   })
 
   test('sudo().transaction() and withSession().transaction() take the level too', async () => {
