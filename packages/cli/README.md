@@ -743,6 +743,10 @@ To block a merge, make the `Accepted scenarios` status a required check. A `pend
 stays until something asks again, so run the command again after someone accepts, for example
 on a schedule with `--pull-request` and `--commit`.
 
+The check runs the pull request's own code, so it catches mistakes and not a deliberate bypass.
+[What the check can't stop](https://stack.opensaas.au/docs/how-to/scenarios#what-the-check-cant-stop)
+lists the edits a reviewer should look for.
+
 ## Usage in Projects
 
 ### Quick Start (New Projects)
