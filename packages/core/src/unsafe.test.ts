@@ -388,6 +388,19 @@ describe('the Unsafe surface', () => {
       BOOT,
     )
 
+    test.each(['toArray', 'first', 'firstOrThrow', Symbol.asyncIterator])(
+      'a thenable without %s is not a lazy result, so it is handed back untouched',
+      (missing) => {
+        const methods = ['then', 'toArray', 'first', 'firstOrThrow', Symbol.asyncIterator]
+        const partial = Object.fromEntries(
+          methods.filter((method) => method !== missing).map((method) => [method, () => undefined]),
+        )
+
+        expect(call(asBag(surfaceOver({ read: () => partial }).orm), 'read')).toBe(partial)
+      },
+      BOOT,
+    )
+
     test(
       'a getter that reads a private field runs against the real object, not the proxy',
       () => {
