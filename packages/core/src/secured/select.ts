@@ -8,7 +8,7 @@ import {
   type DeclaredFieldMember,
   type ListMember,
 } from '../members/list-members.js'
-import { ValidationError } from '../hooks/index.js'
+import { UsageError } from '../lib/validation-error.js'
 import { memberGate, memberOf, unqueryableKey, type ResolveContext } from './vocabulary.js'
 
 /**
@@ -18,7 +18,7 @@ import { memberGate, memberOf, unqueryableKey, type ResolveContext } from './voc
  * named it with `.include()`, which is the only spelling that can carry the
  * related list's own scoping.
  */
-export class RelationSelectError extends ValidationError {
+export class RelationSelectError extends UsageError {
   constructor(
     readonly listName: string,
     readonly field: string,

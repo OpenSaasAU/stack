@@ -16,7 +16,7 @@ import {
   type ListMember,
 } from '../members/list-members.js'
 import { parseListId } from '../contract/id-boundary.js'
-import { ValidationError } from '../hooks/index.js'
+import { UsageError } from '../lib/validation-error.js'
 import {
   WHERE_MAX_LIST_ELEMENTS,
   WHERE_MAX_NODES,
@@ -110,26 +110,22 @@ const LOGICAL_OPERATORS: ReadonlySet<string> = new Set(['AND', 'OR', 'NOT'])
  * it. One message for both, so the refusal is not an existence oracle
  * (ADR-0031).
  */
-export function unqueryableKey(listName: string, key: string): ValidationError {
-  return new ValidationError([
+export function unqueryableKey(listName: string, key: string): UsageError {
+  return new UsageError([
     `Cannot query "${listName}" — "${key}" is not a queryable field of this list.`,
   ])
 }
 
-export function unsupportedOperator(
-  listName: string,
-  key: string,
-  operator: string,
-): ValidationError {
-  return new ValidationError([
+export function unsupportedOperator(listName: string, key: string, operator: string): UsageError {
+  return new UsageError([
     `Cannot query "${listName}" — "${key}" was given "${operator}", which is not part of the ` +
       `Where vocabulary (${SCALAR_OPERATORS.join(', ')}; ${RELATION_QUANTIFIERS.join(', ')} on a ` +
       `relation; AND, OR, NOT).`,
   ])
 }
 
-function malformedCondition(listName: string, key: string, detail: string): ValidationError {
-  return new ValidationError([`Cannot query "${listName}" — the predicate on "${key}" ${detail}.`])
+function malformedCondition(listName: string, key: string, detail: string): UsageError {
+  return new UsageError([`Cannot query "${listName}" — the predicate on "${key}" ${detail}.`])
 }
 
 /**
@@ -169,8 +165,8 @@ export class AccessFilterRecursionError extends Error {
   }
 }
 
-function undefinedCondition(listName: string, key: string): ValidationError {
-  return new ValidationError([
+function undefinedCondition(listName: string, key: string): UsageError {
+  return new UsageError([
     `Cannot query "${listName}" — the predicate on "${key}" is undefined. The Where vocabulary ` +
       `is total: a predicate may only narrow, so a condition that resolved to undefined is ` +
       `refused rather than dropped. An access rule that has nothing to scope by must return ` +
@@ -659,7 +655,7 @@ export function assertWhereWithinLimits(where: Record<string, unknown>): void {
     if (!Array.isArray(list)) return
     listElements += list.length
     if (listElements > WHERE_MAX_LIST_ELEMENTS) {
-      throw new ValidationError([
+      throw new UsageError([
         `The where predicate has more than ${WHERE_MAX_LIST_ELEMENTS} elements in its in/notIn lists, the most a query may carry.`,
       ])
     }
@@ -667,7 +663,7 @@ export function assertWhereWithinLimits(where: Record<string, unknown>): void {
   const count = (): void => {
     nodes += 1
     if (nodes > WHERE_MAX_NODES) {
-      throw new ValidationError([
+      throw new UsageError([
         `The where predicate has more than ${WHERE_MAX_NODES} entries, the most a query may carry.`,
       ])
     }
@@ -687,7 +683,7 @@ export function assertWhereWithinLimits(where: Record<string, unknown>): void {
         if (!RELATION_QUANTIFIER_SET.has(quantifier)) continue
         count()
         if (depth + 1 > WHERE_RELATION_MAX_DEPTH) {
-          throw new ValidationError([
+          throw new UsageError([
             `The where predicate nests relations more than ${WHERE_RELATION_MAX_DEPTH} levels deep, the most a query may carry.`,
           ])
         }
@@ -742,7 +738,7 @@ export async function resolveOrderBy(
       const target = predicateKeyOf(member, ctx)
       await refuseUnlessReadable(key, memberGate(member, ctx), ctx)
       if (target.kind === 'relation') {
-        throw new ValidationError([
+        throw new UsageError([
           `Cannot order "${ctx.listName}" by "${key}" — orderBy takes scalar columns only.`,
         ])
       }
@@ -840,9 +836,7 @@ export async function resolveColumns(
   member: string,
 ): Promise<ColumnPlan[]> {
   if (keys.length === 0) {
-    throw new ValidationError([
-      `Cannot ${member} "${ctx.listName}" by no columns — name at least one.`,
-    ])
+    throw new UsageError([`Cannot ${member} "${ctx.listName}" by no columns — name at least one.`])
   }
   const plans: ColumnPlan[] = []
   for (const key of keys) {
@@ -850,7 +844,7 @@ export async function resolveColumns(
     const target = columnKeyOf(listMember, ctx)
     await refuseUnlessReadable(key, memberGate(listMember, ctx), ctx)
     if (target.kind === 'relation') {
-      throw new ValidationError([
+      throw new UsageError([
         `Cannot ${member} "${ctx.listName}" by "${key}" — ${member} takes scalar columns only.`,
       ])
     }
@@ -890,8 +884,8 @@ export interface NearestPlan {
 /** How many rows `nearest()` returns when the caller names no limit. */
 export const NEAREST_DEFAULT_LIMIT = 10
 
-function malformedSearch(listName: string, detail: string): ValidationError {
-  return new ValidationError([`Cannot search "${listName}" — ${detail}.`])
+function malformedSearch(listName: string, detail: string): UsageError {
+  return new UsageError([`Cannot search "${listName}" — ${detail}.`])
 }
 
 function queryVector(

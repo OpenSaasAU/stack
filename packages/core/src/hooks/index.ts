@@ -4,7 +4,7 @@ import type { FieldConfig, ValidationDefaults } from '../config/types.js'
 import { validateWithZod } from '../validation/schema.js'
 import { checkFieldAccess, writeRuleRow } from '../access/field-access.js'
 import type { ListMembers } from '../members/list-members.js'
-import { FieldWriteRefusedError, ValidationError } from '../lib/validation-error.js'
+import { FieldWriteRefusedError, UsageError, ValidationError } from '../lib/validation-error.js'
 import { hookContextOf } from './hook-context.js'
 
 export { ValidationError } from '../lib/validation-error.js'
@@ -40,7 +40,7 @@ export async function executeResolveInput<
 
   const result = await hooks.resolveInput({ ...args, hookContext: hookContextOf(args.context) })
   if (!isPlainObject(result)) {
-    throw new ValidationError([
+    throw new UsageError([
       `resolveInput on "${args.listKey}" must return the resolved data object, got ${result === null ? 'null' : typeof result}.`,
     ])
   }

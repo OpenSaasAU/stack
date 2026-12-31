@@ -3,6 +3,7 @@ import { getRelationshipOptions, isRelationshipLabelReadable } from './relations
 import type { QueryRunnerContext, RelationshipOptionsQuery } from './relationship-options.js'
 import type { OrderBy, Where } from '../secured/vocabulary.js'
 import type { OpenSaasConfig } from '../config/types.js'
+import { UsageError } from '../lib/validation-error.js'
 
 interface RecordedRead {
   where: Where[]
@@ -130,9 +131,9 @@ describe('getRelationshipOptions', () => {
   it.each([-1, 0, NaN, 1.5])('rejects take %s with a ValidationError', async (take) => {
     const context = makeContext({ Author: makeDelegate(authors) })
 
-    await expect(
-      getRelationshipOptions(context, makeConfig(), 'Author', { take }),
-    ).rejects.toMatchObject({ name: 'ValidationError' })
+    await expect(getRelationshipOptions(context, makeConfig(), 'Author', { take })).rejects.toThrow(
+      UsageError,
+    )
   })
 
   it('orders by the label field ascending and filters via contains on a text label field', async () => {
