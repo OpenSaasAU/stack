@@ -8,7 +8,7 @@
 | ---------------------------------------------- | ------------------------------------------------------------------------------ |
 | Flags and prompts                              | `packages/create-opensaas-app/README.md`                                       |
 | What a new user is told                        | `docs/content/how-to/installation.md`, `docs/content/tutorials/quick-start.md` |
-| Constraints on the examples                    | ADR-0093                                                                       |
+| Constraints on the examples                    | `docs/topics/tests-and-repository-checks.md`                                   |
 | The Dev database a new app starts with         | `docs/topics/dev-database-and-dev-loop.md`                                     |
 | Why the contract and migrations are not copied | `docs/topics/what-generate-writes.md`                                          |
 

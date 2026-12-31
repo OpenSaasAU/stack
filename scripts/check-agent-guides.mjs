@@ -105,7 +105,7 @@ if (problems.length > 0) {
   console.error('Agent guides need fixing:\n')
   for (const problem of problems) console.error(`  ${problem}`)
   console.error(
-    '\nA guide holds rules and pointers. Move detail to docs/content or an ADR and link it (ADR-0092).',
+    '\nA guide holds rules and pointers. Move detail to docs/content or docs/topics and link it.',
   )
   process.exit(1)
 }

@@ -1,6 +1,6 @@
 name: Nightly
 
-# Heavier / networked checks deliberately kept OFF the PR gate (see ADR-0002).
+# Heavier / networked checks deliberately kept OFF the PR gate (see docs/topics/tests-and-repository-checks.md).
 # These run on a schedule and on manual dispatch only — never on pull_request or
 # push — so PR feedback stays fast and isn't gated on registry/network state.
 on:
@@ -19,7 +19,8 @@ jobs:
   # install of the package from npm, then the documented first-run flow
   # (generate → build) in a clean temp dir. This is the true e2e the
   # PR-gate scaffold guard only proxies (the guard borrows the workspace
-  # toolchain offline; this exercises the actual published artifact). See ADR-0002.
+  # toolchain offline; this exercises the actual published artifact). See
+  # docs/topics/tests-and-repository-checks.md.
   published-create-e2e:
     name: Published npm create e2e
     # The published package is `main`'s scaffold. The integration branch's
@@ -87,10 +88,8 @@ jobs:
           pnpm build
           test -f .opensaas/context.ts
 
-  # (b) The FULL `examples/*` build. Examples are off the default build gate
-  # (ADR-0002 / PR #447) because each needs a developer-created `.env` to
-  # `generate`. This job makes that deterministic: it creates every example's
-  # `.env` from its committed `.env.example` first, then runs `pnpm build:examples`.
+  # (b) The FULL `examples/*` build. It creates every example's `.env` from its
+  # committed `.env.example` first, then runs `pnpm build:examples`.
   # No DATABASE_URL is set: generation reads the config and `next build`
   # renders no database-backed page.
   examples-build:

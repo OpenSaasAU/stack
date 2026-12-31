@@ -1,9 +1,10 @@
-import { defineConfig } from 'vitest/config'
+import { defaultExclude, defineConfig } from 'vitest/config'
 
 export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    exclude: [...defaultExclude, '**/dist/**'],
     globalSetup: ['./vitest.global-setup.mjs'],
     coverage: {
       provider: 'v8',

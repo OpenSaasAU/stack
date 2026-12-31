@@ -2,11 +2,11 @@
 
 A Next.js App Router stack for admin-heavy applications: a config-first schema, an access control engine under every database operation, and a generated admin UI. PostgreSQL only, through Prisma 8's contract-driven ORM. The people building on it are mostly AI agents, so the safe path must be the easy one.
 
-`AGENTS.md` is a symlink to this file. Keep this file to rules an agent needs on most tasks. Detail goes in the documents under [Where to look](#where-to-look), and each fact lives in one place. The same holds for each package's guide, and `pnpm check:agent-guides` fails when one outgrows its budget.
+`AGENTS.md` is a symlink to this file. Keep this file to rules an agent needs on most tasks. Detail goes in the documents below, each fact in one place. `pnpm check:agent-guides` holds every guide to a size.
 
 ## Where to look
 
-Read the row that matches your task before you design or edit.
+Read the row for your task before you edit.
 
 | Task touches                                                             | Read                                                                                         |
 | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
@@ -30,10 +30,11 @@ Read the row that matches your task before you design or edit.
 | Admin UI components, composing or replacing them                         | `docs/content/how-to/composability.md`, `packages/ui/CLAUDE.md`                              |
 | Migrations and deploying                                                 | `docs/content/how-to/deploy.md`                                                              |
 | `opensaas dev`, the Dev database, the test harness                       | `docs/topics/dev-database-and-dev-loop.md`                                                   |
+| CI, e2e specs, repository checks, agent guides                           | `docs/topics/tests-and-repository-checks.md`                                                 |
 | GitHub issues, triage labels, using ADRs                                 | `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, `docs/agents/domain.md`      |
 | Turborepo config                                                         | `node_modules/turbo/docs/`, which matches the installed version                              |
 
-Specs and design documents are saved in `specs/`.
+Specs are saved in `specs/`.
 
 ## Commands
 
@@ -69,10 +70,10 @@ Rules on `context.db`:
 - **Reads compose, then a terminal runs them**: `context.db.Post.where({ published: { equals: true } }).all()`. Terminals are `all()`, `first()`, `aggregate()` and `nearest()`.
 - **Writes sit on the list**: `create({ data })`, `update({ where: { id }, data })`, `delete({ where: { id } })`. `data` takes the row's own columns, plus `connect` on the field that owns the foreign key; `null` clears that edge. A write takes no `select` or `include`, so read the row back.
 - **Denial is silent.** A denied operation returns `null`, `[]` or `0`. Check every `first()`, `create`, `update` and `delete` result for `null`.
-- **Every included to-one can be `null`**, whatever the column says, because access may scope it away.
+- **Every included to-one can be `null`**, whatever the column says: access may hide it.
 - **A list whose rows belong to a user** says `ownedBy: 'author'`. Write `access` only for the slots that differ, and widen with `ownRows('author')`.
 - **Several writes that must succeed together** go in `context.transaction`. Guard a concurrent invariant with `.forUpdate()` on the parent row, taken first, then read everything you compare in separate statements after the lock. With none, every writer passes `isolationLevel: 'Serializable'` and retries.
-- **`id` and automatic `createdAt`/`updatedAt` are system fields**: always readable, never writable. Timestamps are off unless `db.timestamps` is set. The id's type varies by list (`db.idField`), so read it from the contract.
+- **`id` and automatic `createdAt`/`updatedAt` are system fields**: always readable, never writable. Timestamps are off unless `db.timestamps` is set. The id's type varies by list; read it from the contract.
 
 ### Sessions
 
@@ -119,6 +120,6 @@ Comments are a lint error (`local/no-comments`): agents copy the comments they s
 - **Changed anything under `packages/*`?** Add a changeset with the `pr-changeset` skill; the changeset CLI does not work here. Patch for fixes, minor for features, major only when the user asks.
 - **Changed anything under `claude-plugins/*` or `.claude-plugin/`?** Bump the version with the `plugin-version` skill.
 - **Changed behaviour an ADR or `docs/content` describes?** Update it in the same pull request.
-- **Adding a dependency?** Match the version already used elsewhere in the repo.
+- **Adding a dependency?** Match the version already used in the repo.
 - **Adding an example?** Scaffold it with `packages/create-opensaas-app` and name it `opensaas-<example-name>-example`.
 - **This repository is public.** Keep names, layouts and data from private applications out of it.

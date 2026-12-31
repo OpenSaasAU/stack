@@ -146,6 +146,9 @@ jobs:
           pnpm check:patterns
           pnpm test:adr-patterns
 
+      - name: Test the repository's own configuration and end-to-end setup
+        run: pnpm test:repository-rules
+
       - name: Regenerate the contract fixture
         run: node ../../../bin/opensaas.js generate
         working-directory: ./packages/cli/tests/fixtures/contract-project
@@ -712,8 +715,9 @@ jobs:
       # Isolated first-run guard: scaffold the real CLI into an OS temp dir and
       # run generate against the workspace toolchain (no network install, no
       # database — the first `pnpm dev` brings one up). Opt-in via
-      # RUN_SCAFFOLD_GUARD so it stays out of the fast unit lane. See ADR-0002
-      # and packages/create-opensaas-app/tests/scaffold-first-run-guard.test.ts.
+      # RUN_SCAFFOLD_GUARD so it stays out of the fast unit lane. See
+      # docs/topics/tests-and-repository-checks.md and
+      # packages/create-opensaas-app/tests/scaffold-first-run-guard.test.ts.
       - name: Run scaffold first-run guard
         run: pnpm --filter create-opensaas-app test run scaffold-first-run-guard
         env:
@@ -725,7 +729,7 @@ jobs:
       # betterAuth() instances through it. Borrows the same offline toolchain
       # as the scaffold guard above, so it needs no additional install. Opt-in
       # via RUN_RATE_LIMIT_E2E so it stays out of the fast unit lane. See
-      # ADR-0002 and packages/auth/tests/rate-limit-e2e.test.ts.
+      # docs/topics/tests-and-repository-checks.md and packages/auth/tests/rate-limit-e2e.test.ts.
       - name: Run database-backed rate limiter e2e guard
         run: pnpm --filter @opensaas/stack-auth test rate-limit-e2e
         env:

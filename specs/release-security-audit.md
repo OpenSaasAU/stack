@@ -101,4 +101,4 @@ can complete the audit, keep the release blocked. See
 
 The deterministic command tests run on PRs with only the external pnpm process
 substituted. Live registry access remains a release check, consistent with
-[ADR-0002](../docs/adr/0002-testing-and-ci-strategy.md).
+[docs/topics/tests-and-repository-checks.md](../docs/topics/tests-and-repository-checks.md).
