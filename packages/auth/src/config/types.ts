@@ -13,19 +13,13 @@ export type SendAuthEmail = (
   request?: Request,
 ) => Promise<void>
 
-export type OAuthProvider = {
-  clientId: string
-  clientSecret: string
-  enabled?: boolean
-}
+/**
+ * Sign-in providers, each with Better Auth's own options for it, such as `scope`, `prompt`
+ * or `getAccountFields`. `enabled: false` leaves a provider out.
+ */
+export type SocialProvidersConfig = NonNullable<BetterAuthOptions['socialProviders']>
 
-export type SocialProvidersConfig = {
-  github?: OAuthProvider
-  google?: OAuthProvider
-  discord?: OAuthProvider
-  twitter?: OAuthProvider
-  [key: string]: OAuthProvider | undefined
-}
+export type OAuthProvider = NonNullable<SocialProvidersConfig[keyof SocialProvidersConfig]>
 
 export type EmailPasswordConfig = {
   enabled: boolean
