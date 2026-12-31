@@ -5,6 +5,7 @@ import { checkAccess, SingletonRowUnavailableError } from '../access/index.js'
 import { classifyRowIndependentRead } from '../access/field-access.js'
 import { bindSessionReadOnly, sealSession } from '../access/actor.js'
 import { ValidationError, DatabaseError, isPlainObject } from '../hooks/index.js'
+import { UsageError } from '../lib/validation-error.js'
 import { FieldWriteRefusedError } from '../lib/validation-error.js'
 import { UniqueConstraintViolation } from '../lib/database-errors.js'
 import { databaseErrorMessage, normalizeDatabaseError } from '../lib/prisma-errors.js'
@@ -245,7 +246,7 @@ function assertIdentityWhere(
         ? `{ id: ${id === null ? 'null' : typeof id} }`
         : `{ ${keys.join(', ')} }`
 
-  throw new ValidationError(
+  throw new UsageError(
     [
       `${terminal} on "${listName}" requires \`where: { id }\` — a row is written by its ` +
         `identity, and no other column selects one. Received: ${received}. Find the row first ` +
@@ -1529,13 +1530,13 @@ function assertWriteArgs(
 ): void {
   const allowed: readonly string[] = WRITE_ARG_KEYS[operation]
   if (args === null || typeof args !== 'object') {
-    throw new ValidationError(
+    throw new UsageError(
       [`${operation}() on "${listName}" takes an argument object with ${allowed.join(', ')}.`],
       {},
     )
   }
   if (operation !== 'delete' && !isPlainObject(Reflect.get(args, 'data'))) {
-    throw new ValidationError(
+    throw new UsageError(
       [`${operation}() on "${listName}" takes \`data\` as an object of field values.`],
       {},
     )
@@ -1551,7 +1552,7 @@ function assertWriteArgs(
         ? `\`${key}\` is not supported on a write. Write first, then read the row back with ` +
           `${readBack}, inside context.transaction() when the two must be atomic.`
         : `\`${key}\` is not an argument of ${operation}(); it takes ${allowed.join(', ')}.`
-    throw new ValidationError([`${operation}() on "${listName}": ${reason}`], {})
+    throw new UsageError([`${operation}() on "${listName}": ${reason}`], {})
   }
 }
 
@@ -1653,7 +1654,7 @@ function assertBooleanInclude(
   for (const [key, value] of Object.entries(include)) {
     if (typeof value === 'boolean') continue
 
-    throw new ValidationError(
+    throw new UsageError(
       [
         `get() on "${listName}" received a non-boolean value for include.${key}. A singleton's ` +
           `get() accepts only \`true\`/\`false\` per relation — there is one row, so a nested ` +

@@ -2232,6 +2232,16 @@
   },
   {
     "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "A refusal of how the code called core is a `UsageError`; a plain `ValidationError` carries only a `validate` hook's or a field rule's own words. Why: an app shows one to a person and reports the other",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/lib/usage-error.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
     "rule": "A unique violation maps to field names through the generated constraint map, never by parsing the driver message. Why: a constraint's name does not say which fields it covers",
     "class": "lint-test",
     "checks": [

@@ -1,6 +1,6 @@
 import type { AnyExpression } from '@prisma/orm-family-sql/relational-core'
 import type { OrmClient, OrmRow } from '../access/types.js'
-import { ValidationError } from '../hooks/index.js'
+import { UsageError } from '../lib/validation-error.js'
 import { withOrigin } from '../origin.js'
 import { hasFunctionMembers } from '../access/orm-client.js'
 import {
@@ -147,7 +147,7 @@ export async function countRows(collection: WriteCollection, listName: string): 
   )
   const rows = result.rows
   if (typeof rows !== 'number') {
-    throw new ValidationError([
+    throw new UsageError([
       `The database answered a count of "${listName}" with something other than a number. ` +
         `Re-run \`opensaas generate\` so the emitted contract matches the config.`,
     ])

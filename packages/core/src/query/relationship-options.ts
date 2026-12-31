@@ -2,7 +2,7 @@ import type { OpenSaasConfig } from '../config/types.js'
 import { getLabelFieldName, getItemLabel } from '../config/label.js'
 import type { AccessContext } from '../access/types.js'
 import { isFieldReadableForPredicate } from '../access/field-access.js'
-import { ValidationError } from '../hooks/index.js'
+import { UsageError } from '../lib/validation-error.js'
 import type { OrderBy, Where } from '../secured/vocabulary.js'
 
 /**
@@ -80,7 +80,7 @@ export async function getRelationshipOptions(
     scope,
   } = args
   if (!Number.isInteger(requestedTake) || requestedTake < 1) {
-    throw new ValidationError(['take must be a positive integer'], {
+    throw new UsageError(['take must be a positive integer'], {
       take: 'must be a positive integer',
     })
   }

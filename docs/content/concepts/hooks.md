@@ -516,7 +516,9 @@ try {
 ```
 
 Codes are for server code. The admin UI, procedures and MCP tools answer with the message
-and never send a code. The stack's own refusals carry none.
+and never send a code. The stack's own refusals carry none. A refusal caused by how the code
+called the stack is a `UsageError`, whose message is
+[not for a person](/docs/reference/context-api#which-messages-a-person-may-see).
 
 ## What a `resolveOutput` hook may read
 

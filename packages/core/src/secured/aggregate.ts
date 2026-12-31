@@ -1,4 +1,4 @@
-import { ValidationError } from '../hooks/index.js'
+import { UsageError } from '../lib/validation-error.js'
 
 /**
  * One reducer an aggregate spec names. Opaque by construction: it carries the
@@ -41,7 +41,7 @@ export function specKeys(spec: AggregateSpec): string[] {
 export function checkSpec(listName: string, spec: AggregateSpec): void {
   for (const [key, value] of Object.entries(spec)) {
     if (value !== COUNT) {
-      throw new ValidationError([
+      throw new UsageError([
         `Cannot aggregate "${listName}" as "${key}" — an aggregate spec takes the reducers the ` +
           `engine hands its callback, and count() is the only one it carries.`,
       ])

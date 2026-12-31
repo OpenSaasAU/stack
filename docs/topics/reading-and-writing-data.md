@@ -37,6 +37,7 @@ Read this before you change `packages/core/src/secured`, `where`, `context`, `or
 ## Errors
 
 - Core raises its own errors from the Terminal operations and from the commit. Test `SerializationFailure` and the unique-violation error, never a Prisma code: Prisma 8 raises none.
+- A refusal of how the code called core is a `UsageError`. A plain `ValidationError` carries words written for a person, from a `validate` hook or a field's own rule, so an app can show it.
 - Field names come from the generated constraint map. Never parse the driver's message for them.
 - A unique violation names its field even when the other row is hidden, because the failed write already shows it. A blocked delete names the other list only to a session that may query it.
 
