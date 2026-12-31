@@ -50,6 +50,8 @@ Read this before you change `.github/workflows`, `e2e/`, `scripts/`, `eslint.con
 - In `mcp-demo`, keep `jwt()` beside `mcp()`, which issues its tokens through it, and keep `resource` on the path in `mcp.basePath`. Tokens are issued for that address.
 - An example's tests get 60 seconds each, because every file starts its own Dev database.
 - The docs search route loads with no `OPENAI_API_KEY` and answers with no results. `next build` imports the route, so building the provider at the top would fail the build.
+- Each docs page does one job: tutorial, how-to, concept or reference. A package's setup goes in a how-to, not on its reference page.
+- When a page moves, add its old address to `docs/lib/redirects.mjs`, and never remove one. Links to it are already published.
 
 ## Replaces
 
@@ -59,3 +61,4 @@ The full text of each record is in Git history:
 - [ADR-0091](https://github.com/OpenSaasAU/stack/blob/632e2c5036977e1830e40054801813d086ee78db/docs/adr/0091-the-e2e-harness-shares-one-database-per-example.md): the end-to-end suite
 - [ADR-0092](https://github.com/OpenSaasAU/stack/blob/632e2c5036977e1830e40054801813d086ee78db/docs/adr/0092-how-the-repository-checks-check.md): repository checks and agent guides
 - [ADR-0093](https://github.com/OpenSaasAU/stack/blob/632e2c5036977e1830e40054801813d086ee78db/docs/adr/0093-example-and-docs-site-constraints.md): examples and the docs site
+- [ADR-0019](https://github.com/OpenSaasAU/stack/blob/a437825691e8c29ebab0431b87f4d901574c43c8/docs/adr/0019-docs-are-diataxis-quadrants-with-permanent-redirects.md): how the docs site is organised

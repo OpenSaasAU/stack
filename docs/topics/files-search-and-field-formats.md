@@ -1,6 +1,6 @@
 # Files, search and field formats
 
-Read this before you change `packages/storage*`, `packages/rag` or `packages/tiptap`, or add a field whose value JSON can't carry. How an app uses them is in the [storage](../content/reference/storage.md), [RAG](../content/reference/rag.md) and [Tiptap](../content/reference/tiptap.md) references. The rules and what checks each one are in [rule-coverage.md](../adr/rule-coverage.md), under this page's path.
+Read this before you change `packages/storage*`, `packages/rag`, `packages/tiptap` or core's `password()`, `calendarDay()` or `json()` field, or add a field whose value JSON can't carry. How an app uses them is in the [storage](../content/reference/storage.md), [RAG](../content/reference/rag.md) and [Tiptap](../content/reference/tiptap.md) references. The rules and what checks each one are in [rule-coverage.md](../adr/rule-coverage.md), under this page's path.
 
 ## Judging an upload
 
@@ -63,6 +63,13 @@ Read this before you change `packages/storage*`, `packages/rag` or `packages/tip
 - Say so in the field's docs, and test it at that transport. Try each transport, because React's and JSON's rules differ.
 - Stop at two forms, the typed value and one serialised form. A third means the type is wrong.
 
+## Core's own fields
+
+- `HashedPassword` keeps the hash in a `#private` field, and `toJSON` and Node's inspect print only `{ isSet }`. A TypeScript `private` field is an ordinary property, so logging or spreading a row would show it. `toString` still returns the hash, for core's own use.
+- `comparePassword` answers `false` on any error, so an error can never sign someone in.
+- A `calendarDay` is a string all the way through. `pg` writes a `Date` in local time, which can move it a day.
+- A required `json()` field refuses `undefined` and `null` itself. `z.unknown()` accepts both, even when the key is missing.
+
 ## Replaces
 
 The full text of each record is in Git history:
@@ -71,3 +78,4 @@ The full text of each record is in Git history:
 - [ADR-0029](https://github.com/OpenSaasAU/stack/blob/fc7243c9ec91d1753bade0b8675118826fadfe55/docs/adr/0029-a-field-may-serialise-differently-from-its-typescript-type.md): a field's type and its wire form
 - [ADR-0089](https://github.com/OpenSaasAU/stack/blob/fc7243c9ec91d1753bade0b8675118826fadfe55/docs/adr/0089-storage-trusts-bytes-and-stored-metadata-not-declarations.md): what storage trusts
 - [ADR-0090](https://github.com/OpenSaasAU/stack/blob/fc7243c9ec91d1753bade0b8675118826fadfe55/docs/adr/0090-rag-and-tiptap-runtime-constraints.md): RAG and Tiptap
+- [ADR-0098](https://github.com/OpenSaasAU/stack/blob/a437825691e8c29ebab0431b87f4d901574c43c8/docs/adr/0098-core-invariants-that-look-like-accidents.md): passwords, calendar days and JSON

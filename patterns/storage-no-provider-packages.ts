@@ -4,7 +4,7 @@ import { checkRoots, isPackage, isUnder, sourcesUnder } from '../scripts/lib/imp
 export const name = 'storage-no-provider-packages'
 
 export const description =
-  'ADR-0009: no shipped module of @opensaas/stack-storage imports @opensaas/stack-storage-s3 or @opensaas/stack-storage-vercel, by package name or by relative path, statically or dynamically. A host registers a provider instead.'
+  'docs/topics/files-search-and-field-formats.md: no shipped module of @opensaas/stack-storage imports @opensaas/stack-storage-s3 or @opensaas/stack-storage-vercel, by package name or by relative path, statically or dynamically. A host registers a provider instead.'
 
 const PROVIDERS = ['@opensaas/stack-storage-s3', '@opensaas/stack-storage-vercel']
 const PROVIDER_DIRECTORIES = ['packages/storage-s3/', 'packages/storage-vercel/']

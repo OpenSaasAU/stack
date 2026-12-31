@@ -44,6 +44,8 @@ Read this before you change `packages/core/src/secured`, `where`, `context`, `or
 - A refusal of how the code called core is a `UsageError`. A plain `ValidationError` carries words written for a person, from a `validate` hook or a field's own rule, so an app can show it.
 - Field names come from the generated constraint map. Never parse the driver's message for them.
 - A unique violation names its field even when the other row is hidden, because the failed write already shows it. A blocked delete names the other list only to a session that may query it.
+- `lib/database-errors.ts` imports nothing at runtime. The surfaces that raise its errors import it, so an import back would be a cycle.
+- Recognise a driver error by `kind` alone, and check every other field where it is read. An odd field is then lost by itself, not with the whole error.
 
 ## The Unsafe surface
 
@@ -53,6 +55,9 @@ Read this before you change `packages/core/src/secured`, `where`, `context`, `or
 - A lazy result runs after its scope has closed. Return it through `preserveOrigin`, or it is refused.
 - Keep `runtime()` and `prepare()` off the surface: a prepared statement skips the check.
 - A plugin scopes a query with the access-filter builder Core exports. A copy would miss the next access fix.
+- `unsafe.orm` is a proxy that runs each call against the real object. Prisma's collections have private fields, which throw when read through a proxy.
+- Treat a value as a lazy result only when it has all five of its methods. A promise has `then` as well.
+- What a promise resolves to is not stamped, so a connection from `ctx.runtime.connection()` needs its own `withOrigin`.
 
 ## Getting a client
 
@@ -72,3 +77,4 @@ The full text of each record is in Git history:
 - [ADR-0055](https://github.com/OpenSaasAU/stack/blob/94e9dfcede28998d4cad87e8e0e75475c6126bc6/docs/adr/0055-the-secured-surface-accepts-a-where-vocabulary-the-engine-lowers.md): the Where vocabulary
 - [ADR-0056](https://github.com/OpenSaasAU/stack/blob/94e9dfcede28998d4cad87e8e0e75475c6126bc6/docs/adr/0056-app-authored-sql-lives-on-the-unsafe-surface-which-stamps-at-execution.md): SQL an app writes
 - [ADR-0059](https://github.com/OpenSaasAU/stack/blob/94e9dfcede28998d4cad87e8e0e75475c6126bc6/docs/adr/0059-the-engine-stamp-is-an-ambient-origin-the-executing-surface-enters.md): how the Engine stamp is carried
+- [ADR-0098](https://github.com/OpenSaasAU/stack/blob/a437825691e8c29ebab0431b87f4d901574c43c8/docs/adr/0098-core-invariants-that-look-like-accidents.md): the Unsafe surface and driver errors

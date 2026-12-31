@@ -1,14 +1,15 @@
-# The stack has no GraphQL layer; Keystone GraphQL migrates via fragments + an agent skill
+# The stack has no GraphQL layer
 
-The OpenSaaS Stack deliberately exposes only `context.db.*` and provides no GraphQL server, schema, or typed-document runtime. A Keystone project's `context.graphql.run`/`context.query.*` surface — including large gql.tada codebases — is migrated to `context.db.*` with `defineFragment`/`ResultOf` for composable typed reads, assisted by the `migrate-context-calls` skill in the `opensaas-migration` plugin.
+Status: accepted
+
+The stack ships no GraphQL server, schema or typed-document runtime. `context.db` is the only data surface. An app coming from Keystone rewrites its `context.graphql.run` and `context.query` calls to `context.db`, with the [migration guide](../content/how-to/migrate-from-keystone.md) and the `migrate-context-calls` skill.
 
 ## Decisions
 
-- **No GraphQL adapter.** We will not ship an optional GraphQL server to preserve existing gql.tada surfaces. It would reintroduce the runtime the stack was designed to drop, carry ongoing schema/maintenance cost, and split the access-control story across two execution paths.
-- **No standalone AST codemod tool.** Mechanical `context.graphql.run` → `context.db.*` rewriting is reliable only for trivial CRUD; nested/relational queries and where-shape differences need judgement. That judgement lives in an agent skill (`migrate-context-calls`), not a deterministic ts-morph CLI.
-- **Fragments are the parity story.** `defineFragment` + `ResultOf` (in `@opensaas/stack-core`) replace GraphQL fragments and codegen — composable, reused, and type-inferred without a build step. **Superseded by [ADR-0041](https://github.com/OpenSaasAU/stack/blob/94e9dfcede28998d4cad87e8e0e75475c6126bc6/docs/adr/0041-the-secured-surface-is-an-opaque-wrapper-over-a-prisma-8-collection.md):** the fragment API is deleted in the Prisma 8 migration. Its mechanism is native there — `.select()` narrows the result type and composes inside `.include()` at every level — and its motivation was Keystone parity, which the Prisma 8 map ruled out of scope. Reuse returns as an ordinary function returning a composed query value, which needs no bespoke type.
-- **The migration guide and skill carry the specifics** migrators trip on: Keystone-relation-filter → Prisma scalar-FK where-shape translation, `connect`/`disconnect`/`set` nested-write mapping, gql.tada typed-document → `defineFragment` replacement, and fragment → Prisma `include`/`select` with null-on-access-denied semantics. **The two fragment-shaped items above are superseded by [ADR-0041](https://github.com/OpenSaasAU/stack/blob/94e9dfcede28998d4cad87e8e0e75475c6126bc6/docs/adr/0041-the-secured-surface-is-an-opaque-wrapper-over-a-prisma-8-collection.md)** along with the bullet before this one: under Prisma 8 a gql.tada document maps to a composed query value with `.select()`, and there is no `defineFragment` to import. The rest of this bullet stands.
+- **No GraphQL adapter, not even an optional one.** It would be a second path to the data, with its own copy of access control to keep right.
+- **No codemod.** A tool can rewrite only the simplest calls. Nested reads and different filter shapes need judgement, so a skill does the work.
+- **`.select()` and `.include()` replace fragments.** A shared fragment becomes an ordinary function that returns a composed query. The stack's own fragment API is deleted.
 
-## Why this is worth recording
+## Why this is recorded
 
-"Where's the GraphQL?" is the first question every Keystone migrator asks, and a reasonable reader will assume an adapter should exist or will propose building one. Recording that the absence is deliberate — and that the supported path is fragments plus an agent-assisted rewrite rather than a compatibility layer — stops that work from being reopened, and explains why migration effort is concentrated in a skill and a guide rather than a package.
+It is the first question from anyone moving from Keystone, and the obvious answer is to build an adapter. This stops that work from being started again.

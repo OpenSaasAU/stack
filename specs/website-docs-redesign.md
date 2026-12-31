@@ -1,6 +1,6 @@
 # Website & Docs Redesign
 
-Design spec for the public site (`docs/` app, deployed at https://stack.opensaas.au/). Decisions below were settled in a grilling session; vocabulary is canonical in `CONTEXT.md` (§ Website & docs). The IA decision is recorded in ADR-0019.
+Design spec for the public site (`docs/` app, deployed at https://stack.opensaas.au/). Decisions below were settled in a grilling session; vocabulary is canonical in `CONTEXT.md` (§ Website & docs). The IA decision is recorded in `docs/topics/tests-and-repository-checks.md`.
 
 ## Decisions (settled)
 
@@ -12,7 +12,7 @@ Design spec for the public site (`docs/` app, deployed at https://stack.opensaas
 | Site shape    | One **Narrative landing** page; everything else lives in docs.                                                                                 |
 | Proof devices | **Session switcher** (interactive, precomputed, honestly labeled) + real admin UI screenshots.                                                 |
 | Visual        | Dark-first dev aesthetic on the landing; docs fully readable in light and dark. Tailwind stays.                                                |
-| Docs IA       | Full **Diátaxis** restructure: Tutorials / How-to / Concepts / Reference. Old URLs get permanent redirects (ADR-0019).                         |
+| Docs IA       | Full **Diátaxis** restructure: Tutorials / How-to / Concepts / Reference. Old URLs get permanent redirects.                                    |
 | Tutorial      | **Flagship tutorial**: build a small real app by describing features to Claude Code, anchored by **Checkpoints** (canonical config snapshots). |
 | Packages      | Per-package pages live under Reference; conceptual/setup material redistributed to Concepts/How-to.                                            |
 | Agent naming  | Generic pain ("AI coding agents"), Claude Code named as the first-class workflow and the tutorial's agent.                                     |
@@ -100,7 +100,7 @@ Checkpoints keep the tutorial truthful despite agent variance: "your config shou
 
 ## Execution checklist
 
-- [ ] ADR-0019 (done) and this spec
+- [ ] The rule in `docs/topics/tests-and-repository-checks.md` (done) and this spec
 - [ ] Landing page + Session switcher + design tokens
 - [ ] Content tree moves + navigation.ts + redirects
 - [ ] Docs landing page
