@@ -91,3 +91,15 @@ The CLI has two commands for such a store. Its [README](https://github.com/OpenS
 
 - `opensaas graph publish --scenarios` sends your tables, and how their cases went, with your code graph.
 - `opensaas scenarios check` asks whether a pull request changes a table someone agreed to, and writes a comment and a status saying so.
+
+### What the check can't stop
+
+`opensaas scenarios check` runs the pull request's own code: its table files, its dependencies and, on GitHub, its copy of the workflow. It catches a rule changed by mistake. It does not stop someone who means to get past it, because their pull request can change what the check does. Read these edits closely, whatever the status says:
+
+- **The workflow that runs the check**, or another workflow that may write statuses. It can set the status itself, narrow the glob, or stop running the command.
+- **A table file that does more than state a table.** Loading the file runs it, with the store's token in the environment.
+- **`package.json`, the lockfile and install scripts.** They decide which CLI runs, and an install script runs before it.
+- **The test that runs a table, and its setup.** The check runs no case. A test that is deleted, skipped or sets up the wrong case leaves the table unchanged and proves nothing.
+- **The rule's own code.** An unchanged table says only that the agreed words are the same. Whether the app still follows them is for the tests to show.
+
+On GitHub, a `CODEOWNERS` entry for the workflow folder, the `*.scenarios.ts` files and their tests asks the right person for that review, and a branch rule can require it. Give the store's token no more access than the check needs.

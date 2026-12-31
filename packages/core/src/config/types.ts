@@ -1230,7 +1230,7 @@ export type SelectField<
   TKey extends FieldKeys<TTypeInfo['fields']> = FieldKeys<TTypeInfo['fields']>,
 > = BaseFieldConfig<TTypeInfo, TKey> & {
   type: 'select'
-  options: Array<SelectOption>
+  options: readonly SelectOption[]
   defaultValue?: string
   db?: {
     /**

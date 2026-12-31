@@ -907,7 +907,8 @@ test('comments say how an editor reaches them', async () => {
 })
 ```
 
-It checks the `query` rule. Pass `'update'` or `'delete'` as a third argument for those.
+It checks the `query` rule. Pass `'update'` or `'delete'` as a third argument for those. A declared route
+may nest relations more deeply than the five levels a query's own `where` may.
 
 ## Advanced Patterns
 
