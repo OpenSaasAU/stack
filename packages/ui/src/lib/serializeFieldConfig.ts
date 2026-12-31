@@ -173,7 +173,8 @@ export function projectFieldConfig(fieldConfig: FieldConfig): SerializableFieldC
 
   const alreadyMarked =
     'emptyTakesDefaultOnCreate' in fieldConfig && fieldConfig.emptyTakesDefaultOnCreate === true
-  if (alreadyMarked || (fieldConfig.nullable === false && fieldConfig.defaultValue !== undefined)) {
+  const hasDefault = fieldConfig.nullable === false && fieldConfig.defaultValue !== undefined
+  if (alreadyMarked || hasDefault || fieldConfig.db?.suppliedByHook === true) {
     config.emptyTakesDefaultOnCreate = true
   }
 

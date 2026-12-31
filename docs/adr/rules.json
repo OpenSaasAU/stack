@@ -2668,6 +2668,19 @@
     ]
   },
   {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "A required field declared `db.suppliedByHook` or `write: 'hooks'` may be left out of a create, its column stays `NOT NULL`, and a create where no hook fills it is refused by name. Why: a caller cannot send a value it does not know, and an empty one must not be stored",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types-hook-supplied.test.ts"
+      },
+      {
+        "file": "packages/core/src/context/supplied-by-hook.test.ts"
+      }
+    ]
+  },
+  {
     "adr": "docs/topics/access-rules.md",
     "rule": "Field access is evaluated after the query, on the fetched row, and is never folded into the access filter. Why: a field rule reads the row, which does not exist until the query has run",
     "class": "lint-test",

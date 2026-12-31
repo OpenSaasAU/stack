@@ -59,6 +59,10 @@ export function hookContextMembers(listName: string, config: OpenSaasConfig): st
   })
 }
 
+function isHookSupplied(field: FieldConfig): boolean {
+  return field.db?.suppliedByHook === true || field.access?.write === 'hooks'
+}
+
 function generateRemainderEntry(
   listName: string,
   fields: Record<string, FieldConfig>,
@@ -109,6 +113,8 @@ function generateRemainderEntry(
   if (isSingleton) lines.push('    singleton: true')
   const { ownedBy } = config.lists[listName]
   if (ownedBy !== undefined) lines.push(`    ownedBy: ${quote(ownedBy)}`)
+  const supplied = Object.keys(fields).filter((name) => isHookSupplied(fields[name]))
+  if (supplied.length > 0) lines.push(`    suppliedByHook: ${union(supplied)}`)
   const hookContext = hookContextMembers(listName, config)
   if (hookContext.length > 0) lines.push(`    hookContext: ${renderMembers(hookContext, '    ')}`)
   const synthetic = [...resolveListMembers(config, listName).members.values()]
