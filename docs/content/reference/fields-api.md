@@ -981,7 +981,7 @@ Enum-like field with predefined options. On a nullable column an optional select
 import { select } from '@opensaas/stack-core/fields'
 
 select(options: {
-  options: Array<{ label: string; value: string }>
+  options: readonly { label: string; value: string }[]
   validation?: {
     isRequired?: boolean
   }

@@ -23,6 +23,7 @@ export interface ReadBinding {
    * `forUpdate()` answerable there and a refusal everywhere else (ADR-0047).
    */
   lock?: RowLockLane
+  whereIsUnlimited?: true
 }
 
 /**

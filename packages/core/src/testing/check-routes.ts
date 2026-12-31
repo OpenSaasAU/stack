@@ -100,6 +100,7 @@ async function idsRead(
     context,
     config,
     rebindDb: rebindDb(config),
+    whereIsUnlimited: true,
   })
     .where(filter)
     .select('id')
