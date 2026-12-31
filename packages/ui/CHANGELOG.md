@@ -1,5 +1,16 @@
 # @opensaas/stack-ui
 
+## 0.49.0
+
+### Patch Changes
+
+- [#3040](https://github.com/OpenSaasAU/stack/pull/3040) [`eb6a3db`](https://github.com/OpenSaasAU/stack/commit/eb6a3db08d9e834575f5c4a4943e5838674abd96) Thanks [@borisno2](https://github.com/borisno2)! - A bulk delete that empties the last page of a list keeps its "N of M deleted" report
+
+  The server answers with an earlier page when the page in the URL no longer exists, and the list took that for the person moving to another page, so the report vanished as the table refreshed. `ListViewClient` takes an optional `requestedPage`, the page the URL asks for, and clears the report only when that changes. `AdminUI` passes it for you.
+
+- Updated dependencies [[`fc7243c`](https://github.com/OpenSaasAU/stack/commit/fc7243c9ec91d1753bade0b8675118826fadfe55), [`90e52d5`](https://github.com/OpenSaasAU/stack/commit/90e52d5062d9cd580e73714e40d974fc89518b7e), [`0e394fe`](https://github.com/OpenSaasAU/stack/commit/0e394feb98db5f72bb4ccf62344ab6bcdbb1cfdd), [`1fd0612`](https://github.com/OpenSaasAU/stack/commit/1fd0612abf3a9651ef5730650bdd23ef5a3b1568)]:
+  - @opensaas/stack-core@0.49.0
+
 ## 0.48.0
 
 ### Patch Changes

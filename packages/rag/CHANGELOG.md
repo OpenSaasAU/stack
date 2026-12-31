@@ -1,5 +1,13 @@
 # @opensaas/stack-rag
 
+## 0.49.0
+
+### Patch Changes
+
+- Updated dependencies [[`fc7243c`](https://github.com/OpenSaasAU/stack/commit/fc7243c9ec91d1753bade0b8675118826fadfe55), [`90e52d5`](https://github.com/OpenSaasAU/stack/commit/90e52d5062d9cd580e73714e40d974fc89518b7e), [`eb6a3db`](https://github.com/OpenSaasAU/stack/commit/eb6a3db08d9e834575f5c4a4943e5838674abd96), [`0e394fe`](https://github.com/OpenSaasAU/stack/commit/0e394feb98db5f72bb4ccf62344ab6bcdbb1cfdd), [`1fd0612`](https://github.com/OpenSaasAU/stack/commit/1fd0612abf3a9651ef5730650bdd23ef5a3b1568)]:
+  - @opensaas/stack-core@0.49.0
+  - @opensaas/stack-ui@0.49.0
+
 ## 0.48.0
 
 ### Patch Changes

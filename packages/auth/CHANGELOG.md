@@ -1,5 +1,23 @@
 # @opensaas/stack-auth
 
+## 0.49.0
+
+### Patch Changes
+
+- [#3038](https://github.com/OpenSaasAU/stack/pull/3038) [`e3972f8`](https://github.com/OpenSaasAU/stack/commit/e3972f8a342b443935f77e308a1386561a5ab10a) Thanks [@borisno2](https://github.com/borisno2)! - The auth adapter still throws `AuthWhereError` for a `delete` with an empty `where` on better-auth 1.7.32, which now ignores that call without an error
+
+- [#3032](https://github.com/OpenSaasAU/stack/pull/3032) [`b9980df`](https://github.com/OpenSaasAU/stack/commit/b9980dfdc46b566e171006aebe187e0f78bb69e8) Thanks [@borisno2](https://github.com/borisno2)! - Password reset in the starter app is now rate limited, and auth error messages no longer cite decision records that have been retired
+
+  `resetPasswordAction` called better-auth's API directly, which skips its rate limiter. It now posts with `postAuthEndpoint`, like sign-in and sign-up. An app scaffolded earlier keeps its own copy, so change `resetPasswordAction` in `lib/actions/auth.ts` there:
+
+  ```ts
+  return postToAuth('/reset-password', { newPassword: input.password, token: input.token })
+  ```
+
+- [#3030](https://github.com/OpenSaasAU/stack/pull/3030) [`1fd0612`](https://github.com/OpenSaasAU/stack/commit/1fd0612abf3a9651ef5730650bdd23ef5a3b1568) Thanks [@borisno2](https://github.com/borisno2)! - Error messages from `opensaas generate` no longer cite decision records that have been retired, and the generators guide lists every file generate writes
+- Updated dependencies [[`fc7243c`](https://github.com/OpenSaasAU/stack/commit/fc7243c9ec91d1753bade0b8675118826fadfe55), [`90e52d5`](https://github.com/OpenSaasAU/stack/commit/90e52d5062d9cd580e73714e40d974fc89518b7e), [`0e394fe`](https://github.com/OpenSaasAU/stack/commit/0e394feb98db5f72bb4ccf62344ab6bcdbb1cfdd), [`1fd0612`](https://github.com/OpenSaasAU/stack/commit/1fd0612abf3a9651ef5730650bdd23ef5a3b1568)]:
+  - @opensaas/stack-core@0.49.0
+
 ## 0.48.0
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@opensaas/stack-core",
-  "version": "0.48.0",
+  "version": "0.49.0",
   "description": "Core stack for OpenSaas - schema definition, access control, and runtime utilities",
   "type": "module",
   "sideEffects": false,

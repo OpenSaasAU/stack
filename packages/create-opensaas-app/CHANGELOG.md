@@ -1,5 +1,35 @@
 # create-opensaas-app
 
+## 0.4.6
+
+### Patch Changes
+
+- [#3034](https://github.com/OpenSaasAU/stack/pull/3034) [`fc7243c`](https://github.com/OpenSaasAU/stack/commit/fc7243c9ec91d1753bade0b8675118826fadfe55) Thanks [@borisno2](https://github.com/borisno2)! - Errors about a plugin changing a list's MCP settings no longer cite a decision record that has been retired
+
+- [#3039](https://github.com/OpenSaasAU/stack/pull/3039) [`90e52d5`](https://github.com/OpenSaasAU/stack/commit/90e52d5062d9cd580e73714e40d974fc89518b7e) Thanks [@borisno2](https://github.com/borisno2)! - Drop internal record numbers from three database configuration error messages
+
+- [#3032](https://github.com/OpenSaasAU/stack/pull/3032) [`b9980df`](https://github.com/OpenSaasAU/stack/commit/b9980dfdc46b566e171006aebe187e0f78bb69e8) Thanks [@borisno2](https://github.com/borisno2)! - Password reset in the starter app is now rate limited, and auth error messages no longer cite decision records that have been retired
+
+  `resetPasswordAction` called better-auth's API directly, which skips its rate limiter. It now posts with `postAuthEndpoint`, like sign-in and sign-up. An app scaffolded earlier keeps its own copy, so change `resetPasswordAction` in `lib/actions/auth.ts` there:
+
+  ```ts
+  return postToAuth('/reset-password', { newPassword: input.password, token: input.token })
+  ```
+
+- [#3033](https://github.com/OpenSaasAU/stack/pull/3033) [`0e394fe`](https://github.com/OpenSaasAU/stack/commit/0e394feb98db5f72bb4ccf62344ab6bcdbb1cfdd) Thanks [@borisno2](https://github.com/borisno2)! - The generated MCP tools refuse an argument they do not declare instead of ignoring it
+
+  `list_<list>_query`, `_create`, `_update` and `_delete` now answer an unknown argument with an `isError` result that names it and lists the arguments the tool takes. Before, `limit` in place of `take` returned the default 10 rows with no sign that it was ignored.
+
+  The `where` of the update and delete tools takes `id` alone. Any other key was dropped, so this call updated the row whatever its status. It is now refused and changes nothing:
+
+  ```json
+  { "where": { "id": "post-123", "status": "draft" }, "data": { "title": "New" } }
+  ```
+
+  **What to check when you upgrade:** a client, script or saved prompt that sends an extra argument to one of these tools now gets an error. Remove the argument, or use the declared one. The advertised input schemas carry `additionalProperties: false`, so a client that caches `tools/list` should fetch it again. Custom tools, plugin tools and procedures are unchanged.
+
+- [#3030](https://github.com/OpenSaasAU/stack/pull/3030) [`1fd0612`](https://github.com/OpenSaasAU/stack/commit/1fd0612abf3a9651ef5730650bdd23ef5a3b1568) Thanks [@borisno2](https://github.com/borisno2)! - Error messages from `opensaas generate` no longer cite decision records that have been retired, and the generators guide lists every file generate writes
+
 ## 0.4.5
 
 ### Patch Changes
