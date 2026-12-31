@@ -5995,5 +5995,15 @@
         "file": "packages/core/src/db/process-identity.test.ts"
       }
     ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "The data directory lock is read, judged and replaced only while holding the `.claiming` directory, and a leftover one is reported, never cleared. Why: two starts over a crashed loop's lock both took it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/db/dev-database.test.ts"
+      }
+    ]
   }
 ]
