@@ -1,6 +1,6 @@
 import type { AccessContext } from '../access/types.js'
 import type { HookContextKind } from '../config/types.js'
-import { ValidationError } from '../lib/validation-error.js'
+import { UsageError } from '../lib/validation-error.js'
 import { isPlainObject } from './index.js'
 
 export type HookContextValues = Readonly<Record<string, unknown>>
@@ -20,7 +20,7 @@ export function readHookContext(
 ): HookContextValues {
   if (sent === undefined) return NO_HOOK_CONTEXT
   if (!isPlainObject(sent)) {
-    throw new ValidationError([`${write} takes \`hookContext\` as an object.`], {})
+    throw new UsageError([`${write} takes \`hookContext\` as an object.`], {})
   }
 
   const values: Record<string, unknown> = {}
@@ -28,7 +28,7 @@ export function readHookContext(
     if (value === undefined) continue
     const kind = declared !== undefined && Object.hasOwn(declared, key) ? declared[key] : undefined
     if (kind === undefined) {
-      throw new ValidationError(
+      throw new UsageError(
         [
           `${write}: the list declares no \`hookContext.${key}\`. Add it to the list's hookContext.`,
         ],
@@ -36,7 +36,7 @@ export function readHookContext(
       )
     }
     if (typeof value !== kind) {
-      throw new ValidationError([`${write}: \`hookContext.${key}\` must be a ${kind}.`], {})
+      throw new UsageError([`${write}: \`hookContext.${key}\` must be a ${kind}.`], {})
     }
     values[key] = value
   }

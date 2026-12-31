@@ -38,16 +38,25 @@ export type ColumnInput<
     ? ColumnInputTypes<C, K>[F]
     : never
 
+type HookSupplied<R extends RemainderBase, K extends keyof R & string> = R[K] extends {
+  readonly suppliedByHook: infer Supplied
+}
+  ? Supplied
+  : never
+
+type RequirableColumn<C, R extends RemainderBase, K extends keyof R & string> = Exclude<
+  WritableColumn<C, R, K>,
+  ForeignKeyColumn<C, K> | HookSupplied<R, K>
+>
+
 type RequiredCreateColumn<C, R extends RemainderBase, K extends keyof R & string> = {
-  [F in Exclude<WritableColumn<C, R, K>, ForeignKeyColumn<C, K>>]: null extends ColumnInputTypes<
-    C,
-    K
-  >[F & keyof ColumnInputTypes<C, K>]
+  [F in RequirableColumn<C, R, K>]: null extends ColumnInputTypes<C, K>[F &
+    keyof ColumnInputTypes<C, K>]
     ? never
     : HasColumnDefault<C, K, F> extends true
       ? never
       : F
-}[Exclude<WritableColumn<C, R, K>, ForeignKeyColumn<C, K>>]
+}[RequirableColumn<C, R, K>]
 
 type ForeignKeyOf<C, K extends string, Rel> = Rel extends keyof RelationsOf<C, K>
   ? RelationsOf<C, K>[Rel] extends { readonly on: { readonly localFields: infer L } }
@@ -63,15 +72,23 @@ type SessionFilledRelation<R extends RemainderBase, K extends keyof R & string> 
   ? Owner
   : never
 
+type RequirableRelation<C, R extends RemainderBase, K extends keyof R & string> = Exclude<
+  OwnedRelationKey<C, K>,
+  SessionFilledRelation<R, K> | HookSupplied<R, K>
+>
+
 type RequiredCreateRelation<C, R extends RemainderBase, K extends keyof R & string> = {
-  [
-    Rel in Exclude<OwnedRelationKey<C, K>, SessionFilledRelation<R, K>>
-  ]: null extends ColumnInputTypes<C, K>[ForeignKeyOf<C, K, Rel> & keyof ColumnInputTypes<C, K>]
+  [Rel in RequirableRelation<C, R, K>]: null extends ColumnInputTypes<C, K>[ForeignKeyOf<
+    C,
+    K,
+    Rel
+  > &
+    keyof ColumnInputTypes<C, K>]
     ? never
     : HasColumnDefault<C, K, ForeignKeyOf<C, K, Rel>> extends true
       ? never
       : Rel
-}[Exclude<OwnedRelationKey<C, K>, SessionFilledRelation<R, K>>]
+}[RequirableRelation<C, R, K>]
 
 type RelationInput<C, K extends string, Rel> = null extends ColumnInputTypes<C, K>[ForeignKeyOf<
   C,

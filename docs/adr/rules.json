@@ -2232,6 +2232,16 @@
   },
   {
     "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "A refusal of how the code called core is a `UsageError`; a plain `ValidationError` carries only a `validate` hook's or a field rule's own words. Why: an app shows one to a person and reports the other",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/lib/usage-error.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
     "rule": "A unique violation maps to field names through the generated constraint map, never by parsing the driver message. Why: a constraint's name does not say which fields it covers",
     "class": "lint-test",
     "checks": [
@@ -2654,6 +2664,19 @@
     "checks": [
       {
         "file": "packages/core/src/context/hook-context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "A required field declared `db.suppliedByHook` or `write: 'hooks'` may be left out of a create, its column stays `NOT NULL`, and a create where no hook fills it is refused by name. Why: a caller cannot send a value it does not know, and an empty one must not be stored",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types-hook-supplied.test.ts"
+      },
+      {
+        "file": "packages/core/src/context/supplied-by-hook.test.ts"
       }
     ]
   },

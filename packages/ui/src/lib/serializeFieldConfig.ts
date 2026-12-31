@@ -24,7 +24,7 @@ export type SerializableFieldConfig = {
    * Select options. Carries the additive per-option `ui.variant` metadata
    * (issue #729) so list-table select Cells can colour their badge.
    */
-  options?: Array<SelectOption>
+  options?: readonly SelectOption[]
   many?: boolean
   ref?: string
   /** Set when the field's column accepts `NULL`, so an emptied control can store it. */
@@ -156,7 +156,7 @@ export function projectFieldConfig(fieldConfig: FieldConfig): SerializableFieldC
   }
 
   if ('options' in fieldConfig && fieldConfig.options !== undefined) {
-    config.options = fieldConfig.options as Array<SelectOption>
+    config.options = fieldConfig.options as readonly SelectOption[]
   }
 
   if ('many' in fieldConfig && fieldConfig.many !== undefined) {
@@ -173,7 +173,8 @@ export function projectFieldConfig(fieldConfig: FieldConfig): SerializableFieldC
 
   const alreadyMarked =
     'emptyTakesDefaultOnCreate' in fieldConfig && fieldConfig.emptyTakesDefaultOnCreate === true
-  if (alreadyMarked || (fieldConfig.nullable === false && fieldConfig.defaultValue !== undefined)) {
+  const hasDefault = fieldConfig.nullable === false && fieldConfig.defaultValue !== undefined
+  if (alreadyMarked || hasDefault || fieldConfig.db?.suppliedByHook === true) {
     config.emptyTakesDefaultOnCreate = true
   }
 
