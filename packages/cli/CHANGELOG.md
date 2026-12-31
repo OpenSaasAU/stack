@@ -1,5 +1,26 @@
 # @opensaas/stack-cli
 
+## 0.50.0
+
+### Minor Changes
+
+- [#3051](https://github.com/OpenSaasAU/stack/pull/3051) [`632e2c5`](https://github.com/OpenSaasAU/stack/commit/632e2c5036977e1830e40054801813d086ee78db) Thanks [@borisno2](https://github.com/borisno2)! - `db.suppliedByHook` lets a create leave out a required field that a hook fills
+
+      account: relationship({
+        ref: 'Account',
+        db: { isNullable: false, suppliedByHook: true },
+      })
+
+  The generated create type, the MCP create tool and the admin's create form no longer ask for the field. The column stays `NOT NULL`, and a create where no `resolveInput` hook fills it is refused by name.
+
+  A required field declared `access: { write: 'hooks' }`, which no caller may send, is now optional in the generated create type too. Run `opensaas generate` to update your types.
+
+### Patch Changes
+
+- [#3046](https://github.com/OpenSaasAU/stack/pull/3046) [`7c81fc5`](https://github.com/OpenSaasAU/stack/commit/7c81fc51b33e6d0e2bb811c40d3bdf1d6cd5639b) Thanks [@borisno2](https://github.com/borisno2)! - The CLI installs a `minimatch` that has the fixes for five security advisories. It pinned 11.0.10, which ruled every patched version out; it now accepts `^11.0.25`.
+- Updated dependencies [[`586cc6f`](https://github.com/OpenSaasAU/stack/commit/586cc6f684cc8caa50f6fbbad29a6dbcf26fc592), [`9bb03f7`](https://github.com/OpenSaasAU/stack/commit/9bb03f785b219711ba631cfdd92bc2d18ea06040), [`c3207b6`](https://github.com/OpenSaasAU/stack/commit/c3207b693861b7041ee93111d4a0206d69484dd3), [`632e2c5`](https://github.com/OpenSaasAU/stack/commit/632e2c5036977e1830e40054801813d086ee78db), [`d44be55`](https://github.com/OpenSaasAU/stack/commit/d44be55625547af7a1c874e8af6039770f4a7cca), [`3c3985e`](https://github.com/OpenSaasAU/stack/commit/3c3985e5d6ce40e90397b3f202b33f4770acec69)]:
+  - @opensaas/stack-core@0.50.0
+
 ## 0.49.0
 
 ### Patch Changes
