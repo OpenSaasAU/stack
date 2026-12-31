@@ -2,6 +2,7 @@ import type { AddValidationError, Hooks } from '../config/types.js'
 import type { AccessContext } from '../access/types.js'
 import type { FieldConfig, ValidationDefaults } from '../config/types.js'
 import { validateWithZod } from '../validation/schema.js'
+import { formatFieldName } from '../fields/index.js'
 import { checkFieldAccess, writeRuleRow } from '../access/field-access.js'
 import type { ListMembers } from '../members/list-members.js'
 import { FieldWriteRefusedError, UsageError, ValidationError } from '../lib/validation-error.js'
@@ -778,7 +779,13 @@ export function validateFieldRules(
     return { errors: [], fieldErrors: {}, coerced }
   }
 
-  const errors = Object.entries(result.errors).map(([_field, message]) => message)
+  const fieldErrors = Object.fromEntries(
+    Object.entries(result.errors).map(([field, message]) =>
+      data[field] === undefined && fieldConfigs[field]?.db?.suppliedByHook === true
+        ? [field, `${formatFieldName(field)} is required, and no hook supplied it`]
+        : [field, message],
+    ),
+  )
 
-  return { errors, fieldErrors: result.errors, coerced: {} }
+  return { errors: Object.values(fieldErrors), fieldErrors, coerced: {} }
 }

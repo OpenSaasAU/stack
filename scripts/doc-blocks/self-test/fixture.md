@@ -614,7 +614,7 @@ export type EmbeddingField = {
   nullable?: boolean
   hooks?: BaseFieldConfig<TypeInfo>['hooks']
   virtual?: boolean
-  db?: { map?: string; isNullable?: boolean; nativeType?: string }
+  db?: { map?: string; isNullable?: boolean; suppliedByHook?: boolean; nativeType?: string }
   ui?: {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     component?: any

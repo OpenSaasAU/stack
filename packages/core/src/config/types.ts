@@ -586,6 +586,28 @@ export type BaseFieldConfig<
      */
     isNullable?: boolean
     /**
+     * Says that a `resolveInput` hook always gives this required field its value.
+     * A create may then leave it out, in the generated types, the admin form and
+     * MCP, and the column stays `NOT NULL`. A create where no hook fills it is
+     * refused by name.
+     *
+     * A caller may still send a value. Use `access: { write: 'hooks' }` when no
+     * caller may.
+     *
+     * @default false
+     *
+     * @example
+     * ```typescript
+     * fields: {
+     *   account: relationship({
+     *     ref: 'Account',
+     *     db: { isNullable: false, suppliedByHook: true },
+     *   })
+     * }
+     * ```
+     */
+    suppliedByHook?: boolean
+    /**
      * Override the native database type for the column. Folded into the
      * contract column's own type constructor (`ColumnTypeDescriptor`), so the
      * column is typed by `nativeType` directly rather than the field's

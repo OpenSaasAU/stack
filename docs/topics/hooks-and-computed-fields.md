@@ -28,6 +28,7 @@ A computed field is any field with a `resolveOutput` hook, stored or virtual.
 ## What a hook may do
 
 - Only the list's own `resolveInput` and `defaultValue` set a field with `access: { write: 'hooks' }`. `sudo()`, `elevate` and another list's hook are refused, so the list's rule for that value always runs.
+- `db.suppliedByHook` and `write: 'hooks'` make a required field optional in the create type, MCP and the admin form, never in the column. A create where no hook fills it is refused by name.
 - `elevate(context)` bypasses access inside the hook's own transaction. A second context would miss uncommitted rows, keep its writes after a rollback, and hang on the Dev database's one connection.
 - `elevate` bypasses nothing else, and refuses the context an app holds, which has `sudo()`. To find every bypass, search for both names.
 - `hookContext` holds only keys the list declares. A misspelt key that was ignored would run a side effect twice.
