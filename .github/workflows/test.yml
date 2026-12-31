@@ -84,9 +84,6 @@ jobs:
           pnpm check:doc-prisma-pins --self-test
           pnpm check:doc-node-version
 
-      - name: Test documentation code rendering
-        run: pnpm --filter opensaas-stack-docs test
-
       - name: Lint codebase
         run: pnpm lint
 
@@ -148,6 +145,9 @@ jobs:
 
       - name: Test the repository's own configuration and end-to-end setup
         run: pnpm test:repository-rules
+
+      - name: Test the documentation site
+        run: pnpm --filter opensaas-stack-docs test
 
       - name: Regenerate the contract fixture
         run: node ../../../bin/opensaas.js generate
