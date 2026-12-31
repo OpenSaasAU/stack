@@ -1,35 +1,5 @@
 [
   {
-    "adr": "ADR-0002",
-    "rule": "The coverage gate holds only core's `src/access`, `src/context` and `src/validation` to per-file thresholds; other packages report coverage without gating",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0002",
-    "rule": "Vitest test discovery excludes `**/dist/**`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0002",
-    "rule": "Examples and the networked `npm create` install stay off the PR gate and run nightly",
-    "class": "not code",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0002",
-    "rule": "An escape-only test skips visibly when `DATABASE_URL` names no Postgres",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0002",
-    "rule": "CI sets the `DATABASE_URL` escape on every job",
-    "class": "not code",
-    "checks": []
-  },
-  {
     "adr": "ADR-0005",
     "rule": "The stack ships no GraphQL server, schema or typed-document runtime; `context.db` is the data surface",
     "class": "uncovered",
@@ -933,164 +903,6 @@
         "file": "packages/cli/src/commands/generate.test.ts"
       }
     ]
-  },
-  {
-    "adr": "ADR-0091",
-    "rule": "Each example under e2e gets one database shared by every spec, retry and worker; specs isolate by data, not reset",
-    "class": "not code",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0091",
-    "rule": "Variables an app needs at boot are asserted in the Playwright config before any server starts",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0091",
-    "rule": "Global setup never writes `DATABASE_URL` and only appends missing variables to the starter's `.env`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0091",
-    "rule": "Fixtures carry per-attempt unique slugs and assertions are scoped by search or table",
-    "class": "not code",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0091",
-    "rule": "A spec awaits the server action's POST response, never `networkidle`",
-    "class": "not code",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0091",
-    "rule": "A spec waits for a modal to hide before a role-based count",
-    "class": "not code",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0092",
-    "rule": "Every TypeScript block in the docs compiles against the built packages",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "scripts/check-doc-typescript-blocks.mjs"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0092",
-    "rule": "A change to the secured surface updates the hand-written `context.db` mirror in the doc-blocks prelude",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0092",
-    "rule": "A redeclared shipped type in a doc prelude is compared member by member",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0092",
-    "rule": "Every `@opensaas/*` import in the docs resolves from source",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "scripts/check-doc-import-specifiers.mjs"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0092",
-    "rule": "Dist freshness is judged by hashing `src/` content, not by mtimes",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0092",
-    "rule": "No `P####` Prisma error-code literal appears outside the allowed files",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "scripts/check-prisma-error-codes.mjs"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0092",
-    "rule": "ESLint ignores `specs/**/spikes/**` and the self-test fixture directories",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0092",
-    "rule": "Base `no-redeclare` is off in favour of `@typescript-eslint/no-redeclare`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0092",
-    "rule": "A guide for agents stays inside its byte budget, and every path and ADR it names exists",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "scripts/check-agent-guides.mjs"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0092",
-    "rule": "Each guide folder has both `CLAUDE.md` and `AGENTS.md`, and one is only a pointer to the other",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "scripts/check-agent-guides.mjs"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0093",
-    "rule": "`starter-auth`'s User item view never shows `accessToken`, `refreshToken` or `idToken`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0093",
-    "rule": "`composable-dashboard` projects every `User` it passes to a Client Component",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0093",
-    "rule": "`mcp-demo` registers `jwt()` beside `mcp()`, and its `resource` matches `mcp.basePath`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0093",
-    "rule": "Example vitest configs allow 60 seconds per test",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0093",
-    "rule": "`file-upload-demo`'s `createPost` action returns only the id",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0093",
-    "rule": "The docs search route returns no results without `OPENAI_API_KEY` and builds its provider on first request",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0093",
-    "rule": "The docs site shows the version from `packages/core/package.json`",
-    "class": "uncovered",
-    "checks": []
   },
   {
     "adr": "ADR-0098",
@@ -6003,6 +5815,206 @@
     "checks": [
       {
         "file": "packages/core/src/db/dev-database.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "Coverage is gated in core's `src/access`, `src/context` and `src/validation` only, file by file. Why: a limit everywhere would fail unrelated work, and an average would hide one untested file",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/repository-rules.test.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "A package that compiles its tests into `dist` excludes `**/dist/**` from Vitest. Why: tests run after a build, so each would run twice, the second time from a copy that may be stale",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/repository-rules.test.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "Every example with a build is built and tested on each pull request; the published `npm create` runs nightly. Why: the published package tests the registry and the last release, not the change",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "The unit test jobs set `DATABASE_URL`, and `turbo.json` lists it under the `env` of every task that needs it. Why: Turborepo drops an unlisted variable, so the tests that need a real Postgres skip and CI stays green",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "A variable an app needs in the end-to-end run is checked in `playwright.config.ts`. Why: the servers start before `globalSetup`, so a default set there comes too late",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/repository-rules.test.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "The end-to-end setup only adds missing variables to the starter's `.env`, and never `DATABASE_URL`. Why: the file may hold real secrets, and a URL there would point the run at another database",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/repository-rules.test.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "End-to-end specs of one example share a database that is not reset, so each attempt uses its own slug or email. Why: rows of other specs and earlier retries are still there",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "A spec waits for the server action's response after a click that saves, never for `networkidle`. Why: that can settle before the request starts",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "A spec waits for a dialog to be hidden before it counts by role. Why: an open dialog hides the page from role queries, so a count of zero passes wrongly",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "Every TypeScript block in the listed docs compiles against the built packages. Why: agents copy them",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/check-doc-typescript-blocks.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "The hand-written list surface in the doc blocks' prelude has the same methods as the shipped one. Why: otherwise a block compiles against a method that is gone",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/repository-rules.test.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "A shipped type shown in a doc block is compared member by member. Why: types can be assignable both ways and still differ by an optional member",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/check-doc-typescript-blocks.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "Every `@opensaas/*` import in the docs resolves from source. Why: this runs without a build, over more files than the compile check",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/check-doc-import-specifiers.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "A build is stale when a hash of `src/` differs, not when a file is newer. Why: git changes file times on files it did not change",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/repository-rules.test.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "No `P####` Prisma error code appears outside the allow-list. Why: Prisma 8 raises none, so a check for one never matches",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/check-prisma-error-codes.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "ESLint skips `specs/**/spikes/**` and the self-test fixtures. Why: they hold what the rules reject, on purpose",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/repository-rules.test.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "Base `no-redeclare` is off and `@typescript-eslint/no-redeclare` is on. Why: the base rule rejects overload signatures",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/repository-rules.test.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "An agent guide stays inside its byte budget, and every path and record it names exists. Why: an agent reads it whole on every task",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/check-agent-guides.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "Each guide folder has both `CLAUDE.md` and `AGENTS.md`, and one only points to the other. Why: tools read different names, and two texts drift apart",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/check-agent-guides.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "`file-upload-demo`'s `createPost` returns the id alone. Why: stored file details would reach the browser",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "examples/file-upload-demo/tests/create-post.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "`mcp-demo` registers `jwt()` beside `mcp()`, and its `resource` is on the path in `mcp.basePath`. Why: tokens are issued through the one and for the other",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "examples/mcp-demo/tests/oauth-resource.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "The docs search route loads without `OPENAI_API_KEY` and answers with no results. Why: `next build` imports the route with no key",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "docs/tests/search-route.test.ts"
       }
     ]
   }

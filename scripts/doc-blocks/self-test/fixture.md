@@ -472,6 +472,21 @@ export interface ListReduction<V> {
 }
 ```
 
+## An optional member the block leaves out
+
+Each type is assignable to the other, so only a member-by-member comparison sees it.
+
+<!-- expect: fail -->
+
+```ts
+export interface TextChunk {
+  text: string
+  start: number
+  end: number
+  index: number
+}
+```
+
 ## An `any` member where the package has something narrower
 
 <!-- expect: fail -->

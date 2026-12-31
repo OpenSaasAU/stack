@@ -80,14 +80,14 @@ End-to-end tests use Playwright (`pnpm test:e2e` from the repo root).
 CI is split into lanes so the common feedback loop stays fast and the slower,
 networked checks don't gate every PR. The rationale (gate the security-critical
 core, keep flaky/networked checks off the PR) is recorded in
-[ADR-0002](./docs/adr/0002-testing-and-ci-strategy.md).
+[docs/topics/tests-and-repository-checks.md](./docs/topics/tests-and-repository-checks.md).
 
-| Lane          | Trigger                             | What it guards                                                                                                                                                                                                                                                                                                                               |
-| ------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Fast unit** | every PR (`test.yml` → `test` job)  | `turbo run test` — the Vitest suites across packages, plus lint, format, and browser tests. The quick loop you also run locally with `pnpm test` in a package.                                                                                                                                                                               |
-| **Coverage**  | every PR (`test.yml`)               | `turbo run test:coverage` plus the `coverage` reporter job. Gated only on the security-critical core paths (see [Coverage gating](#coverage-gating)); other packages are report-only.                                                                                                                                                        |
-| **e2e**       | every PR (`test.yml` → `e2e` job)   | Builds the core/auth/ui/cli + create-opensaas-app packages, runs the **isolated scaffold first-run guard** (`create-opensaas-app` → `generate` against the workspace toolchain in a temp dir, no network install, no database — the first `pnpm dev` brings one up), and the Playwright auth flow against the starter-auth production build. |
-| **Nightly**   | `schedule` (cron) + manual dispatch | `nightly.yml` — the heavier/networked checks kept **off** the PR gate: the **published `npm create opensaas-app` e2e** (real `npx create-opensaas-app@latest` install → `generate` → `build` in a temp dir) and the **full `examples/*` build** (`pnpm build:examples`). Failures fail the run.                                              |
+| Lane          | Trigger                             | What it guards                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Fast unit** | every PR (`test.yml` → `test` job)  | `turbo run test` — the Vitest suites across packages, plus lint, format, and browser tests. The quick loop you also run locally with `pnpm test` in a package.                                                                                                                                                                                                                                                                                                                                 |
+| **Coverage**  | every PR (`test.yml`)               | `turbo run test:coverage` plus the `coverage` reporter job. Gated only on the security-critical core paths (see [Coverage gating](#coverage-gating)); other packages are report-only.                                                                                                                                                                                                                                                                                                          |
+| **e2e**       | every PR (`test.yml` → `e2e` job)   | Builds the core/auth/ui/cli + create-opensaas-app packages, runs the **isolated scaffold first-run guard** (`create-opensaas-app` → `generate` against the workspace toolchain in a temp dir, no network install, no database — the first `pnpm dev` brings one up), and the Playwright auth flow against the starter-auth production build.                                                                                                                                                   |
+| **Nightly**   | `schedule` (cron) + manual dispatch | `nightly.yml` — the heavier/networked checks kept **off** the PR gate: the **published `npm create opensaas-app` e2e** (real `npx create-opensaas-app@latest` install → `generate` → `build` in a temp dir), the **cold clone** (`create` then `dev` with no database installed) and the **unfiltered `examples/*` build** (`pnpm build:examples`). Each pull request also builds the examples and runs their suites, in the `examples-build` and `example-gates` jobs. Failures fail the run. |
 
 The nightly lane runs on `schedule:` + `workflow_dispatch:` only — never on
 `pull_request`/`push` — so a registry/network hiccup or a slow examples build
@@ -97,8 +97,7 @@ when you want an on-demand check.
 The examples build needs each example's `.env` to `generate` (the same
 developer step documented in [Trying an example](#trying-an-example)). The
 nightly job creates them deterministically: it copies every example's
-`.env.example` to `.env` and supplies a placeholder `DATABASE_URL` as job env
-alongside placeholder secrets (`OPENAI_API_KEY`, `BETTER_AUTH_SECRET`,
+`.env.example` to `.env` and supplies placeholder secrets (`OPENAI_API_KEY`, `BETTER_AUTH_SECRET`,
 `BETTER_AUTH_URL`, `NEXT_PUBLIC_APP_URL`) so `generate`/`build` don't fail on
 missing vars — no example connects during `generate` or `next build`.
 
@@ -113,7 +112,7 @@ so `pnpm --filter @opensaas/stack-core test:coverage` exits non-zero (and the PR
 fails) if coverage on those paths regresses. All other packages (`storage`,
 `rag`, `auth`, `ui`, …) stay **report-only** — no thresholds, no forced coverage
 work. The rationale (a ratchet on what matters, not blanket coverage) is recorded
-in [ADR-0002](./docs/adr/0002-testing-and-ci-strategy.md).
+in [docs/topics/tests-and-repository-checks.md](./docs/topics/tests-and-repository-checks.md).
 
 Vitest test discovery excludes `**/dist/**`, so a build running before tests
 (via the `test → build` turbo dependency) never inflates the test/file count
