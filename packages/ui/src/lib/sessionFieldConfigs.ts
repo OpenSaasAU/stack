@@ -121,6 +121,14 @@ export function serializeFieldsForSession(args: {
     delete field.edgeWrite
   }
 
+  if (purpose === 'create') {
+    for (const [fieldName, fieldConfig] of Object.entries(fields)) {
+      const field = serialized[fieldName]
+      if (!field?.validation?.isRequired || fieldConfig.db?.suppliedByHook !== true) continue
+      field.validation = { ...field.validation, isRequired: false }
+    }
+  }
+
   for (const fieldName of Object.keys(fields)) {
     const field = serialized[fieldName]
     if (!field || field.readOnly || field.virtual || field.edgeWrite) continue

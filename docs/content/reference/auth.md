@@ -208,7 +208,22 @@ authPlugin({
 })
 ```
 
-Supported providers: `github`, `google`, `discord`, `twitter`
+Any provider Better Auth ships works here, and takes [all of its own options](https://www.better-auth.com/docs/concepts/oauth#provider-options) beside the credentials. An option Better Auth doesn't have for that provider is a type error:
+
+```typescript
+authPlugin({
+  socialProviders: {
+    google: {
+      clientId: process.env.GOOGLE_CLIENT_ID!,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+      prompt: 'select_account',
+      scope: ['https://www.googleapis.com/auth/calendar.readonly'],
+    },
+  },
+})
+```
+
+`enabled: false` leaves a provider out. Better Auth also takes a provider as a function that returns its options; there, `enabled` is read when the function runs.
 
 ### `session`
 

@@ -167,6 +167,7 @@ export async function generateFieldSchemas(
     const isRequired =
       operation === 'create' &&
       fieldConfig.access?.write !== 'hooks' &&
+      fieldConfig.db?.suppliedByHook !== true &&
       (('validation' in fieldConfig &&
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Validation property varies by field type
         !!(fieldConfig.validation as any)?.isRequired) ||

@@ -1258,6 +1258,13 @@ userId: field.uuidNative()
 user: rel.belongsTo(() => models.User, { from: 'userId', to: 'id' })
 ```
 
+##### `db.suppliedByHook`
+
+Lets a create leave out a required relationship that the list's own hook fills. Every field type takes it. See [A required field a hook fills](/docs/concepts/hooks#a-required-field-a-hook-fills).
+
+**Type:** `boolean`
+**Default:** `false`
+
 ##### `db.onDelete` / `db.onUpdate`
 
 What the database does to this row when the referenced row is deleted, or when its id changes.
