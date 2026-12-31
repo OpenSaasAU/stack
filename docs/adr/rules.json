@@ -3314,6 +3314,9 @@
       },
       {
         "file": "packages/core/src/access/access-control.test.ts"
+      },
+      {
+        "file": "packages/cli/src/generator/types-mapped-timestamps.test.ts"
       }
     ]
   },

@@ -217,7 +217,16 @@ type MutationDefaults<C> = C extends {
   : never
 
 type HasCreateGenerator<C, K extends string, F> = [
-  Extract<MutationDefaults<C>, { readonly ref: { readonly entry: K; readonly field: F } }>,
+  Extract<
+    MutationDefaults<C>,
+    {
+      readonly ref: {
+        readonly namespace: NamespaceIdOf<C, K>
+        readonly entry: TableOf<C, K>
+        readonly field: PhysicalColumn<C, K, F>
+      }
+    }
+  >,
 ] extends [never]
   ? false
   : true
