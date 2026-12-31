@@ -3,6 +3,7 @@ import type {
   SqlOrmPlan,
   SqlStatementStats,
 } from '@prisma/orm-family-sql/relational-core'
+import type { TransactionOptions } from './access/transaction-registry.js'
 import { originStore, preserveOrigin, withOrigin, type LazyQueryResult } from './origin.js'
 
 /**
@@ -25,7 +26,10 @@ export interface UnsafeCapableClient {
    */
   readonly contract: object
   runtime(): RuntimeScope
-  transaction<R>(fn: (tx: UnsafeTransactionScope) => PromiseLike<R>): Promise<R>
+  transaction<R>(
+    fn: (tx: UnsafeTransactionScope) => PromiseLike<R>,
+    options?: TransactionOptions,
+  ): Promise<R>
 }
 
 /**

@@ -1,6 +1,6 @@
 import type { AccessControlledDB, Session, StackDb, StorageUtils } from '../access/types.js'
 import type { ServerActionProps } from '../context/index.js'
-import type { TransactionId } from '../access/transaction-registry.js'
+import type { TransactionId, TransactionOptions } from '../access/transaction-registry.js'
 import type { UnsafeCapableClient, UnsafeSurface } from '../unsafe.js'
 
 export type { StackDb }
@@ -93,14 +93,14 @@ export interface StackContext<
    * the callback asks the pool for a second one, and on a single-connection
    * pool (the dev database's, ADR-0063) waits for one that will not come.
    *
-   * The transaction takes the callback and nothing else, and runs at the
-   * connection's default isolation level — Read Committed on PostgreSQL. An
-   * invariant that a stricter level would have closed is expressed as a lock
-   * on the contended row inside the callback — `.forUpdate()`, which is on
-   * the transaction-bound `db` and nowhere else (ADR-0042, ADR-0047).
+   * Guard a concurrent rule with a lock on the contended row inside the
+   * callback — `.forUpdate()`, which is on the transaction-bound `db` and
+   * nowhere else (ADR-0047). {@link TransactionOptions.isolationLevel} raises
+   * the level of the whole transaction instead.
    */
   transaction: <T>(
     fn: (txContext: StackTransactionContext<TxDB, S, P, TxDB, TClient>) => Promise<T>,
+    options?: TransactionOptions,
   ) => Promise<T>
 }
 

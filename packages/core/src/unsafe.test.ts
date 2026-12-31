@@ -550,10 +550,17 @@ describe('the Unsafe surface', () => {
       BOOT,
     )
 
-    test('the transaction accepts the callback and nothing else', () => {
-      // @ts-expect-error an isolation level is not an option any more (ADR-0042)
-      const asked = (): unknown => database.context().transaction(async () => 'x', {})
-      expect(typeof asked).toBe('function')
+    test('the transaction takes an isolation level and no other option', () => {
+      const asked = [
+        // @ts-expect-error a timeout is Prisma's option, which the stack does not pass on
+        (): unknown => database.context().transaction(async () => 'x', { timeout: 5 }),
+        (): unknown =>
+          database
+            .context()
+            // @ts-expect-error PostgreSQL has no Read Uncommitted of its own
+            .transaction(async () => 'x', { isolationLevel: 'ReadUncommitted' }),
+      ]
+      expect(asked).toHaveLength(2)
     })
   })
 

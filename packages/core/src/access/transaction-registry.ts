@@ -1,6 +1,28 @@
 import type { AfterTransactionErrorReport } from '../config/types.js'
 
 /**
+ * How strictly a transaction is kept apart from the ones running beside it.
+ * PostgreSQL treats Read Uncommitted as Read Committed, so it is not offered.
+ */
+export type TransactionIsolationLevel = 'ReadCommitted' | 'RepeatableRead' | 'Serializable'
+
+/** The options of `context.transaction`. */
+export interface TransactionOptions {
+  /**
+   * The level the transaction runs at; the connection's default, Read
+   * Committed on PostgreSQL, when omitted. A call that joins an open
+   * transaction may name its level or a weaker one, and a stronger one throws
+   * `TransactionIsolationError`.
+   *
+   * `'Serializable'` protects only against other Serializable transactions,
+   * so every writer of the rule must ask for it. Above Read Committed any
+   * statement and the commit can raise `SerializationFailure`, and retrying
+   * the whole call is the caller's.
+   */
+  readonly isolationLevel?: TransactionIsolationLevel
+}
+
+/**
  * What first made a transaction rollback-only: a joined `context.db` write
  * that failed, or a nested `context.transaction()` callback that threw.
  */
@@ -33,6 +55,42 @@ export class TransactionRolledBackError extends Error {
     this.name = 'TransactionRolledBackError'
     this.origin = origin
   }
+}
+
+const STRENGTH: Record<TransactionIsolationLevel, number> = {
+  ReadCommitted: 0,
+  RepeatableRead: 1,
+  Serializable: 2,
+}
+
+/**
+ * Thrown by a `context.transaction()` call that joins an open transaction and
+ * asks for a stronger isolation level than it has. A transaction's level is
+ * fixed when it opens, so ask for it on the outermost call.
+ */
+export class TransactionIsolationError extends Error {
+  readonly requested: TransactionIsolationLevel
+  readonly current: TransactionIsolationLevel
+
+  constructor(requested: TransactionIsolationLevel, current: TransactionIsolationLevel) {
+    super(
+      `context.transaction() asked for ${requested}, but it joins a transaction that runs at ` +
+        `${current}, and a level cannot be raised once a transaction is open. Pass ` +
+        `{ isolationLevel: '${requested}' } to the outermost context.transaction() instead.`,
+    )
+    this.name = 'TransactionIsolationError'
+    this.requested = requested
+    this.current = current
+  }
+}
+
+export function assertLevelJoinable(
+  options: TransactionOptions | undefined,
+  current: TransactionIsolationLevel,
+): void {
+  const requested = options?.isolationLevel
+  if (requested === undefined || STRENGTH[requested] <= STRENGTH[current]) return
+  throw new TransactionIsolationError(requested, current)
 }
 
 /**
@@ -73,6 +131,7 @@ export class TransactionId {
  */
 export class TransactionRegistry {
   readonly id = new TransactionId()
+  readonly isolationLevel: TransactionIsolationLevel
   private readonly queue: QueuedTransactionFlush[] = []
   private poisoned = false
   private firstFailure: unknown
@@ -80,6 +139,10 @@ export class TransactionRegistry {
   private unsafeReached = false
   private wrote = false
   private drainedWith: TransactionSettleOutcome | undefined
+
+  constructor(options?: TransactionOptions) {
+    this.isolationLevel = options?.isolationLevel ?? 'ReadCommitted'
+  }
 
   /** The caller reached the Unsafe surface, whose failures the stack does not observe. */
   noteUnsafeReached(): void {

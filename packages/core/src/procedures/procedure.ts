@@ -1,4 +1,5 @@
 import type * as z from 'zod'
+import type { TransactionOptions } from '../access/transaction-registry.js'
 import { processGlobal } from '../lib/process-global.js'
 import { DECLARED_FAILURE_CODE_PATTERN } from './codes.js'
 import {
@@ -28,7 +29,7 @@ export interface ProcedureHostTransactionContext {
   storage: object
   plugins: object
   advisoryLock: (key: string) => Promise<void>
-  transaction: <T>(fn: () => Promise<T>) => Promise<T>
+  transaction: <T>(fn: () => Promise<T>, options?: TransactionOptions) => Promise<T>
 }
 
 /**
@@ -45,7 +46,7 @@ export interface ProcedureHostContext<
   session: object | null
   storage: object
   plugins: object
-  transaction: <T>(fn: (txContext: Tx) => Promise<T>) => Promise<T>
+  transaction: <T>(fn: (txContext: Tx) => Promise<T>, options?: TransactionOptions) => Promise<T>
 }
 
 /** The context an application context's `transaction` hands its callback. */
@@ -79,6 +80,7 @@ export interface ProcedureTransactionContext<Tx extends ProcedureHostTransaction
   readonly advisoryLock: (key: string) => Promise<void>
   readonly transaction: <T>(
     fn: (txContext: ProcedureTransactionContext<Tx>) => Promise<T>,
+    options?: TransactionOptions,
   ) => Promise<T>
 }
 
@@ -103,12 +105,13 @@ export interface ProcedureContext<
    * `fn` returns, such as an element of `Promise.all([…])`, is not, and the
    * transaction commits. `run` opens no
    * transaction of its own, so work that must not hold row locks (an SMS, a
-   * model call) sits outside this callback. The transaction runs at Read
-   * Committed and takes no options; a concurrency-sensitive rule takes a row
-   * lock inside it (ADR-0047).
+   * model call) sits outside this callback. A concurrency-sensitive
+   * rule takes a row lock inside it (ADR-0047), or raises the transaction's
+   * `isolationLevel`.
    */
   readonly transaction: <T>(
     fn: (txContext: ProcedureTransactionContext<Tx>) => Promise<T>,
+    options?: TransactionOptions,
   ) => Promise<T>
 }
 

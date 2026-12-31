@@ -67,10 +67,13 @@ import { isRowActionAvailable } from '../config/row-action-availability.js'
 import { checkHasAccess } from '../config/has-access-gate.js'
 import {
   TransactionRegistry,
+  assertLevelJoinable,
+  TransactionIsolationError,
   TransactionRolledBackError,
   type AfterTransactionFailure,
+  type TransactionOptions,
 } from '../access/transaction-registry.js'
-export { TransactionRolledBackError }
+export { TransactionIsolationError, TransactionRolledBackError }
 import type { TransactionSettleOutcome } from '../access/transaction-registry.js'
 
 const LINKED_TARGET_LIMIT = 1000
@@ -406,12 +409,15 @@ function transactionOpenerFor(
   if (unresolved !== undefined) {
     throw new OrmHandleUnresolvableError(unresolved.list, unresolved.namespace)
   }
-  return <T>(run: (opened: OpenedTransaction) => Promise<T>): Promise<T> =>
+  return <T>(
+    run: (opened: OpenedTransaction) => Promise<T>,
+    options?: TransactionOptions,
+  ): Promise<T> =>
     client.transaction(async (tx) => {
       const { handle } = resolveOrmHandle(shape, tx.orm)
       if (handle === undefined) throw new TransactionOrmHandleError()
       return await run({ ormHandle: handle, unsafe: tx, rowLock: rowLockSeat(client, tx) })
-    })
+    }, options)
 }
 
 function watchUnsafeReach(
@@ -462,7 +468,9 @@ async function joinNested<T>(
   fn: (txContext: StackTransactionContext<AccessControlledDB>) => Promise<T>,
   face: StackTransactionContext<AccessControlledDB>,
   owner: TransactionRegistry,
+  options: TransactionOptions | undefined,
 ): Promise<T> {
+  assertLevelJoinable(options, owner.isolationLevel)
   try {
     return await fn(face)
   } catch (err) {
@@ -491,7 +499,8 @@ function transactionFace(
     withSession: (session) => transactionFace(base.withSession(session), lock, owner),
     transaction: <T>(
       fn: (txContext: StackTransactionContext<AccessControlledDB>) => Promise<T>,
-    ): Promise<T> => joinNested(fn, face, owner),
+      options?: TransactionOptions,
+    ): Promise<T> => joinNested(fn, face, owner, options),
   }
   return bindSessionReadOnly(face)
 }
@@ -1299,17 +1308,19 @@ export function getContext<TConfig extends OpenSaasConfig>(
 
   function transaction<T>(
     fn: (txContext: StackTransactionContext<AccessControlledDB>) => Promise<T>,
+    options?: TransactionOptions,
   ): Promise<T> {
     if (context._transactionOwner) {
       return joinNested(
         fn,
         transactionFace(returned, lock, context._transactionOwner),
         context._transactionOwner,
+        options,
       )
     }
 
-    const registry = new TransactionRegistry()
-    const settled = runTransactionBody(fn, registry).then((result) => {
+    const registry = new TransactionRegistry(options)
+    const settled = runTransactionBody(fn, registry, options).then((result) => {
       if (registry.hasWritten) context._invalidateSessionVocabulary?.()
       return result
     })
@@ -1317,9 +1328,10 @@ export function getContext<TConfig extends OpenSaasConfig>(
     return settleTransactionOwner(settled, registry, config)
   }
 
-  function runTransactionBody<T>(
+  async function runTransactionBody<T>(
     fn: (txContext: StackTransactionContext<AccessControlledDB>) => Promise<T>,
     registry: TransactionRegistry,
+    options: TransactionOptions | undefined,
   ): Promise<T> {
     const child = (
       ormHandle: OrmClient,
@@ -1353,17 +1365,18 @@ export function getContext<TConfig extends OpenSaasConfig>(
             : new TransactionRolledBackError({ cause: aborted })
         })
         return result
-      })
+      }, options)
     }
 
     if (_unsafeTransaction !== undefined) {
+      assertLevelJoinable(options, 'ReadCommitted')
       return fn(child(ormHandle, _unsafeTransaction)).then((result) => {
         throwIfPoisoned(registry)
         return result
       })
     }
 
-    return Promise.reject(new TransactionUnavailableError())
+    throw new TransactionUnavailableError()
   }
 
   const returned: StackContext<AccessControlledDB> & EngineFaced = {
