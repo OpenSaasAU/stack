@@ -27,7 +27,11 @@ Read this before you change `packages/core/src/secured`, `where`, `context`, `or
 
 ## Transactions and locks
 
-- `context.transaction` takes no options. Guard a concurrent rule with `.forUpdate()` on the parent row, then read what you compare.
+- Guard a concurrent rule with `.forUpdate()` on the parent row, then read what you compare. It holds against every writer that takes the same lock, and it waits instead of failing.
+- `context.transaction` takes one option, `isolationLevel`. Omitted, it is the connection's default, and a write's own transaction always uses that. Choose `'Serializable'` when no single row can be locked, such as a rule about rows that do not exist yet, and when every writer of the rule can ask for it.
+- A joined `transaction()` may ask for the open transaction's level or a weaker one. A stronger one throws `TransactionIsolationError`: joining anyway would lose the guarantee without a sign.
+- The caller owns the retry. A retry reruns every hook, so a hook that calls an outside service would call it twice.
+- `timeout` and `ReadUncommitted` are left out, and `db.client` does not take Prisma's `transactionOptions`: a raised default would also change every write's own transaction.
 - `.forUpdate()` exists only inside a transaction. Outside one it would lock nothing and say nothing.
 - A lock takes three steps: the scoped read, a lock on exactly those keys in key order, then the same read again. Key order prevents deadlocks. The second read gives current values and drops a row that left the session's access while it waited.
 - There is no `SKIP LOCKED` or `NOWAIT`: a skipped row would look like a denied one.
@@ -54,10 +58,6 @@ Read this before you change `packages/core/src/secured`, `where`, `context`, `or
 
 - `rawOpensaasContext` is awaited and has no synchronous form. A failed start is not remembered, so the next `await` retries.
 
-## Not decided
-
-- Prisma 8 now accepts an isolation level, and `context.transaction` still does not pass one on ([#2981](https://github.com/OpenSaasAU/stack/issues/2981)).
-
 ## Replaces
 
 The full text of each record is in Git history:
@@ -65,7 +65,7 @@ The full text of each record is in Git history:
 - [ADR-0014](https://github.com/OpenSaasAU/stack/blob/94e9dfcede28998d4cad87e8e0e75475c6126bc6/docs/adr/0014-orm-client-access-stays-async-document-the-sync-escape-hatch.md): no synchronous client
 - [ADR-0038](https://github.com/OpenSaasAU/stack/blob/94e9dfcede28998d4cad87e8e0e75475c6126bc6/docs/adr/0038-access-enforcement-stays-in-terminal-operations-with-the-spi-as-a-tripwire.md): where access is enforced
 - [ADR-0041](https://github.com/OpenSaasAU/stack/blob/94e9dfcede28998d4cad87e8e0e75475c6126bc6/docs/adr/0041-the-secured-surface-is-an-opaque-wrapper-over-a-prisma-8-collection.md): the wrapper over Prisma's collection
-- [ADR-0042](https://github.com/OpenSaasAU/stack/blob/94e9dfcede28998d4cad87e8e0e75475c6126bc6/docs/adr/0042-transactions-lose-isolation-levels-and-errors-become-stack-owned.md): no isolation levels, and the stack's own errors
+- [ADR-0042](https://github.com/OpenSaasAU/stack/blob/94e9dfcede28998d4cad87e8e0e75475c6126bc6/docs/adr/0042-transactions-lose-isolation-levels-and-errors-become-stack-owned.md): no isolation levels, since reversed by #2981, and the stack's own errors
 - [ADR-0046](https://github.com/OpenSaasAU/stack/blob/94e9dfcede28998d4cad87e8e0e75475c6126bc6/docs/adr/0046-a-secured-read-materialises-and-does-not-stream.md): reads are not streamed
 - [ADR-0047](https://github.com/OpenSaasAU/stack/blob/94e9dfcede28998d4cad87e8e0e75475c6126bc6/docs/adr/0047-a-row-lock-is-an-engine-owned-two-statement-terminal.md): row locks
 - [ADR-0050](https://github.com/OpenSaasAU/stack/blob/94e9dfcede28998d4cad87e8e0e75475c6126bc6/docs/adr/0050-nested-relation-input-leaves-the-secured-write-surface.md): no nested writes

@@ -2143,11 +2143,24 @@
   },
   {
     "adr": "docs/topics/reading-and-writing-data.md",
-    "rule": "`context.transaction` takes no options; there is no isolation level to select. Why: an option the stack ignored would promise a guarantee it does not give",
+    "rule": "`context.transaction` passes its `isolationLevel` to the database and takes no other option; omitted, the connection's default applies. Why: an option the stack ignored would promise a guarantee it does not give",
     "class": "lint-test",
     "checks": [
       {
+        "file": "packages/core/src/context/isolation-level.test.ts"
+      },
+      {
         "file": "packages/core/src/unsafe.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "A joined `transaction()` that asks for a stronger level than the open one throws `TransactionIsolationError` before its callback runs. Why: joining at a weaker level would lose the guarantee without a sign",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/isolation-level.test.ts"
       }
     ]
   },
