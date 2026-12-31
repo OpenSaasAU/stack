@@ -5,6 +5,7 @@ import {
   NonOwningRelationInputError,
 } from '../context/relationship-input.js'
 import { ValidationError } from '../hooks/index.js'
+import { UsageError } from '../lib/validation-error.js'
 import { isClientSafeError } from '../lib/client-safe-error.js'
 import {
   DatabaseError,
@@ -81,6 +82,7 @@ export function failureFromError(
   report: (error: unknown) => void,
 ): { success: false; error: ProcedureFailure } {
   if (error instanceof ValidationError) {
+    if (error instanceof UsageError) report(error)
     return failure('VALIDATION', { message: error.message, fieldErrors: error.fieldErrors })
   }
   if (error instanceof DatabaseError) {

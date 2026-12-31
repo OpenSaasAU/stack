@@ -2041,7 +2041,7 @@
   },
   {
     "adr": "docs/topics/reading-and-writing-data.md",
-    "rule": "The Where size limits (depth, entries, list elements) hold on a root read, an include, a `combine` branch and under sudo. Why: one oversized filter from a request could exhaust the server",
+    "rule": "The Where size limits (depth, entries, list elements) hold on a root read, an include, a `combine` branch and under sudo, and only `checkRoutes`, whose filter the app declares, is exempt. Why: one oversized filter from a request could exhaust the server",
     "class": "lint-test",
     "checks": [
       {
@@ -2049,6 +2049,9 @@
       },
       {
         "file": "packages/core/src/secured/read.test.ts"
+      },
+      {
+        "file": "packages/core/src/testing/check-routes.test.ts"
       }
     ]
   },
