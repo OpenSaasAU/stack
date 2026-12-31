@@ -35,7 +35,7 @@ import {
 import { authorizeStoredMetadata } from '../utils/metadata-trust.js'
 import { isAssetReferenced } from '../utils/asset-references.js'
 import { takeStaged } from '../utils/staged.js'
-import { ValidationError, type AccessContext } from '@opensaas/stack-core'
+import { UsageError, ValidationError, type AccessContext } from '@opensaas/stack-core'
 
 const isControlCode = (code: number): boolean => code <= 0x1f || code === 0x7f
 
@@ -360,9 +360,8 @@ async function refusedOnField<T>(fieldKey: string, upload: () => Promise<T>): Pr
   try {
     return await upload()
   } catch (error) {
-    if (!(error instanceof ValidationError) || Object.keys(error.fieldErrors).length > 0) {
-      throw error
-    }
+    const isForAPerson = error instanceof ValidationError && !(error instanceof UsageError)
+    if (!isForAPerson || Object.keys(error.fieldErrors).length > 0) throw error
     const reason = error.errors.join(', ')
     throw new ValidationError([`${fieldKey}: ${reason}`], { [fieldKey]: reason })
   }

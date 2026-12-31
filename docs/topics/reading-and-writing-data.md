@@ -13,7 +13,7 @@ Read this before you change `packages/core/src/secured`, `where`, `context`, `or
 ## Filters
 
 - `where` and `orderBy` take the Where vocabulary only. Anything else throws, `undefined` and `sudo()` included, because a dropped condition widens the read.
-- The size limits (depth, conditions, `in` values) hold on every read, include and `combine` branch, under `sudo()` too.
+- The size limits (depth, conditions, `in` values) hold on every read, include and `combine` branch, under `sudo()` too. `checkRoutes` alone is exempt: its filter is the app's own declared route, like an access filter, and no request can reach the flag that lifts them.
 - `contains` is Core's own: it escapes `%`, `_` and `\`, and ignores case.
 - A filter through a relation adds the related list's `query` access, so it cannot test hidden rows. `every` means "no visible row fails".
 - Sorting by a to-many count is not offered, because Prisma sorts only by the list's own columns.

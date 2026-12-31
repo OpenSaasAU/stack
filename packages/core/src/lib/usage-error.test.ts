@@ -37,6 +37,7 @@ const app = await defineConfig({
 const MESSAGES_FOR_A_PERSON = {
   'context/hook-pipeline.ts': 1,
   'context/non-null-columns.ts': 1,
+  'hooks/index.ts': 2,
 }
 
 describe('UsageError', () => {
@@ -92,7 +93,7 @@ describe('UsageError', () => {
     const root = new URL('../', import.meta.url)
     const plainThrows: Record<string, number> = {}
     let usageThrows = 0
-    for (const folder of ['access', 'context', 'mcp', 'query', 'secured']) {
+    for (const folder of ['access', 'config', 'context', 'hooks', 'mcp', 'query', 'secured']) {
       for (const name of readdirSync(new URL(`${folder}/`, root), { recursive: true })) {
         const file = `${folder}/${String(name).replaceAll('\\', '/')}`
         if (!file.endsWith('.ts') || file.endsWith('.test.ts')) continue

@@ -14,4 +14,5 @@ Its options now have Better Auth's own types and reach the Better Auth instance:
     })
 
 If you repeated a provider under `betterAuthOptions.socialProviders` to set these, move them here.
-A provider name or option that Better Auth doesn't have is now a type error.
+A provider name or option that Better Auth doesn't have is now a type error. The exported `OAuthProvider` type now
+includes Better Auth's function form, so narrow it before you read `clientId`.

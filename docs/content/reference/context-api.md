@@ -718,13 +718,13 @@ below are importable yet.
 
 On `main`, the stack owns its error classes, all exported from `@opensaas/stack-core`. A secured write normalises the driver's failure into one of them; there are no database error codes to switch on.
 
-| Class                                                 | Carries                            |
-| ----------------------------------------------------- | ---------------------------------- |
-| `ValidationError`                                     | `errors`, `fieldErrors`, `codes`   |
-| `UsageError` (extends `ValidationError`)              | `errors`, `fieldErrors`            |
-| `DatabaseError`                                       | `fieldErrors`                      |
-| `SerializationFailure` (extends `DatabaseError`)      | SQLSTATE 40001 or 40P01 (deadlock) |
-| `UniqueConstraintViolation` (extends `DatabaseError`) | `constraintName`, `list`, `fields` |
+| Class                                                 | Carries                                          |
+| ----------------------------------------------------- | ------------------------------------------------ |
+| `ValidationError`                                     | `errors`, `fieldErrors`, `codes`                 |
+| `UsageError` (extends `ValidationError`)              | `errors`, `fieldErrors`; `codes` is always empty |
+| `DatabaseError`                                       | `fieldErrors`                                    |
+| `SerializationFailure` (extends `DatabaseError`)      | SQLSTATE 40001 or 40P01 (deadlock)               |
+| `UniqueConstraintViolation` (extends `DatabaseError`) | `constraintName`, `list`, `fields`               |
 
 #### Which messages a person may see
 
@@ -750,7 +750,7 @@ export function messageFor(error: unknown): string {
 }
 ```
 
-The admin's own actions, procedures and MCP tools still answer with a `UsageError`'s message, because the caller there is often a developer or an agent who can act on it.
+The admin's own actions, procedures and MCP tools still answer with a `UsageError`'s message, because the caller there is often a developer or an agent who can act on it. A procedure also reports it to `onUnexpectedError`.
 
 Two predicates narrow without an `instanceof` chain: `isSerializationFailure(error)` and `isUniqueConstraintViolation(error)`.
 
