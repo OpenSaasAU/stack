@@ -1,5 +1,12 @@
 # @opensaas/stack-storage-vercel
 
+## 0.50.0
+
+### Patch Changes
+
+- Updated dependencies [[`586cc6f`](https://github.com/OpenSaasAU/stack/commit/586cc6f684cc8caa50f6fbbad29a6dbcf26fc592)]:
+  - @opensaas/stack-storage@0.50.0
+
 ## 0.49.0
 
 ### Patch Changes

@@ -1,5 +1,25 @@
 # create-opensaas-app
 
+## 0.4.7
+
+### Patch Changes
+
+- [#3054](https://github.com/OpenSaasAU/stack/pull/3054) [`586cc6f`](https://github.com/OpenSaasAU/stack/commit/586cc6f684cc8caa50f6fbbad29a6dbcf26fc592) Thanks [@borisno2](https://github.com/borisno2)! - New apps use the stack release that reports a `UsageError` thrown in a procedure.
+
+- [#3048](https://github.com/OpenSaasAU/stack/pull/3048) [`9bb03f7`](https://github.com/OpenSaasAU/stack/commit/9bb03f785b219711ba631cfdd92bc2d18ea06040) Thanks [@borisno2](https://github.com/borisno2)! - New apps use the stack release whose `select()` takes options declared `as const`.
+
+- [#3053](https://github.com/OpenSaasAU/stack/pull/3053) [`c3207b6`](https://github.com/OpenSaasAU/stack/commit/c3207b693861b7041ee93111d4a0206d69484dd3) Thanks [@borisno2](https://github.com/borisno2)! - Stop two `opensaas dev` runs that start together after a crash from opening the same Dev database files
+
+- [#3051](https://github.com/OpenSaasAU/stack/pull/3051) [`632e2c5`](https://github.com/OpenSaasAU/stack/commit/632e2c5036977e1830e40054801813d086ee78db) Thanks [@borisno2](https://github.com/borisno2)! - New apps use the stack release with `db.suppliedByHook`.
+
+- [#3046](https://github.com/OpenSaasAU/stack/pull/3046) [`7c81fc5`](https://github.com/OpenSaasAU/stack/commit/7c81fc51b33e6d0e2bb811c40d3bdf1d6cd5639b) Thanks [@borisno2](https://github.com/borisno2)! - Scaffolded apps install the stack packages of this release
+
+- [#3049](https://github.com/OpenSaasAU/stack/pull/3049) [`42be665`](https://github.com/OpenSaasAU/stack/commit/42be665b62841830d64bc9edc8958a54f19b0c49) Thanks [@borisno2](https://github.com/borisno2)! - New apps use the stack release whose `socialProviders` takes every Better Auth provider option.
+
+- [#3050](https://github.com/OpenSaasAU/stack/pull/3050) [`d44be55`](https://github.com/OpenSaasAU/stack/commit/d44be55625547af7a1c874e8af6039770f4a7cca) Thanks [@borisno2](https://github.com/borisno2)! - New apps use the stack release that throws `UsageError` for a mistake in the calling code.
+
+- [#3052](https://github.com/OpenSaasAU/stack/pull/3052) [`3c3985e`](https://github.com/OpenSaasAU/stack/commit/3c3985e5d6ce40e90397b3f202b33f4770acec69) Thanks [@borisno2](https://github.com/borisno2)! - New apps use the stack release whose `context.transaction` takes an isolation level.
+
 ## 0.4.6
 
 ### Patch Changes

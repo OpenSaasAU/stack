@@ -1,5 +1,29 @@
 # @opensaas/stack-auth
 
+## 0.50.0
+
+### Minor Changes
+
+- [#3049](https://github.com/OpenSaasAU/stack/pull/3049) [`42be665`](https://github.com/OpenSaasAU/stack/commit/42be665b62841830d64bc9edc8958a54f19b0c49) Thanks [@borisno2](https://github.com/borisno2)! - `socialProviders` takes every option Better Auth has for a provider
+
+  Each provider was limited to `clientId`, `clientSecret` and `enabled`, and anything else was dropped.
+  Its options now have Better Auth's own types and reach the Better Auth instance:
+
+      authPlugin({
+        socialProviders: {
+          google: { clientId, clientSecret, prompt: 'select_account', getAccountFields },
+        },
+      })
+
+  If you repeated a provider under `betterAuthOptions.socialProviders` to set these, move them here.
+  A provider name or option that Better Auth doesn't have is now a type error. The exported `OAuthProvider` type now
+  includes Better Auth's function form, so narrow it before you read `clientId`.
+
+### Patch Changes
+
+- Updated dependencies [[`586cc6f`](https://github.com/OpenSaasAU/stack/commit/586cc6f684cc8caa50f6fbbad29a6dbcf26fc592), [`9bb03f7`](https://github.com/OpenSaasAU/stack/commit/9bb03f785b219711ba631cfdd92bc2d18ea06040), [`c3207b6`](https://github.com/OpenSaasAU/stack/commit/c3207b693861b7041ee93111d4a0206d69484dd3), [`632e2c5`](https://github.com/OpenSaasAU/stack/commit/632e2c5036977e1830e40054801813d086ee78db), [`d44be55`](https://github.com/OpenSaasAU/stack/commit/d44be55625547af7a1c874e8af6039770f4a7cca), [`3c3985e`](https://github.com/OpenSaasAU/stack/commit/3c3985e5d6ce40e90397b3f202b33f4770acec69)]:
+  - @opensaas/stack-core@0.50.0
+
 ## 0.49.0
 
 ### Patch Changes

@@ -1,5 +1,52 @@
 # @opensaas/stack-core
 
+## 0.50.0
+
+### Minor Changes
+
+- [#3051](https://github.com/OpenSaasAU/stack/pull/3051) [`632e2c5`](https://github.com/OpenSaasAU/stack/commit/632e2c5036977e1830e40054801813d086ee78db) Thanks [@borisno2](https://github.com/borisno2)! - `db.suppliedByHook` lets a create leave out a required field that a hook fills
+
+      account: relationship({
+        ref: 'Account',
+        db: { isNullable: false, suppliedByHook: true },
+      })
+
+  The generated create type, the MCP create tool and the admin's create form no longer ask for the field. The column stays `NOT NULL`, and a create where no `resolveInput` hook fills it is refused by name.
+
+  A required field declared `access: { write: 'hooks' }`, which no caller may send, is now optional in the generated create type too. Run `opensaas generate` to update your types.
+
+- [#3050](https://github.com/OpenSaasAU/stack/pull/3050) [`d44be55`](https://github.com/OpenSaasAU/stack/commit/d44be55625547af7a1c874e8af6039770f4a7cca) Thanks [@borisno2](https://github.com/borisno2)! - A mistake in the calling code now throws `UsageError`
+
+  `ValidationError` covered both a refusal meant for a person and a misuse of `context.db`, such as a filter on an unknown field or deleting a singleton. The second kind is now a `UsageError`, which extends `ValidationError`, so existing `instanceof ValidationError` checks keep working:
+
+      if (error instanceof ValidationError && !(error instanceof UsageError)) {
+        return { error: error.errors.join(' ') }
+      }
+      throw error
+
+  Its `name` is `UsageError`, so code that compares `error.name` with `'ValidationError'` no longer matches these. Messages are unchanged.
+
+- [#3052](https://github.com/OpenSaasAU/stack/pull/3052) [`3c3985e`](https://github.com/OpenSaasAU/stack/commit/3c3985e5d6ce40e90397b3f202b33f4770acec69) Thanks [@borisno2](https://github.com/borisno2)! - `context.transaction` takes an isolation level
+
+      await context.transaction(
+        async (tx) => {
+          const taken = await tx.db.Reservation.where({ day: { equals: day } }).first()
+          if (!taken) await tx.db.Reservation.create({ data: { day } })
+        },
+        { isolationLevel: 'Serializable' },
+      )
+
+  The levels are `'ReadCommitted'`, `'RepeatableRead'` and `'Serializable'`, and leaving the option out changes nothing. Serializable protects only against other Serializable transactions, so ask for it in every writer of the rule, and retry the whole call on `SerializationFailure`. A nested call that asks for a stronger level than the open transaction has throws `TransactionIsolationError`. A procedure's `context.transaction` takes the option too. `.forUpdate()` on the parent row is still the first choice where there is one.
+
+### Patch Changes
+
+- [#3054](https://github.com/OpenSaasAU/stack/pull/3054) [`586cc6f`](https://github.com/OpenSaasAU/stack/commit/586cc6f684cc8caa50f6fbbad29a6dbcf26fc592) Thanks [@borisno2](https://github.com/borisno2)! - Report a `UsageError` thrown in a procedure to `onUnexpectedError`, and keep it a `UsageError` when an upload throws it
+
+- [#3048](https://github.com/OpenSaasAU/stack/pull/3048) [`9bb03f7`](https://github.com/OpenSaasAU/stack/commit/9bb03f785b219711ba631cfdd92bc2d18ea06040) Thanks [@borisno2](https://github.com/borisno2)! - `select()` takes options declared `as const`, so a field and a scenario table can share one constant.
+  `checkRoutes` checks a declared route nested more than five relations deep.
+
+- [#3053](https://github.com/OpenSaasAU/stack/pull/3053) [`c3207b6`](https://github.com/OpenSaasAU/stack/commit/c3207b693861b7041ee93111d4a0206d69484dd3) Thanks [@borisno2](https://github.com/borisno2)! - Stop two `opensaas dev` runs that start together after a crash from opening the same Dev database files
+
 ## 0.49.0
 
 ### Minor Changes
