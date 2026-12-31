@@ -173,7 +173,7 @@ export { getLabelFieldName, getItemLabel } from './config/label.js'
 
 export { resolveNavCounts } from './config/nav-count.js'
 
-export { ValidationError } from './hooks/index.js'
+export { UsageError, ValidationError } from './lib/validation-error.js'
 export { transitionGuard } from './hooks/transition-guard.js'
 export type {
   TransitionSpec,

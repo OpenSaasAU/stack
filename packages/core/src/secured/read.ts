@@ -64,7 +64,7 @@ import {
   type RowLockKey,
   type RowLockLane,
 } from './lock.js'
-import { ValidationError } from '../hooks/index.js'
+import { UsageError } from '../lib/validation-error.js'
 import { normalizeDatabaseError } from '../lib/prisma-errors.js'
 
 export { SecuredCollectionMissingError } from './binding.js'
@@ -389,7 +389,7 @@ async function resolvePlan(binding: ReadBinding, state: QueryState): Promise<Rea
 
 function requireOrder(listName: string, orders: readonly OrderPlan[], member: string): void {
   if (orders.length > 0) return
-  throw new ValidationError([
+  throw new UsageError([
     `Cannot ${member} "${listName}" without an orderBy — it has no order to resume or keep the ` +
       `first row of.`,
   ])
@@ -410,7 +410,7 @@ function onlyDistinct(
         `${request.kind === 'on' ? 'distinctOn' : 'distinct'}(${quoted(request.fields)})`,
     )
     .join(' and ')
-  throw new ValidationError([
+  throw new UsageError([
     `Cannot read "${listName}" through more than one distinct — it composed ${composed}. Name ` +
       `every column in one call instead.`,
   ])
@@ -425,7 +425,7 @@ function requireDistinctOnOrder(
   const named = new Set(columns.map((column) => column.column))
   const leading = orders.slice(0, named.size).map((order) => order.column)
   if (leading.length === named.size && leading.every((column) => named.has(column))) return
-  throw new ValidationError([
+  throw new UsageError([
     `Cannot distinctOn "${listName}" by ${quoted(named)} — it keeps the first row per key in the ` +
       `order the read established, so the orderBy has to lead with those columns and this one ` +
       `leads with ${quoted(orders.map((order) => order.column))}.`,
@@ -449,7 +449,7 @@ function resolveCursor(
   for (const key of Object.keys(values)) {
     if (!sorted.has(key)) throw unqueryableKey(listName, key)
     if (isPlainStructure(values[key])) {
-      throw new ValidationError([
+      throw new UsageError([
         `Cannot page "${listName}" — the cursor value for "${key}" must be a scalar.`,
       ])
     }
@@ -655,7 +655,7 @@ const ALL_DISPOSITIONS: PlanDispositions = {
 const FIRST_DISPOSITIONS: PlanDispositions = { ...ALL_DISPOSITIONS, limit: 'inapplicable' }
 
 function unreachableRefusal(members: readonly string[]): never {
-  throw new ValidationError([`Nothing is refused here, yet ${quoted(members)} was.`])
+  throw new UsageError([`Nothing is refused here, yet ${quoted(members)} was.`])
 }
 
 function lockLane(
@@ -743,7 +743,7 @@ async function runFirst(binding: ReadBinding, state: QueryState): Promise<Visibl
 function countOf(result: Record<string, unknown>, listName: string, key: string): number {
   const value = result[key]
   if (typeof value !== 'number') {
-    throw new ValidationError([
+    throw new UsageError([
       `The database answered "${key}" for "${listName}" with something other than a count. ` +
         `Re-run \`opensaas generate\` so the emitted contract matches the config.`,
     ])
@@ -765,7 +765,7 @@ const AGGREGATE_DISPOSITIONS: PlanDispositions = {
 
 function refuseUncountable(listName: string): (members: readonly string[]) => never {
   return (members) => {
-    throw new ValidationError([
+    throw new UsageError([
       `Cannot aggregate "${listName}" over a read that composed ${quoted(members)} — an ` +
         `aggregate counts the rows the predicates match, so it returns no rows to bound, page, ` +
         `collapse or lock. Aggregate the predicates alone, or read the rows.`,
@@ -823,7 +823,7 @@ const NEAREST_DISPOSITIONS: PlanDispositions = {
 
 function refuseUnrankable(listName: string): (members: readonly string[]) => never {
   return (members) => {
-    throw new ValidationError([
+    throw new UsageError([
       `Cannot search "${listName}" over a read that composed ${quoted(members)} — the ranking is ` +
         `this query's leading order, so a cursor has no axis to resume along, an offset pages a ` +
         `ranking whose scores this engine recomputes, and a distinct would collapse rows the ` +

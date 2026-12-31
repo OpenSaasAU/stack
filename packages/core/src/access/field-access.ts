@@ -1,7 +1,7 @@
 import type { Session, AccessContext, CreateAccessControl } from './types.js'
 import type { FieldAccess } from './types.js'
 import type { FieldConfig, OpenSaasConfig } from '../config/types.js'
-import { FieldWriteRefusedError, ValidationError } from '../lib/validation-error.js'
+import { FieldWriteRefusedError, UsageError } from '../lib/validation-error.js'
 import { InvalidFieldAccessResultError } from './errors.js'
 import { guardedRuleItem, NO_RULE_VIEWS, ruleRowOf, type RuleRow } from './rule-item.js'
 import {
@@ -507,7 +507,7 @@ export async function filterWritableFields<T extends Record<string, unknown>>(
   for (const key of Object.keys(args.inputData ?? {})) {
     const owner = splitColumnOwners.get(key)
     if (owner !== undefined && owner !== key) {
-      throw new ValidationError([
+      throw new UsageError([
         `Cannot ${operation} "${key}": it is a storage column of "${owner}". ` +
           `Write "${owner}" instead; use context.unsafe to write columns directly.`,
       ])
@@ -551,7 +551,7 @@ export async function filterWritableFields<T extends Record<string, unknown>>(
       (args.inputData === undefined || callerFields.has(owningField(fieldName)))
 
     if (members.members.get(fieldName)?.kind === 'systemField') {
-      throw new ValidationError([
+      throw new UsageError([
         `Cannot ${operation} "${fieldName}": it is system-managed and cannot be written` +
           (fieldName === 'id'
             ? ` through the secured surface. To write explicit ids, use context.unsafe.`
@@ -632,9 +632,7 @@ async function refuseOmittedRequiredFields(
     if (access?.write === 'hooks' || access?.evaluateCreateWhenOmitted !== true) continue
     if (written.has(fieldName)) continue
     if (!(await checkFieldAccess(access, 'create', args))) {
-      throw new ValidationError([
-        `Cannot create without "${fieldName}": field-level access denied.`,
-      ])
+      throw new UsageError([`Cannot create without "${fieldName}": field-level access denied.`])
     }
   }
 }
