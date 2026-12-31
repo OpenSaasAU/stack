@@ -52,5 +52,6 @@ test.describe('Bulk delete', () => {
     for (const title of titles) {
       await expect(page.getByText(title)).toHaveCount(0)
     }
+    await expect(page.locator('[data-slot="selection-status"]')).toContainText('3 of 3 deleted')
   })
 })

@@ -515,6 +515,7 @@ describe('ListView page clamping', () => {
     async () => {
       const props = await render(ada, { listKey: 'Post', page: 9, pageSize: 2 })
       expect(props.page).toBe(2)
+      expect(props.requestedPage).toBe(9)
       expect(props.items).toHaveLength(1)
       expect(props.total).toBe(3)
     },

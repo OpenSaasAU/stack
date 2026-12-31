@@ -822,6 +822,7 @@ export async function ListView({
         urlKey={urlKey}
         basePath={basePath}
         page={currentPage}
+        requestedPage={page}
         pageSize={pageSize}
         total={total || 0}
         search={activeSearch}
