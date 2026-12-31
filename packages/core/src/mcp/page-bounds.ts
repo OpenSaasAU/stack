@@ -1,10 +1,10 @@
-import { ValidationError } from '../lib/validation-error.js'
+import { UsageError } from '../lib/validation-error.js'
 
 /** A `take` or `skip` a caller sent, or `undefined` when it sent none. */
 export function pageBound(value: unknown, argument: string): number | undefined {
   if (value === undefined) return undefined
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
-    throw new ValidationError([
+    throw new UsageError([
       `"${argument}" must be a whole number from 0 to ${Number.MAX_SAFE_INTEGER}.`,
     ])
   }

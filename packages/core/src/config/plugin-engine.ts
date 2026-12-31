@@ -1,4 +1,5 @@
-import { ValidationError, isPlainObject } from '../hooks/index.js'
+import { isPlainObject } from '../hooks/index.js'
+import { UsageError } from '../lib/validation-error.js'
 import type {
   OpenSaasConfig,
   Plugin,
@@ -88,7 +89,7 @@ function mergeHooks(existing: Hooks | undefined, extension: Hooks | undefined): 
       merged.resolveInput = async (args) => {
         const result1 = await existing.resolveInput!(args)
         if (!isPlainObject(result1)) {
-          throw new ValidationError([
+          throw new UsageError([
             `resolveInput on "${args.listKey}" must return the resolved data object, got ${result1 === null ? 'null' : typeof result1}.`,
           ])
         }

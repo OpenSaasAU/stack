@@ -92,10 +92,13 @@ import {
   UniqueConstraintViolation,
   isSerializationFailure,
   isUniqueConstraintViolation,
+  UsageError,
   ValidationError,
 } from '@opensaas/stack-core'
 ```
 
+- `ValidationError` — a `validate` hook or a field's own rule refused the write. Its message is meant for a person.
+- `UsageError` — a `ValidationError` for a mistake in the calling code. Report it rather than showing it ([which messages a person may see](/docs/reference/context-api#which-messages-a-person-may-see)).
 - `DatabaseError` — the base class; carries `fieldErrors`.
 - `SerializationFailure` — SQLSTATE 40001 or 40P01 (a deadlock victim). Retrying is the caller's own loop; the stack ships no retry helper.
 - `UniqueConstraintViolation` — carries `constraintName`, `list` and `fields`, resolved to OpenSaaS field names through the generated constraint map. A hand-made constraint that isn't in the map keeps a generic message and `fields: []`.

@@ -721,9 +721,36 @@ On `main`, the stack owns its error classes, all exported from `@opensaas/stack-
 | Class                                                 | Carries                            |
 | ----------------------------------------------------- | ---------------------------------- |
 | `ValidationError`                                     | `errors`, `fieldErrors`, `codes`   |
+| `UsageError` (extends `ValidationError`)              | `errors`, `fieldErrors`            |
 | `DatabaseError`                                       | `fieldErrors`                      |
 | `SerializationFailure` (extends `DatabaseError`)      | SQLSTATE 40001 or 40P01 (deadlock) |
 | `UniqueConstraintViolation` (extends `DatabaseError`) | `constraintName`, `list`, `fields` |
+
+#### Which messages a person may see
+
+| Error                                       | Show its message?                                                                                                                                       |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UsageError`                                | No. The code asked for something the stack can't do, or named a field this session may not write. Say something general and send it to error reporting. |
+| any other `ValidationError`                 | Yes. The words come from a `validate` hook or a field's own rule.                                                                                       |
+| `UniqueConstraintViolation`                 | Yes.                                                                                                                                                    |
+| `SerializationFailure`                      | Say "please try again", or retry the whole transaction.                                                                                                 |
+| any other `DatabaseError`, or another error | No. Report it.                                                                                                                                          |
+
+A `UsageError` is a `ValidationError`, so test for it first:
+
+```typescript
+import { UsageError, ValidationError } from '@opensaas/stack-core'
+
+export function messageFor(error: unknown): string {
+  if (error instanceof ValidationError && !(error instanceof UsageError)) {
+    return error.errors.join(' ')
+  }
+  console.error(error)
+  return 'Something went wrong.'
+}
+```
+
+The admin's own actions, procedures and MCP tools still answer with a `UsageError`'s message, because the caller there is often a developer or an agent who can act on it.
 
 Two predicates narrow without an `instanceof` chain: `isSerializationFailure(error)` and `isUniqueConstraintViolation(error)`.
 
