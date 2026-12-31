@@ -28,7 +28,7 @@
     "@prisma/orm-target-postgres": "^8.0.1",
     "@tailwindcss/postcss": "^4.3.5",
     "better-auth": "^1.7.32",
-    "next": "^16.5.1",
+    "next": "^16.5.3",
     "pg": "^8.23.1",
     "postcss": "^8.5.35",
     "react": "^19.3.1",
