@@ -1134,7 +1134,7 @@ Delete the keys 0.44 no longer has:
 | `context.sudo()` in a hook or an access rule    | `elevate(context)` from `@opensaas/stack-core`                                                                         |
 | `defineFragment`, `runQuery`, `runQueryOne`     | A function that returns a composed read, whose result type is inferred                                                 |
 | `uniqueConstraintOf(error)`                     | `isUniqueConstraintViolation(error)`                                                                                   |
-| `transaction(fn, { isolationLevel })`           | `.forUpdate()` on the parent row, taken first inside `context.transaction`                                             |
+| `transaction(fn, { isolationLevel })`           | The same on `context.transaction`; prefer `.forUpdate()` on the parent row where there is one                          |
 | `queryToState`, `stateToQuery`                  | `parseFilterQuery`, `serializeFilterQuery` from `@opensaas/stack-core/client-safe`                                     |
 
 List properties use the config's PascalCase key. A write takes no `select` or `include`, so read the row back afterwards. See [Queries & projections](/docs/concepts/queries) and the [Context API](/docs/reference/context-api).

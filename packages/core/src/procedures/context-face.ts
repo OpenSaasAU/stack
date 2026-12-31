@@ -1,3 +1,4 @@
+import type { TransactionOptions } from '../access/transaction-registry.js'
 import { overriddenDb, type DefinedAccessOverrides } from './access-overrides.js'
 import { throwReturnedFailure } from './failures.js'
 import type {
@@ -17,12 +18,15 @@ function transactionContextOf<Tx extends ProcedureHostTransactionContext>(
     storage: transaction.storage,
     plugins: transaction.plugins,
     advisoryLock: (key: string) => transaction.advisoryLock(key),
-    transaction: <T>(fn: (txContext: ProcedureTransactionContext<Tx>) => Promise<T>) =>
+    transaction: <T>(
+      fn: (txContext: ProcedureTransactionContext<Tx>) => Promise<T>,
+      options?: TransactionOptions,
+    ) =>
       transaction.transaction(async () => {
         const result = await fn(face)
         throwReturnedFailure(result)
         return result
-      }),
+      }, options),
   })
   return face
 }
@@ -40,11 +44,14 @@ export function procedureContextOf<
     session: context.session,
     storage: context.storage,
     plugins: context.plugins,
-    transaction: <T>(fn: (txContext: ProcedureTransactionContext<Tx>) => Promise<T>) =>
+    transaction: <T>(
+      fn: (txContext: ProcedureTransactionContext<Tx>) => Promise<T>,
+      options?: TransactionOptions,
+    ) =>
       context.transaction(async (transaction) => {
         const result = await fn(transactionContextOf(transaction, overrides))
         throwReturnedFailure(result)
         return result
-      }),
+      }, options),
   })
 }

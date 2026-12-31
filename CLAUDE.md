@@ -71,7 +71,7 @@ Rules on `context.db`:
 - **Denial is silent.** A denied operation returns `null`, `[]` or `0`. Check every `first()`, `create`, `update` and `delete` result for `null`.
 - **Every included to-one can be `null`**, whatever the column says, because access may scope it away.
 - **A list whose rows belong to a user** says `ownedBy: 'author'`. Write `access` only for the slots that differ, and widen with `ownRows('author')`.
-- **Several writes that must succeed together** go in `context.transaction`. There is no isolation level to choose. Guard a concurrent invariant with `.forUpdate()` on the parent row, taken first, then read everything you compare in separate statements after the lock.
+- **Several writes that must succeed together** go in `context.transaction`. Guard a concurrent invariant with `.forUpdate()` on the parent row, taken first, then read everything you compare in separate statements after the lock. With none, every writer passes `isolationLevel: 'Serializable'` and retries.
 - **`id` and automatic `createdAt`/`updatedAt` are system fields**: always readable, never writable. Timestamps are off unless `db.timestamps` is set. The id's type varies by list (`db.idField`), so read it from the contract.
 
 ### Sessions

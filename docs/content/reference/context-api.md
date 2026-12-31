@@ -474,7 +474,7 @@ async function publish(context: Context, title: string) {
 }
 ```
 
-`transaction(fn)` takes the callback and **nothing else**. There is no options argument and no isolation level to select: it runs at the connection's default, Read Committed on PostgreSQL. A throw anywhere rolls the whole transaction back.
+`transaction(fn)` runs at the connection's default isolation level, Read Committed on PostgreSQL. Its one option, [`isolationLevel`](#a-stricter-isolation-level), raises that. A throw anywhere rolls the whole transaction back.
 
 `tx` is a full context — access-checked and hook-firing exactly as the outer one is, but bound to the transaction client. It carries `tx.db`, `tx.unsafe`, `tx.sudo()`, `tx.withSession()`, `tx.session`, plus `tx.advisoryLock(key)`. A nested `transaction()` joins the enclosing one rather than opening a second.
 
@@ -496,7 +496,7 @@ The transaction holds **one pooled connection** for the whole callback. Work rea
 
 ### The row lock
 
-Because there is no isolation level to raise, an invariant that a stricter level would have closed is expressed as a **lock on the contended row**. `forUpdate()` lives on the transaction-bound builder and nowhere else, so taking one outside a transaction is a compile error rather than a throw.
+An invariant that concurrent requests could break is expressed as a **lock on the contended row**. Reach for this before a stricter isolation level: a lock makes the second request wait, where a level makes it fail and retry. `forUpdate()` lives on the transaction-bound builder and nowhere else, so taking one outside a transaction is a compile error rather than a throw.
 
 The shape is always the same: lock the parent **before** you read anything the gate depends on, so neither side of the comparison can go stale under a concurrent racer.
 
@@ -542,6 +542,37 @@ Two consequences follow:
 - **`forUpdate().all()` is bounded** at 1000 keys in one terminal — a fail-closed cost limit, raised rather than silently truncated.
 
 `advisoryLock` hashes its key with `hashtext()`, which is 32-bit, so two distinct keys can collide. A collision costs **spurious serialisation, never a missed lock**.
+
+### A stricter isolation level
+
+Some rules have no row to lock: "at most one booking overlaps this time" is about rows that do not exist yet. Ask for `'Serializable'`, and PostgreSQL refuses one of two transactions that could not have run one after the other:
+
+<!-- doc-check: excuses="TS2307 '@/.opensaas/types', TS7006 'tx'" reason="the reader's own files, the generated bundle and Next.js or Prisma modules, which only exist in a generated app; parameters typed by what the block leaves to the app" -->
+
+```typescript
+import type { Context } from '@/.opensaas/types'
+
+async function reserve(context: Context, room: string, day: string) {
+  return context.transaction(
+    async (tx) => {
+      const taken = await tx.db.Reservation.where({
+        room: { equals: room },
+        day: { equals: day },
+      }).first()
+      if (taken) return null
+      return tx.db.Reservation.create({ data: { room, day } })
+    },
+    { isolationLevel: 'Serializable' },
+  )
+}
+```
+
+`isolationLevel` is `'ReadCommitted'`, `'RepeatableRead'` or `'Serializable'`. Everything reached through `tx` runs at it, `tx.sudo()` and `tx.unsafe` included.
+
+- **Every writer of the rule must ask for it.** Serializable protects only against other Serializable transactions. A plain `context.db.Reservation.create()` elsewhere runs at the default level and is not checked.
+- **Expect `SerializationFailure`, and retry.** Any statement can raise it, and so can the commit. Go around the whole `transaction()` call. A retry runs the callback and its hooks again, so keep calls to outside services out of both.
+- **`forUpdate()` does not refresh the row here.** Above Read Committed a transaction reads from a snapshot taken at its first query. A lock on a row that changed since then raises `SerializationFailure` instead of returning the new value.
+- **Ask on the outermost call.** A nested `transaction()` joins the open one, whose level is fixed. It may name the same level or a weaker one. A stronger one throws `TransactionIsolationError`, whose `requested` and `current` name both, before its callback runs.
 
 ---
 

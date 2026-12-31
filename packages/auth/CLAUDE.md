@@ -46,7 +46,7 @@ better-auth for an OpenSaaS app: the Auth lists, sessions, sign-in forms and MCP
 - `createAuth` and `buildBetterAuthOptions` share one options builder. Add an option there once.
 - `betterAuthOptions` refuses `database`, `plugins` and `additionalFields`, because each has its own option.
 - `nextCookies()` is always the last plugin, or a session set in a server action is lost.
-- better-auth writes through the Auth adapter, so sign-up and `setRole` ignore list access on purpose. No isolation level is selectable.
+- better-auth writes through the Auth adapter, so sign-up and `setRole` ignore list access on purpose. The adapter's transactions take no isolation level.
 
 ### Forms
 

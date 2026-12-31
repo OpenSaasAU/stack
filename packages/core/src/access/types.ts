@@ -2,7 +2,11 @@ import type { RowLockLane } from '../secured/lock.js'
 import type { Actor } from './actor.js'
 import type { SecuredQuery } from '../secured/read.js'
 import type { UnsafeTransactionScope } from '../unsafe.js'
-import type { TransactionId, TransactionRegistry } from './transaction-registry.js'
+import type {
+  TransactionId,
+  TransactionOptions,
+  TransactionRegistry,
+} from './transaction-registry.js'
 
 /**
  * Session interface - can be augmented by developers to add custom fields
@@ -123,7 +127,10 @@ export interface OpenedTransaction {
  * transaction, or a hand-built double, joins rather than nesting (ADR-0028).
  * That absence is the signal, not a probe for a method name.
  */
-export type TransactionOpener = <T>(run: (opened: OpenedTransaction) => Promise<T>) => Promise<T>
+export type TransactionOpener = <T>(
+  run: (opened: OpenedTransaction) => Promise<T>,
+  options?: TransactionOptions,
+) => Promise<T>
 
 /**
  * The arguments an ORM operation takes, before the engine lowers them.
