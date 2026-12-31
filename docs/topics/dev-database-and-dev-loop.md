@@ -29,11 +29,10 @@ Read this before you change `packages/core/src/db`, `packages/core/src/testing`,
 
 - One process may open the data directory, so a lock file in it names the owner by pid and start time. A pid alone can be reused after a reboot.
 - Read `/proc/<pid>/stat` from the last `)`, because a program's name may hold one. Run `ps` with `LC_ALL=C`, because its date is parsed as English.
+- Read, judge and replace the lock only while holding the `.claiming` directory beside it, with no `await` between. Without that turn, two starts over a crashed loop's lock both took it. A start that was killed mid-turn leaves the directory, and the error says to delete it: clearing it automatically would bring the race back.
 - Release removes the lock only if this process still owns it.
 - Register `pglite.close()` before waiting for it to be ready, so a failed start still closes it.
 - PGlite loads extensions only when it starts. The loop and the harness each map a pack to its PGlite extension, so a new pack needs adding to both.
-
-Known limit: if two loops start at the same moment over the lock of a crashed one, both can take it.
 
 ## Following the config
 

@@ -470,6 +470,48 @@ describe('startDevDatabase', () => {
   )
 
   test(
+    'a start waiting its turn at a stale dataDir lock leaves the lock of the start ahead of it',
+    async () => {
+      const dataDir = path.join(projectRoot, 'dev-db')
+      const lockFile = path.join(dataDir, '.opensaas-dev-database.lock')
+      const turn = `${lockFile}.claiming`
+      mkdirSync(turn, { recursive: true })
+      writeFileSync(lockFile, JSON.stringify({ pid: 2 ** 30 }), 'utf8')
+      await Promise.all([import('@electric-sql/pglite'), import('@electric-sql/pglite-socket')])
+
+      const waiting = startDevDatabase({ cwd: projectRoot, dataDir }).then(
+        async (database) => {
+          await database.stop()
+          return undefined
+        },
+        (error: unknown) => error,
+      )
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      const winner = JSON.stringify({ pid: process.ppid })
+      writeFileSync(lockFile, winner, 'utf8')
+      rmSync(turn, { recursive: true })
+
+      expect(await waiting).toBeInstanceOf(DevDatabaseInUseError)
+      expect(readFileSync(lockFile, 'utf8')).toBe(winner)
+      expect(existsSync(turn)).toBe(false)
+    },
+    BOOT_TIMEOUT,
+  )
+
+  test(
+    'a turn left behind by a start that was killed is named in the refusal',
+    async () => {
+      const dataDir = path.join(projectRoot, 'dev-db')
+      const turn = path.join(dataDir, '.opensaas-dev-database.lock.claiming')
+      mkdirSync(turn, { recursive: true })
+
+      await expect(startDevDatabase({ cwd: projectRoot, dataDir })).rejects.toThrow(turn)
+      expect(existsSync(turn)).toBe(true)
+    },
+    BOOT_TIMEOUT,
+  )
+
+  test(
     'a dataDir lock recorded by a live pid with a stale start time is replaced (simulated reboot/pid wrap)',
     async () => {
       const observed = processStartTime(process.pid)
