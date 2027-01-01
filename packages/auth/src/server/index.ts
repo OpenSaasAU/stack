@@ -11,6 +11,7 @@ import type {
   NormalizedAuthModelConfig,
   SocialProvidersConfig,
 } from '../config/types.js'
+import { publicKeyCache } from './public-key-cache.js'
 import {
   SESSION_FILL_IN,
   assertNoReservedSessionField,
@@ -404,7 +405,7 @@ export async function buildBetterAuthOptions<const TPlugins extends readonly Bet
         }
       : undefined,
 
-    plugins: [...resolvedPlugins, nextCookies()],
+    plugins: [...resolvedPlugins, ...publicKeyCache(resolvedPlugins), nextCookies()],
   }
 
   return mergeBetterAuthOptions(

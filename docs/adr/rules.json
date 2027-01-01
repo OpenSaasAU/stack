@@ -4327,6 +4327,16 @@
     ]
   },
   {
+    "adr": "docs/topics/sign-in.md",
+    "rule": "Only the `jwt()` public key endpoint is marked for shared caches, for half an hour, and not when `jwks.rotationInterval` is set. Why: each MCP connection reads it from the database, but a rotated key signs at once and a cached set would refuse its tokens",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/auth/tests/public-key-cache.test.ts"
+      }
+    ]
+  },
+  {
     "adr": "docs/topics/mcp-and-procedures.md",
     "rule": "The MCP `fields` argument lists two levels of a list's fields and refuses anything else. Why: a list can relate to itself, so a full schema would never end",
     "class": "lint-test",

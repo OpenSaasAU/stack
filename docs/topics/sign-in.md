@@ -32,6 +32,12 @@ Read this before you change `packages/auth`. How an app sets sign-in up is in `d
 - A `credentialFields` entry that names an unknown field, or a relationship, throws. It would protect nothing. One for a plugin the app does not use is ignored.
 - Leave credentials out of the admin's default columns, where they would always be blank.
 
+## Public keys
+
+- The `jwt()` plugin's key endpoint tells shared caches to keep its answer for half an hour. Every MCP connection reads it, and each read would otherwise reach the database. No other auth answer gets the header.
+- An app with `jwks.rotationInterval` gets no header. better-auth signs with a rotated key as soon as it is made, and a cached set without that key would refuse the new tokens.
+- Keep the time short, and add no `stale-while-revalidate`. It is how long a key replaced by hand can fail sign-ins, or a removed one still pass.
+
 ## The Auth adapter
 
 - better-auth reaches the database only through this adapter, on the Unsafe surface. A second client would sit outside the app's transactions and the check for unscoped queries.
