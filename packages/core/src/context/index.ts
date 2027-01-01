@@ -10,6 +10,7 @@ import { UniqueConstraintViolation } from '../lib/database-errors.js'
 import { databaseErrorMessage, normalizeDatabaseError } from '../lib/prisma-errors.js'
 import { isClientSafeError } from '../lib/client-safe-error.js'
 import { nullPrototypeRegistry } from '../lib/null-prototype-registry.js'
+import { lazyRecord } from '../lib/lazy-record.js'
 import { warnOnce } from '../lib/warn-once.js'
 import { isRelationshipField } from '../fields/index.js'
 import type { OpenedTransaction, OrmClient, OrmRow, TransactionOpener } from '../access/types.js'
@@ -322,37 +323,42 @@ function reachable(container: unknown, key: string): unknown {
   return Reflect.get(container, key)
 }
 
-type OrmHandleResolution =
-  | { readonly handle: OrmClient; readonly unresolved?: undefined }
-  | { readonly handle?: undefined; readonly unresolved: { list: string; namespace: string } }
+type OrmListShape = ReadonlyMap<string, string>
 
-type OrmListShape = ReadonlyArray<{ readonly listKey: string; readonly namespaceName: string }>
+const ormListShapes = new WeakMap<OpenSaasConfig['lists'], OrmListShape>()
 
 function ormListShapeFor(config: OpenSaasConfig): OrmListShape {
-  return Object.entries(config.lists).map(([listKey, listConfig]) => ({
-    listKey,
-    namespaceName: listConfig.db?.schema ?? DEFAULT_NAMESPACE,
-  }))
+  const known = ormListShapes.get(config.lists)
+  if (known !== undefined) return known
+  const shape = new Map(
+    Object.entries(config.lists).map(([listKey, listConfig]) => [
+      listKey,
+      listConfig.db?.schema ?? DEFAULT_NAMESPACE,
+    ]),
+  )
+  ormListShapes.set(config.lists, shape)
+  return shape
 }
 
-function resolveOrmHandle(shape: OrmListShape, orm: OrmRoot): OrmHandleResolution {
-  const models: Record<string, unknown> = {}
-  for (const { listKey, namespaceName } of shape) {
-    const namespace = reachable(orm, namespaceName)
-    const collection = reachable(namespace, listKey)
-    if (
-      collection === null ||
-      (typeof collection !== 'object' && typeof collection !== 'function')
-    ) {
-      return { unresolved: { list: listKey, namespace: namespaceName } }
+function collectionIn(shape: OrmListShape, orm: OrmRoot, listKey: string): object | undefined {
+  const collection = reachable(reachable(orm, shape.get(listKey) ?? DEFAULT_NAMESPACE), listKey)
+  return (typeof collection === 'object' && collection !== null) || typeof collection === 'function'
+    ? collection
+    : undefined
+}
+
+const coveredRoots = new WeakMap<OrmRoot, WeakSet<OrmListShape>>()
+
+function assertOrmCovers(shape: OrmListShape, orm: OrmRoot): void {
+  const covered = coveredRoots.get(orm) ?? new WeakSet()
+  if (covered.has(shape)) return
+  for (const [listKey, namespaceName] of shape) {
+    if (collectionIn(shape, orm, listKey) === undefined) {
+      throw new OrmHandleUnresolvableError(listKey, namespaceName)
     }
-    models[listKey] = collection
   }
-  return { handle: models }
-}
-
-function ormHandleFor(config: OpenSaasConfig, orm: OrmRoot): OrmHandleResolution {
-  return resolveOrmHandle(ormListShapeFor(config), orm)
+  covered.add(shape)
+  coveredRoots.set(orm, covered)
 }
 
 /**
@@ -391,11 +397,9 @@ export class OrmHandleUnresolvableError extends Error {
  * @throws {OrmHandleUnresolvableError} when any declared list is unreachable.
  */
 export function requireOrmHandle(config: OpenSaasConfig, orm: OrmRoot): OrmClient {
-  const { handle, unresolved } = ormHandleFor(config, orm)
-  if (handle === undefined) {
-    throw new OrmHandleUnresolvableError(unresolved.list, unresolved.namespace)
-  }
-  return handle
+  const shape = ormListShapeFor(config)
+  assertOrmCovers(shape, orm)
+  return lazyRecord(shape, (listKey) => collectionIn(shape, orm, listKey))
 }
 
 function transactionOpenerFor(
@@ -405,18 +409,18 @@ function transactionOpenerFor(
 ): TransactionOpener | undefined {
   if (client === undefined || unsafeTransaction !== undefined) return undefined
   const shape = ormListShapeFor(config)
-  const { unresolved } = resolveOrmHandle(shape, client.orm)
-  if (unresolved !== undefined) {
-    throw new OrmHandleUnresolvableError(unresolved.list, unresolved.namespace)
-  }
+  assertOrmCovers(shape, client.orm)
   return <T>(
     run: (opened: OpenedTransaction) => Promise<T>,
     options?: TransactionOptions,
   ): Promise<T> =>
     client.transaction(async (tx) => {
-      const { handle } = resolveOrmHandle(shape, tx.orm)
-      if (handle === undefined) throw new TransactionOrmHandleError()
-      return await run({ ormHandle: handle, unsafe: tx, rowLock: rowLockSeat(client, tx) })
+      const ormHandle = lazyRecord(shape, (listKey) => {
+        const collection = collectionIn(shape, tx.orm, listKey)
+        if (collection === undefined) throw new TransactionOrmHandleError()
+        return collection
+      })
+      return await run({ ormHandle, unsafe: tx, rowLock: rowLockSeat(client, tx) })
     }, options)
 }
 
@@ -630,7 +634,9 @@ export function getContext<TConfig extends OpenSaasConfig>(
   assertValidSession(givenSession)
   const session = givenSession === null ? null : sealSession(givenSession)
 
-  const db: Record<string, unknown> = {}
+  const db: Record<string, unknown> = lazyRecord(assertListMembersResolve(config), (listName) =>
+    listOperations({ listName, config, ormHandle, context, lock }),
+  )
 
   const openTransaction = transactionOpenerFor(config, client, _unsafeTransaction)
 
@@ -685,8 +691,6 @@ export function getContext<TConfig extends OpenSaasConfig>(
   }
   withOwnSessionVocabulary(context, config)
   withSingletonProbe(context)
-
-  populateDbDelegate(db, config, ormHandle, context, lock)
 
   if (!_sharedPlugins) {
     const pluginsToExecute = config._plugins || config.plugins || []
@@ -1419,90 +1423,83 @@ function resolvingConstraints<Args extends unknown[], Result>(
   }
 }
 
-/**
- * Populate `target` with the access-controlled CRUD operations for every list,
- * each bound to `ormHandle` and `context`. Used both by {@link getContext} (at
- * request setup) and by the Write Pipeline to rebuild a `db` delegate against a
- * transaction client (ADR-0050), so a hook's `context.db` write participates in
- * the same transaction.
- *
- * The operations capture `ormHandle` at construction, so rebinding to a different
- * client (e.g. a transaction `tx`) requires rebuilding the delegate — which is
- * exactly what this function enables.
- */
-export function populateDbDelegate(
-  target: Record<string, unknown>,
-  config: OpenSaasConfig,
-  ormHandle: OrmClient,
-  context: AccessContext,
-  /** The row-lock lane, on a transaction-bound context alone (ADR-0047). */
-  lock?: RowLockLane,
-): void {
-  const listMembers = assertListMembersResolve(config)
-  for (const [listName, listConfig] of Object.entries(config.lists)) {
-    const createOp = resolvingConstraints(
-      createCreate(listName, listConfig, ormHandle, context, config),
+function listOperations({
+  listName,
+  config,
+  ormHandle,
+  context,
+  lock,
+}: {
+  listName: string
+  config: OpenSaasConfig
+  ormHandle: OrmClient
+  context: AccessContext
+  lock: RowLockLane | undefined
+}): Record<string, unknown> {
+  const listConfig = config.lists[listName]
+  const createOp = resolvingConstraints(
+    createCreate(listName, listConfig, ormHandle, context, config),
+    config,
+  )
+  const updateOp = resolvingConstraints(
+    createUpdate(listName, listConfig, ormHandle, context, config),
+    config,
+  )
+  const operations: Record<string, unknown> = {
+    create: createOp,
+    update: updateOp,
+    delete: resolvingConstraints(
+      createDelete(listName, listConfig, ormHandle, context, config),
       config,
-    )
-    const updateOp = resolvingConstraints(
-      createUpdate(listName, listConfig, ormHandle, context, config),
-      config,
-    )
-    const operations: Record<string, unknown> = {
-      create: createOp,
-      update: updateOp,
-      delete: resolvingConstraints(
-        createDelete(listName, listConfig, ormHandle, context, config),
-        config,
-      ),
-    }
-
-    const read = createSecuredRead({
-      listName,
-      listConfig,
-      ormHandle,
-      context,
-      config,
-      rebindDb: rebindDb(config),
-      lock,
-    })
-
-    if (listMembers.get(listName)?.singleton === true) {
-      const get = resolvingConstraints(
-        createGet(listName, listConfig, read, context, createOp, lock),
-        config,
-      )
-      operations.get = get
-      operations.getOrThrow = async (args?: Parameters<typeof get>[0]) => {
-        const row = await get(args)
-        if (row === null || row === undefined) throw new SingletonRowUnavailableError(listName)
-        return row
-      }
-    } else {
-      operations.where = read.where
-      operations.orderBy = read.orderBy
-      operations.include = read.include
-      operations.select = read.select
-      operations.limit = read.limit
-      operations.offset = read.offset
-      operations.distinct = read.distinct
-      operations.distinctOn = read.distinctOn
-      operations.cursor = read.cursor
-      operations.forUpdate = read.forUpdate
-      operations.all = read.all
-      operations.first = read.first
-      operations.nearest = read.nearest
-      operations.aggregate = read.aggregate
-    }
-
-    target[listName] = operations
+    ),
   }
+
+  const read = createSecuredRead({
+    listName,
+    listConfig,
+    ormHandle,
+    context,
+    config,
+    rebindDb: rebindDb(config),
+    lock,
+  })
+
+  if (resolveListMembers(config, listName).singleton) {
+    const get = resolvingConstraints(
+      createGet(listName, listConfig, read, context, createOp, lock),
+      config,
+    )
+    operations.get = get
+    operations.getOrThrow = async (args?: Parameters<typeof get>[0]) => {
+      const row = await get(args)
+      if (row === null || row === undefined) throw new SingletonRowUnavailableError(listName)
+      return row
+    }
+  } else {
+    operations.where = read.where
+    operations.orderBy = read.orderBy
+    operations.include = read.include
+    operations.select = read.select
+    operations.limit = read.limit
+    operations.offset = read.offset
+    operations.distinct = read.distinct
+    operations.distinctOn = read.distinctOn
+    operations.cursor = read.cursor
+    operations.forUpdate = read.forUpdate
+    operations.all = read.all
+    operations.first = read.first
+    operations.nearest = read.nearest
+    operations.aggregate = read.aggregate
+  }
+
+  return operations
 }
 
 /**
  * Build a fresh access-controlled `db` delegate bound to `ormHandle` and `context`.
- * Convenience wrapper over {@link populateDbDelegate} returning a new object,
- * used by the Write Pipeline to rebind `db` to a transaction client.
+ * Each list's operations are built when the list is first used. Used by the Write
+ * Pipeline to rebind `db` to a transaction client, so a hook's `context.db` write
+ * takes part in the same transaction (ADR-0050).
  *
  * The lock lane comes off `context._rowLock`, so a delegate rebuilt inside a
  * transaction keeps the `forUpdate()` its context already had (ADR-0047) — a
@@ -1514,8 +1511,10 @@ export function buildDbDelegate(
   ormHandle: OrmClient,
   context: AccessContext,
 ): AccessControlledDB {
-  const db: Record<string, unknown> = {}
-  populateDbDelegate(db, config, ormHandle, context, context._rowLock)
+  const lock = context._rowLock
+  const db: Record<string, unknown> = lazyRecord(assertListMembersResolve(config), (listName) =>
+    listOperations({ listName, config, ormHandle, context, lock }),
+  )
   return db as AccessControlledDB
 }
 

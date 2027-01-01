@@ -2125,6 +2125,32 @@
     ]
   },
   {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "`context.db` and the ORM handle build a list's entry on first use. Why: every read hook and write gets a `db` of its own, so building every list each time made a large app's reads several times slower",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/first-use.test.ts"
+      },
+      {
+        "file": "packages/core/src/lib/lazy-record.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "The first context on a client refuses a client that lacks a declared list, before any list is used. Why: found on first use, a stale contract would fail one page at a time",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/first-use.test.ts"
+      },
+      {
+        "file": "packages/core/src/context/interactive-transaction.test.ts"
+      }
+    ]
+  },
+  {
     "adr": "docs/topics/hooks-and-computed-fields.md",
     "rule": "A field with a `resolveOutput` hook is computed only when it is going to be returned, and its `needs` are fetched on the same condition. Why: the hook and its queries are wasted work otherwise",
     "class": "lint-test",

@@ -62,6 +62,8 @@ Read this before you change `packages/core/src/secured`, `where`, `context`, `or
 ## Getting a client
 
 - `rawOpensaasContext` is awaited and has no synchronous form. A failed start is not remembered, so the next `await` retries.
+- `context.db` and the ORM handle build a list's entry when that list is first used. Every read hook and write gets a `db` of its own, so building every list each time made a large app's reads several times slower.
+- The first context on a client checks that the client has every list. Later contexts on the same client skip the check.
 
 ## Replaces
 
