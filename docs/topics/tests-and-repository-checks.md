@@ -33,6 +33,7 @@ Read this before you change `.github/workflows`, `e2e/`, `scripts/`, `eslint.con
 ## Other checks
 
 - A build is stale when a hash of `src/` differs, not when a file is newer. Git changes file times on files it did not change.
+- Prove that a check can fail. Give each `scripts/check-*.mjs` a test, or a `--self-test` that CI runs, showing it pass on correct input and fail on the mistake it is for. Four older scripts have none yet, and `scripts/repository-rules.test.mjs` names them: take a name off that list, never add one.
 - ESLint skips `specs/**/spikes/**`, which reach unreleased APIs on purpose, and the self-test fixtures, which hold what the checks must reject.
 - The base `no-redeclare` rule is off and the TypeScript one is on. The base rule rejects overload signatures.
 - No `P####` Prisma error code appears outside the allow-list. Prisma 8 does not use them.

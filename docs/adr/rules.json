@@ -6029,6 +6029,16 @@
   },
   {
     "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "Each `scripts/check-*.mjs` is shown failing on the mistake it is for, by a test or a `--self-test` that CI runs. Why: a check that never fails looks the same as clean code",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/repository-rules.test.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
     "rule": "No `P####` Prisma error code appears outside the allow-list. Why: Prisma 8 raises none, so a check for one never matches",
     "class": "lint-test",
     "checks": [
