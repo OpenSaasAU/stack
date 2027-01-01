@@ -66,7 +66,10 @@ export function rulesCheckCommand(files: readonly string[]): boolean {
     [
       `${plural(outdated.length, 'rule')} to review, now that stack ${installed} is installed:`,
       '',
-      ...outdated.map(({ where, text, version }) => `  ${where} (stack ${version}): ${text}`),
+      ...outdated.map(
+        ({ where, text, version }) =>
+          `  ${where} (stack ${version})${text === '' ? '' : `: ${text}`}`,
+      ),
       '',
       'See what the stack changed:',
       ...versions.map((version) => `  opensaas rules changes --from ${version}`),

@@ -59,6 +59,12 @@ describe('opensaas rules check', { timeout: 30_000 }, () => {
     expect(result.stderr).toContain('opensaas rules changes --from 0.50\n')
   })
 
+  test('names only the line when the marker opens it, as a section note does', () => {
+    install({ '@opensaas/stack-core': '0.51.0' })
+    write('AGENTS.md', 'Holds for stack 0.50. Review this section.')
+    expect(rules('check', 'AGENTS.md').stderr).toContain('\n  AGENTS.md line 1 (stack 0.50)\n')
+  })
+
   test('refuses stack packages on two minor versions', () => {
     install({ '@opensaas/stack-core': '0.51.0', '@opensaas/stack-cli': '0.50.0' })
     write('AGENTS.md', 'Holds for stack 0.50.')
