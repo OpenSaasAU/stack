@@ -10,14 +10,14 @@ The `opensaas` command: generation, the dev loop, migrations from other stacks, 
 | What `generate` writes, or refuses      | `docs/topics/what-generate-writes.md`; for its access checks, `docs/topics/access-rules.md` |
 | The dev loop, held changes, `db update` | `docs/content/how-to/migrate.md`; `docs/topics/dev-database-and-dev-loop.md`                |
 | Production migrations                   | `docs/content/how-to/deploy.md`                                                             |
-| `opensaas graph` and `scenarios`        | `packages/cli/README.md`; `patterns/`                                                       |
+| `opensaas graph`, `rules`, `scenarios`  | `packages/cli/README.md`; `patterns/`                                                       |
 | `opensaas migrate`                      | `docs/content/how-to/migrate-from-keystone.md`; `claude-plugins/opensaas-migration/`        |
 
 ## Map of `src/`
 
 - `commands/`: one file per command. `dev/`: the loop's parts.
 - `generator/`: one renderer per generated file, and `contract-emit.ts`, which shells to Prisma.
-- `graph/`: index, run, diff, access, publish and rules. `scenarios/`: tables, results and the check. `migration/`: introspectors and the config writer.
+- `graph/`: index, run, diff, access, publish and rules. `scenarios/`: tables, results and the check. `rules/`: the history each release ships, and the version markers. `migration/`: introspectors and the config writer.
 - `mcp/`: the coding agent's server. An application's own MCP endpoint lives in core and auth.
 
 ## Rules
@@ -31,7 +31,8 @@ The `opensaas` command: generation, the dev loop, migrations from other stacks, 
 - **Loading the config opens no connection.** Its default export may be a promise, so await it.
 - **`.opensaas/` is erasable TypeScript**: relative imports end in `.ts`, no path aliases, no enums. Plain Node must load it.
 - **`contract.d.js` is spelled that way on purpose.** `./contract.d.ts` would resolve to the module beside it.
-- `opensaas graph` and `scenarios` load before the rest of the CLI, so they run with no config and no database. `graph access` alone loads the config, inside its command.
+- **`rules/history.json` is written only by `pnpm version-packages`**, when a release is versioned. Never edit it or add unreleased rules. `src/rules/history.ts` has no runtime import, because that script runs it with plain Node.
+- `opensaas graph`, `rules` and `scenarios` load before the rest of the CLI, so they run with no config and no database. `graph access` alone loads the config, inside its command.
 - **`graph access` never guesses.** It asks one rule at a time, under two fixed clocks in UTC, with connections refused. Whatever a rule reads beyond the session makes the answer `needs data`. A route from `withRoutes` is published as `declared` and never decides access.
 - **`scenarios check` succeeds only on a store's answer for every table it sent.** Anything else is pending, so a store that is down never lets a change through.
 - **A graph edge with `typeOnly: true` is an erased import.** A pattern's `edges` and `edgesFrom()` are runtime only; `allEdges` and `allEdgesFrom()` add type-only ones. `graph publish` sends them, but rule scope and hub counts leave them out.

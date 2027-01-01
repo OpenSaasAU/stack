@@ -23,6 +23,7 @@
     "dist",
     "bin",
     "recipes",
+    "rules",
     "CHANGELOG.md",
     "!dist/**/*.map"
   ],

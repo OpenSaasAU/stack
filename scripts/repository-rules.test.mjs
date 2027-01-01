@@ -211,3 +211,16 @@ test('no published package depends on a GraphQL library', () => {
   })
   assert.deepEqual(graphql, [])
 })
+
+test('the rule history the CLI ships ends at the version being released', () => {
+  const readJson = (file) => JSON.parse(readFileSync(path.join(root, file), 'utf8'))
+  const { version, files } = readJson('packages/cli/package.json')
+  assert.ok(files.includes('rules'), 'the CLI does not publish its rules folder')
+  assert.equal(
+    readJson('packages/cli/rules/history.json').releases.at(-1),
+    version,
+    'run pnpm version-packages, not changeset version',
+  )
+  const workflow = readFileSync(path.join(root, '.github/workflows/release.yml'), 'utf8')
+  assert.match(workflow, /^\s+version-script: pnpm version-packages$/m)
+})
