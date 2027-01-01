@@ -1,5 +1,11 @@
 # @opensaas/stack-core
 
+## 0.51.1
+
+### Patch Changes
+
+- [#3064](https://github.com/OpenSaasAU/stack/pull/3064) [`54bc190`](https://github.com/OpenSaasAU/stack/commit/54bc190492b4e38482d3bd17ac0a8eceeaa57013) Thanks [@borisno2](https://github.com/borisno2)! - Set up each list on `context.db` when it is first used, so a config with many lists reads and writes faster.
+
 ## 0.51.0
 
 ### Patch Changes
