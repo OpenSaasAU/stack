@@ -1,5 +1,12 @@
 # @opensaas/stack-cli
 
+## 0.52.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @opensaas/stack-core@0.52.0
+
 ## 0.51.1
 
 ### Patch Changes

@@ -1,5 +1,5 @@
 {
-  "releases": ["0.44.0","0.44.2","0.45.0","0.46.0","0.47.0","0.48.0","0.50.0","0.51.0","0.51.1"],
+  "releases": ["0.44.0","0.44.2","0.45.0","0.46.0","0.47.0","0.48.0","0.50.0","0.51.0","0.51.1","0.52.0"],
   "rules": [
     {"source":"ADR-0001","rule":"Field-level access is evaluated after the query against the fetched item and is never folded into the pre-query access filter","since":"0.44.0","until":"0.48.0"},
     {"source":"ADR-0001","rule":"One shared evaluator, `checkFieldAccess`, decides field-level access on both the read and the write path","since":"0.44.0","until":"0.48.0"},
@@ -792,6 +792,7 @@
     {"source":"docs/topics/tests-and-repository-checks.md","rule":"A moved docs page keeps its old address in `docs/lib/redirects.mjs`, and none is ever removed. Why: links to it are already published","since":"0.51.0"},
     {"source":"docs/topics/tests-and-repository-checks.md","rule":"The rule history the CLI ships ends at the CLI's own version. Why: a release versioned without it would hide its rule changes from every app","since":"0.51.0"},
     {"source":"docs/topics/reading-and-writing-data.md","rule":"`context.db` and the ORM handle build a list's entry on first use. Why: every read hook and write gets a `db` of its own, so building every list each time made a large app's reads several times slower","since":"0.51.1"},
-    {"source":"docs/topics/reading-and-writing-data.md","rule":"The first context on a client refuses a client that lacks a declared list, before any list is used. Why: found on first use, a stale contract would fail one page at a time","since":"0.51.1"}
+    {"source":"docs/topics/reading-and-writing-data.md","rule":"The first context on a client refuses a client that lacks a declared list, before any list is used. Why: found on first use, a stale contract would fail one page at a time","since":"0.51.1"},
+    {"source":"docs/topics/sign-in.md","rule":"Only the `jwt()` public key endpoint is marked for shared caches, for half an hour, and not when `jwks.rotationInterval` is set. Why: each MCP connection reads it from the database, but a rotated key signs at once and a cached set would refuse its tokens","since":"0.52.0"}
   ]
 }

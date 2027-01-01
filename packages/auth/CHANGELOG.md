@@ -1,5 +1,20 @@
 # @opensaas/stack-auth
 
+## 0.52.0
+
+### Minor Changes
+
+- [#3071](https://github.com/OpenSaasAU/stack/pull/3071) [`900a7dd`](https://github.com/OpenSaasAU/stack/commit/900a7dde93226ff92eb2ad538479eece18eb5d38) Thanks [@borisno2](https://github.com/borisno2)! - Let a CDN cache the public keys that verify MCP tokens
+
+  `/api/auth/jwks` now answers with `Cache-Control: public, max-age=0, s-maxage=1800`, so on Vercel an MCP connection no longer wakes a sleeping database just to check its token. There is nothing to set up.
+
+  If you replace a signing key by hand, purge the CDN cache (`vercel cache purge --type cdn`). Otherwise tokens signed with the new key can be refused for about half an hour, and tokens signed with a removed key can still pass. An app that sets `jwks.rotationInterval` gets no cache header.
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @opensaas/stack-core@0.52.0
+
 ## 0.51.1
 
 No changes in this release.
