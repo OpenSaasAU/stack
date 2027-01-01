@@ -1,5 +1,12 @@
 # @opensaas/stack-storage-s3
 
+## 0.52.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @opensaas/stack-storage@0.52.0
+
 ## 0.51.1
 
 No changes in this release.

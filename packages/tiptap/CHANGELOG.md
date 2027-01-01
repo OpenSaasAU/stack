@@ -1,5 +1,13 @@
 # @opensaas/stack-tiptap
 
+## 0.52.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @opensaas/stack-core@0.52.0
+  - @opensaas/stack-ui@0.52.0
+
 ## 0.51.1
 
 No changes in this release.
