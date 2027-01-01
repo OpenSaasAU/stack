@@ -72,6 +72,25 @@ describe('caching the public keys that verify sign-in tokens', () => {
   )
 
   it(
+    'never caches an error in place of the keys',
+    async () => {
+      const get = await bootAuth(
+        jwt({
+          jwks: {
+            remoteUrl: 'https://keys.example.com/jwks',
+            keyPairConfig: { alg: 'ES256' },
+          },
+        }),
+      )
+      const response = await get('/jwks')
+
+      expect(response.status).toBe(404)
+      expect(response.headers.get('cache-control') ?? '').not.toContain('s-maxage')
+    },
+    BOOT,
+  )
+
+  it(
     'leaves every other auth answer uncached',
     async () => {
       const get = await bootAuth(jwt())
