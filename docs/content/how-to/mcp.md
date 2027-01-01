@@ -99,6 +99,16 @@ client is signed out when its access token expires (one hour by default) and has
 to repeat the whole OAuth sign-in. A client connected before you added the scope
 must reconnect once to be granted it.
 
+Every MCP connection checks its token against the app's public keys, which
+`jwt()` serves at `/api/auth/jwks` from the database. The stack marks that answer
+`s-maxage=1800`, so a CDN that honours it, such as Vercel's, can answer for half an
+hour without waking the database. If you replace a signing key by hand, purge the
+CDN cache (`vercel cache purge --type cdn`). Until then the CDN can serve the old
+keys for up to half an hour, and each server for 5 minutes more: tokens signed with
+the new key are refused, and tokens signed with a key you removed still pass. An app
+that sets `jwks.rotationInterval` gets no cache header, because a rotated key signs
+as soon as it is made.
+
 ### 2. Enable MCP in Config
 
 Add MCP configuration to your config:
