@@ -227,24 +227,21 @@ test('the rule history the CLI ships ends at the version being released', () => 
 
 test('every check script is shown failing, by a test or by a self-test that CI runs', () => {
   const provenElsewhere = { 'check-patterns': 'scripts/adr-patterns.test.mjs' }
-  const notProvenYet = [
-    'check-adr-duplicates',
-    'check-package-metadata',
-    'check-prisma-error-codes',
-    'check-recipes',
-  ]
   const { scripts } = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'))
-  const tested = Object.values(scripts).join(' ')
   const workflow = readFileSync(path.join(root, '.github/workflows/test.yml'), 'utf8')
+  const ciRuns = new Set(workflow.split('\n').map((line) => line.trim().replace(/^(- )?run: /, '')))
+  const testedInCi = Object.entries(scripts)
+    .filter(([script]) => ciRuns.has(`pnpm ${script}`))
+    .map(([, command]) => command)
+    .join(' ')
   const isProven = (name) =>
-    tested.includes(provenElsewhere[name] ?? `scripts/${name}.test.mjs`) ||
-    workflow.includes(`pnpm ${name.replace('check-', 'check:')} --self-test`)
+    testedInCi.includes(provenElsewhere[name] ?? `scripts/${name}.test.mjs`) ||
+    ciRuns.has(`pnpm ${name.replace('check-', 'check:')} --self-test`)
 
   const unproven = globSync('scripts/check-*.mjs', { cwd: root })
     .filter((file) => !file.endsWith('.test.mjs'))
     .map((file) => path.basename(file, '.mjs'))
     .filter((name) => !isProven(name))
-    .sort()
 
-  assert.deepEqual(unproven, notProvenYet)
+  assert.deepEqual(unproven, [])
 })

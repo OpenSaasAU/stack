@@ -65,8 +65,8 @@ async function copyStarter(project) {
   )
 }
 
-async function applyRecipe(id, project) {
-  const markdown = await readFile(path.join(recipesDir, `${id}.md`), 'utf8')
+async function applyRecipe(id, project, edit) {
+  const markdown = edit(await readFile(path.join(recipesDir, `${id}.md`), 'utf8'))
   for (const block of recipeBlocks(markdown)) {
     const target = path.join(project, block.file)
     if (block.kind === 'file') {
@@ -81,13 +81,13 @@ async function applyRecipe(id, project) {
   }
 }
 
-async function checkRecipe(id) {
+async function checkRecipe(id, edit = (markdown) => markdown) {
   const project = await mkdtemp(path.join(os.tmpdir(), `opensaas-recipe-${id}-`))
   const bin = (name) => path.join(project, 'node_modules/.bin', name)
   try {
     await copyStarter(project)
     await linkDependencies(project)
-    await applyRecipe(id, project)
+    await applyRecipe(id, project, edit)
     await run(bin('opensaas'), ['generate'], { cwd: project, env })
     await run(bin('eslint'), ['.'], { cwd: project, env })
     await mkdir(path.join(project, 'recipe-check'))
@@ -103,6 +103,38 @@ async function checkRecipe(id) {
     await rm(project, { recursive: true, force: true })
   }
 }
+
+async function selfTest() {
+  const brokenRecipes = [
+    {
+      mistake: 'anyone may change a role',
+      from: 'access: { create: isAdmin, update: isAdmin }',
+      to: 'access: { create: isAdmin, update: () => true }',
+      failure: /nobody but an admin can change a role/,
+    },
+    {
+      mistake: 'a diff no longer matches the starter',
+      from: '   plugins: [',
+      to: '   plugins: [missingFromTheStarter,',
+      failure: /patch does not apply/,
+    },
+  ]
+  let missed = 0
+  await Promise.all(
+    brokenRecipes.map(async ({ mistake, from, to, failure }) => {
+      const reported = await checkRecipe('roles', (markdown) => {
+        if (!markdown.includes(from)) throw new Error(`roles.md no longer contains: ${from}`)
+        return markdown.replace(from, to)
+      })
+      const caught = reported !== null && failure.test(reported)
+      if (!caught) missed += 1
+      console.log(caught ? `caught  ${mistake}` : `MISSED  ${mistake}\n${reported}`)
+    }),
+  )
+  return missed
+}
+
+if (process.argv.includes('--self-test')) process.exit((await selfTest()) > 0 ? 1 : 0)
 
 const every = (await readdir(recipesDir))
   .filter((file) => file.endsWith('.md'))

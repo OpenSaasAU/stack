@@ -273,6 +273,9 @@ jobs:
       - name: Check documented TypeScript blocks compile
         run: pnpm check:doc-ts-blocks
 
+      - name: Self-test the recipe checker
+        run: pnpm check:recipes --self-test
+
       - name: Check the MCP recipes still work on the auth starter
         run: pnpm check:recipes
 
