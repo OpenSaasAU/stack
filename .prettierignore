@@ -39,3 +39,6 @@ examples/*/migrations/
 
 # Checker fixtures hold deliberately unusual files (JS in a .CSS file).
 scripts/client-server-graph/self-test/
+
+# Written one rule a line by scripts/record-rule-release.mjs, so a release shows only what it changed.
+packages/cli/rules/history.json

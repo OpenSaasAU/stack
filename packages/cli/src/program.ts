@@ -7,6 +7,7 @@ import { createDbCommand } from './commands/db.js'
 import { createMCPCommand } from './commands/mcp.js'
 import { createMigrateCommand } from './commands/migrate.js'
 import { createGraphCommand } from './commands/graph.js'
+import { createRulesCommand } from './commands/rules.js'
 import { createScenariosCommand } from './commands/scenarios.js'
 
 const manifest: { version: string } = JSON.parse(
@@ -61,6 +62,8 @@ program.addCommand(createMCPCommand())
 program.addCommand(createMigrateCommand())
 
 program.addCommand(createGraphCommand())
+
+program.addCommand(createRulesCommand())
 
 program.addCommand(createScenariosCommand())
 

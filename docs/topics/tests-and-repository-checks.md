@@ -37,6 +37,11 @@ Read this before you change `.github/workflows`, `e2e/`, `scripts/`, `eslint.con
 - The base `no-redeclare` rule is off and the TypeScript one is on. The base rule rejects overload signatures.
 - No `P####` Prisma error code appears outside the allow-list. Prisma 8 does not use them.
 
+## Releasing
+
+- Version a release with `pnpm version-packages`, as the release workflow does, not with `changeset version`. It also records the release's rules in `packages/cli/rules/history.json`, which the CLI ships and `opensaas rules changes` reads.
+- The history holds released rules only. An unreleased rule there would reach an app as part of a version that does not have it.
+
 ## Agent guides
 
 - A guide has a budget in bytes: 13,000 for the root, 6,000 for a package, 9,000 for a starter. An agent reads it whole on every task, so detail goes in `docs/`. Raise a budget only when nothing can be cut or moved.

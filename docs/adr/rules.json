@@ -1026,6 +1026,26 @@
     ]
   },
   {
+    "adr": "packages/cli/CLAUDE.md",
+    "rule": "`opensaas rules check` fails on a file with no \"Holds for stack\" marker. Why: deleting every marker would otherwise pass the review",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/rules/version-markers.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "packages/cli/CLAUDE.md",
+    "rule": "`opensaas rules changes` lists a rule as changed only when its text before `Why:` changes. Why: a new reason or a move to another page would bury the real changes",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/rules/history.test.ts"
+      }
+    ]
+  },
+  {
     "adr": "docs/topics/admin-screens.md",
     "rule": "No registry swaps a primitive inside the prebuilt `AdminUI`; an app restyles with tokens, `className` and Slots, or composes its own page. Why: a swapped part changes behaviour everywhere, so every bug report becomes suspect",
     "class": "uncovered",
@@ -6062,5 +6082,15 @@
     "rule": "A moved docs page keeps its old address in `docs/lib/redirects.mjs`, and none is ever removed. Why: links to it are already published",
     "class": "uncovered",
     "checks": []
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "The rule history the CLI ships ends at the CLI's own version. Why: a release versioned without it would hide its rule changes from every app",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/repository-rules.test.mjs"
+      }
+    ]
   }
 ]
