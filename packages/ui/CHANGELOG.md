@@ -1,5 +1,12 @@
 # @opensaas/stack-ui
 
+## 0.51.0
+
+### Patch Changes
+
+- Updated dependencies [[`771501a`](https://github.com/OpenSaasAU/stack/commit/771501a7196e87d5f9c71bf8b42a5963f8d513ee), [`1de6cb2`](https://github.com/OpenSaasAU/stack/commit/1de6cb2ee79cdb2f7ad85fc69811812349cbfc38), [`2df6b31`](https://github.com/OpenSaasAU/stack/commit/2df6b31ce933c134763d7ebebdefc1527f902681)]:
+  - @opensaas/stack-core@0.51.0
+
 ## 0.50.0
 
 ### Minor Changes

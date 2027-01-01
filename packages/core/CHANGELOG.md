@@ -1,5 +1,15 @@
 # @opensaas/stack-core
 
+## 0.51.0
+
+### Patch Changes
+
+- [#3058](https://github.com/OpenSaasAU/stack/pull/3058) [`771501a`](https://github.com/OpenSaasAU/stack/commit/771501a7196e87d5f9c71bf8b42a5963f8d513ee) Thanks [@borisno2](https://github.com/borisno2)! - More tests for the Unsafe surface's proxy and for `comparePassword`. Nothing changes for apps.
+
+- [#3062](https://github.com/OpenSaasAU/stack/pull/3062) [`1de6cb2`](https://github.com/OpenSaasAU/stack/commit/1de6cb2ee79cdb2f7ad85fc69811812349cbfc38) Thanks [@borisno2](https://github.com/borisno2)! - More tests for how the Unsafe surface recognises a lazy result. Nothing changes for apps.
+
+- [#3061](https://github.com/OpenSaasAU/stack/pull/3061) [`2df6b31`](https://github.com/OpenSaasAU/stack/commit/2df6b31ce933c134763d7ebebdefc1527f902681) Thanks [@borisno2](https://github.com/borisno2)! - Leave automatic `createdAt` and `updatedAt` out of the create and update types when `db.map` renames the list's table.
+
 ## 0.50.0
 
 ### Minor Changes
