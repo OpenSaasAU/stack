@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.145",
-    "@ai-sdk/react": "^4.0.217",
+    "@ai-sdk/react": "^4.0.218",
     "@opensaas/stack-core": "workspace:*",
     "@opensaas/stack-rag": "workspace:*",
     "@opensaas/stack-ui": "workspace:*",
@@ -25,7 +25,7 @@
     "@prisma/orm-framework": "^8.0.1",
     "@prisma/orm-postgres": "^8.0.1",
     "@prisma/orm-target-postgres": "^8.0.1",
-    "ai": "^7.1.21",
+    "ai": "^7.1.22",
     "next": "^16.5.3",
     "openai": "^7.82.1",
     "pg": "^8.23.1",
