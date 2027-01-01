@@ -142,6 +142,7 @@ type ConfigState = {
   descriptors: WeakMap<FieldConfig, Map<string, ContractFieldDescriptor>>
   synthetics: ReadonlyMap<string, readonly SyntheticEntry[]> | undefined
   lists: Map<string, ListMembers>
+  everyList: ReadonlyMap<string, ListMembers> | undefined
 }
 
 class DescriptorFailure extends Error {
@@ -249,6 +250,7 @@ function stateOf(config: OpenSaasConfig): ConfigState {
     descriptors: new WeakMap(),
     synthetics: undefined,
     lists: new Map(),
+    everyList: undefined,
   }
   state.refusal ??= claimRefusal(config, state)
   states.set(config, state)
@@ -357,9 +359,11 @@ export function resolveListMembers(config: OpenSaasConfig, listKey: string): Lis
  * config `generate` refuses.
  */
 export function assertListMembersResolve(config: OpenSaasConfig): ReadonlyMap<string, ListMembers> {
-  return new Map(
+  const state = stateOf(config)
+  state.everyList ??= new Map(
     Object.keys(config.lists).map((listKey) => [listKey, resolveListMembers(config, listKey)]),
   )
+  return state.everyList
 }
 
 /** Every list's List members, built ungated from descriptors already read. A field with none stores nothing. */

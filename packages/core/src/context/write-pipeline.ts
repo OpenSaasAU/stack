@@ -15,6 +15,7 @@ import {
   executeFieldAfterOperationHooks,
   ValidationError,
 } from '../hooks/index.js'
+import { UsageError } from '../lib/validation-error.js'
 import {
   countRows,
   deleteFirst,
@@ -646,7 +647,7 @@ export function createWriteStrategy(
       if (singleton) {
         const existing = await countRows(collection, listName)
         if (existing > 0) {
-          throw new ValidationError(
+          throw new UsageError(
             [`Cannot create: ${listName} is a singleton list with an existing record`],
             {},
           )
@@ -719,7 +720,7 @@ export function deleteWriteStrategy(
     runInputPhases: false,
     async resolveTarget(collection, ops, context) {
       if (resolveListMembers(config, listName).singleton) {
-        throw new ValidationError([`Cannot delete: ${listName} is a singleton list`], {})
+        throw new UsageError([`Cannot delete: ${listName} is a singleton list`], {})
       }
       return resolveTarget(collection, ops, context)
     },

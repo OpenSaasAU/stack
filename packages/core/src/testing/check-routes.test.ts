@@ -4,6 +4,7 @@ import { withRoutes } from '../access/routes.js'
 import { config as defineConfig } from '../config/index.js'
 import { elevate } from '../context/elevate.js'
 import { relationship, text } from '../fields/index.js'
+import type { Where } from '../secured/vocabulary.js'
 import { checkRoutes } from './check-routes.js'
 import { createTestDatabase, type TestDatabase } from './context.js'
 
@@ -20,6 +21,10 @@ const commentsOnMyPosts: AccessControl = async ({ session, context }) => {
 const writtenByMe: AccessControl = ({ item }) => item?.writer === 'me'
 
 const throughMyPosts = { post: { some: { writer: { equals: 'me' } } } }
+const underSixParents = Array.from({ length: 6 }).reduce<Where>(
+  (inner) => ({ parent: { some: inner } }),
+  { writer: { equals: 'me' } },
+)
 const written = { writer: { equals: 'me' } }
 
 const commentRule = (rule: AccessControl, declared: Record<string, unknown>[]) => ({
@@ -35,6 +40,18 @@ const app = await defineConfig({
     MissingOne: commentRule(() => ({ OR: [throughMyPosts, written] }), [throughMyPosts]),
     NamingOneThatIsGone: commentRule(commentsOnMyPosts, [throughMyPosts, written]),
     Undeclared: { fields: { writer: text() }, access: { operation: OPEN } },
+    Nested: {
+      fields: { writer: text(), parent: relationship({ ref: 'Nested' }) },
+      access: {
+        operation: {
+          ...OPEN,
+          query: withRoutes(
+            () => ({ writer: { equals: 'deepest' } }),
+            () => [underSixParents],
+          ),
+        },
+      },
+    },
     PerRow: {
       fields: { writer: text(), post: relationship({ ref: 'Post' }) },
       access: {
@@ -100,6 +117,17 @@ describe('checkRoutes', () => {
       unused: [throughMyPosts],
     })
     expect(await checkRoutes(asMe(), 'PerRow', 'delete')).toEqual({ undeclared: [], unused: [] })
+  })
+
+  test('follows a declared route through more relations than a query may nest', async () => {
+    let parent = await add('Nested', { writer: 'me' })
+    for (const writer of ['them', 'them', 'them', 'them', 'them', 'deepest']) {
+      parent = await add('Nested', { writer, parent: { connect: { id: parent } } })
+    }
+    expect(await checkRoutes(asMe(), 'Nested')).toEqual({ undeclared: [], unused: [] })
+    await expect(database.context().sudo().db.Nested.where(underSixParents).all()).rejects.toThrow(
+      'nests relations more than 5 levels deep',
+    )
   })
 
   test('refuses a list that declares no routes, or does not exist', async () => {

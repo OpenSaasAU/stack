@@ -1,5 +1,56 @@
 # @opensaas/stack-cli
 
+## 0.51.1
+
+### Patch Changes
+
+- Updated dependencies [[`54bc190`](https://github.com/OpenSaasAU/stack/commit/54bc190492b4e38482d3bd17ac0a8eceeaa57013)]:
+  - @opensaas/stack-core@0.51.1
+
+## 0.51.0
+
+### Minor Changes
+
+- [#3063](https://github.com/OpenSaasAU/stack/pull/3063) [`728d04f`](https://github.com/OpenSaasAU/stack/commit/728d04f2ce1c695c5dc99c56175729b1f9821458) Thanks [@borisno2](https://github.com/borisno2)! - Ship the stack's rules with each release, and add `opensaas rules check` and `opensaas rules changes`
+
+  End each of your app's rules that depends on the stack with the version you reviewed it against, such as `Holds for stack 0.50.`, and run the check in CI after the install:
+
+  ```bash
+  opensaas rules check AGENTS.md docs/rules.md
+  ```
+
+  After an upgrade it fails with each rule to review. To see which of the stack's own rules were added, removed or reworded since a version:
+
+  ```bash
+  opensaas rules changes --from 0.50
+  ```
+
+### Patch Changes
+
+- Updated dependencies [[`771501a`](https://github.com/OpenSaasAU/stack/commit/771501a7196e87d5f9c71bf8b42a5963f8d513ee), [`1de6cb2`](https://github.com/OpenSaasAU/stack/commit/1de6cb2ee79cdb2f7ad85fc69811812349cbfc38), [`2df6b31`](https://github.com/OpenSaasAU/stack/commit/2df6b31ce933c134763d7ebebdefc1527f902681)]:
+  - @opensaas/stack-core@0.51.0
+
+## 0.50.0
+
+### Minor Changes
+
+- [#3051](https://github.com/OpenSaasAU/stack/pull/3051) [`632e2c5`](https://github.com/OpenSaasAU/stack/commit/632e2c5036977e1830e40054801813d086ee78db) Thanks [@borisno2](https://github.com/borisno2)! - `db.suppliedByHook` lets a create leave out a required field that a hook fills
+
+      account: relationship({
+        ref: 'Account',
+        db: { isNullable: false, suppliedByHook: true },
+      })
+
+  The generated create type, the MCP create tool and the admin's create form no longer ask for the field. The column stays `NOT NULL`, and a create where no `resolveInput` hook fills it is refused by name.
+
+  A required field declared `access: { write: 'hooks' }`, which no caller may send, is now optional in the generated create type too. Run `opensaas generate` to update your types.
+
+### Patch Changes
+
+- [#3046](https://github.com/OpenSaasAU/stack/pull/3046) [`7c81fc5`](https://github.com/OpenSaasAU/stack/commit/7c81fc51b33e6d0e2bb811c40d3bdf1d6cd5639b) Thanks [@borisno2](https://github.com/borisno2)! - The CLI installs a `minimatch` that has the fixes for five security advisories. It pinned 11.0.10, which ruled every patched version out; it now accepts `^11.0.25`.
+- Updated dependencies [[`586cc6f`](https://github.com/OpenSaasAU/stack/commit/586cc6f684cc8caa50f6fbbad29a6dbcf26fc592), [`9bb03f7`](https://github.com/OpenSaasAU/stack/commit/9bb03f785b219711ba631cfdd92bc2d18ea06040), [`c3207b6`](https://github.com/OpenSaasAU/stack/commit/c3207b693861b7041ee93111d4a0206d69484dd3), [`632e2c5`](https://github.com/OpenSaasAU/stack/commit/632e2c5036977e1830e40054801813d086ee78db), [`d44be55`](https://github.com/OpenSaasAU/stack/commit/d44be55625547af7a1c874e8af6039770f4a7cca), [`3c3985e`](https://github.com/OpenSaasAU/stack/commit/3c3985e5d6ce40e90397b3f202b33f4770acec69)]:
+  - @opensaas/stack-core@0.50.0
+
 ## 0.49.0
 
 ### Patch Changes

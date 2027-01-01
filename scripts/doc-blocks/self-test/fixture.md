@@ -472,6 +472,21 @@ export interface ListReduction<V> {
 }
 ```
 
+## An optional member the block leaves out
+
+Each type is assignable to the other, so only a member-by-member comparison sees it.
+
+<!-- expect: fail -->
+
+```ts
+export interface TextChunk {
+  text: string
+  start: number
+  end: number
+  index: number
+}
+```
+
 ## An `any` member where the package has something narrower
 
 <!-- expect: fail -->
@@ -614,7 +629,7 @@ export type EmbeddingField = {
   nullable?: boolean
   hooks?: BaseFieldConfig<TypeInfo>['hooks']
   virtual?: boolean
-  db?: { map?: string; isNullable?: boolean; nativeType?: string }
+  db?: { map?: string; isNullable?: boolean; suppliedByHook?: boolean; nativeType?: string }
   ui?: {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     component?: any

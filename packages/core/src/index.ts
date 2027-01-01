@@ -58,7 +58,12 @@ export {
   unavailableUnsafeSurface,
   UnsafeSurfaceUnavailableError,
 } from './unsafe.js'
-export type { TransactionId, TransactionPoisonOrigin } from './access/transaction-registry.js'
+export type {
+  TransactionId,
+  TransactionIsolationLevel,
+  TransactionOptions,
+  TransactionPoisonOrigin,
+} from './access/transaction-registry.js'
 export type { UnsafeCapableClient, UnsafeSurface, UnsafeTransactionScope } from './unsafe.js'
 
 export { checkAccess, checkCreateAccess, mergeFilters } from './access/index.js'
@@ -68,6 +73,7 @@ export { isSudo } from './access/is-sudo.js'
 
 export { BULK_ACTION_ID_LIMIT, getContext } from './context/index.js'
 export {
+  TransactionIsolationError,
   TransactionOrmHandleError,
   TransactionRolledBackError,
   TransactionUnavailableError,
@@ -173,7 +179,7 @@ export { getLabelFieldName, getItemLabel } from './config/label.js'
 
 export { resolveNavCounts } from './config/nav-count.js'
 
-export { ValidationError } from './hooks/index.js'
+export { UsageError, ValidationError } from './lib/validation-error.js'
 export { transitionGuard } from './hooks/transition-guard.js'
 export type {
   TransitionSpec,

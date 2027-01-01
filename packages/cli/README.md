@@ -629,6 +629,43 @@ entry is validated as `--rules` validates it.
 up to. `--check` writes nothing and exits 1 when the rules file differs from what
 the rows make or the totals do not add up.
 
+### `opensaas rules check`
+
+Fail a pull request that moves the stack's version until the app's own rules about the stack have
+been reviewed. End each such rule, or the section that holds them, with the version you reviewed it
+against:
+
+```markdown
+Guard a concurrent write with a row lock. Holds for stack 0.50.
+```
+
+```bash
+opensaas rules check AGENTS.md docs/rules.md
+```
+
+It compares each marker with the installed `@opensaas/stack-*` packages by major and minor version,
+so a patch release asks for nothing. When the version has moved it exits 1, lists each rule to
+review, and prints the `opensaas rules changes` command to run. Keep, rewrite or delete each rule,
+and only then change its version.
+
+It also exits 1 when a file has no marker, a marker names no major and minor version, or the stack
+packages are on different minor versions. Run it in CI after the install.
+
+### `opensaas rules changes`
+
+Print, as markdown, which of the stack's own rules were added, removed or reworded between the
+version you name and the one installed:
+
+```bash
+opensaas rules changes --from 0.50
+```
+
+The package ships the history, so this needs no network and no project. To look before you upgrade,
+run `npx @opensaas/stack-cli@latest rules changes --from 0.50`. The history starts at 0.44.0.
+
+A rule counts as changed when its text before `Why:` changes. An old and a new text that share
+enough words are listed together under `Reworded`, whether or not the meaning changed.
+
 ### `opensaas scenarios check`
 
 Ask a store whether a pull request changes a scenario table someone accepted. It loads the
@@ -742,6 +779,10 @@ jobs:
 To block a merge, make the `Accepted scenarios` status a required check. A `pending` status
 stays until something asks again, so run the command again after someone accepts, for example
 on a schedule with `--pull-request` and `--commit`.
+
+The check runs the pull request's own code, so it catches mistakes and not a deliberate bypass.
+[What the check can't stop](https://stack.opensaas.au/docs/how-to/scenarios#what-the-check-cant-stop)
+lists the edits a reviewer should look for.
 
 ## Usage in Projects
 

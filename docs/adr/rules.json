@@ -1,39 +1,13 @@
 [
   {
-    "adr": "ADR-0002",
-    "rule": "The coverage gate holds only core's `src/access`, `src/context` and `src/validation` to per-file thresholds; other packages report coverage without gating",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0002",
-    "rule": "Vitest test discovery excludes `**/dist/**`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0002",
-    "rule": "Examples and the networked `npm create` install stay off the PR gate and run nightly",
-    "class": "not code",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0002",
-    "rule": "An escape-only test skips visibly when `DATABASE_URL` names no Postgres",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0002",
-    "rule": "CI sets the `DATABASE_URL` escape on every job",
-    "class": "not code",
-    "checks": []
-  },
-  {
     "adr": "ADR-0005",
     "rule": "The stack ships no GraphQL server, schema or typed-document runtime; `context.db` is the data surface",
-    "class": "uncovered",
-    "checks": []
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/repository-rules.test.mjs"
+      }
+    ]
   },
   {
     "adr": "ADR-0005",
@@ -129,12 +103,6 @@
         "file": "packages/ui/tests/lib/theme.test.ts"
       }
     ]
-  },
-  {
-    "adr": "ADR-0019",
-    "rule": "Every docs page has exactly one Diátaxis job, and a moved page keeps a permanent redirect from its old URL",
-    "class": "not code",
-    "checks": []
   },
   {
     "adr": "ADR-0023",
@@ -935,281 +903,6 @@
     ]
   },
   {
-    "adr": "ADR-0091",
-    "rule": "Each example under e2e gets one database shared by every spec, retry and worker; specs isolate by data, not reset",
-    "class": "not code",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0091",
-    "rule": "Variables an app needs at boot are asserted in the Playwright config before any server starts",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0091",
-    "rule": "Global setup never writes `DATABASE_URL` and only appends missing variables to the starter's `.env`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0091",
-    "rule": "Fixtures carry per-attempt unique slugs and assertions are scoped by search or table",
-    "class": "not code",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0091",
-    "rule": "A spec awaits the server action's POST response, never `networkidle`",
-    "class": "not code",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0091",
-    "rule": "A spec waits for a modal to hide before a role-based count",
-    "class": "not code",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0092",
-    "rule": "Every TypeScript block in the docs compiles against the built packages",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "scripts/check-doc-typescript-blocks.mjs"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0092",
-    "rule": "A change to the secured surface updates the hand-written `context.db` mirror in the doc-blocks prelude",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0092",
-    "rule": "A redeclared shipped type in a doc prelude is compared member by member",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0092",
-    "rule": "Every `@opensaas/*` import in the docs resolves from source",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "scripts/check-doc-import-specifiers.mjs"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0092",
-    "rule": "Dist freshness is judged by hashing `src/` content, not by mtimes",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0092",
-    "rule": "No `P####` Prisma error-code literal appears outside the allowed files",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "scripts/check-prisma-error-codes.mjs"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0092",
-    "rule": "ESLint ignores `specs/**/spikes/**` and the self-test fixture directories",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0092",
-    "rule": "Base `no-redeclare` is off in favour of `@typescript-eslint/no-redeclare`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0092",
-    "rule": "A guide for agents stays inside its byte budget, and every path and ADR it names exists",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "scripts/check-agent-guides.mjs"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0092",
-    "rule": "Each guide folder has both `CLAUDE.md` and `AGENTS.md`, and one is only a pointer to the other",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "scripts/check-agent-guides.mjs"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0093",
-    "rule": "`starter-auth`'s User item view never shows `accessToken`, `refreshToken` or `idToken`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0093",
-    "rule": "`composable-dashboard` projects every `User` it passes to a Client Component",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0093",
-    "rule": "`mcp-demo` registers `jwt()` beside `mcp()`, and its `resource` matches `mcp.basePath`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0093",
-    "rule": "Example vitest configs allow 60 seconds per test",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0093",
-    "rule": "`file-upload-demo`'s `createPost` action returns only the id",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0093",
-    "rule": "The docs search route returns no results without `OPENAI_API_KEY` and builds its provider on first request",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0093",
-    "rule": "The docs site shows the version from `packages/core/package.json`",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0098",
-    "rule": "A value is a lazy `AsyncIterableResult` only when all five of its members are present",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0098",
-    "rule": "Unsafe-surface calls read through `Reflect.get` with the target as receiver",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0098",
-    "rule": "`lib/database-errors.ts` imports nothing at runtime",
-    "class": "pattern",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0098",
-    "rule": "A driver error is matched on `kind` alone",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/lib/database-errors.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0098",
-    "rule": "`comparePassword` returns `false` on a malformed hash or any bcrypt error",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/utils/password.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0098",
-    "rule": "Logging, spreading, cloning or serialising a `HashedPassword` never shows the hash",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/utils/password.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0098",
-    "rule": "Only an empty predicate under `every` counts as allow-all when refusing an Access Filter that constrains nothing",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/secured/vacuous-access-filter.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0098",
-    "rule": "An empty filter token (`role:` or `\"\"`) is skipped before the free-text path",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/filter/filter.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0098",
-    "rule": "When the emitted dependency table lacks a list, that list's set is derived from the config",
-    "class": "uncovered",
-    "checks": []
-  },
-  {
-    "adr": "ADR-0098",
-    "rule": "The constraint map is keyed by the name the server stores after clipping to 63 bytes",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/contract/dependencies.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0098",
-    "rule": "`calendarDay` is a string end to end",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/fields/calendar-day.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0098",
-    "rule": "A required json field rejects `undefined` and `null` explicitly",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/core/src/validation/schema.test.ts"
-      }
-    ]
-  },
-  {
-    "adr": "ADR-0098",
-    "rule": "`createdAt` keeps a database default, `clock_timestamp()`, so rows created in one transaction do not share it",
-    "class": "lint-test",
-    "checks": [
-      {
-        "file": "packages/cli/tests/contract-equivalence.test.ts"
-      },
-      {
-        "file": "packages/core/src/context/created-at-order.test.ts"
-      }
-    ]
-  },
-  {
     "adr": "packages/cli/CLAUDE.md",
     "rule": "`opensaas graph access` asks access rules one at a time, never in parallel. Why: two rules that lazily import the same module race in the config loader, and one sees it half loaded and throws",
     "class": "lint-test",
@@ -1329,6 +1022,26 @@
     "checks": [
       {
         "file": "packages/cli/tests/scenarios/check.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "packages/cli/CLAUDE.md",
+    "rule": "`opensaas rules check` fails on a file with no \"Holds for stack\" marker. Why: deleting every marker would otherwise pass the review",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/rules/version-markers.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "packages/cli/CLAUDE.md",
+    "rule": "`opensaas rules changes` lists a rule as changed only when its text before `Why:` changes. Why: a new reason or a move to another page would bury the real changes",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/rules/history.test.ts"
       }
     ]
   },
@@ -1914,6 +1627,16 @@
     ]
   },
   {
+    "adr": "docs/topics/admin-screens.md",
+    "rule": "A filter token with no value (`role:` or `\"\"`) is skipped. Why: matching on an empty string matches every row",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/filter/filter.test.ts"
+      }
+    ]
+  },
+  {
     "adr": "docs/topics/reading-and-writing-data.md",
     "rule": "There is no synchronous, framework-provided client accessor; client access is `getContext()` and `rawOpensaasContext`. Why: the config and its plugins load asynchronously, so a synchronous client could be used before it exists",
     "class": "uncovered",
@@ -2041,7 +1764,7 @@
   },
   {
     "adr": "docs/topics/reading-and-writing-data.md",
-    "rule": "The Where size limits (depth, entries, list elements) hold on a root read, an include, a `combine` branch and under sudo. Why: one oversized filter from a request could exhaust the server",
+    "rule": "The Where size limits (depth, entries, list elements) hold on a root read, an include, a `combine` branch and under sudo, and only `checkRoutes`, whose filter the app declares, is exempt. Why: one oversized filter from a request could exhaust the server",
     "class": "lint-test",
     "checks": [
       {
@@ -2049,6 +1772,9 @@
       },
       {
         "file": "packages/core/src/secured/read.test.ts"
+      },
+      {
+        "file": "packages/core/src/testing/check-routes.test.ts"
       }
     ]
   },
@@ -2143,11 +1869,24 @@
   },
   {
     "adr": "docs/topics/reading-and-writing-data.md",
-    "rule": "`context.transaction` takes no options; there is no isolation level to select. Why: an option the stack ignored would promise a guarantee it does not give",
+    "rule": "`context.transaction` passes its `isolationLevel` to the database and takes no other option; omitted, the connection's default applies. Why: an option the stack ignored would promise a guarantee it does not give",
     "class": "lint-test",
     "checks": [
       {
+        "file": "packages/core/src/context/isolation-level.test.ts"
+      },
+      {
         "file": "packages/core/src/unsafe.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "A joined `transaction()` that asks for a stronger level than the open one throws `TransactionIsolationError` before its callback runs. Why: joining at a weaker level would lose the guarantee without a sign",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/isolation-level.test.ts"
       }
     ]
   },
@@ -2227,6 +1966,16 @@
       },
       {
         "file": "packages/core/src/context/interactive-transaction.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "A refusal of how the code called core is a `UsageError`; a plain `ValidationError` carries only a `validate` hook's or a field rule's own words. Why: an app shows one to a person and reports the other",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/lib/usage-error.test.ts"
       }
     ]
   },
@@ -2326,6 +2075,78 @@
     "checks": [
       {
         "file": "packages/core/src/unsafe.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "A value is a lazy result only when all five of its methods are present. Why: a promise has `then` too",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/unsafe.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "The Unsafe surface's proxy reads and calls with the real object as receiver. Why: Prisma's collections have private fields, which throw on a proxy",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/unsafe.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "What a promise resolves to is not stamped, so a connection reached through `ctx.runtime` needs its own origin. Why: the proxy leaves promises alone",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/unsafe.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "`lib/database-errors.ts` imports nothing at runtime. Why: the surfaces that raise its errors import it",
+    "class": "pattern",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "A driver error is matched on `kind` alone. Why: one unexpected field then loses only that field",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/lib/database-errors.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "`context.db` and the ORM handle build a list's entry on first use. Why: every read hook and write gets a `db` of its own, so building every list each time made a large app's reads several times slower",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/first-use.test.ts"
+      },
+      {
+        "file": "packages/core/src/lib/lazy-record.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/reading-and-writing-data.md",
+    "rule": "The first context on a client refuses a client that lacks a declared list, before any list is used. Why: found on first use, a stale contract would fail one page at a time",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/context/first-use.test.ts"
+      },
+      {
+        "file": "packages/core/src/context/interactive-transaction.test.ts"
       }
     ]
   },
@@ -2654,6 +2475,29 @@
     "checks": [
       {
         "file": "packages/core/src/context/hook-context.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "A required field declared `db.suppliedByHook` or `write: 'hooks'` may be left out of a create, its column stays `NOT NULL`, and a create where no hook fills it is refused by name. Why: a caller cannot send a value it does not know, and an empty one must not be stored",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/src/generator/types-hook-supplied.test.ts"
+      },
+      {
+        "file": "packages/core/src/context/supplied-by-hook.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/hooks-and-computed-fields.md",
+    "rule": "When the generated dependency table lacks a list, its row is worked out from the config. Why: the bundle is older than the config, and an empty row would hide columns from their hooks",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/access/declared-dependencies.test.ts"
       }
     ]
   },
@@ -3276,6 +3120,16 @@
     ]
   },
   {
+    "adr": "docs/topics/access-rules.md",
+    "rule": "An access filter with an empty predicate under `every` is refused; under `some`, `none`, `is` or `isNot` it is allowed. Why: the first limits nothing, and the others ask whether a row exists",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/secured/vacuous-access-filter.test.ts"
+      }
+    ]
+  },
+  {
     "adr": "docs/topics/what-generate-writes.md",
     "rule": "A config load evicts the config path and only the cache entries it added, on the failure path too. Why: jiti's cache is Node's process-wide `require.cache`, and other code owns the rest",
     "class": "lint-test",
@@ -3463,6 +3317,9 @@
       },
       {
         "file": "packages/core/src/access/access-control.test.ts"
+      },
+      {
+        "file": "packages/cli/src/generator/types-mapped-timestamps.test.ts"
       }
     ]
   },
@@ -3887,6 +3744,39 @@
     "checks": [
       {
         "file": "packages/cli/tests/after-generate-ordering.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "The constraint map is keyed by the name Postgres stores, cut to 63 bytes. Why: that is the name in the driver's error",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/contract/dependencies.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "`createdAt` defaults to `clock_timestamp()`. Why: with `now()`, rows created in one transaction would tie",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/cli/tests/contract-equivalence.test.ts"
+      },
+      {
+        "file": "packages/core/src/context/created-at-order.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/what-generate-writes.md",
+    "rule": "`db.keystoneCompat` gives a text column the `''` default only when its create schema accepts both no value and `''`. Why: the type would otherwise let you omit a field that validation requires",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/fields/text-keystone-compat.test.ts"
       }
     ]
   },
@@ -5538,6 +5428,46 @@
     ]
   },
   {
+    "adr": "docs/topics/files-search-and-field-formats.md",
+    "rule": "Logging, spreading, cloning or serialising a `HashedPassword` never shows the hash. Why: a whole row often reaches a log",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/utils/password.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/files-search-and-field-formats.md",
+    "rule": "`comparePassword` returns `false` on a malformed hash or any bcrypt error. Why: an error must never sign someone in",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/utils/password.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/files-search-and-field-formats.md",
+    "rule": "`calendarDay` is a string end to end. Why: `pg` writes a `Date` in local time, which can move it a day",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/fields/calendar-day.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/files-search-and-field-formats.md",
+    "rule": "A required json field refuses `undefined` and `null` itself. Why: `z.unknown()` accepts both",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/validation/schema.test.ts"
+      }
+    ]
+  },
+  {
     "adr": "docs/topics/dev-database-and-dev-loop.md",
     "rule": "`db.provider` accepts `'postgresql'` and nothing else. Why: one provider in dev, CI and production means one behaviour",
     "class": "lint-test",
@@ -5964,6 +5894,238 @@
       },
       {
         "file": "packages/core/src/db/process-identity.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/dev-database-and-dev-loop.md",
+    "rule": "The data directory lock is read, judged and replaced only while holding the `.claiming` directory, and a leftover one is reported, never cleared. Why: two starts over a crashed loop's lock both took it",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "packages/core/src/db/dev-database.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "Coverage is gated in core's `src/access`, `src/context` and `src/validation` only, file by file. Why: a limit everywhere would fail unrelated work, and an average would hide one untested file",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/repository-rules.test.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "A package that compiles its tests into `dist` excludes `**/dist/**` from Vitest. Why: tests run after a build, so each would run twice, the second time from a copy that may be stale",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/repository-rules.test.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "Every example with a build is built and tested on each pull request; the published `npm create` runs nightly. Why: the published package tests the registry and the last release, not the change",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "The unit test jobs set `DATABASE_URL`, and `turbo.json` lists it under the `env` of every task that needs it. Why: Turborepo drops an unlisted variable, so the tests that need a real Postgres skip and CI stays green",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "A variable an app needs in the end-to-end run is checked in `playwright.config.ts`. Why: the servers start before `globalSetup`, so a default set there comes too late",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/repository-rules.test.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "The end-to-end setup only adds missing variables to the starter's `.env`, and never `DATABASE_URL`. Why: the file may hold real secrets, and a URL there would point the run at another database",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/repository-rules.test.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "End-to-end specs of one example share a database that is not reset, so each attempt uses its own slug or email. Why: rows of other specs and earlier retries are still there",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "A spec waits for the server action's response after a click that saves, never for `networkidle`. Why: that can settle before the request starts",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "A spec waits for a dialog to be hidden before it counts by role. Why: an open dialog hides the page from role queries, so a count of zero passes wrongly",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "Every TypeScript block in the listed docs compiles against the built packages. Why: agents copy them",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/check-doc-typescript-blocks.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "The hand-written list surface in the doc blocks' prelude has the same methods as the shipped one. Why: otherwise a block compiles against a method that is gone",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/repository-rules.test.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "A shipped type shown in a doc block is compared member by member. Why: types can be assignable both ways and still differ by an optional member",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/check-doc-typescript-blocks.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "Every `@opensaas/*` import in the docs resolves from source. Why: this runs without a build, over more files than the compile check",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/check-doc-import-specifiers.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "A build is stale when a hash of `src/` differs, not when a file is newer. Why: git changes file times on files it did not change",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/repository-rules.test.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "No `P####` Prisma error code appears outside the allow-list. Why: Prisma 8 raises none, so a check for one never matches",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/check-prisma-error-codes.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "ESLint skips `specs/**/spikes/**` and the self-test fixtures. Why: they hold what the rules reject, on purpose",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/repository-rules.test.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "Base `no-redeclare` is off and `@typescript-eslint/no-redeclare` is on. Why: the base rule rejects overload signatures",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/repository-rules.test.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "An agent guide stays inside its byte budget, and every path and record it names exists. Why: an agent reads it whole on every task",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/check-agent-guides.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "Each guide folder has both `CLAUDE.md` and `AGENTS.md`, and one only points to the other. Why: tools read different names, and two texts drift apart",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/check-agent-guides.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "`file-upload-demo`'s `createPost` returns the id alone. Why: stored file details would reach the browser",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "examples/file-upload-demo/tests/create-post.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "`mcp-demo` registers `jwt()` beside `mcp()`, and its `resource` is on the path in `mcp.basePath`. Why: tokens are issued through the one and for the other",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "examples/mcp-demo/tests/oauth-resource.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "The docs search route loads without `OPENAI_API_KEY` and answers with no results. Why: `next build` imports the route with no key",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "docs/tests/search-route.test.ts"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "Each docs page does one job: tutorial, how-to, concept or reference. Why: mixed pages leave a reader no path to follow",
+    "class": "not code",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "A moved docs page keeps its old address in `docs/lib/redirects.mjs`, and none is ever removed. Why: links to it are already published",
+    "class": "uncovered",
+    "checks": []
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "The rule history the CLI ships ends at the CLI's own version. Why: a release versioned without it would hide its rule changes from every app",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/repository-rules.test.mjs"
       }
     ]
   }

@@ -58,6 +58,18 @@ function membersConfig(): OpenSaasConfig {
         },
         access: { operation: open },
       },
+      Permit: {
+        mcp: { tools: { create: true } },
+        fields: {
+          label: text(),
+          serial: text({ validation: { isRequired: true }, db: { suppliedByHook: true } }),
+          office: relationship({
+            ref: 'Office',
+            db: { isNullable: false, suppliedByHook: true },
+          }),
+        },
+        access: { operation: open },
+      },
       Visa: {
         fields: { holder: relationship({ ref: 'Citizen' }) },
         access: { operation: open },
@@ -176,6 +188,20 @@ describe('MCP over the List member resolver', () => {
 
       const created = await callTool('list_ticket_create', { data: { subject: 'a' } })
       expect(created.isError).toBeFalsy()
+    },
+    BOOT,
+  )
+
+  test(
+    'a required field a hook supplies is not required of the caller, whether or not it can be sent',
+    async () => {
+      const body = await rpc('tools/list')
+      const { tools } = body.result as { tools: Tool[] }
+      const create = tools.find(({ name }) => name === 'list_permit_create')
+      expect(create?.inputSchema.properties.data).toMatchObject({
+        properties: { serial: { type: 'string' } },
+      })
+      expect(create?.inputSchema.properties.data).not.toHaveProperty('required', ['serial'])
     },
     BOOT,
   )

@@ -1,5 +1,24 @@
 # @opensaas/stack-storage-s3
 
+## 0.51.1
+
+No changes in this release.
+
+## 0.51.0
+
+### Patch Changes
+
+- [#3056](https://github.com/OpenSaasAU/stack/pull/3056) [`2e245b5`](https://github.com/OpenSaasAU/stack/commit/2e245b5ed05fb4b6f93f5d71c01db55cc456c637) Thanks [@borisno2](https://github.com/borisno2)! - The packages' own tests no longer run a second time from the compiled copy in `dist`. Nothing changes for apps.
+- Updated dependencies [[`2e245b5`](https://github.com/OpenSaasAU/stack/commit/2e245b5ed05fb4b6f93f5d71c01db55cc456c637)]:
+  - @opensaas/stack-storage@0.51.0
+
+## 0.50.0
+
+### Patch Changes
+
+- Updated dependencies [[`586cc6f`](https://github.com/OpenSaasAU/stack/commit/586cc6f684cc8caa50f6fbbad29a6dbcf26fc592)]:
+  - @opensaas/stack-storage@0.50.0
+
 ## 0.49.0
 
 ### Patch Changes

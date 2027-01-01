@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { select } from './index.js'
+import { defineScenarios } from '../scenarios/index.js'
 import type { ContractColumnDescriptor, OpenSaasConfig } from '../config/types.js'
 
 const config: OpenSaasConfig = { db: { provider: 'postgresql' }, lists: {} }
@@ -21,6 +22,28 @@ describe('select field builder', () => {
   describe('string type (default)', () => {
     it('should throw when no options are provided', () => {
       expect(() => select({ options: [] })).toThrow('Select field must have at least one option')
+    })
+
+    it('takes options declared as const, which a scenario table takes too', () => {
+      const statuses = [
+        { label: 'Draft', value: 'draft' },
+        { label: 'Published', value: 'published', ui: { variant: 'success' } },
+      ] as const
+      const field = select({ options: statuses })
+      const table = defineScenarios({
+        name: 'Editing a post',
+        action: 'edits the post',
+        people: ['editor'],
+        facts: { status: statuses },
+        outcomes: ['saved', 'refused'],
+        rows: [
+          { when: { status: 'draft' }, then: 'saved' },
+          { when: { status: 'published' }, then: 'refused' },
+        ],
+      })
+
+      expect(field.options).toEqual(statuses)
+      expect(table.facts.status.map(({ value }) => value)).toEqual(['draft', 'published'])
     })
 
     it('should back a default select with a text column and no enum', () => {

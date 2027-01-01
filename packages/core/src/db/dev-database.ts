@@ -1,6 +1,14 @@
 import type { Extension } from '@electric-sql/pglite'
 import { randomBytes } from 'node:crypto'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  rmdirSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import * as path from 'node:path'
 import { startPasswordFront } from './password-front.js'
@@ -183,6 +191,44 @@ function writeDataDirLock(lockFile: string, claim: ProcessClaim): void {
   })
 }
 
+function hasCode(error: unknown, code: string): boolean {
+  return error instanceof Error && 'code' in error && error.code === code
+}
+
+const CLAIM_TURN_TIMEOUT_MS = 5_000
+
+const CLAIM_TURN_POLL_MS = 20
+
+function tryTakeTurn(turn: string): boolean {
+  try {
+    mkdirSync(turn, { mode: 0o700 })
+    return true
+  } catch (error) {
+    if (hasCode(error, 'EEXIST')) return false
+    throw error
+  }
+}
+
+async function withClaimTurn<T>(lockFile: string, claimSynchronously: () => T): Promise<T> {
+  const turn = `${lockFile}.claiming`
+  const deadline = performance.now() + CLAIM_TURN_TIMEOUT_MS
+  while (!tryTakeTurn(turn)) {
+    if (performance.now() >= deadline) {
+      throw new Error(
+        `Could not claim the dev database: "${turn}" was still there after ` +
+          `${CLAIM_TURN_TIMEOUT_MS / 1000} seconds. A process that was killed while starting ` +
+          `leaves it behind. If no other \`opensaas dev\` is starting, delete it and try again.`,
+      )
+    }
+    await new Promise((resolve) => setTimeout(resolve, CLAIM_TURN_POLL_MS))
+  }
+  try {
+    return claimSynchronously()
+  } finally {
+    rmdirSync(turn)
+  }
+}
+
 function releaseDataDirLock(lockFile: string, claim: ProcessClaim): void {
   const existing = readDataDirLock(lockFile)
   if (
@@ -194,33 +240,21 @@ function releaseDataDirLock(lockFile: string, claim: ProcessClaim): void {
   rmSync(lockFile, { force: true })
 }
 
-const MAX_DATA_DIR_LOCK_ATTEMPTS = 5
-
-function acquireDataDirLock(dataDir: string): () => void {
+async function acquireDataDirLock(dataDir: string): Promise<() => void> {
   mkdirSync(dataDir, { recursive: true, mode: 0o700 })
   restrictDataDir(dataDir)
   const lockFile = path.join(dataDir, DATA_DIR_LOCK_FILE_NAME)
   const claim = describeSelf()
 
-  for (let attempt = 0; attempt < MAX_DATA_DIR_LOCK_ATTEMPTS; attempt++) {
-    try {
-      writeDataDirLock(lockFile, claim)
-      return () => releaseDataDirLock(lockFile, claim)
-    } catch (error) {
-      if (!(error instanceof Error && 'code' in error && error.code === 'EEXIST')) throw error
-    }
-
+  return await withClaimTurn(lockFile, () => {
     const existing = readDataDirLock(lockFile)
     if (existing !== undefined && identifiesLiveProcess(existing)) {
       throw new DevDatabaseInUseError(dataDir, existing.pid)
     }
-
     rmSync(lockFile, { force: true })
-  }
-
-  throw new Error(
-    `Could not claim the dev database data directory "${dataDir}": a stale lock kept reappearing.`,
-  )
+    writeDataDirLock(lockFile, claim)
+    return () => releaseDataDirLock(lockFile, claim)
+  })
 }
 
 /**
@@ -266,7 +300,7 @@ export async function startDevDatabase(
 
   const teardown: (() => Promise<void>)[] = []
   if (dataDir !== undefined) {
-    const releaseLock = acquireDataDirLock(dataDir)
+    const releaseLock = await acquireDataDirLock(dataDir)
     teardown.push(async () => releaseLock())
   }
 

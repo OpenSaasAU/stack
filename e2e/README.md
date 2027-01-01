@@ -358,11 +358,10 @@ test.afterAll(() => {
    await page.waitForURL('/', { timeout: 10000 })
    ```
 
-3. **Wait for Network Idle**: Use `waitForLoadState('networkidle')` when data is loading
+3. **Wait for the server action after a save**: `networkidle` can settle before the request starts
 
    ```typescript
-   await page.goto('/admin/post')
-   await page.waitForLoadState('networkidle')
+   await submitAndAwaitServerAction(page)
    ```
 
 4. **Use Expect Assertions**: Always verify expected outcomes

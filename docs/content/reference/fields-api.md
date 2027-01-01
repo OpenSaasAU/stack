@@ -981,7 +981,7 @@ Enum-like field with predefined options. On a nullable column an optional select
 import { select } from '@opensaas/stack-core/fields'
 
 select(options: {
-  options: Array<{ label: string; value: string }>
+  options: readonly { label: string; value: string }[]
   validation?: {
     isRequired?: boolean
   }
@@ -1257,6 +1257,13 @@ Session: list({
 userId: field.uuidNative()
 user: rel.belongsTo(() => models.User, { from: 'userId', to: 'id' })
 ```
+
+##### `db.suppliedByHook`
+
+Lets a create leave out a required field, relationships included, that the list's own hook fills. Every field type takes it. See [A required field a hook fills](/docs/concepts/hooks#a-required-field-a-hook-fills).
+
+**Type:** `boolean`
+**Default:** `false`
 
 ##### `db.onDelete` / `db.onUpdate`
 

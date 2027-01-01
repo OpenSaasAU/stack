@@ -405,6 +405,43 @@ Do not build a context with `(await getContext()).sudo()` inside a hook. That is
 second connection: it misses the uncommitted rows, its writes survive a rollback, and
 on the Dev database it waits for the connection the hook is holding.
 
+## A required field a hook fills
+
+When a list's `resolveInput` always supplies a required field, say so with
+`db.suppliedByHook`. A create may then leave the field out, and the column stays `NOT NULL`:
+
+<!-- doc-check: excuses="TS2304 'billedAccountFor'" reason="the reader's own function" -->
+
+```typescript
+import { list } from '@opensaas/stack-core'
+import { relationship, text } from '@opensaas/stack-core/fields'
+
+export const LedgerEntry = list({
+  fields: {
+    label: text(),
+    account: relationship({
+      ref: 'Account',
+      db: { isNullable: false, suppliedByHook: true },
+    }),
+  },
+  hooks: {
+    resolveInput: async (args) => {
+      if (args.operation !== 'create') return args.resolvedData
+      const id = await billedAccountFor(args)
+      return { ...args.resolvedData, account: { connect: { id } } }
+    },
+  },
+})
+```
+
+`context.db.LedgerEntry.create({ data: { label: 'Fee' } })` now type-checks. MCP doesn't ask for the
+field, and the admin's create form doesn't insist on it. If no hook fills it, the create is refused
+with a message naming the field.
+
+A caller may still send a value, so a hook that must win has to replace it, or `validate` has to
+refuse it. When no caller may ever send one, use `access: { write: 'hooks' }` instead. A required
+field declared that way may be left out too.
+
 ## Telling a write's hooks something
 
 Sometimes the caller has already done what a hook is about to do. Declare what a
@@ -479,7 +516,9 @@ try {
 ```
 
 Codes are for server code. The admin UI, procedures and MCP tools answer with the message
-and never send a code. The stack's own refusals carry none.
+and never send a code. The stack's own refusals carry none. A refusal caused by how the code
+called the stack is a `UsageError`, whose message is
+[not for a person](/docs/reference/context-api#which-messages-a-person-may-see).
 
 ## What a `resolveOutput` hook may read
 

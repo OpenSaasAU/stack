@@ -967,7 +967,7 @@ authPlugin({
 })
 ```
 
-Supported providers: `github`, `google`, `discord`, `twitter`
+Any provider Better Auth ships works here, with [all of its own options](/docs/reference/auth#socialproviders).
 
 ### Setting Up OAuth Apps
 

@@ -61,7 +61,7 @@ export interface ListTableProps {
    * matching `ListView`. Columns without an entry render the raw value in the
    * neutral badge, same as before this option existed.
    */
-  fieldOptions?: Record<string, Array<SelectOption>>
+  fieldOptions?: Record<string, readonly SelectOption[]>
   /**
    * Serialised per-field config, keyed by field name (issue #1018), used only
    * for default-column curation — not for cell rendering, which always

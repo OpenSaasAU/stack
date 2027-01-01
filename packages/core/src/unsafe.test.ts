@@ -377,6 +377,44 @@ describe('the Unsafe surface', () => {
       },
       BOOT,
     )
+
+    test(
+      'a promise is handed back untouched, although a lazy result has a then too',
+      () => {
+        const pending = Promise.resolve('saved')
+
+        expect(call(asBag(surfaceOver({ save: () => pending }).orm), 'save')).toBe(pending)
+      },
+      BOOT,
+    )
+
+    test.each(['toArray', 'first', 'firstOrThrow', Symbol.asyncIterator])(
+      'a thenable without %s is not a lazy result, so it is handed back untouched',
+      (missing) => {
+        const methods = ['then', 'toArray', 'first', 'firstOrThrow', Symbol.asyncIterator]
+        const partial = Object.fromEntries(
+          methods.filter((method) => method !== missing).map((method) => [method, () => undefined]),
+        )
+
+        expect(call(asBag(surfaceOver({ read: () => partial }).orm), 'read')).toBe(partial)
+      },
+      BOOT,
+    )
+
+    test(
+      'a getter that reads a private field runs against the real object, not the proxy',
+      () => {
+        class Collection {
+          readonly #name = 'Post'
+          get name(): string {
+            return this.#name
+          }
+        }
+
+        expect(Reflect.get(surfaceOver(new Collection()).orm, 'name')).toBe('Post')
+      },
+      BOOT,
+    )
   })
 
   describe('what is refused, and what is not', () => {
@@ -550,10 +588,17 @@ describe('the Unsafe surface', () => {
       BOOT,
     )
 
-    test('the transaction accepts the callback and nothing else', () => {
-      // @ts-expect-error an isolation level is not an option any more (ADR-0042)
-      const asked = (): unknown => database.context().transaction(async () => 'x', {})
-      expect(typeof asked).toBe('function')
+    test('the transaction takes an isolation level and no other option', () => {
+      const asked = [
+        // @ts-expect-error a timeout is Prisma's option, which the stack does not pass on
+        (): unknown => database.context().transaction(async () => 'x', { timeout: 5 }),
+        (): unknown =>
+          database
+            .context()
+            // @ts-expect-error PostgreSQL has no Read Uncommitted of its own
+            .transaction(async () => 'x', { isolationLevel: 'ReadUncommitted' }),
+      ]
+      expect(asked).toHaveLength(2)
     })
   })
 

@@ -1,4 +1,4 @@
-import { ValidationError } from '../hooks/index.js'
+import { UsageError } from '../lib/validation-error.js'
 import {
   RELATION_QUANTIFIERS,
   RELATION_QUANTIFIER_SET,
@@ -23,8 +23,8 @@ export type WhereScope = {
 
 const LOGICAL_OPERATORS: ReadonlySet<string> = new Set(['AND', 'OR', 'NOT'])
 
-function malformed(path: string, detail: string): ValidationError {
-  return new ValidationError([`Cannot query "${path}" — it ${detail}.`])
+function malformed(path: string, detail: string): UsageError {
+  return new UsageError([`Cannot query "${path}" — it ${detail}.`])
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -143,7 +143,7 @@ function assertOnlyKeys(path: string, raw: unknown, allowed: readonly string[]):
   if (!isPlainObject(raw)) return
   const unknown = Object.keys(raw).filter((key) => !allowed.includes(key))
   if (unknown.length === 0) return
-  throw new ValidationError([
+  throw new UsageError([
     `"${path}" does not accept ${quoted(unknown)} (allowed: ${allowed.join(', ')}).`,
   ])
 }
@@ -164,7 +164,7 @@ function refusedShape(
   name: string,
   keys: readonly string[],
   scope: WhereScope | undefined,
-): ValidationError {
+): UsageError {
   const unknown = keys.filter(
     (key) => !SCALAR_OPERATOR_SET.has(key) && !RELATION_QUANTIFIER_SET.has(key),
   )
@@ -184,7 +184,7 @@ function refusedShape(
   } else if (relation !== undefined) {
     help = relationHelp(name, relation, `${relation.field}Id`)
   }
-  return new ValidationError([`Cannot query "${path}" — it ${detail}.${help}`])
+  return new UsageError([`Cannot query "${path}" — it ${detail}.${help}`])
 }
 
 function condition(

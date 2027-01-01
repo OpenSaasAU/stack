@@ -6,7 +6,11 @@ import type { OpenSaasConfig, AnyStackContext, Session } from '@opensaas/stack-c
 import type { UnsafeSurface } from '@opensaas/stack-core/unsafe'
 import { opensaasAuthAdapter } from '../adapter/index.js'
 import { getAuthListRegistry } from '../lists/index.js'
-import type { NormalizedAuthConfig, NormalizedAuthModelConfig } from '../config/types.js'
+import type {
+  NormalizedAuthConfig,
+  NormalizedAuthModelConfig,
+  SocialProvidersConfig,
+} from '../config/types.js'
 import { publicKeyCache } from './public-key-cache.js'
 import {
   SESSION_FILL_IN,
@@ -224,6 +228,20 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   )
 }
 
+function enabledProviders(providers: SocialProvidersConfig): Record<string, unknown> {
+  const kept: Record<string, unknown> = {}
+  for (const [name, provider] of Object.entries(providers)) {
+    if (!provider) continue
+    if (typeof provider === 'function') {
+      kept[name] = provider
+      continue
+    }
+    const { enabled, ...options } = provider
+    if (enabled !== false) kept[name] = options
+  }
+  return kept
+}
+
 function mergeBetterAuthOptions(
   base: Record<string, unknown>,
   overrides: Record<string, unknown>,
@@ -373,20 +391,7 @@ export async function buildBetterAuthOptions<const TPlugins extends readonly Bet
 
     trustedOrigins: process.env.BETTER_AUTH_TRUSTED_ORIGINS?.split(',') || [],
 
-    socialProviders: Object.entries(authConfig.socialProviders)
-      .filter(([_, config]) => config?.enabled !== false)
-      .reduce(
-        (acc, [provider, config]) => {
-          if (config) {
-            acc[provider] = {
-              clientId: config.clientId,
-              clientSecret: config.clientSecret,
-            }
-          }
-          return acc
-        },
-        {} as Record<string, { clientId: string; clientSecret: string }>,
-      ),
+    socialProviders: enabledProviders(authConfig.socialProviders),
 
     rateLimit: authConfig.rateLimit
       ? {

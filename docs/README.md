@@ -38,7 +38,7 @@ pnpm start
 
 ## Content Structure
 
-All documentation pages are stored in the `content/` directory as Markdown files, organized as [Diátaxis](https://diataxis.fr/) quadrants (see ADR-0019):
+All documentation pages are stored in the `content/` directory as Markdown files, organized as [Diátaxis](https://diataxis.fr/) quadrants (see `docs/topics/tests-and-repository-checks.md`):
 
 ```
 content/

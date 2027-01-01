@@ -14,6 +14,7 @@ Read this before you change `packages/ui`, or the filter grammar in `packages/co
 - Core owns the parser and the serialiser. The admin UI calls them, because a second grammar would read a saved URL differently.
 - Text that does not map to a filter becomes free text. It is never dropped, which would widen the results, and never negated, which would let someone test a field they cannot read.
 - "Is not" keeps rows with no value. SQL drops them, and nobody filtering for "not Product" means that.
+- Skip a token with no value yet, such as `role:`. Matching on an empty string would match every row.
 - Suggestions come from the config, never from the stored values, so there is no endpoint that lists values to secure.
 - A plain day in a URL is the UTC day, so a shared link names the same rows for everyone. A plain day in a Preset view is the viewer's local day. The time zone comes from a cookie, so use it only to pick which rows a filter names, never for access.
 
@@ -56,3 +57,4 @@ The full text of each record is in Git history:
 - [ADR-0083](https://github.com/OpenSaasAU/stack/blob/b98b69c85c7308cefed564a71d3806274fabd873/docs/adr/0083-the-filter-grammar-gains-or-groups-and-negation.md): OR groups and negation
 - [ADR-0087](https://github.com/OpenSaasAU/stack/blob/b98b69c85c7308cefed564a71d3806274fabd873/docs/adr/0087-a-presets-plain-days-are-the-viewers-local-days.md): days in Preset views
 - [ADR-0102](https://github.com/OpenSaasAU/stack/blob/b98b69c85c7308cefed564a71d3806274fabd873/docs/adr/0102-the-admin-ui-takes-edges-from-the-server-and-reports-partial-saves.md): edges, saving and browser workarounds
+- [ADR-0098](https://github.com/OpenSaasAU/stack/blob/a437825691e8c29ebab0431b87f4d901574c43c8/docs/adr/0098-core-invariants-that-look-like-accidents.md): empty filter tokens

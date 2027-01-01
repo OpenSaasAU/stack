@@ -5,6 +5,7 @@ import type { OpenSaasConfig } from '../config/types.js'
 import { EngineContextUnavailableError, engineContextOf } from '../context/engine-context.js'
 import { integer, relationship, text } from '../fields/index.js'
 import { ValidationError } from '../hooks/index.js'
+import { UsageError } from '../lib/validation-error.js'
 import {
   classifyDriverError,
   DatabaseError,
@@ -170,6 +171,17 @@ const explode = procedure({
   },
 })
 
+const misuse = procedure({
+  description: 'Ask the stack for something it cannot do',
+  input: z.object({}),
+  output: z.object({}),
+  access: () => true,
+  expose: ['web'],
+  run: () => {
+    throw new UsageError(['Nothing sorts by a to-many count'])
+  },
+})
+
 const misreport = procedure({
   description: 'Return output its schema rejects',
   input: z.object({}),
@@ -318,6 +330,7 @@ const registry: ProcedureRegistry<Ctx> = {
   renamePost,
   agentOnly,
   explode,
+  misuse,
   misreport,
   validateExplicitly,
 }
@@ -715,6 +728,19 @@ describe('createProcedureHandler', () => {
     await call('claimSlug', { slug: 'hello' }, { cookie: 'session=ada' })
     const second = await call('claimSlug', { slug: 'hello' }, { cookie: 'session=bob' })
     expect(second.status).toBe(409)
+    expect(onUnexpectedError).not.toHaveBeenCalled()
+  })
+
+  test('a mistake in the procedure keeps its message and is reported with the name', async () => {
+    const response = await call('misuse', {})
+    expect((await bodyOf(response)).error).toEqual({
+      code: 'VALIDATION',
+      message: expect.stringContaining('Nothing sorts by a to-many count'),
+    })
+    expect(onUnexpectedError).toHaveBeenCalledExactlyOnceWith(expect.any(UsageError), 'misuse')
+
+    onUnexpectedError.mockClear()
+    expect((await bodyOf(await call('validateExplicitly', {}))).error?.code).toBe('VALIDATION')
     expect(onUnexpectedError).not.toHaveBeenCalled()
   })
 
