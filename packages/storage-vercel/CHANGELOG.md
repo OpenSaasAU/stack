@@ -1,5 +1,13 @@
 # @opensaas/stack-storage-vercel
 
+## 0.51.0
+
+### Patch Changes
+
+- [#3056](https://github.com/OpenSaasAU/stack/pull/3056) [`2e245b5`](https://github.com/OpenSaasAU/stack/commit/2e245b5ed05fb4b6f93f5d71c01db55cc456c637) Thanks [@borisno2](https://github.com/borisno2)! - The packages' own tests no longer run a second time from the compiled copy in `dist`. Nothing changes for apps.
+- Updated dependencies [[`2e245b5`](https://github.com/OpenSaasAU/stack/commit/2e245b5ed05fb4b6f93f5d71c01db55cc456c637)]:
+  - @opensaas/stack-storage@0.51.0
+
 ## 0.50.0
 
 ### Patch Changes

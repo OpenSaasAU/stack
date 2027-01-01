@@ -1,5 +1,28 @@
 # @opensaas/stack-cli
 
+## 0.51.0
+
+### Minor Changes
+
+- [#3063](https://github.com/OpenSaasAU/stack/pull/3063) [`728d04f`](https://github.com/OpenSaasAU/stack/commit/728d04f2ce1c695c5dc99c56175729b1f9821458) Thanks [@borisno2](https://github.com/borisno2)! - Ship the stack's rules with each release, and add `opensaas rules check` and `opensaas rules changes`
+
+  End each of your app's rules that depends on the stack with the version you reviewed it against, such as `Holds for stack 0.50.`, and run the check in CI after the install:
+
+  ```bash
+  opensaas rules check AGENTS.md docs/rules.md
+  ```
+
+  After an upgrade it fails with each rule to review. To see which of the stack's own rules were added, removed or reworded since a version:
+
+  ```bash
+  opensaas rules changes --from 0.50
+  ```
+
+### Patch Changes
+
+- Updated dependencies [[`771501a`](https://github.com/OpenSaasAU/stack/commit/771501a7196e87d5f9c71bf8b42a5963f8d513ee), [`1de6cb2`](https://github.com/OpenSaasAU/stack/commit/1de6cb2ee79cdb2f7ad85fc69811812349cbfc38), [`2df6b31`](https://github.com/OpenSaasAU/stack/commit/2df6b31ce933c134763d7ebebdefc1527f902681)]:
+  - @opensaas/stack-core@0.51.0
+
 ## 0.50.0
 
 ### Minor Changes

@@ -1,5 +1,17 @@
 # create-opensaas-app
 
+## 0.4.8
+
+### Patch Changes
+
+- [#3058](https://github.com/OpenSaasAU/stack/pull/3058) [`771501a`](https://github.com/OpenSaasAU/stack/commit/771501a7196e87d5f9c71bf8b42a5963f8d513ee) Thanks [@borisno2](https://github.com/borisno2)! - More tests for the Unsafe surface's proxy and for `comparePassword`. Nothing changes for apps.
+
+- [#3062](https://github.com/OpenSaasAU/stack/pull/3062) [`1de6cb2`](https://github.com/OpenSaasAU/stack/commit/1de6cb2ee79cdb2f7ad85fc69811812349cbfc38) Thanks [@borisno2](https://github.com/borisno2)! - More tests for how the Unsafe surface recognises a lazy result. Nothing changes for apps.
+
+- [#3061](https://github.com/OpenSaasAU/stack/pull/3061) [`2df6b31`](https://github.com/OpenSaasAU/stack/commit/2df6b31ce933c134763d7ebebdefc1527f902681) Thanks [@borisno2](https://github.com/borisno2)! - Scaffold apps on the stack release that types automatic timestamps correctly on a renamed table.
+
+- [#3056](https://github.com/OpenSaasAU/stack/pull/3056) [`2e245b5`](https://github.com/OpenSaasAU/stack/commit/2e245b5ed05fb4b6f93f5d71c01db55cc456c637) Thanks [@borisno2](https://github.com/borisno2)! - The packages' own tests no longer run a second time from the compiled copy in `dist`. Nothing changes for apps.
+
 ## 0.4.7
 
 ### Patch Changes
