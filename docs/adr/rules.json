@@ -5967,6 +5967,16 @@
   },
   {
     "adr": "docs/topics/tests-and-repository-checks.md",
+    "rule": "The browser test shards in CI cover every spec, and the required `e2e (…)` checks fail unless every shard passes. Why: a missing shard would leave specs unrun while the pull request stays green.",
+    "class": "lint-test",
+    "checks": [
+      {
+        "file": "scripts/repository-rules.test.mjs"
+      }
+    ]
+  },
+  {
+    "adr": "docs/topics/tests-and-repository-checks.md",
     "rule": "A spec waits for the server action's response after a click that saves, never for `networkidle`. Why: that can settle before the request starts",
     "class": "not code",
     "checks": []

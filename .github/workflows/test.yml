@@ -658,7 +658,8 @@ jobs:
   # below, which is story 25 of #1125: the same suites on the parity server CI
   # keeps for production's sake. Services are job-scoped, so the container is
   # started for both legs and only the `postgres` leg dials it.
-  e2e:
+  e2e-shards:
+    name: e2e shard ${{ matrix.shard }} of 2 (${{ matrix.database }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -666,6 +667,7 @@ jobs:
       fail-fast: false
       matrix:
         database: [dev-database, postgres]
+        shard: [1, 2]
         include:
           - database: dev-database
             database_url: ''
@@ -722,6 +724,7 @@ jobs:
       # docs/topics/tests-and-repository-checks.md and
       # packages/create-opensaas-app/tests/scaffold-first-run-guard.test.ts.
       - name: Run scaffold first-run guard
+        if: matrix.shard == 1
         run: pnpm --filter create-opensaas-app test run scaffold-first-run-guard
         env:
           RUN_SCAFFOLD_GUARD: '1'
@@ -734,11 +737,13 @@ jobs:
       # via RUN_RATE_LIMIT_E2E so it stays out of the fast unit lane. See
       # docs/topics/tests-and-repository-checks.md and packages/auth/tests/rate-limit-e2e.test.ts.
       - name: Run database-backed rate limiter e2e guard
+        if: matrix.shard == 1
         run: pnpm --filter @opensaas/stack-auth test rate-limit-e2e
         env:
           RUN_RATE_LIMIT_E2E: '1'
 
       - name: Run magic-link reservation id e2e guard
+        if: matrix.shard == 1
         run: pnpm --filter @opensaas/stack-auth test magic-link-reservation-e2e
         env:
           RUN_MAGIC_LINK_E2E: '1'
@@ -748,6 +753,7 @@ jobs:
       # orphaning them. Same offline toolchain/pattern as the guards above.
       # Opt-in via RUN_MCP_OAUTH_CASCADE_E2E. See packages/auth/tests/mcp-oauth-cascade-e2e.test.ts.
       - name: Run MCP OAuth cascade-on-delete e2e guard
+        if: matrix.shard == 1
         run: pnpm --filter @opensaas/stack-auth test mcp-oauth-cascade-e2e
         env:
           RUN_MCP_OAUTH_CASCADE_E2E: '1'
@@ -761,6 +767,7 @@ jobs:
       # RUN_CREDENTIAL_DENY_E2E. See
       # packages/auth/tests/credential-field-read-deny-e2e.test.ts.
       - name: Run credential-field read-deny e2e guard
+        if: matrix.shard == 1
         run: pnpm --filter @opensaas/stack-auth test credential-field-read-deny-e2e
         env:
           RUN_CREDENTIAL_DENY_E2E: '1'
@@ -810,13 +817,14 @@ jobs:
       # column yet — the CI signal #1265's own re-check has nowhere else to
       # appear, so this fails loudly the day that stops being true.
       - name: Run the RAG pgvector e2e guard
+        if: matrix.shard == 1
         run: pnpm --filter opensaas-rag-ollama-example test:e2e
         env:
           DATABASE_URL: ${{ matrix.database == 'postgres' && 'postgres://postgres:postgres@localhost:5432/rag_ollama_example' || '' }}
           OPENSAAS_DEV_YES: '1'
 
       - name: Run E2E tests
-        run: pnpm test:e2e
+        run: pnpm test:e2e --shard=${{ matrix.shard }}/2
         env:
           CI: true
 
@@ -834,7 +842,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report-${{ matrix.database }}
+          name: playwright-report-${{ matrix.database }}-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
 
@@ -842,9 +850,22 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: test-results-${{ matrix.database }}
+          name: test-results-${{ matrix.database }}-${{ matrix.shard }}
           path: test-results/
           retention-days: 7
+
+  e2e:
+    name: e2e (${{ matrix.database }})
+    runs-on: ubuntu-latest
+    if: always()
+    needs: e2e-shards
+    strategy:
+      matrix:
+        database: [dev-database, postgres]
+    steps:
+      - name: Require every browser test shard to pass
+        if: needs.e2e-shards.result != 'success'
+        run: exit 1
 
   coverage:
     runs-on: ubuntu-latest
