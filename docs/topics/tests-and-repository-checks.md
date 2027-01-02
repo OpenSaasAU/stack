@@ -16,6 +16,7 @@ Read this before you change `.github/workflows`, `e2e/`, `scripts/`, `eslint.con
 - Playwright starts every server before `globalSetup`. So check a variable an app needs in `playwright.config.ts`, and let each server's own `opensaas dev` prepare its database.
 - Global setup only adds missing variables to the starter's `.env`, which may hold a contributor's real secrets. It never writes `DATABASE_URL`, because the run would then change that database.
 - Every spec, retry and worker of an example shares one database, which is not reset between them. Give each attempt its own slug or email, and look for your own row, not for a count or a position.
+- CI splits the specs of each database between two runners, by file. So a spec may not depend on rows another file made. The `e2e (…)` checks that the branch rules require pass only when every part does.
 - The user list shows 50 rows and the suite signs up more. Open a user by the id from `/api/auth/get-session`.
 - After a click that saves, wait for the server action's response with `submitAndAwaitServerAction`. `networkidle` can settle before the request starts.
 - Wait for a dialog to be hidden before you count by role. An open one hides the page from role queries, so a count of zero passes for the wrong reason.

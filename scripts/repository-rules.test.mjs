@@ -245,3 +245,22 @@ test('every check script is shown failing, by a test or by a self-test that CI r
 
   assert.deepEqual(unproven, [])
 })
+
+test('the browser tests run as shards that together cover every spec, behind the two required checks', () => {
+  const workflow = readFileSync(path.join(root, '.github/workflows/test.yml'), 'utf8')
+  const jobNamed = (name) => workflow.split(`\n  ${name}:\n`)[1].split(/\n {2}\S/)[0]
+  const shards = jobNamed('e2e-shards')
+  const required = jobNamed('e2e')
+
+  const numbers = JSON.parse(shards.match(/shard: (\[.+\])/)[1])
+  const total = Number(shards.match(/--shard=\$\{\{ matrix\.shard \}\}\/(\d+)/)[1])
+  assert.deepEqual(
+    numbers,
+    Array.from({ length: total }, (_, index) => index + 1),
+  )
+
+  assert.match(required, /name: e2e \(\$\{\{ matrix\.database \}\}\)/)
+  assert.match(required, /database: \[dev-database, postgres\]/)
+  assert.match(required, /\n {4}if: always\(\)/)
+  assert.match(required, /if: needs\.e2e-shards\.result != 'success'\n {8}run: exit 1/)
+})
